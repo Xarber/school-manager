@@ -35,7 +35,19 @@ React Native Expo application (mobile, web, desktop UI)
 Node.js API server handling authentication, database access, and email OTP verification
 
 # 🚀 Usage
-> ⚠️ The app's database __WILL BE CLEARED__ once the server is 100% complete and tested. Currently, many routes aren't fully complete and may have issues. This is a safety measure for data safety.
+
+### Try the offline class
+
+1. Open the web app, then choose **Open web app**. You can finish or skip the introduction without an account.
+2. Open **Profile → Offline class → Subjects** and create a subject such as Mathematics or English.
+3. In **Registry**, open **Lessons** or **Homework**, tap **Add**, and choose the subject you created.
+4. Open **Calendar** to see dated work. Your offline class is stored on the current browser or device.
+
+A shared class requires a School Manager account and an invitation. Teachers create and manage shared subjects and lessons. The X-Center ID overhaul in development includes a migration entry for existing accounts. The hosted demo may still run an earlier release.
+
+See the [overhaul queue](docs/ACTIVE_TASKS.md) for what is implemented and what remains under test.
+
+Existing accounts and data are preserved during the overhaul. The storage migration requires reconciliation before switching the production data source.
 
 You may test the latest release of the app through [this site](https://schoolmanager.expo.app/), or you can decide to build the app yourself with the instructions listed below, to install on your personal device.
 

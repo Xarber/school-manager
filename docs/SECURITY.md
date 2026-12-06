@@ -1,0 +1,5 @@
+# Security and privacy
+
+School Manager processes student identity, class membership, grades, communication and shared resources. The API is the trust boundary for class and school authorization. X-Center ID owns credential verification and user consent; provider credentials stay on the backend. The service key is used for app-owned shared records only, and user records use delegated tokens. Existing MongoDB records are retained during the migration to protect data and stable ownership; a verified import and reconciliation must precede retirement.
+
+Threats include account linking takeover, replay, stolen pickup proof, concurrent refreshes, cross-class access, school impersonation, unsafe uploads and unauthorized analytics. The integration binds issuer+subject, uses single-use state/PKCE/nonce, verifies the pickup challenge, checks class membership, checks exact institutional email domains, and restricts file formats by content. Existing legacy authentication and shared records still require audit and migration. No complete security or privacy compliance is claimed; see the active queue.
