@@ -1,3 +1,4 @@
+import XCenterAccount from "@/components/XCenterAccount";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -222,13 +223,13 @@ function LoginPage({alert}: AccountProps) {
                             if (!result) return;
 
                             await accountData.save({
-                                ...accountData.data,
+                                ...DataManager.accountData.default,
                                 active: true,
                                 username: result.email,
                                 token: result.token,
                             });
 
-                            router.replace("/welcome/account/loggedin");
+                            router.replace("/welcome/account/link");
                         } catch (error) {
                             console.error("Passkey login failed:", error);
 
@@ -259,12 +260,12 @@ function LoginPage({alert}: AccountProps) {
                             setLoading(false);
                             if (!status?.success) return;
                             accountData.save({
-                                ...accountData.data,
+                                ...DataManager.accountData.default,
+                                active: true,
                                 username: email,
                                 token: status.token
                             }).then(() => {
-                                if (status.isNewUser) router.replace("/welcome/account/signup");
-                                else router.replace("/welcome/account/loggedin");
+                                router.replace("/welcome/account/link");
                             });
                         });
                     }
@@ -471,16 +472,39 @@ function LogoutPage({alert}: AccountProps) {
 export default function AccountScreen() {
     const params = useLocalSearchParams();
     const action = params.action as string;
+    const accountData = useAccountData();
+    const theme = useTheme();
+    const styles = createStyling.createCommonStyles(theme);
+    const router = useRouter();
 
     const alertRef = useRef<{ show: (props: AlertProps) => void; hide: () => void} | null>(null);
     const show = (props: AlertProps) => alertRef.current?.show(props);
     const hide = () => alertRef.current?.hide();
 
+    if (action === "link") {
+        if (accountData.loading) return <ActivityIndicator />;
+        if (!accountData.data.active || accountData.data.xcenter) return <LoginPage alert={{ show, hide }} />;
+        return (
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+                <Text style={styles.headerText}>{i18n.t("welcome.account.migration.linkTitle")}</Text>
+                <Text style={styles.text}>{i18n.t("welcome.account.migration.linkDescription")}</Text>
+                <XCenterAccount migrate onSignedIn={() => router.replace("/welcome/account/loggedin")} />
+                <TouchableOpacity accessibilityRole="button" onPress={() => router.replace("/welcome/account/migrate")}>
+                    <Text style={[styles.text, { padding: 12 }]}>{i18n.t("welcome.account.migration.verifyAgain")}</Text>
+                </TouchableOpacity>
+            </ScrollView>
+        );
+    }
+
     if (action === "login" || action === "signup" ) {
         return (
             <>
-                {action === "login" && <LoginPage alert={{show, hide}} />}
-                {action === "signup" && <SignupPage alert={{show, hide}} />}
+                <ScrollView contentContainerStyle={{ padding: 16 }}>
+                    <XCenterAccount onSignedIn={() => router.replace("/welcome/account/loggedin")} />
+                    <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/welcome/account/migrate")}>
+                        <Text style={[styles.text, { textAlign: "center", padding: 16 }]}>{i18n.t("welcome.account.migration.entry")}</Text>
+                    </TouchableOpacity>
+                </ScrollView>
                 <AlertElement ref={alertRef} />
             </>
         )
@@ -491,6 +515,7 @@ export default function AccountScreen() {
             style={{flex: 1}}
             edges={["bottom", "left", "right", "top"]}
         >
+            {action === "migrate" && <LoginPage alert={{show, hide}} />}
             {action === "loggedin" && <LoggedInPage alert={{show, hide}} />}
             {action === "logout" && <LogoutPage alert={{show, hide}} />}
             <AlertElement ref={alertRef} />

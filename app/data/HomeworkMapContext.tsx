@@ -17,7 +17,7 @@ export function HomeworkDataProvider({ children }: { children: React.ReactNode }
         setHomeworkIds([...classData.data.homework, ...subjectHomework]);
     }, [classData.data, subjects]);
 
-    let homework = (Object.values(homeworkMap) as HomeworkData[])
+    let homework = (homeworkIds.map(id => homeworkMap[id]) as HomeworkData[])
     .filter((lsn: HomeworkData) => typeof lsn === "object" && lsn);
 
     let unloadedHomework = (homeworkIds as string[])

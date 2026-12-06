@@ -25,7 +25,7 @@ export default function ProfileTab() {
     const safeAreaInsets = useSafeAreaInsets();
     const bottomInset = safeAreaInsets.bottom || 20;
 
-    if (userData.data.classes.length === 1 && userData.data.settings.activeClassId != (userData.data.classes[0]._id ?? userData.data.classes[0])) {
+    if (userData.data.classes.length === 1 && !userData.data.settings.activeClassId) {
         userData.save({...userData.data, settings: {...userData.data.settings,
             activeClassId: (userData.data.classes[0]._id ?? userData.data.classes[0])
         }});
@@ -156,11 +156,19 @@ export default function ProfileTab() {
                                             router.push("/profile/settings/all", {withAnchor: true});
                                         }}
                                     ];
+                                    if (isUserLoggedIn && accountData.data.xcenter) {
+                                        items.push({ title: "Schools", description: "Verify your school affiliation", onPress: () => {
+                                            router.push("/profile/schools" as import("expo-router").Href);
+                                        }});
+                                        items.push({ title: "Chat", description: "Friends and class conversations", onPress: () => {
+                                            router.push("/profile/chat" as import("expo-router").Href);
+                                        }});
+                                    }
                                     if (!isUserLoggedIn) {
                                         items.push({ title: i18n.t("profile.panel.login.title"), description: i18n.t("profile.panel.login.description"), onPress: () => {
                                             router.push("/welcome/account/login");
                                         }});
-                                    } else {
+                                    } else if (!accountData.data.xcenter) {
                                         items.push({ title: i18n.t("profile.panel.logout.title"), description: i18n.t("profile.panel.logout.description"), onPress: () => {
                                             router.push("/welcome/account/logout");
                                         }});

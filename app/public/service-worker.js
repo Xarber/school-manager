@@ -1,69 +1,67 @@
-const CACHE = "school-manager-v1";
-
+const CACHE = "school-manager-shell-v2";
 const ASSETS = [
+  "/index.html",
   "/manifest-en.json",
   "/manifest-it.json",
   "/favicon.ico",
   "/icons/icon-monochrome-512.png",
   "/icons/icon-default-light.png",
-  "/index.html",
-  "/_sitemap.html",
-  "/+not-found.html",
-  "/home/index.html",
-  "/calendar/index.html",
-  "/profile/index.html",
-  "/profile/class/index.html",
-  "/profile/profiledata.html",
-  "/profile/settings/index.html",
-  "/registry/index.html",
-  "/registry/grades.html",
-  "/registry/homework.html",
-  "/registry/schedule.html",
-  "/registry/resources/index.html",
-  "/ai/index.html",
-  "/ai/history.html",
-  "/tabs/index.html"
 ];
 
-// Install event
-self.addEventListener("install", (e) => {
-  e.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      for (const url of ASSETS) {
-        try {
-          await cache.add(url);
-        } catch (err) {
-          console.warn("Cache failed for:", url, err);
-        }
-      }
-    })()
-  );
-  self.skipWaiting();
+// The worker caches the UI shell only. API traffic, authenticated requests,
+// and third-party responses are deliberately left to the network.
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE).then(cache =>
+    Promise.allSettled(ASSETS.map(url => cache.add(url)))));
 });
 
-// Activate
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name !== CACHE &&
+      (name === "school-manager-v1" || name.startsWith("school-manager-shell-")))
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
 
-// Fetch handler
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  const isLocalServer =
-    url.hostname.startsWith("192.168.") ||
-    url.hostname === "localhost" ||
-    url.hostname === "127.0.0.1";
-    if (isLocalServer) {return;}
-  
-  e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request).then((networkRes) => {
-      if (e.request.method === "GET") {
-        caches.open(CACHE).then((cache) => cache.put(e.request, networkRes.clone()));
+self.addEventListener("message", event => {
+  if (event.data?.type === "ACTIVATE_UPDATE") event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      url.pathname.startsWith("/api/") || request.headers.has("Authorization")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok && !url.search && !url.pathname.startsWith("/passkeys") &&
+            !url.pathname.startsWith("/welcome/account")) {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch {
+        return await cache.match(request) || await cache.match("/index.html") || Response.error();
       }
-      return networkRes;
-    }).catch(() => {
-      if (e.request.destination === "document") {
-        return caches.match("/index.html");
-      }
-    }))
-  );
+    })());
+    return;
+  }
+
+  if (!url.pathname.startsWith("/_expo/") && !url.pathname.startsWith("/assets/") &&
+      !ASSETS.includes(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && !response.headers.get("Cache-Control")?.includes("no-store")) {
+      await cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  })());
 });

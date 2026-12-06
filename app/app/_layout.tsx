@@ -1,3 +1,5 @@
+import PwaUpdate from "@/components/PwaUpdate";
+import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
 import PWAInstallPrompt from "@/components/PwaInstallPrompt";
 import { AlertProvider, useAlert } from "@/components/alert/AlertContext";
@@ -24,8 +26,7 @@ import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack, useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
@@ -61,7 +62,7 @@ function InvalidTokenHandler() {
       accountRef.current = signedOutAccount;
       try {
         // Clear storage first so the account state cannot retry the invalid token.
-        await AsyncStorage.setItem(DataManager.accountData.app, JSON.stringify(signedOutAccount));
+        await writeAccount(DataManager.accountData.app, signedOutAccount);
         await accountData.load();
         alert.show({
           title: i18n.t("components.session.invalidToken.title"),
@@ -112,7 +113,7 @@ function SessionRenewal() {
   useEffect(() => {
     const renewSession = async () => {
       const account = accountRef.current;
-      if (!account.active || !account.token || !network.serverPath || network.serverReachable !== true) return;
+      if (account.xcenter || !account.active || !account.token || !network.serverPath || network.serverReachable !== true) return;
       if (inFlightRef.current || Date.now() - lastRenewalRef.current < SESSION_RENEWAL_COOLDOWN_MS) return;
 
       inFlightRef.current = true;
@@ -129,7 +130,7 @@ function SessionRenewal() {
 
         const renewedAccount = { ...accountRef.current, token: result.token };
         accountRef.current = renewedAccount;
-        await AsyncStorage.setItem(DataManager.accountData.app, JSON.stringify(renewedAccount));
+        await writeAccount(DataManager.accountData.app, renewedAccount);
         await accountData.load();
         lastRenewalRef.current = Date.now();
       } catch {
@@ -157,6 +158,7 @@ function SessionRenewal() {
 function AppLayout() {
   const theme = useTheme();
   const navTheme = createNavigationTheme(theme);
+  const pathname = usePathname();
 
   return (
     <LinearGradient
@@ -179,7 +181,8 @@ function AppLayout() {
             <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
             <SyncBootstrap />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
-            <PWAInstallPrompt />
+            {pathname !== "/" && <PWAInstallPrompt />}
+            <PwaUpdate />
           </AppLockProvider>
         </ThemeProvider>
       </BlurView>

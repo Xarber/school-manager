@@ -1,3 +1,4 @@
+import { localClassId } from "@/data/localClass";
 import ActionButtons from '@/components/actionButtons';
 import DashboardItem from '@/components/dashboardItem';
 import i18n from '@/constants/i18n';
@@ -42,12 +43,14 @@ export function stringToColor(str: string) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-function renderHomework(homework: HomeworkData[], classData: ClassData, refreshing: boolean, reload: () => void) {
+function HomeworkList({ homework, classData, refreshing, reload }: {
+    homework: HomeworkData[]; classData: ClassData; refreshing: boolean; reload: () => void;
+}) {
     const dateIndex: { [date: string]: HomeworkData[] } = {};
     const allDates: {date: string, timestamp: number}[] = [];
     const scrollRef = useRef<ScrollViewInstance>(null);
     const sectionRefs = useRef<{ [key: number]: ViewInstance | null}>({});
-    const now = Date.now();
+    const [now] = useState(Date.now);
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const homeworkLoading = useHomeworkData().loading;
@@ -174,7 +177,7 @@ function HomeworkComponent({mode, userData, classid, classData, reload, refreshi
             </View>
         ) : (
             <>
-                {renderHomework(filteredItems, classData, refreshing, reload)}
+                <HomeworkList homework={filteredItems} classData={classData} refreshing={refreshing} reload={reload} />
             </>
         )
     );
@@ -318,8 +321,8 @@ function HomeworkTab({userData}: {userData: UserData}) {
                     onPress: () => {
                         router.push({pathname: `/modal/homework/create` as any, params: {classid: userData.settings.activeClassId}});
                     },
-                    display: classData.data.teachers.find((teacher: UserInfo) => teacher._id === (userData as any).userInfo._id) ? true : false,
-                    enabled: network.serverReachable === true
+                    display: classid === localClassId || Boolean(classData.data.teachers.find((teacher: UserInfo) => teacher._id === (userData as any).userInfo._id)),
+                    enabled: classid === localClassId || network.serverReachable === true
                 }
             ]} align="right" itemStyles={{ borderRadius: 360 }} />
         </>

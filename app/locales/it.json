@@ -1,4 +1,86 @@
 {
+    "examSchedule": {
+        "title": "Turni della verifica",
+        "loadFailed": "Impossibile caricare i turni.",
+        "locked": "Le prenotazioni sono chiuse.",
+        "open": "Scegli un turno disponibile.",
+        "empty": "Non sono stati aggiunti turni.",
+        "booked": "La tua prenotazione",
+        "book": "Prenota questo turno",
+        "date": "Data e ora",
+        "capacity": "Capienza (facoltativa)",
+        "invalid": "Inserisci data, ora e capienza valide.",
+        "duplicate": "Esiste già un turno a quest’ora.",
+        "add": "Aggiungi turno",
+        "lock": "Chiudi le prenotazioni",
+        "lessonUnavailable": "Questa lezione non è disponibile."
+    },
+    "introduction": {
+        "homeworkScreenshot": "Elenco dei compiti di School Manager su iPhone",
+        "settings": "Informazioni su School Manager",
+        "landing": {
+            "title": "La scuola, in un unico posto.",
+            "description": "Organizza materie, lezioni, compiti e verifiche. Inizia con una classe offline oppure accedi per unirti a una classe condivisa.",
+            "open": "Apri l’app web",
+            "downloads": "Installa School Manager",
+            "releases": "Versioni su GitHub",
+            "guide": "Guida rapida",
+            "return": "Informazioni su School Manager"
+        },
+        "offline": {
+            "title": "Inizia dalla classe offline",
+            "description": "Apri Profilo → Classe offline → Materie per creare la prima materia. Aggiungi lezioni e compiti dal Registro. Questa classe rimane sul dispositivo."
+        },
+        "calendar": {
+            "title": "Controlla i prossimi impegni",
+            "description": "Il Calendario raccoglie scadenze e verifiche. Apri una data per vedere gli impegni."
+        },
+        "shared": {
+            "title": "Unisciti a una classe condivisa",
+            "description": "Accedi con X-Center ID e usa un invito del docente. I docenti gestiscono le materie e pubblicano lezioni per la classe."
+        },
+        "skip": "Salta",
+        "back": "Indietro",
+        "continue": "Continua",
+        "finish": "Fine",
+        "replay": "Rivedi l’introduzione",
+        "progress": "Passaggio %{step} di %{total}"
+    },
+    "releaseNotes": {
+        "webUpdate": "Aggiornamento web disponibile",
+        "webDescription": "Ricarica quando vuoi applicare la nuova versione web.",
+        "reload": "Ricarica",
+        "later": "Più tardi",
+        "history": "Cronologia delle versioni",
+        "stable": "Stabile",
+        "full": "Registro completo",
+        "whatsNew": "Novità",
+        "empty": "Note non disponibili per questa versione.",
+        "passkeys": {
+            "title": "Accesso con passkey",
+            "description": "Accedi con una passkey e assegna nomi riconoscibili alle credenziali salvate."
+        },
+        "sessions": {
+            "title": "Sessioni dei dispositivi",
+            "description": "Controlla i dispositivi connessi e revoca le sessioni che non usi più."
+        },
+        "fixes": {
+            "title": "Correzioni e miglioramenti",
+            "description": "Scorrimento web più fluido e correzioni per i temi personalizzati."
+        },
+        "scrolling": {
+            "title": "Scorrimento sul web",
+            "description": "Scorri gli elenchi di lezioni e classi in modo più affidabile sul web."
+        },
+        "themes": {
+            "title": "Temi personalizzati",
+            "description": "I temi personalizzati vengono applicati correttamente."
+        },
+        "altstore": {
+            "title": "Fonte AltStore",
+            "description": "La fonte per scaricare l’app iOS è disponibile tramite AltDirect."
+        }
+    },
     "languages": {
         "en": "Inglese",
         "it": "Italiano"
@@ -18,6 +100,8 @@
         }
     },
     "components": {
+        "pickerError": "Impossibile aprire il selettore. Riprova.",
+        "saveFailed": "Impossibile salvare le modifiche.",
         "rootlayout": {
             "title": "School Manager",
             "description": "App cross-platform designata da uno studente per aiutarti a gestire la tua vita scolastica al meglio!\nCerca compiti, lezioni e la pianifica le tue sessioni di studio facilmente!",
@@ -180,6 +264,12 @@
             "start": "Inizia"
         },
         "account": {
+            "migration": {
+                "entry": "Migra un account School Manager esistente",
+                "linkTitle": "Collega il tuo account esistente",
+                "linkDescription": "Accedi a X-Center ID per collegarlo all’account School Manager appena verificato. Le classi e i dati scolastici rimangono nel tuo account.",
+                "verifyAgain": "Verifica di nuovo l’account precedente"
+            },
             "stack": {
                 "title": "Account"
             },
@@ -544,6 +634,9 @@
             }
         },
         "lesson": {
+            "audience": {
+                "label": "Limita agli studenti selezionati"
+            },
             "stack": {
                 "title": "Lezioni"
             },

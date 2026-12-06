@@ -1,3 +1,5 @@
+import { createLocalClassItem, isLocalClassKey, localClassId, watchLocalClass } from "@/data/localClass";
+import { readAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -44,6 +46,7 @@ const defaultAccountData = {
     userData: "" as string | UserData, // _id rel
     userDebug: "" as string | DebugData, // _id rel
     token: "" as string,
+    xcenter: false as boolean,
     pushToken: null as string | null,
     locked: false as boolean,
     active: false as boolean,
@@ -407,6 +410,13 @@ const defaultSessionData = {
 };
 export type SessionData = typeof defaultSessionData;
 
+function scopedCacheKey(appkey: string | null, dbkey: string | null, account: any): string | null {
+    if (!appkey || !dbkey || isLocalClassKey(appkey)) return appkey;
+    if (account.xcenter && account.userid && account.active) return appkey + ":owner:" + account.userid;
+    if (!account.active && account.xcenter) return appkey + ":guest";
+    return appkey;
+}
+
 export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: Object = {}) {
     const [data, setData]: any = useState(defaultValue);
     const [loading, setLoading] = useState(true);
@@ -414,7 +424,8 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const network = useNetworkContext();
 
     const load = async () => {
-        const userToken = JSON.parse((await AsyncStorage.getItem(DataManager.accountData.app)) ?? "{}").token;
+        const storedAccount = await readAccount(DataManager.accountData.app);
+        const userToken = storedAccount.token;
         let loadDebug = {
             mode: "pending",
             operation: "load",
@@ -423,10 +434,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         }
         try {
             setLoading(true);
-            const localstored = appkey ? (await AsyncStorage.getItem(appkey)) : null;
-            let isOfflineId = appkey
-                ?.split(":")
-                ?.some(id => DataManager.offline.ids.includes(id));
+            const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
+            const localstored = appkey === DataManager.accountData.app
+                ? JSON.stringify(storedAccount)
+                : (cacheKey ? await AsyncStorage.getItem(cacheKey) : null);
+            let isOfflineId = isLocalClassKey(appkey);
             if (dbkey != null && !!userToken && network.serverReachable && !isOfflineId) {
                 loadDebug.mode = "database";
                 const stored = await fetch(network.serverPath + dbkey + DataManager.db.get, {
@@ -439,11 +451,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     body: JSON.stringify(body)
                 })
                 .then(async response => {
-                    let responseData = await response.json() as any;
-                    if (response.ok) return responseData;
-                    else throw new Error(responseData.error || response.statusText);
+                    const responseData = await response.json().catch(() => ({}));
+                    if (response.ok && responseData.success) return responseData;
+                    else throw Object.assign(new Error(responseData.error || response.statusText), { status: response.status });
                 });
-                if (appkey) await AsyncStorage.setItem(appkey, JSON.stringify(stored.data));
+                if (cacheKey) await AsyncStorage.setItem(cacheKey, JSON.stringify(stored.data));
                 setData(stored.data);
                 return stored.data;
             } else {
@@ -456,7 +468,13 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             console.error(err);
             loadDebug.mode = "failed";
             setError(err instanceof Error ? err.message : 'Load failed');
-            let outputData = { ...defaultValue, _loaded: false }
+            const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
+            const status = (err as { status?: number }).status;
+            const canUseCache = status === undefined || status >= 500;
+            const cached = canUseCache && cacheKey && appkey !== DataManager.accountData.app
+                ? await AsyncStorage.getItem(cacheKey) : null;
+            if (!canUseCache && cacheKey) await AsyncStorage.removeItem(cacheKey);
+            const outputData = cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false };
             setData(outputData);
             return outputData;
         } finally {
@@ -466,7 +484,8 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     };
 
     const save = async (newValue: Object) => {
-        const userToken = JSON.parse((await AsyncStorage.getItem(DataManager.accountData.app)) ?? "{}").token;
+        const storedAccount = await readAccount(DataManager.accountData.app);
+        const userToken = storedAccount.token;
         (newValue as any).editedAt = Date.now();
         let loadDebug = {
             mode: "pending",
@@ -476,9 +495,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         }
         try {
             let updated = { data: newValue };
-            let isOfflineId = appkey
-                ?.split(":")
-                ?.some(id => DataManager.offline.ids.includes(id));
+            let isOfflineId = isLocalClassKey(appkey);
             if (dbkey != null && !!userToken && network.serverReachable && !isOfflineId) {
                 loadDebug.mode = "database";
                 const response = await fetch(network.serverPath + dbkey + DataManager.db.update, {
@@ -517,7 +534,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             } else {
                 loadDebug.mode = "local";
             }
-            if (appkey) await AsyncStorage.setItem(appkey, JSON.stringify(updated.data));
+            if (appkey === DataManager.accountData.app) await writeAccount(appkey, updated.data);
+            else {
+                const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
+                if (cacheKey) await AsyncStorage.setItem(cacheKey, JSON.stringify(updated.data));
+            }
             setData(updated.data);
             return updated.data;
         } catch (err) {
@@ -556,6 +577,13 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         load();
     }, [appkey]);
 
+    useEffect(() => {
+        if (!isLocalClassKey(appkey)) return;
+        return watchLocalClass(key => { if (key === appkey) void load(); });
+        // The local key determines the subscription and the local store.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [appkey]);
+
     return { data, loading, error, load, save, remove, clear };
 }
 
@@ -592,7 +620,8 @@ export function useDBitem(dbkey: string, defaultData: Object, body: Object = {})
 
     const create = async (itemdata: Object) => {
         setLoading(true);
-        const userToken = JSON.parse((await AsyncStorage.getItem(DataManager.accountData.app)) ?? "").token;
+        const storedAccount = await readAccount(DataManager.accountData.app);
+        const userToken = storedAccount.token;
         let loadDebug = {
             mode: "pending",
             operation: "create",
@@ -600,6 +629,16 @@ export function useDBitem(dbkey: string, defaultData: Object, body: Object = {})
             body
         }
         try {
+            const payload = { ...body, ...itemdata } as { classid?: string; [key: string]: unknown };
+            if (payload.classid === localClassId) {
+                const kind = dbkey === DataManager.subjectData.db ? "subject"
+                    : dbkey === DataManager.lessonData.db ? "lesson"
+                    : dbkey === DataManager.homeworkData.db ? "homework" : undefined;
+                if (!kind) throw new Error("This action requires a shared class.");
+                const id = await createLocalClassItem(kind, payload, DataManager);
+                setData(id);
+                return id;
+            }
             if (!!userToken && network.serverReachable) {
                 loadDebug.mode = "database";
                 const response = await fetch(network.serverPath + dbkey + DataManager.db.create, {
@@ -637,7 +676,8 @@ export function useDBitem(dbkey: string, defaultData: Object, body: Object = {})
 
     const remove = async () => {
         setLoading(true);
-        const userToken = JSON.parse((await AsyncStorage.getItem(DataManager.accountData.app)) ?? "").token;
+        const storedAccount = await readAccount(DataManager.accountData.app);
+        const userToken = storedAccount.token;
         let loadDebug = {
             mode: "pending",
             operation: "remove",
@@ -690,6 +730,7 @@ export async function prepareOfflineData({userInfo, keys}: {userInfo: UserInfo, 
             case DataManager.classData.app: 
                 data = {
                     ...data,
+                    _id: localClassId,
                     name: i18n.t("profile.class.offlineclass.name"),
                     notes: [i18n.t("profile.class.offlineclass.description")],
                     teachers: [userInfo]

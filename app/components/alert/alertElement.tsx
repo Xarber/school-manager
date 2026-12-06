@@ -7,7 +7,7 @@ import i18n from "@/constants/i18n";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { addTransparency } from "../actionButtons";
 
-export const AlertElement = forwardRef((props, ref) => {
+export const AlertElement = forwardRef(function AlertElementView(props, ref) {
     const colors = useTheme();
     const styles = createStyling.createAlertStyles(colors);
     const liquidGlass = isLiquidGlassAvailable();

@@ -1,5 +1,6 @@
 import { useTheme } from '@/constants/useThemes';
-import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { openAndroidDatePicker } from "@/utils/androidDatePicker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -104,11 +105,8 @@ function NewComunication() {
     };
 
     const showMode = (currentMode: "date" | "time") => {
-        DateTimePickerAndroid.open({
-            value: date,
-            onChange: updateDate,
-            mode: currentMode,
-            is24Hour: true,
+        openAndroidDatePicker(date, currentMode, setDate, () => {
+            alert.show({ title: i18n.t("components.pickerError"), message: "" });
         });
     };
     

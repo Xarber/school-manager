@@ -8,13 +8,10 @@ export function SubjectDataProvider({ children }: { children: React.ReactNode })
     const classData = useClassData();
     const [subjectMap, setSubjectMap] = useState(({} as {[key: string]: SubjectData}));
     const [reloadToken, setReloadToken] = useState(0);
-    let subjectIds = classData.data.subjects ?? [];
-
-    let subjects = (Object.values(subjectMap) as SubjectData[])
-    .filter((sbj: SubjectData) => typeof sbj === "object" && sbj);
-
-    let unloadedSubjects = (subjectIds as string[])
-    .filter((sbj: any) => typeof subjectMap[sbj] === "undefined");
+    const subjectIds = (classData.data.subjects ?? []).map((subject: string | SubjectData) =>
+        typeof subject === "string" ? subject : subject._id);
+    const subjects = (subjectIds as string[]).map(id => subjectMap[id]).filter(Boolean);
+    const unloadedSubjects = (subjectIds as string[]).filter(id => !subjectMap[id]);
 
     const reload = () => {
         setSubjectMap({});
@@ -32,7 +29,7 @@ export function SubjectDataProvider({ children }: { children: React.ReactNode })
                         body={{ subjectid: id }}
                         onLoad={(id, subjectdata) =>
                             setSubjectMap(prev => {
-                                if (prev[id]?._id === subjectdata.data?._id) {
+                                if (prev[id]?._id === subjectdata.data?._id && prev[id]?.editedAt === subjectdata.data?.editedAt) {
                                     return prev;
                                 }
                                 return {

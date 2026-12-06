@@ -1,5 +1,6 @@
 import { useTheme } from '@/constants/useThemes';
-import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { openAndroidDatePicker } from "@/utils/androidDatePicker";
 import { Picker } from "@react-native-picker/picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -29,6 +30,7 @@ interface updateLessonProps {
     room?: string;
     isExam: boolean;
     isScheduled: boolean;
+    audience: string[];
     setLoading: (loading: boolean) => void;
     create: (data: Object) => Promise<any>;
     alert: {
@@ -37,7 +39,7 @@ interface updateLessonProps {
     }
 }
 
-async function updateLesson({action, classid, isScheduled, subjectid, title, description, date, time, isExam, setLoading, create, alert}: updateLessonProps) {
+async function updateLesson({action, classid, isScheduled, audience, subjectid, title, description, date, time, isExam, setLoading, create, alert}: updateLessonProps) {
     setLoading(true);
     switch (action) {
         case "create":
@@ -47,10 +49,12 @@ async function updateLesson({action, classid, isScheduled, subjectid, title, des
                 title,
                 description,
                 isScheduled,
+                audience,
                 date,
                 time,
                 isExam
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({title: i18n.t("modal.lesson.create.success.title"), message: i18n.t("modal.lesson.create.success.description"), actions: [
                     {
                         title: i18n.t("modal.lesson.create.success.confirm"),
@@ -62,7 +66,7 @@ async function updateLesson({action, classid, isScheduled, subjectid, title, des
                 ]});
                 setLoading(false);
             }).catch(err => {
-                alert.show({title: i18n.t("modal.lesson.create.error.title"), message: err});
+                alert.show({title: i18n.t("modal.lesson.create.error.title"), message: err instanceof Error ? err.message : String(err)});
                 setLoading(false);
             })
             break;
@@ -81,6 +85,8 @@ function NewLesson() {
     const [date, setDate] = useState(new Date());
     const [isScheduled, setIsScheduled] = useState(false);
     const [isExam, setIsExam] = useState(false);
+    const [limitedAudience, setLimitedAudience] = useState(false);
+    const [audience, setAudience] = useState<string[]>([]);
     const [subjectPickeriOSvisible, setSubjectPickeriOSvisible] = useState(false);
     const [lessonDescription, setLessonDescription] = useState("");
     const params = useLocalSearchParams();
@@ -92,7 +98,7 @@ function NewLesson() {
     const userData = useUserData();
     const [loading, setLoading] = useState(false);
 
-    const canProceed = network.serverReachable === true && (lessonName.length > 0) && (subjectId.length > 0);
+    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && (lessonName.length > 0) && (subjectId.length > 0) && (!isExam || !limitedAudience || audience.length > 0);
 
     const classData = useClassData();
     useEffect(()=>{
@@ -110,15 +116,12 @@ function NewLesson() {
     };
 
     const showMode = (currentMode: "date" | "time") => {
-        DateTimePickerAndroid.open({
-            value: date,
-            onChange: updateDate,
-            mode: currentMode,
-            is24Hour: true,
+        openAndroidDatePicker(date, currentMode, setDate, () => {
+            alert.show({ title: i18n.t("components.pickerError"), message: "" });
         });
     };
     
-    if (subjectPickeriOSvisible) Keyboard.dismiss();
+    useEffect(() => { if (subjectPickeriOSvisible) Keyboard.dismiss(); }, [subjectPickeriOSvisible]);
 
     return (
         <>
@@ -152,7 +155,7 @@ function NewLesson() {
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.subject.title")}</Text>
                                     {
-                                        Platform.OS === "ios" && (
+                                        Platform.OS !== "web" && (
                                             <>
                                                 <TouchableOpacity style={modalStyle.cardEditFieldSelect} onPress={()=>setSubjectPickeriOSvisible(true)}>
                                                     <Text style={modalStyle.cardEditFieldSelectText}>{subjects.find((subject: SubjectData) => subject._id === subjectId)?.name ?? i18n.t("modal.lesson.create.subject.select")}</Text>
@@ -162,7 +165,7 @@ function NewLesson() {
                                         )
                                     }
                                     {
-                                        (Platform.OS === "android" || Platform.OS === "web") && (
+                                        Platform.OS === "web" && (
                                             <Picker
                                                 mode="dropdown"
                                                 style={modalStyle.cardEditFieldSelect}
@@ -240,6 +243,28 @@ function NewLesson() {
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.isscheduled.title")}</Text>
                                     <Switch value={isScheduled} onValueChange={value => setIsScheduled(value)}/>
                                 </View>
+                                {isExam && (
+                                    <View style={modalStyle.cardEditField}>
+                                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                                            <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.audience.label")}</Text>
+                                            <Switch accessibilityLabel={i18n.t("modal.lesson.audience.label")} value={limitedAudience} onValueChange={setLimitedAudience} />
+                                        </View>
+                                        {limitedAudience && (classData.data.students ?? []).map((student: { _id: string; name: string; surname: string }) => {
+                                            if (!student._id) return null;
+                                            const selected = audience.includes(student._id);
+                                            return (
+                                                <Pressable key={student._id} accessibilityRole="checkbox" accessibilityState={{ checked: selected }}
+                                                    onPress={() => setAudience(current => selected
+                                                        ? current.filter(id => id !== student._id)
+                                                        : [...current, student._id])}
+                                                    style={[commonStyle.dashboardSectionItem, { alignItems: "center" }]}>
+                                                    <Ionicons name={selected ? "checkbox-outline" : "square-outline"} size={22} color={theme.text} />
+                                                    <Text style={commonStyle.text}>{student.name} {student.surname}</Text>
+                                                </Pressable>
+                                            );
+                                        })}
+                                    </View>
+                                )}
                             </View>
                         </View>
                     </ScrollView>
@@ -255,6 +280,7 @@ function NewLesson() {
                                 classid: classId,
                                 subjectid: subjectId,
                                 isScheduled: isScheduled && isExam,
+                                audience: isExam && limitedAudience ? audience : [],
                                 setLoading,
                                 create: lessonData.create,
                                 alert
@@ -267,16 +293,24 @@ function NewLesson() {
                         </BlurView>
                     </View>
                     {
-                        Platform.OS === "ios" && 
+                        Platform.OS !== "web" && subjectPickeriOSvisible &&
                         <Pressable onPress={()=>setSubjectPickeriOSvisible(false)} style={[modalStyle.cardEditFieldPickerBackground, !subjectPickeriOSvisible && {display: "none"}]}>
                             <Pressable style={[modalStyle.cardEditFieldPickerView]} onPress={e=>e.stopPropagation()}>
                                 <BlurView style={modalStyle.cardEditFieldPickerBlurView}>
-                                    <Picker style={modalStyle.cardEditFieldPicker} selectedValue={subjectId} onValueChange={value => {if (value.length > 0) setSubjectId(value)}}>
+                                    {Platform.OS === "android" ? <ScrollView style={{ maxHeight: 280 }}>
+                                        {subjects.filter((subject: SubjectData) => subject._id && subject.name).map((subject: SubjectData) => (
+                                            <Pressable key={subject._id} accessibilityRole="button"
+                                                onPress={() => { setSubjectId(subject._id); setSubjectPickeriOSvisible(false); }}
+                                                style={commonStyle.dashboardSectionItem}>
+                                                <Text style={commonStyle.text}>{subject.name}</Text>
+                                            </Pressable>
+                                        ))}
+                                    </ScrollView> : <Picker style={modalStyle.cardEditFieldPicker} selectedValue={subjectId} onValueChange={value => {if (value.length > 0) setSubjectId(value)}}>
                                         <Picker.Item label={i18n.t("modal.lesson.create.subject.select")} value="" enabled={subjectId.length === 0}/>
                                         {
                                             subjects.map((subject: SubjectData) => <Picker.Item key={subject._id} label={subject.name} value={subject._id} />)
                                         }
-                                    </Picker>
+                                    </Picker>}
                                 </BlurView>
                             </Pressable>
                         </Pressable>

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Head from 'expo-router/head';
 import { Platform } from 'react-native';
 
@@ -50,12 +51,13 @@ export default function HtmlHead({
     lastName,
     username,
 }: Props) {
-    // do nothing on native
-    if (Platform.OS !== 'web') return null;
+    useEffect(() => {
+        if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+            void navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+        }
+    }, []);
 
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/service-worker.js');
-    }
+    if (Platform.OS !== "web") return null;
 
     return (
         <Head>

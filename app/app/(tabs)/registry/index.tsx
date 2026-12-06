@@ -41,6 +41,7 @@ export default function RegistryTab() {
     );
 
     let registryPageData = {grades: userData.data.grades};
+    const offline = activeClassId === "oflclsid";
     
     return (
         <>
@@ -55,6 +56,9 @@ export default function RegistryTab() {
                     </View>
                     <View style={[optimizationStyle.item]}>
                         <ActionMenu title={i18n.t("registry.class.title")} items={[
+                            ...(offline ? [{ title: i18n.t("profile.class.subjects.all.create.title"), onPress: () => {
+                                router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid: activeClassId } });
+                            } }] : []),
                             { title: i18n.t("registry.class.homework.title"), onPress: () => {
                                 router.push("/registry/homework");
                             } },

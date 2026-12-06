@@ -1,3 +1,4 @@
+import { WhatsNew } from "@/components/ReleaseNotes";
 import i18n from '@/constants/i18n';
 import { getContentBackgroundColor } from '@/constants/colors';
 import { useTheme } from "@/constants/useThemes";
@@ -85,8 +86,10 @@ export default function TabLayout() {
   const isWeb = Platform.OS === "web";
   const renderMode = !isWeb ? "native" : "standard";
 
-  if ((renderMode as any) === "native") {
-    return <NativeTabsLayout />;
-  }
-  return <StandardTabsLayout />;
+  return (
+    <>
+      {renderMode === "native" ? <NativeTabsLayout /> : <StandardTabsLayout />}
+      <WhatsNew />
+    </>
+  );
 }

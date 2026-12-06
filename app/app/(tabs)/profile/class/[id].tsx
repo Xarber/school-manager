@@ -32,7 +32,7 @@ function AllClassList() {
     const userData = useUserData();
     const accountData = useAccountData();
     
-    if (userData.data.classes.length === 1 && userData.data.settings.activeClassId != (userData.data.classes[0]._id ?? userData.data.classes[0])) {
+    if (userData.data.classes.length === 1 && !userData.data.settings.activeClassId) {
         userData.save({...userData.data, settings: {...userData.data.settings,
             activeClassId: (userData.data.classes[0]._id ?? userData.data.classes[0])
         }});
@@ -345,10 +345,6 @@ function AllClassSubjects() {
         }, [])
     );
 
-    if (classId === DataManager.classData.offline && !devMode) {
-        return <LabsScreen />;
-    }
-
     let subjectItems = subjects.map((subject: SubjectData) => {
         let subjectTeachers = [];
 
@@ -427,7 +423,7 @@ function AllClassSubjects() {
                             onPress: () => {
                                 router.push({pathname: `/modal/subject/create` as any, params: { classid: classId }}, {withAnchor: true});
                             },
-                            display: classData.data.teachers.some((teacher: UserInfo) => teacher._id === userData.data.userInfo._id),
+                            display: classId === DataManager.classData.offline || classData.data.teachers.some((teacher: UserInfo) => teacher._id === userData.data.userInfo._id),
                         }
                     ]} align="right" itemStyles={{ borderRadius: 360 }} />
                 </>

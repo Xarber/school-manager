@@ -1,5 +1,6 @@
 import { useTheme } from '@/constants/useThemes';
-import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { openAndroidDatePicker } from "@/utils/androidDatePicker";
 import { Picker } from "@react-native-picker/picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -46,6 +47,7 @@ async function updateHomework({action, classid, subjectid, title, description, d
                 dueDate: `${date} ${time}`,
                 points
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({title: i18n.t("modal.homework.create.success.title"), message: i18n.t("modal.homework.create.success.description"), actions: [
                     {
                         title: i18n.t("modal.homework.create.success.confirm"),
@@ -57,7 +59,7 @@ async function updateHomework({action, classid, subjectid, title, description, d
                 ]});
                 setLoading(false);
             }).catch(err => {
-                alert.show({title: i18n.t("modal.homework.create.error.title"), message: err});
+                alert.show({title: i18n.t("modal.homework.create.error.title"), message: err instanceof Error ? err.message : String(err)});
                 setLoading(false);
             })
             break;
@@ -86,7 +88,7 @@ function NewHomework() {
     const userData = useUserData();
     const [loading, setLoading] = useState(false);
 
-    const canProceed = network.serverReachable === true && (homeworkName.length > 0) && (subjectId.length > 0);
+    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && (homeworkName.length > 0) && (subjectId.length > 0);
 
     const classData = useClassData();
     useEffect(()=>{
@@ -104,15 +106,12 @@ function NewHomework() {
     };
 
     const showMode = (currentMode: "date" | "time") => {
-        DateTimePickerAndroid.open({
-            value: date,
-            onChange: updateDate,
-            mode: currentMode,
-            is24Hour: true,
+        openAndroidDatePicker(date, currentMode, setDate, () => {
+            alert.show({ title: i18n.t("components.pickerError"), message: "" });
         });
     };
 
-    if (subjectPickeriOSvisible) Keyboard.dismiss();
+    useEffect(() => { if (subjectPickeriOSvisible) Keyboard.dismiss(); }, [subjectPickeriOSvisible]);
 
     return (
         <>
@@ -146,7 +145,7 @@ function NewHomework() {
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.homework.create.subject.title")}</Text>
                                     {
-                                        Platform.OS === "ios" && (
+                                        Platform.OS !== "web" && (
                                             <>
                                                 <TouchableOpacity style={modalStyle.cardEditFieldSelect} onPress={()=>setSubjectPickeriOSvisible(true)}>
                                                     <Text style={modalStyle.cardEditFieldSelectText}>{subjects.find((subject: SubjectData) => subject._id === subjectId)?.name ?? i18n.t("modal.homework.create.subject.select")}</Text>
@@ -156,7 +155,7 @@ function NewHomework() {
                                         )
                                     }
                                     {
-                                        (Platform.OS === "android" || Platform.OS === "web") && (
+                                        Platform.OS === "web" && (
                                             <Picker
                                                 mode="dropdown"
                                                 style={modalStyle.cardEditFieldSelect}
@@ -252,16 +251,24 @@ function NewHomework() {
                         </BlurView>
                     </View>
                     {
-                        Platform.OS === "ios" && 
+                        Platform.OS !== "web" && subjectPickeriOSvisible &&
                         <Pressable onPress={()=>setSubjectPickeriOSvisible(false)} style={[modalStyle.cardEditFieldPickerBackground, !subjectPickeriOSvisible && {display: "none"}]}>
                             <Pressable style={[modalStyle.cardEditFieldPickerView]} onPress={e=>e.stopPropagation()}>
                                 <BlurView style={modalStyle.cardEditFieldPickerBlurView}>
-                                    <Picker style={modalStyle.cardEditFieldPicker} selectedValue={subjectId} onValueChange={value => {if (value.length > 0) setSubjectId(value)}}>
+                                    {Platform.OS === "android" ? <ScrollView style={{ maxHeight: 280 }}>
+                                        {subjects.filter((subject: SubjectData) => subject._id && subject.name).map((subject: SubjectData) => (
+                                            <Pressable key={subject._id} accessibilityRole="button"
+                                                onPress={() => { setSubjectId(subject._id); setSubjectPickeriOSvisible(false); }}
+                                                style={commonStyle.dashboardSectionItem}>
+                                                <Text style={commonStyle.text}>{subject.name}</Text>
+                                            </Pressable>
+                                        ))}
+                                    </ScrollView> : <Picker style={modalStyle.cardEditFieldPicker} selectedValue={subjectId} onValueChange={value => {if (value.length > 0) setSubjectId(value)}}>
                                         <Picker.Item label={i18n.t("modal.homework.create.subject.select")} value="" enabled={subjectId.length === 0}/>
                                         {
                                             subjects.map((subject: SubjectData) => <Picker.Item key={subject._id} label={subject.name} value={subject._id} />)
                                         }
-                                    </Picker>
+                                    </Picker>}
                                 </BlurView>
                             </Pressable>
                         </Pressable>

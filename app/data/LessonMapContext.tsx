@@ -17,7 +17,7 @@ export function LessonDataProvider({ children }: { children: React.ReactNode }) 
         setLessonIds([...classData.data.lessons, ...subjectLessons]);
     }, [classData.data, subjects]);
 
-    let lessons = (Object.values(lessonMap) as LessonData[])
+    let lessons = (lessonIds.map(id => lessonMap[id]) as LessonData[])
     .filter((lsn: LessonData) => typeof lsn === "object" && lsn);
 
     let unloadedLessons = (lessonIds as string[])

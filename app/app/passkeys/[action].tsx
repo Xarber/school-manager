@@ -14,6 +14,7 @@ import { Ionicons, Octicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import i18n from '@/constants/i18n';
 import { useAccountData } from '@/data/AccountDataContext';
+import { DataManager } from "@/data/datamanager";
 import { LoggedInPage } from '../welcome/account/[action]';
 import { getSessionMetadataHeaders } from '@/utils/deviceInfo';
 import { AlertProps } from '@/components/alert/AlertContext';
@@ -286,16 +287,14 @@ export default function PasskeysPage() {
 
       if (action === "login" && typeof result !== "boolean") {
         await accountData.save({
-          ...accountData.data,
+          ...DataManager.accountData.default,
           active: true,
           username: result.email,
           token: result.token,
         });
 
-        if (Platform.OS === "web") {
-          router.replace("/");
-          return;
-        }
+        router.replace("/welcome/account/link");
+        return;
       }
 
       if (action === "add" && typeof result !== "boolean") {
@@ -339,8 +338,11 @@ export default function PasskeysPage() {
       return;
     }
 
-    autoStartedRef.current = true;
-    void runStep();
+    const start = requestAnimationFrame(() => {
+      autoStartedRef.current = true;
+      void runStep();
+    });
+    return () => cancelAnimationFrame(start);
   }, [
     autoStart,
     action,

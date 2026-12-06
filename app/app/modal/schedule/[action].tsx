@@ -14,7 +14,8 @@ import { useClassData } from '@/data/ClassContext';
 import { SubjectData } from '@/data/datamanager';
 import { useSubjectData } from '@/data/SubjectMapContext';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { openAndroidDatePicker } from "@/utils/androidDatePicker";
 import { Picker } from '@react-native-picker/picker';
 
 interface updatePeriodProps {
@@ -120,24 +121,14 @@ function EditSchedule() {
     ;
 
     const showStartMode = (currentMode: "date" | "time") => {
-        DateTimePickerAndroid.open({
-            value: startTime,
-            onChange: (e: any, d: Date | undefined)=>{
-                setStartTime(d || startTime);
-            },
-            mode: currentMode,
-            is24Hour: true,
+        openAndroidDatePicker(startTime, currentMode, setStartTime, () => {
+            alert.show({ title: i18n.t("components.pickerError"), message: "" });
         });
     };
 
     const showEndMode = (currentMode: "date" | "time") => {
-        DateTimePickerAndroid.open({
-            value: endTime,
-            onChange: (e: any, d: Date | undefined)=>{
-                setEndTime(d || endTime);
-            },
-            mode: currentMode,
-            is24Hour: true,
+        openAndroidDatePicker(endTime, currentMode, setEndTime, () => {
+            alert.show({ title: i18n.t("components.pickerError"), message: "" });
         });
     };
     

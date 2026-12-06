@@ -1,115 +1,166 @@
-import i18n from '@/constants/i18n';
-import createStyling, { defaultScreenSizes } from '@/constants/styling';
-import { useTheme } from '@/constants/useThemes';
-import { useClassData } from '@/data/ClassContext';
-import { devMode } from '@/data/devMode';
-import { useUserData } from '@/data/UserDataContext';
-import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import createStyling from "@/constants/styling";
+import { useTheme } from "@/constants/useThemes";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import { useAccountData } from "@/data/AccountDataContext";
+import { useUserData } from "@/data/UserDataContext";
+import { useClassData } from "@/data/ClassContext";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
+import ResourceList from "@/components/resourceList";
 
-function ResourceTab({classid, resourceid}: {classid: string, resourceid: string}) {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const id = resourceid;
-    const userData = useUserData();
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    return (
-        <View style={[commonStyle.dashboardSection, { flex: 1 }]}>
-
-        </View>
-    )
-}
-
-export function AllResources({classid}: {classid: string}) {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    const [refreshing, setRefreshing] = useState(false);
-    const userData = useUserData();
-    const activeClassId = userData.data.settings.activeClassId;
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const classData = useClassData();
-
-    console.log(classData.data.material);
-
-    const reload = async () => {
-        setRefreshing(true);
-        // await Promise.all([userData.load()]);
-        await Promise.all([classData.load()]);
-        setRefreshing(false);
-    };
-    
-    useFocusEffect(
-        useCallback(()=>{
-            //reload();
-        }, [])
-    )
-
-    if (!devMode) return (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="flask-sharp" size={40} color={theme.text} />
-            <Text style={[commonStyle.headerText, {textAlign: "center"}]}>{i18n.t("beta.undeveloped.title")}</Text>
-            <Text style={[commonStyle.text, {textAlign: "center"}]}>{i18n.t("beta.undeveloped.message")}</Text>
-        </View>
-    );
-
-    if ((classData.loading || userData.loading) && !refreshing) return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-            <ActivityIndicator size="small" color={theme.text} />
-        </View>
-    )
-
-    return (
-        <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-            {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, { justifyContent: "center", gap: 5, alignItems: "center", height: "100%" }]}>
-                <Ionicons name="school" size={40} color={theme.text} />
-                <Text style={commonStyle.headerText}>{classData.data.name}</Text>
-                <Text style={commonStyle.text}>{i18n.t("registry.resources.header.description")}</Text>
-            </View>}
-            <View style={[commonStyle.dashboardSection, optimizationStyle.item]}>
-                <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }} refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={reload} />
-                }>
-                    <View>
-                        { /* CODE HERE */ }
-                    </View>
-                </ScrollView>
-            </View>
-        </View>
-    )
-}
+type Resource = { id: string; title: string; description: string; type: "link" | "file"; url?: string; name?: string; legacy?: boolean };
 
 export default function ResourcesTab() {
-    const params = useLocalSearchParams();
-    const id = params.id;
+    const { data: account } = useAccountData();
+    const { data: user } = useUserData();
+    return <ClassResources key={account.token + ":" + user.settings.activeClassId} />;
+}
+
+function ClassResources() {
     const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-
+    const style = createStyling.createCommonStyles(theme);
+    const network = useNetworkContext();
     const userData = useUserData();
-    const activeClassId = userData.data.settings.activeClassId;
+    const account = useAccountData();
+    const cls = useClassData();
+    const bottom = useSafeAreaInsets().bottom;
+    const classid = userData.data.settings.activeClassId;
+    const teacher = cls.data.teachers?.some((item: any) => (item._id ?? item) === userData.data.userInfo._id);
+    const [resources, setResources] = useState<Resource[]>([]);
+    const [cursor, setCursor] = useState<string>();
+    const [selected, setSelected] = useState<Resource>();
+    const [title, setTitle] = useState("");
+    const [description, setDescription] = useState("");
+    const [url, setUrl] = useState("");
+    const [adding, setAdding] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
 
-    if (userData.loading) return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-            <ActivityIndicator size="small" color={theme.text} />
-        </View>
+    const request = useCallback(async (path: string, data: object | FormData) => {
+        if (!network.serverPath || !account.data.token) throw new Error("School Manager is unavailable.");
+        const multipart = data instanceof FormData;
+        const response = await fetch(network.serverPath + "/api/resources" + path, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + account.data.token, ...(multipart ? {} : { "Content-Type": "application/json" }) },
+            body: multipart ? data : JSON.stringify(data),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error ?? "Resource request failed.");
+        return body;
+    }, [network.serverPath, account.data.token]);
+
+    const load = useCallback(async (next?: string) => {
+        setBusy(true);
+        try {
+            const body = await request("/list", { classid, cursor: next });
+            setResources(current => next ? [...current, ...body.resources] : body.resources);
+            setCursor(body.nextCursor);
+            setError("");
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Unable to load resources.");
+        } finally {
+            setBusy(false);
+        }
+    }, [classid, request]);
+
+    useEffect(() => {
+        if (account.data.xcenter && classid && classid !== "oflclsid") {
+            const start = requestAnimationFrame(() => void load());
+            return () => cancelAnimationFrame(start);
+        }
+    }, [load, account.data.xcenter, classid]);
+
+    const saveLink = async () => {
+        setBusy(true);
+        try {
+            await request("/link", { classid, title, description, url });
+            reset();
+            await load();
+        } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save link."); }
+        finally { setBusy(false); }
+    };
+
+    const reset = () => { setAdding(false); setTitle(""); setDescription(""); setUrl(""); };
+
+    const upload = async () => {
+        try {
+            const picked = await DocumentPicker.getDocumentAsync({
+                type: ["application/pdf", "image/png", "image/jpeg"], copyToCacheDirectory: true,
+            });
+            if (picked.canceled) return;
+            setBusy(true);
+            const file = picked.assets[0];
+            const body = new FormData();
+            body.append("classid", classid);
+            body.append("title", title || file.name);
+            body.append("description", description);
+            if (Platform.OS === "web" && file.file) body.append("file", file.file);
+            else body.append("file", { uri: file.uri, name: file.name, type: file.mimeType } as any);
+            await request("/file", body);
+            reset();
+            await load();
+        } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to upload file."); }
+        finally { setBusy(false); }
+    };
+
+    const open = async (resource: Resource) => {
+        try {
+            if (resource.type === "link" && resource.url && /^https?:\/\//i.test(resource.url)) {
+                await Linking.openURL(resource.url);
+                return;
+            }
+            if (resource.legacy || !network.serverPath) throw new Error("This file has not yet been migrated.");
+            const remote = network.serverPath + "/api/resources/" + classid + "/" + resource.id + "/download";
+            const headers = { Authorization: "Bearer " + account.data.token };
+            const name = (resource.name ?? "document").replace(/[^a-zA-Z0-9_.-]/g, "_");
+            if (Platform.OS === "web") {
+                const response = await fetch(remote, { headers });
+                if (!response.ok) throw new Error("Unable to download file.");
+                const blob = URL.createObjectURL(await response.blob());
+                const link = document.createElement("a");
+                link.href = blob; link.download = name; link.click();
+                setTimeout(() => URL.revokeObjectURL(blob), 1000);
+            } else {
+                if (!FileSystem.cacheDirectory || !await Sharing.isAvailableAsync()) throw new Error("File sharing is unavailable.");
+                const result = await FileSystem.downloadAsync(remote, FileSystem.cacheDirectory + resource.id + "-" + name, { headers });
+                if (result.status !== 200) throw new Error("Unable to download file.");
+                await Sharing.shareAsync(result.uri);
+                await FileSystem.deleteAsync(result.uri, { idempotent: true });
+            }
+        } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to open resource."); }
+    };
+
+    return (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 16, gap: 12 }}
+            refreshControl={<RefreshControl refreshing={busy} onRefresh={() => load()} />}>
+            {!!error && <Text style={style.text} accessibilityRole="alert">{error}</Text>}
+            {(!account.data.xcenter || !classid || classid === "oflclsid") ? (
+                <Text style={style.text}>Select a shared class and sign in with X-Center ID to use its resources.</Text>
+            ) : <>
+                <ResourceList title="Class resources" items={resources.map(resource => ({
+                    title: resource.title, description: resource.description, icon: resource.type === "file" ? "file" : "website",
+                    onPress: () => setSelected(resource),
+                }))} />
+                {!!cursor && <Pressable style={style.button} onPress={() => load(cursor)}><Text style={style.buttonText}>Load more</Text></Pressable>}
+                {selected && <View style={[style.card, { gap: 8 }]}>
+                    <Text style={style.headerText}>{selected.title}</Text>
+                    <Text style={style.text}>{selected.description}</Text>
+                    <Pressable style={style.button} onPress={() => open(selected)}><Text style={style.buttonText}>{selected.type === "link" ? "Open website" : "Download"}</Text></Pressable>
+                </View>}
+                {teacher && <Pressable style={style.button} onPress={() => setAdding(!adding)}><Text style={style.buttonText}>{adding ? "Cancel" : "Add resource"}</Text></Pressable>}
+                {teacher && adding && <View style={[style.card, { gap: 12 }]}>
+                    <TextInput placeholder="Title" accessibilityLabel="Title" value={title} onChangeText={setTitle} maxLength={100} style={[style.text, { padding: 8 }]} />
+                    <TextInput placeholder="Description" accessibilityLabel="Description" value={description} onChangeText={setDescription} maxLength={4000} multiline style={[style.text, { padding: 8 }]} />
+                    <TextInput placeholder="https://…" accessibilityLabel="Website address" value={url} onChangeText={setUrl} keyboardType="url" autoCapitalize="none" style={[style.text, { padding: 8 }]} />
+                    <Pressable style={style.button} disabled={busy || !title.trim() || !url.trim()} onPress={saveLink}><Text style={style.buttonText}>Add link</Text></Pressable>
+                    {network.uploadsAllowed && <Pressable style={style.button} disabled={busy} onPress={upload}><Text style={style.buttonText}>Choose file</Text></Pressable>}
+                </View>}
+                {busy && <ActivityIndicator />}
+            </>}
+        </ScrollView>
     );
-    
-    switch (id) {
-        case 'all': 
-            return <AllResources classid={activeClassId} />;
-        default:
-            return <View style={[commonStyle.dashboardSection, { flex: 1 }]}><ResourceTab classid={activeClassId} resourceid={id as string}/></View>
-    }
 }

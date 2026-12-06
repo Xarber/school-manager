@@ -79,9 +79,13 @@ export function filterExamsDate(days: number, exams: any) {
     return mapped;
 }
 
+function applyCalendarLocale() {
+    LocaleConfig.locales.lang = i18n.t("components.calendar.localeconfig");
+    LocaleConfig.defaultLocale = "lang";
+}
+applyCalendarLocale();
+
 function CalendarComponent({userData}: {userData: UserData}) {
-    LocaleConfig.locales['lang'] = i18n.t("components.calendar.localeconfig");
-    LocaleConfig.defaultLocale = 'lang';
     const theme = useTheme();
     const router = useRouter();
     const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
@@ -89,6 +93,7 @@ function CalendarComponent({userData}: {userData: UserData}) {
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
     const [refreshing, setRefreshing] = useState(false);
     const language = useLanguage();
+    useEffect(() => applyCalendarLocale(), [language]);
 
     const safeAreaInsets = useSafeAreaInsets();
     const bottomInset = safeAreaInsets.bottom || 20;

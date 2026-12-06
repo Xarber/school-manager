@@ -25,6 +25,7 @@ import { regroupLessonsByDate } from "../registry/lessons/[id]";
 import { useAlert } from "@/components/alert/AlertContext";
 
 function HomeScreen({userData}: {userData: UserData}) {
+    const language = useLanguage();
     const theme = useTheme();
     const router = useRouter();
     const [refreshing, setRefreshing] = useState(false);
@@ -142,7 +143,7 @@ function HomeScreen({userData}: {userData: UserData}) {
         userdata: userData
     };
 
-    const today = findToday(useLanguage());
+    const today = findToday(language);
 
     return (
         <>

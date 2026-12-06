@@ -1,3 +1,6 @@
+import DeveloperReleaseNotes from "@/components/DeveloperReleaseNotes";
+import { ChangelogScreen } from "@/components/ReleaseNotes";
+import XCenterAccount from "@/components/XCenterAccount";
 import { useAlert } from "@/components/alert/AlertContext";
 import DashboardItem from "@/components/dashboardItem";
 import { themeList } from "@/constants/colors";
@@ -19,20 +22,23 @@ import { ActivityIndicator, Platform, ScrollView, Switch, Text, TextInput, Touch
 import { RadioButton } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export default function settingsPage() {
+export default function SettingsPage() {
     const params = useLocalSearchParams();
     const action = params.page as string;
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const accountData = useAccountData();
 
+    if (action?.startsWith("changelog-")) return <ChangelogScreen version={action.slice("changelog-".length)} />;
+
     switch (action) {
+        case "changelog": return <ChangelogScreen />;
         case "appearance": 
             return <View style={[commonStyle.dashboardSection, {flex: 1}]}><AppearanceTab /></View>;
         case "language":
             return <View style={[commonStyle.dashboardSection, {flex: 1}]}><LanguageTab /></View>;
         case "security":
-            return accountData.data.active ? <View style={[commonStyle.dashboardSection, {flex: 1}]}><SecurityTab /></View> : <AllSettingsTab />;
+            return accountData.data.active && !accountData.data.xcenter ? <View style={[commonStyle.dashboardSection, {flex: 1}]}><SecurityTab /></View> : <AllSettingsTab />;
         case "notifications":
             return <View style={[commonStyle.dashboardSection, {flex: 1}]}><NotificationsTab /></View>;
         case "applock":
@@ -675,7 +681,7 @@ function AppearanceTab() {
     });
 
     let contrastPaletteValues = Object.values(theme.contrastPalette);
-    let contrastColor = contrastPaletteValues[Math.floor(Math.random() * contrastPaletteValues.length)];
+    const contrastColor = contrastPaletteValues[0] ?? theme.text;
 
     if (!themes.includes(userData.data.settings.theme) && !hiddenthemes.includes(userData.data.settings.theme) && !specialthemes.includes(userData.data.settings.theme)) userData.save({...userData.data, settings: {...userData.data.settings, theme: "system"}});
     else if (hiddenthemes.includes(userData.data.settings.theme)) return (
@@ -745,11 +751,17 @@ function AllSettingsTab() {
                 </View>}
                 <View style={optimizationStyle.item}>
                     <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
+                        <XCenterAccount />
+                        <DashboardItem title={i18n.t("introduction.settings")} items={[
+                            { title: i18n.t("introduction.replay"), onPress: () => router.push({ pathname: "/", params: { tour: "1" } }) },
+                            { title: i18n.t("releaseNotes.history"), onPress: () => router.push("/profile/settings/changelog") },
+                            ...(Platform.OS === "web" ? [{ title: i18n.t("introduction.landing.return"), onPress: () => router.push({ pathname: "/", params: { landing: "1" } }) }] : []),
+                        ]} />
                         <DashboardItem title={i18n.t("profile.settings.general.title")} items={[
                             { title: i18n.t("profile.settings.general.profile.title"), description: i18n.t("profile.settings.general.profile.description"), onPress: () => {
                                 router.push("/profile/profiledata");
                             } },
-                            (accountData.data.active && { title: i18n.t("profile.settings.general.security.title"), description: i18n.t("profile.settings.general.security.description"), onPress: () => {
+                            (accountData.data.active && !accountData.data.xcenter && { title: i18n.t("profile.settings.general.security.title"), description: i18n.t("profile.settings.general.security.description"), onPress: () => {
                                 router.push("/profile/settings/security");
                             } }),
                             { title: i18n.t("profile.settings.general.applock.title"), description: i18n.t("profile.settings.general.applock.description"), onPress: () => {
@@ -770,6 +782,7 @@ function AllSettingsTab() {
                                 AsyncStorage.clear().then(()=>alert.show({title: i18n.t("profile.settings.data.clear.success.title"), message: i18n.t("profile.settings.data.clear.success.description")}));
                             } },
                         ]} noItemsText={i18n.t("profile.settings.data.noitems.text")} />
+                        <DeveloperReleaseNotes />
                     </ScrollView>
                 </View>
             </View>

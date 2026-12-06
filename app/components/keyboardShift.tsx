@@ -1,4 +1,4 @@
-import { useHeaderHeight } from "expo-router/react-navigation";
+import { HeaderHeightContext } from "expo-router/react-navigation";
 import * as React from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,10 +9,7 @@ type Props = {
 }
 
 export const KeyboardShift = ({ children, extraPadding }: Props) => {
-  let height = 0;
-  try {
-    height = useHeaderHeight();
-  } catch (e) {}
+  const height = React.useContext(HeaderHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
 
   return (

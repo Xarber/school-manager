@@ -1,4 +1,86 @@
 {
+    "examSchedule": {
+        "title": "Exam slots",
+        "loadFailed": "Could not load the exam schedule.",
+        "locked": "Booking is closed.",
+        "open": "Choose an available slot.",
+        "empty": "No slots have been added.",
+        "booked": "Your booking",
+        "book": "Book this slot",
+        "date": "Date and time",
+        "capacity": "Capacity (optional)",
+        "invalid": "Enter a valid date, time and capacity.",
+        "duplicate": "A slot already exists at that time.",
+        "add": "Add slot",
+        "lock": "Close booking",
+        "lessonUnavailable": "This lesson is unavailable."
+    },
+    "introduction": {
+        "homeworkScreenshot": "School Manager homework list on iPhone",
+        "settings": "About School Manager",
+        "landing": {
+            "title": "School, in one place.",
+            "description": "Organize subjects, lessons, homework and exams. Start with an offline class, or sign in to join a shared class.",
+            "open": "Open web app",
+            "downloads": "Install School Manager",
+            "releases": "GitHub Releases",
+            "guide": "Quick-start guide",
+            "return": "About School Manager"
+        },
+        "offline": {
+            "title": "Start with your offline class",
+            "description": "Open Profile → Offline class → Subjects to create your first subject. Add lessons and homework from the Registry. This class stays on the device."
+        },
+        "calendar": {
+            "title": "See what’s coming up",
+            "description": "The Calendar brings deadlines and exams together. Open a date to see what’s planned."
+        },
+        "shared": {
+            "title": "Join a shared class",
+            "description": "Sign in with X-Center ID and use an invitation from your teacher. Teachers manage subjects and publish lessons for the class."
+        },
+        "skip": "Skip",
+        "back": "Back",
+        "continue": "Continue",
+        "finish": "Done",
+        "replay": "Replay introduction",
+        "progress": "Step %{step} of %{total}"
+    },
+    "releaseNotes": {
+        "webUpdate": "Web update available",
+        "webDescription": "Reload when you are ready to apply the new web version.",
+        "reload": "Reload",
+        "later": "Later",
+        "history": "Release history",
+        "stable": "Stable",
+        "full": "Full changelog",
+        "whatsNew": "What’s New",
+        "empty": "No notes are available for this version.",
+        "passkeys": {
+            "title": "Passkey sign-in",
+            "description": "Sign in with a passkey and give saved passkeys recognizable names."
+        },
+        "sessions": {
+            "title": "Device sessions",
+            "description": "Review signed-in devices and revoke sessions you no longer use."
+        },
+        "fixes": {
+            "title": "Fixes & Improvements",
+            "description": "Smoother web scrolling and fixes for custom themes."
+        },
+        "scrolling": {
+            "title": "Web scrolling",
+            "description": "Scroll lesson and class lists more reliably on the web."
+        },
+        "themes": {
+            "title": "Custom themes",
+            "description": "Custom themes apply correctly when selected."
+        },
+        "altstore": {
+            "title": "AltStore source",
+            "description": "The iOS download source is available through AltDirect."
+        }
+    },
     "languages": {
         "en": "English",
         "it": "Italian"
@@ -18,6 +100,8 @@
         }
     },
     "components": {
+        "pickerError": "Could not open the picker. Try again.",
+        "saveFailed": "Could not save your changes.",
         "rootlayout": {
             "title": "School Manager",
             "description": "Cross-platform app designed by a student to help you manage your school life better!\nFind homework, lessons, and plan your study sessions easily!",
@@ -180,6 +264,12 @@
             "start": "Get Started"
         },
         "account": {
+            "migration": {
+                "entry": "Migrate an existing School Manager account",
+                "linkTitle": "Link your existing account",
+                "linkDescription": "Sign in to X-Center ID to link it to the School Manager account you just verified. Your classes and school records stay with that account.",
+                "verifyAgain": "Verify legacy account again"
+            },
             "stack": {
                 "title": "Account"
             },
@@ -548,6 +638,9 @@
             }
         },
         "lesson": {
+            "audience": {
+                "label": "Limit to selected students"
+            },
             "stack": {
                 "title": "Lesson"
             },
