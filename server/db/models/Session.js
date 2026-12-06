@@ -2,6 +2,8 @@ const { Schema, model, models } = require("mongoose");
 
 const SessionSchema = new Schema({
   account_id: { type: Schema.Types.ObjectId, ref: "Account", required: true, index: true },
+  legacyProofAt: Date,
+  xcenter: { type: Boolean, default: false },
   tokenId: { type: String, required: true, unique: true, index: true },
   deviceName: { type: String, required: true, maxlength: 120 },
   userAgent: { type: String, maxlength: 500 },

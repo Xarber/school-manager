@@ -5,6 +5,7 @@ const { UserInfo, UserData } = require('../../models/User');
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
 const paths = require('../paths.js');
+const { validateAudience, canViewLesson, visibleLesson } = require('../../examAudience');
 const { idGenerate } = require('../../idgenerator');
 
 const router = express.Router();
@@ -25,6 +26,7 @@ router.post(paths.dbGet, async (req, res) => {
     switch (true) {
       case !!lessonid:
         subjectInfo = await Subject.findOne({ lessons: lessonid });
+        if (!subjectInfo) return res.sendStatus(404);
         classInfo = await Class.findOne({ subjects: subjectInfo._id });
         break;
       case !!subjectid:
@@ -46,29 +48,24 @@ router.post(paths.dbGet, async (req, res) => {
       && !classInfo.teachers.some(t => t.equals(user.userinfo_id))
     ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
 
+    const teacher = !user.parent && classInfo.teachers.some(id => id.equals(user.userinfo_id));
+    const visible = lesson => canViewLesson(lesson, user.userinfo_id, teacher);
+    const serialize = lesson => visibleLesson(lesson, teacher);
     if (lessonid) {
-      const lesson = await Lesson.findOne({ _id: lessonid }).lean();
-      if (!lesson) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
-      return res.json({ success: true, data: lesson });
+      const lesson = await Lesson.findById(lessonid).lean();
+      if (!lesson || !visible(lesson)) return res.sendStatus(404);
+      return res.json({ success: true, data: serialize(lesson) });
     }
 
     if (subjectid) {
-      const subject = await Subject.findOne({ _id: subjectid }).lean();
-      if (!subject) return res.status(404).json({ error: req.t("errors.subject_not_found") });
-      return res.json({ success: true, data: subject.lesson || [] });
+      const lessons = await Lesson.find({ _id: { $in: subjectInfo.lessons } }).lean();
+      return res.json({ success: true, data: lessons.filter(visible).map(serialize) });
     }
 
-    if (!classInfo.subjects || classInfo.subjects.length === 0) {
-      return res.json({ success: true, data: [] });
-    }
-
-    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } })
-      .populate('lessons')
-      .lean();
-
+    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } }).populate('lessons').lean();
     const result = subjects.map(subject => ({
       subjectid: subject._id,
-      data: subject.lessons || []
+      data: subject.lessons.filter(visible).map(serialize),
     }));
 
     return res.json({ success: true, data: result });
@@ -92,7 +89,7 @@ router.post(paths.dbCreate, async (req, res) => {
 
     const classInfo = await Class.findOne({ _id: classid });
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-    if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_create_teacher_only") });
+    if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_create_teacher_only") });
 
     const subjectInfo = await Subject.findOne({ _id: subjectid });
     if (!subjectInfo) return res.status(404).json({ error: req.t("errors.subject_not_found") });
@@ -102,6 +99,9 @@ router.post(paths.dbCreate, async (req, res) => {
 
     const { title, description, date, time, room, isExam, isScheduled } = req.body;
     if (!title) return res.status(400).json({ error: req.t("errors.lesson_title_required") });
+
+    const audience = validateAudience(req.body.audience ?? [], classInfo.students, isExam === true);
+    if (!audience || user.parent) return res.status(400).json({ error: 'Select exam recipients from this class.' });
 
     const newLesson = new Lesson({
         //lessonid: `lesson_${idGenerate()}`,
@@ -113,7 +113,8 @@ router.post(paths.dbCreate, async (req, res) => {
         room: room || undefined,
         material: [],
         scheduled: isScheduled || false,
-        isExam: isExam || false,
+        isExam: isExam === true,
+        audience,
         addedAt: new Date().toISOString(),
         editedAt: Date.now(),
     });
@@ -149,7 +150,7 @@ router.post(paths.dbDelete, async (req, res) => {
 
     const classInfo = await Class.findOne({ subjects: subjectInfo._id });
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-    if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_delete_teacher_only") });
+    if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_delete_teacher_only") });
 
     // Remove lesson from subject
     subjectInfo.lessons = subjectInfo.lessons.filter(lsId => lsId.toString() !== lesson._id.toString());
@@ -183,9 +184,17 @@ router.post(paths.dbUpdate, async (req, res) => {
 
     const classInfo = await Class.findOne({ subjects: subjectInfo._id });
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-    if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_update_teacher_only") });
+    if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.lesson_update_teacher_only") });
 
     const { title, description, date, time, room, isExam, isScheduled } = req.body;
+
+    if (user.parent) return res.sendStatus(403);
+    if (req.body.audience !== undefined) {
+      const audience = validateAudience(req.body.audience, classInfo.students, (isExam ?? lesson.isExam) === true);
+      if (!audience) return res.status(400).json({ error: 'Select exam recipients from this class.' });
+      lesson.audience = audience;
+    }
+    if (isExam === false) lesson.audience = [];
 
     if (title !== undefined) lesson.title = title;
     if (description !== undefined) lesson.description = description;

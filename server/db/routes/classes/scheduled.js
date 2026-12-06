@@ -5,6 +5,7 @@ const { UserInfo, UserData } = require('../../models/User');
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
 const paths = require('../paths.js');
+const { canViewLesson } = require('../../examAudience');
 const { idGenerate } = require('../../idgenerator');
 const { ScheduledLesson } = require('../../models/Scheduled.js');
 
@@ -31,11 +32,13 @@ router.post(paths.dbGet, async (req, res) => {
     lessonInfo = await Lesson.findOne({ _id: lessonid }).populate('schedule');
     if (!lessonInfo) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
 
-    const isTeacher = classInfo.teachers.some(t => t.equals(user.userinfo_id));
+    const isTeacher = !user.parent && classInfo.teachers.some(t => t.equals(user.userinfo_id));
     if (
       !classInfo.students.some(t => t.equals(user.userinfo_id))
       && !isTeacher
     ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
+
+    if (!lessonInfo.schedule || !canViewLesson(lessonInfo, user.userinfo_id, isTeacher)) return res.sendStatus(404);
 
     //* Get schedule for lesson (users and teachers)
     if (isTeacher) {
@@ -44,6 +47,8 @@ router.post(paths.dbGet, async (req, res) => {
       let data = lessonInfo.schedule.toObject();
 
       // Filter out data.dates.students that are not the user
+      const excluded = data.exclude.some(id => String(id) === String(user.userinfo_id));
+      data.exclude = excluded ? [user.userinfo_id] : [];
       data.dates = data.dates.map(date => {
         const students = date.students.map(s => {
           if (s.equals(user.userinfo_id)) return s;
@@ -82,24 +87,42 @@ router.post(paths.dbCreate, async (req, res) => {
     if (!lessonInfo) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
 
     if (
-      !classInfo.teachers.some(t => t.equals(user.userinfo_id))
+      user.parent || !classInfo.teachers.some(t => t.equals(user.userinfo_id))
     ) return res.status(403).json({ error: req.t("errors.schedule_update_teacher_only") });
+
+    if (!lessonInfo.isExam) return res.status(400).json({ error: 'Choose an exam to schedule.' });
 
     //* Update or create schedule for lesson (add days, move users etc.)
 
     const { dates, lock, exclude } = req.body;
-    if (!dates) return res.status(400).json({ error: req.t("errors.schedule_dates_required") });
+    if (!Array.isArray(dates) || dates.length > 100) return res.status(400).json({ error: req.t("errors.schedule_dates_required") });
     
     let parsedDates;
     try {
+      const eligible = new Set(classInfo.students
+        .filter(id => canViewLesson(lessonInfo, id, false)).map(String));
+      const assigned = new Set();
+      const days = new Set();
       parsedDates = dates.map(d => {
+        const timestamp = new Date(d.day).getTime();
+        if (!Number.isFinite(timestamp) || days.has(timestamp)) throw new Error('Choose unique, valid exam dates.');
+        days.add(timestamp);
+        const students = d.students ?? [];
+        if (!Array.isArray(students) || students.some(id => {
+          if (!eligible.has(id) || assigned.has(id)) return true;
+          assigned.add(id);
+          return false;
+        })) throw new Error('Each exam recipient can be assigned to one eligible slot.');
+        if (!Number.isInteger(d.availability) || (d.availability !== -1 && students.length > d.availability)) {
+          throw new Error('Capacity must accommodate the assigned students.');
+        }
         if (!d.day) throw new Error(req.t("errors.schedule_dates_day_required"));
         if (d.availability === undefined || isNaN(d.availability) || d.availability < -1)
           throw new Error(req.t("errors.schedule_dates_availability_required"));
 
         return {
           day: new Date(d.day),
-          students: d.students || [],
+          students,
           availability: d.availability,
           addedAt: new Date().toISOString(),
           editedAt: Date.now(),
@@ -162,7 +185,7 @@ router.post(paths.dbDelete, async (req, res) => {
     if (!lessonInfo) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
 
     if (
-      !classInfo.teachers.some(t => t.equals(user.userinfo_id))
+      user.parent || !classInfo.teachers.some(t => t.equals(user.userinfo_id))
     ) return res.status(403).json({ error: req.t("errors.schedule_delete_teacher_only") });
 
     let scheduleData = await ScheduledLesson.findOne({ _id: lessonInfo.schedule });
@@ -207,12 +230,17 @@ router.post(paths.dbUpdate, async (req, res) => {
 
     let scheduleData = await ScheduledLesson.findOne({ _id: lessonInfo.schedule });
     if (!scheduleData) return res.status(404).json({ error: req.t("errors.schedule_not_found") });
+    if (user.parent || !canViewLesson(lessonInfo, user.userinfo_id, false)
+        || scheduleData.exclude.some(id => id.equals(user.userinfo_id))) return res.sendStatus(403);
     if (scheduleData.lock) return res.status(403).json({ error: req.t("errors.schedule_update_teacher_only") });
 
     const { day } = req.body;
     if (!day) return res.status(400).json({ error: req.t("errors.schedule_dates_day_required") });
 
     let dateData = scheduleData.dates.find(d => new Date(d.day).getTime() === new Date(day).getTime());
+    if (dateData && dateData.availability !== -1 && dateData.students.length >= dateData.availability) {
+      return res.status(409).json({ error: 'This exam slot is full.' });
+    }
     if (!dateData) return res.status(404).json({ error: req.t("errors.schedule_dates_day_required") });
 
     if (scheduleData.dates.find(d => d.students.some(s => s.equals(user.userinfo_id)))) return res.status(403).json({ error: req.t("errors.schedule_update_teacher_only") });

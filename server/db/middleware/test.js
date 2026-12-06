@@ -3,7 +3,7 @@ const router = require('express').Router();
 
 function connectionTest(req, res) {
     const token = req.header('Authorization')?.replace('Bearer ', '');
-    const uploadsEnabled = Boolean(process.env.ALLOW_UPLOADS) ?? false;
+    const uploadsEnabled = process.env.ALLOW_UPLOADS === "true";
 
     //set debug metrics
     let authenticated = false;

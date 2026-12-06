@@ -16,6 +16,7 @@ const { Account } = require("../models/Account");
 const { UserInfo, UserData } = require("../models/User");
 const { Debug } = require("../models/Debug");
 const { createSessionToken } = require("../session");
+const { canStartLegacyLink } = require("../legacyMigration");
 
 const paths = require("./paths");
 
@@ -187,7 +188,7 @@ async function createLoginToken(account_id, parent = false, req) {
     if (!userData || !userInfo || !debugData) return null;
 
     if (account.locked || !account.active) return null;
-    const { token } = await createSessionToken({ account, userData, userInfo, debugData, parent, req });
+    const { token } = await createSessionToken({ account, userData, userInfo, debugData, parent, req, legacyProofAt: new Date() });
 
     return {
         token,
@@ -247,6 +248,10 @@ router.post("/exchange/start", async (req, res) => {
         }
         if (action === "add" && !req.user) {
             return res.status(401).json({ error: req.t("errors.not_authenticated") });
+        }
+
+        if (action === "add" && !canStartLegacyLink(req.user, req.session)) {
+            return res.status(403).json({ error: "Verify your legacy account before adding a passkey." });
         }
 
         const { code } = await createExchange({
@@ -395,6 +400,10 @@ router.post(paths.dbCreate, async (req, res) => {
                 return res.status(400).json({ error: "Exchange code is invalid, expired, or already used" });
             }
 
+            if (!browserExchange && !canStartLegacyLink(req.user, req.session)) {
+                return res.status(403).json({ error: "Verify your legacy account before adding a passkey." });
+            }
+
             const user = await getRegistrationUser(browserExchange
                 ? { account_id: browserExchange.account_id, parent: browserExchange.parent }
                 : req.user);
@@ -466,6 +475,10 @@ router.post(paths.dbCreate, async (req, res) => {
             if (challenge.exchange_id && !browserExchange) {
                 return res.status(400).json({ error: "Exchange expired" });
             }
+            if (!browserExchange && !canStartLegacyLink(req.user, req.session)) {
+                return res.status(403).json({ error: "Verify your legacy account before adding a passkey." });
+            }
+
             const user = await getRegistrationUser(browserExchange
                 ? { account_id: challenge.account_id, parent: challenge.parent }
                 : req.user);

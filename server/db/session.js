@@ -8,7 +8,7 @@ function getSessionExpiry() {
   return new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 }
 
-function signSessionToken({ userData, userInfo, account, debugData, parent = false, sessionId }) {
+function signSessionToken({ userData, userInfo, account, debugData, parent = false, sessionId, expiresAt }) {
   return jwt.sign(
     {
       userdata_id: userData._id,
@@ -20,7 +20,7 @@ function signSessionToken({ userData, userInfo, account, debugData, parent = fal
       session_id: sessionId,
     },
     process.env.JWT_SECRET,
-    { expiresIn: `${SESSION_DAYS}d` },
+    { expiresIn: expiresAt ? Math.max(1, Math.floor((expiresAt.getTime() - Date.now()) / 1000)) : `${SESSION_DAYS}d` },
   );
 }
 
@@ -41,19 +41,21 @@ function getAppVersion(req) {
     : undefined;
 }
 
-async function createSessionToken({ account, userData, userInfo, debugData, parent = false, req }) {
+async function createSessionToken({ account, userData, userInfo, debugData, parent = false, req, xcenter = false, expiry, legacyProofAt }) {
   const tokenId = crypto.randomUUID();
-  const expiresAt = getSessionExpiry();
+  const expiresAt = expiry || getSessionExpiry();
   const session = await Session.create({
     account_id: account._id,
     tokenId,
+    xcenter,
+    legacyProofAt,
     deviceName: getDeviceName(req),
     userAgent: (req.get("User-Agent") || "").slice(0, 500),
     appVersion: getAppVersion(req),
     expiresAt,
   });
 
-  const token = signSessionToken({ userData, userInfo, account, debugData, parent, sessionId: session.tokenId });
+  const token = signSessionToken({ userData, userInfo, account, debugData, parent, sessionId: session.tokenId, expiresAt });
 
   return { token, session, expiresAt };
 }

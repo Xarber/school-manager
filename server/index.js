@@ -34,6 +34,7 @@ const locales = require("./db/middleware/locales.js");
 
 const userRoutes = require('./db/routes/users');
 const accountRoutes = require('./db/routes/account');
+const { router: xcenterRoutes } = require('./db/routes/xcenter');
 const debugRoutes = require('./db/routes/debug');
 const authRoutes = require('./db/routes/auth');
 
@@ -48,6 +49,9 @@ const subjectsRoutes = require('./db/routes/classes/subjects');
 const invitationRoutes = require('./db/routes/invitation');
 const uploadRoutes = require('./db/routes/db/upload');
 const passkeyRoutes = require('./db/routes/passkeys');
+const chatRoutes = require('./db/routes/chat');
+const { router: schoolRoutes } = require('./db/routes/schools');
+const { router: resourceRoutes } = require('./db/routes/resources');
 
 async function connectDB() {
     let mongoDBuri = process.env.MONGODB_URI
@@ -64,11 +68,9 @@ async function connectDB() {
         console.warn("[DB] Using local database:", mongoDBuri);
     }
 
-    mongoose.connect(mongoDBuri, {
+    await mongoose.connect(mongoDBuri, {
         dbName: `schoolmanager-${branch}`,
         appName: "SchoolManager-API",
-    }).catch(err => {
-        console.error('MongoDB connection error:', err);
     });
 }
 
@@ -91,12 +93,16 @@ async function startServer() {
     app.use(express.json());
     app.use(locales);
     app.use(debugTest);  // Debug middleware for metrics and testing
+    app.use('/api/account', xcenterRoutes);
     app.use('/api/auth', authRoutes);
 
     app.use(auth);
     app.use('/api/passkeys', passkeyRoutes);
     app.use(authEnforce);
 
+    app.use('/api/chat', chatRoutes);
+    app.use('/api/schools', schoolRoutes);
+    app.use('/api/resources', resourceRoutes);
     app.use('/api/account', accountRoutes);  // todo: Delete account
     app.use('/api/users', userRoutes);  // Mount routes
 

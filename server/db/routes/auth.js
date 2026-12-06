@@ -2,10 +2,8 @@ const express = require('express');
 const nodemailer = require('nodemailer');
 const resend = require("resend");
 const crypto = require('crypto');
-const mongoose = require('mongoose');
 const { UserInfo, UserData } = require('../models/User'); // Adjust path
 const { Account } = require('../models/Account');
-const { uuidGenerate, idGenerate } = require('../idgenerator');
 const { Verification } = require('../models/Verification');
 const { Debug } = require('../models/Debug');
 const { createSessionToken } = require('../session');
@@ -13,18 +11,6 @@ const paths = require('./paths.js');
 const speakeasy = require('speakeasy');
 const handlebars = require('handlebars');
 const fs = require('fs');
-
-function generate2FA(user) {
-  const secret = speakeasy.generateSecret({
-    length: 20,
-    name: `${process.env.APP_NAME ?? "App"} (${user})`
-  });
-
-  return {
-    base32: secret.base32,
-    otpauth_url: secret.otpauth_url
-  };
-}
 
 function verify2FA(user, token, window = 1) {
   return speakeasy.totp.verify({
@@ -172,7 +158,6 @@ router.post(paths.authenticateOtp, async (req, res) => {
     }
 
     // Check if user exists
-    let isNewUser = false;
     let isParent = false;
     let userInfo = await UserInfo.findOne({ email: emailQuery(email) });
     if (!userInfo) {
@@ -183,133 +168,18 @@ router.post(paths.authenticateOtp, async (req, res) => {
     let debugData = (userInfo && await Debug.findOne({ userid: userInfo.userid })) || null;
     let account = (userInfo && await Account.findOne({ userid: userInfo.userid })) || null;
 
-    let sendLoginEmail = false;
-    const verification = await Verification.findOne({ email, code }).lean() || null;
-    switch (true) {
-      case (verification != null):
-        // Valid code
-        break;
-      case (
-        account &&
-        account.otpbackup &&
-        verify2FA(account.otpbackup, code)
-      ):
-        // Backup Key
-        break;
-      case (
-        typeof process.env.AUTH_SECRET === "string" &&
-        verify2FA({base32: process.env.AUTH_SECRET}, code, 0)
-      ):
-        // Master Key if enabled in server
-        sendLoginEmail = true;
-        break;
-      default:
-        // Invalid code
-        return res.status(400).json({ error: req.t("errors.invalid_otp") });
+    if (!userInfo || !account?.active || account.locked || !userData || !debugData) {
+      return res.status(400).json({ error: req.t("errors.invalid_otp") });
     }
 
-    if (sendLoginEmail) {
-      const templatePath = path.join(__dirname, '../models/adminlogin.html');
-      const emailHTML = fs.readFileSync(templatePath, 'utf8');
-      const template = handlebars.compile(emailHTML);
-
-      const now = new Date();
-      const formattedDate =
-        String(now.getDate()).padStart(2, '0') + '/' +
-        String(now.getMonth() + 1).padStart(2, '0') + '/' +
-        now.getFullYear().toString() + ' ' +
-        String(now.getHours()).padStart(2, '0') + ':' +
-        String(now.getMinutes()).padStart(2, '0');
-
-      console.log(formattedDate);
-
-      const html = template({ 
-        date: formattedDate,
-        title: req.t("emails.adminlogin.html.title"),
-        subtitle: req.t("emails.adminlogin.html.subtitle", { date: formattedDate }),
-        infoDate: req.t("emails.adminlogin.html.info.date"),
-        footerCopy: req.t("emails.adminlogin.html.footer.copy"),
-        footerText: req.t("emails.adminlogin.html.footer.text")
-      });
-
-      // Send email
-      const mailOptions = {
-        from: `"School Manager" <${process.env.ICLOUD_NODEMAILER_SENDFROM}>`,
-        to: email,
-        subject: req.t("emails.adminlogin.subject"),
-        text: req.t("emails.adminlogin.text", { date: formattedDate }),
-        html
-      };
-
-      try {
-        if (process.env.EMAIL_SEND_MODE === 'resend') await sendWithTimeout(transporter.emails.send(mailOptions));
-        if (process.env.EMAIL_SEND_MODE === 'nodemailer') await sendWithTimeout(transporter.sendMail(mailOptions));
-      } catch(e) {
-        console.warn(`[AUTH] Failed to send admin login code to ${email}\n`);
-        if (!process.argv.includes("-o") && !process.argv.includes("--force-online")) throw e;
-      }
+    // Consume an unexpired email code in the same operation that verifies it.
+    const verification = await Verification.findOneAndDelete({
+      email, code, createdAt: { $gt: new Date(Date.now() - 300_000) },
+    });
+    const backupCode = account.otpbackup?.base32 && verify2FA(account.otpbackup, code);
+    if (!verification && !backupCode) {
+      return res.status(400).json({ error: req.t("errors.invalid_otp") });
     }
-    
-    if (!userInfo) {
-      // Create new user
-      const newUserid = `user_${idGenerate()}`; // Ensure valid ID
-      isNewUser = true;
-
-      userInfo = new UserInfo({
-        userid: newUserid,
-        name: 'New', // Default; update later via profile
-        surname: 'User',
-        parentemail: [],
-        email,
-        role: "teacher", // TODO: REMOVE THIS AFTER STABLE RELEASE! (maybe)
-        addedAt: new Date().toISOString(),
-        editedAt: Date.now(),
-      });
-      await userInfo.save();
-
-      userData = new UserData({
-        userid: newUserid,
-        userInfo: userInfo._id,
-        settings: {},
-        classes: [],
-        grades: [],
-        completedhomework: [],
-        addedAt: new Date().toISOString(),
-        editedAt: Date.now(),
-      });
-      await userData.save();
-
-      // Create account data
-      account = new Account({
-        userid: newUserid,
-        userData: userData._id,
-        pushToken: [],
-        locked: false,
-        active: true,
-        otpbackup: generate2FA(email),
-        addedAt: new Date().toISOString(),
-        editedAt: Date.now(),
-      });
-      await account.save();
-
-      // Create debug data
-      debugData = new Debug({
-        userid: newUserid,
-        firstLaunch: false,
-        firstLaunchDate: new Date().toString(),
-        lastLaunchDate: new Date().toString(),
-        launchCount: 1,
-        appVersion: "1.0.0",
-        errorLogs: [],
-        performanceMetrics: [],
-        addedAt: new Date().toISOString(),
-        editedAt: Date.now(),
-      });
-      await debugData.save();
-    }
-
-    // Delete used verification
-    if (verification) await Verification.deleteOne({ _id: verification._id });
 
     const { token } = await createSessionToken({
       account,
@@ -317,6 +187,7 @@ router.post(paths.authenticateOtp, async (req, res) => {
       userInfo,
       debugData,
       parent: isParent,
+      legacyProofAt: verification ? new Date() : undefined,
       req,
     });
 
@@ -324,7 +195,7 @@ router.post(paths.authenticateOtp, async (req, res) => {
       success: true,
       token,
       email,
-      isNewUser
+      isNewUser: false
     });
   } catch (error) {
     console.error('Verify error:', error);

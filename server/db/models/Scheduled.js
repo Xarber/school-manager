@@ -6,7 +6,7 @@ const ScheduledDateSchema = new Schema({
     availability: {type: Number, required: true, default: -1, min: -1},
     addedAt: {type: String, required: true},
     editedAt: {type: Number, required: true},
-});
+}, { optimisticConcurrency: true });
 
 const ScheduledLessonSchema = new Schema({
     dates: [{type: ScheduledDateSchema}],
@@ -14,7 +14,7 @@ const ScheduledLessonSchema = new Schema({
     exclude: [{type: Schema.Types.ObjectId, ref: 'UserInfo'}],
     addedAt: {type: String, required: true},
     editedAt: {type: Number, required: true},
-});
+}, { optimisticConcurrency: true });
 
 const ScheduledLesson = models.ScheduledLesson || model('ScheduledLesson', ScheduledLessonSchema);
 

@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { Session } = require('../models/Session');
 const { Account } = require('../models/Account');
+const { providerSession } = require('../xcenter');
 
 module.exports = async (req, res, next) => {
   const token = req.header('Authorization')?.replace('Bearer ', '');
@@ -25,8 +26,20 @@ module.exports = async (req, res, next) => {
       session.lastUsedAt = new Date();
       await session.save();
     }
-    req.user = decoded;
     req.session = session;
+    if (session.xcenter) {
+      try {
+        req.provider = await providerSession(req);
+      } catch (error) {
+        // Temporary service or refresh failures should not sign the device out.
+        req.session = undefined;
+        if (error.status === 401 || error.status === 404) {
+          return res.status(401).json({ error: 'Invalid token' });
+        }
+        return res.status(503).json({ error: 'Account service is temporarily unavailable.' });
+      }
+    }
+    req.user = decoded;
     return next();  // Pass to next (load data)
   } catch (err) {
     return next();

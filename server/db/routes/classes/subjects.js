@@ -4,6 +4,8 @@ const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
 const { UserInfo, UserData } = require('../../models/User');
 const paths = require('../paths.js');
+const { Lesson } = require('../../models/Lesson');
+const { canViewLesson } = require('../../examAudience');
 const { idGenerate } = require('../../idgenerator');
 
 const router = express.Router();
@@ -30,6 +32,12 @@ router.post(paths.dbGet, async (req, res) => {
             && !classInfo.teachers.some(t => t.equals(userInfo._id))
         ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
 
+        if (user.parent || !classInfo.teachers.some(id => id.equals(user.userinfo_id))) {
+            const lessons = await Lesson.find({ _id: { $in: subject.lessons } }).select('audience').lean();
+            const visible = new Set(lessons.filter(lesson => canViewLesson(lesson, user.userinfo_id, false))
+                .map(lesson => String(lesson._id)));
+            subject.lessons = subject.lessons.filter(id => visible.has(String(id)));
+        }
         res.json({ success: true, data: subject });
     } catch (error) {
         console.error('Get subject error:', error);
@@ -50,7 +58,7 @@ router.post(paths.dbCreate, async (req, res) => {
 
         const classInfo = await Class.findOne({ _id: classid });
         if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-        if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_create_teacher_only") });
+        if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_create_teacher_only") });
 
         const { name, maxgrade, gradeType, allowOwnGrades } = req.body;
         if (!name) return res.status(400).json({ error: req.t("errors.subject_name_required") });
@@ -93,7 +101,7 @@ router.post(paths.dbDelete, async (req, res) => {
 
         const classInfo = await Class.findOne({ subjects: subjectid });
         if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-        if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_delete_teacher_only") });
+        if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_delete_teacher_only") });
 
         const subjectInfo = await Subject.findOne({ _id: subjectid });
         if (!subjectInfo) return res.status(404).json({ error: req.t("errors.subject_not_found") });
@@ -124,7 +132,7 @@ router.post(paths.dbUpdate, async (req, res) => {
 
         const classInfo = await Class.findOne({ subjects: subjectid });
         if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-        if (!classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_update_teacher_only") });
+        if (user.parent || !classInfo.teachers.some(t => t.equals(userInfo._id))) return res.status(403).json({ error: req.t("errors.subject_update_teacher_only") });
 
         const subject = await Subject.findOne({ _id: subjectid });
         if (!subject) return res.status(404).json({ error: req.t("errors.subject_not_found") });
@@ -132,7 +140,13 @@ router.post(paths.dbUpdate, async (req, res) => {
         const { name, maxgrade, teacher, allowOwnGrades } = req.body;
         if (name !== undefined) subject.name = name;
         if (maxgrade !== undefined) subject.maxgrade = maxgrade;
-        if (teacher !== undefined) subject.teacher = teacher;
+        if (teacher !== undefined) {
+            const teachers = new Set(classInfo.teachers.map(String));
+            if (!Array.isArray(teacher) || !teacher.length || teacher.some(id => !teachers.has(id))) {
+                return res.status(400).json({ error: 'Assign teachers from this class.' });
+            }
+            subject.teacher = [...new Set(teacher)];
+        }
         if (allowOwnGrades !== undefined) subject.allowOwnGrades = allowOwnGrades;
         subject.editedAt = Date.now();
 

@@ -5,14 +5,16 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test db/*.test.js",
     "syncLocales": "node ./scripts/sync-locales.js",
     "createSecret": "node ./scripts/create-secret.js"
   },
   "author": "Xarber",
-  "license": "ISC",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@simplewebauthn/server": "^13.3.2",
+    "@xcenter-id/client": "file:../vendor/xcenter-id-client-0.8.0.tgz",
+    "@xcenter-id/server": "file:../vendor/xcenter-id-server-0.8.0.tgz",
     "better-auth": "^1.6.23",
     "better-fetch": "^1.1.2",
     "cors": "^2.8.6",

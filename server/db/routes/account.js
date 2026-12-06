@@ -5,6 +5,7 @@ const { Account } = require('../models/Account');
 const { Session } = require('../models/Session');
 const { getAppVersion, getDeviceName, renewSessionToken } = require('../session');
 const paths = require('./paths.js');
+const { preferences, updatePrivate } = require('../privateData');
 
 const router = express.Router();
 
@@ -17,6 +18,17 @@ router.post(paths.dbGet, async (req, res) => {
     const userData = await UserData.findOne({ _id: user.userdata_id }).populate(populate).exec();
     if (!userData) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
+    if (req.provider) {
+      const record = await preferences(req.provider.client, userData.settings);
+      const identity = await req.provider.client.userInfo();
+      if (identity.sub !== req.provider.subject) return res.status(403).json({ error: 'Invalid identity' });
+      const result = userData.toObject();
+      result.settings = record.data;
+      result.name = [identity.given_name, identity.family_name].filter(Boolean).join(' ') || identity.name;
+      result.userInfo = { ...result.userInfo, name: identity.given_name, surname: identity.family_name,
+        email: identity.email, username: identity.preferred_username };
+      return res.json({ success: true, data: result });
+    }
     res.json({ success: true, data: userData });
   } catch (error) {
     console.error('Get user error:', error);
@@ -44,6 +56,19 @@ router.post(paths.dbUpdate, async (req, res) => {
 
     const userInfo = await UserInfo.findOne({ _id: user.userinfo_id });
     if (!userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
+
+    if (req.provider) {
+      const { settings } = req.body;
+      if (settings) {
+        const record = await preferences(req.provider.client, userData.settings);
+        // Validate the same schema used by the existing application.
+        userData.settings = { ...record.data, ...settings };
+        await userData.validate();
+        await updatePrivate(req.provider.client, 'preferences', 'settings',
+          JSON.parse(JSON.stringify(userData.settings)), record);
+      }
+      return res.json({ success: true });
+    }
 
     let fullname = req.body.name;
     const { birthday, settings } = req.body;
@@ -110,6 +135,7 @@ router.post('/sessions/current/renew', async (req, res) => {
   try {
     if (!req.user || !req.session) return res.status(401).json({ error: req.t('errors.not_authenticated') });
 
+    if (req.session.xcenter) return res.json({ success: false, error: "X-Center sessions renew through the provider." });
     const { token, expiresAt } = renewSessionToken({ session: req.session, user: req.user });
     req.session.deviceName = getDeviceName(req);
     req.session.appVersion = getAppVersion(req);
