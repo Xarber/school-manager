@@ -1,0 +1,470 @@
+[
+  {
+    "id": "UADS-ARCH-001",
+    "title": "AGPL-3.0 license",
+    "section": 1,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-ARCH-002",
+    "title": "Modular implementation and planning",
+    "section": 2,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-003",
+    "title": "Regression preservation",
+    "section": 3,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DOC-004",
+    "title": "Project and feature documentation",
+    "section": 4,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-ARCH-005",
+    "title": "Framework compatibility",
+    "section": 5,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-GIT-006",
+    "title": "Repository governance",
+    "section": 6,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-GIT-007",
+    "title": "Conventional commits and development flow",
+    "section": 7,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-CI-008",
+    "title": "Build start gate and GitHub Actions",
+    "section": 8,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-CI-009",
+    "title": "Parallel mobile artifacts",
+    "section": 9,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-PLAT-010",
+    "title": "Multiplatform support",
+    "section": 10,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-PLAT-011",
+    "title": "Native integration",
+    "section": 11,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DATA-012",
+    "title": "Local-first and secure sync",
+    "section": 12,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-ARCH-013",
+    "title": "Plugin-ready architecture",
+    "section": 13,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DIST-014",
+    "title": "Distribution variants",
+    "section": 14,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DEV-015",
+    "title": "Developer options",
+    "section": 15,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-REL-016",
+    "title": "Release notes and history",
+    "section": 16,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-UI-017",
+    "title": "Progressive disclosure",
+    "section": 17,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-UI-018",
+    "title": "Accessible visual design",
+    "section": 18,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DATA-019",
+    "title": "Data provenance",
+    "section": 19,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DATA-020",
+    "title": "Sample data isolation",
+    "section": 20,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-SEC-021",
+    "title": "Security and reliability",
+    "section": 21,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-022",
+    "title": "Native validation",
+    "section": 22,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-023",
+    "title": "Automated testing",
+    "section": 23,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-OPS-024",
+    "title": "Deployment and rollback",
+    "section": 24,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DIST-025",
+    "title": "Alternative distribution",
+    "section": 25,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-026",
+    "title": "Complete feature evaluation",
+    "section": 26,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-GIT-027",
+    "title": "Safe autonomous execution",
+    "section": 27,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DOC-028",
+    "title": "Final reporting",
+    "section": 28,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-ARCH-029",
+    "title": "Development principles",
+    "section": 29,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-ARCH-030",
+    "title": "Instruction priority",
+    "section": 30,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-REL-031",
+    "title": "Automatic update detection",
+    "section": 31,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-PLAT-032",
+    "title": "PWA",
+    "section": 32,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-UI-033",
+    "title": "Branding and layered icons",
+    "section": 33,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-GIT-034",
+    "title": "Temporary branch cleanup",
+    "section": 34,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DEV-035",
+    "title": "Ideas tracking",
+    "section": 35,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-PLAT-036",
+    "title": "Web presence, X-Center hosting and motion",
+    "section": 36,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-UI-037",
+    "title": "Onboarding and real screenshots",
+    "section": 37,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-OPS-038",
+    "title": "Production configuration and server switcher",
+    "section": 38,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DIST-039",
+    "title": "Landing installation hub",
+    "section": 39,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-REL-040",
+    "title": "Release execution",
+    "section": 40,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-041",
+    "title": "Compliance governance",
+    "section": 41,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-042",
+    "title": "Quality gates",
+    "section": 42,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-SEC-043",
+    "title": "Trust boundaries and authentication",
+    "section": 43,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-REL-044",
+    "title": "Versioning and recovery",
+    "section": 44,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-OPS-045",
+    "title": "Observability and recovery",
+    "section": 45,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-046",
+    "title": "Traceability",
+    "section": 46,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-047",
+    "title": "Compliance bootstrap",
+    "section": 47,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-048",
+    "title": "Automated validation",
+    "section": 48,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-CI-049",
+    "title": "CI integration",
+    "section": 49,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-050",
+    "title": "Continuous evidence",
+    "section": 50,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-QA-051",
+    "title": "Verification evidence",
+    "section": 51,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  },
+  {
+    "id": "UADS-DOC-052",
+    "title": "Persistent queue",
+    "section": 52,
+    "priority": "mandatory",
+    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
+    "exceptionPolicy": "Explicit authorized exception only.",
+    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+  }
+]

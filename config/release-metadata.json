@@ -1,0 +1,11 @@
+{
+  "marketingVersionSource": "app/package.json",
+  "buildIdentitySource": "app/scripts/ci/build-context.js",
+  "channels": {
+    "stable": "master",
+    "beta": "beta",
+    "development": "development"
+  },
+  "releaseWorkflow": ".github/workflows/releases.yaml",
+  "status": "existing workflow; migration not authorized"
+}

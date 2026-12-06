@@ -1,0 +1,12 @@
+{
+  "web": {
+    "lcpMs": 2500,
+    "inpMs": 200,
+    "cls": 0.1
+  },
+  "backend": {
+    "healthP95Ms": 500,
+    "apiP95Ms": 1500
+  },
+  "status": "targets; not yet measured"
+}

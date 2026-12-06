@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["uadsVersion", "manifestVersion", "project", "features", "distribution", "qualityGates", "requirements", "exceptions"],
+  "properties": {
+    "uadsVersion": {"type": "string", "minLength": 1},
+    "manifestVersion": {"const": 1},
+    "project": {
+      "type": "object",
+      "required": ["name", "repository", "profiles", "framework", "platforms", "hosting"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
+        "profiles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["mobile-app", "desktop-app", "web-app", "web-service", "backend-service", "cli-tool", "library", "hybrid"]}},
+        "framework": {"type": "string"},
+        "platforms": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["ios", "android", "web", "macos", "windows", "linux"]}},
+        "hosting": {"type": "string"}
+      }
+    },
+    "features": {"type": "object", "minProperties": 1},
+    "distribution": {"type": "object"},
+    "qualityGates": {"type": "object"},
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "applicability", "state", "evidence"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^UADS-[A-Z]+-[0-9]{3}$"},
+          "applicability": {"enum": ["required", "conditional", "optional", "not-applicable", "approved-exception"]},
+          "state": {"enum": ["pending", "passed", "failed", "blocked", "not-applicable", "waived"]},
+          "evidence": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "scope", "reason", "risks", "approvedBy", "approvedOn"],
+        "properties": {
+          "id": {"type": "string"},
+          "scope": {"type": "string"},
+          "reason": {"type": "string"},
+          "risks": {"type": "string"},
+          "approvedBy": {"type": "string"},
+          "approvedOn": {"type": "string", "format": "date"},
+          "expiresOn": {"type": "string", "format": "date"}
+        }
+      }
+    }
+  }
+}

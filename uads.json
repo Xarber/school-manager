@@ -1,0 +1,361 @@
+{
+  "uadsVersion": "2026-12-06-user-supplied",
+  "manifestVersion": 1,
+  "project": {
+    "name": "School Manager",
+    "repository": "Xarber/school-manager",
+    "profiles": [
+      "mobile-app",
+      "web-app",
+      "desktop-app",
+      "backend-service"
+    ],
+    "framework": "Expo 58 / React Native 0.88 / Express 5 / Tauri",
+    "platforms": [
+      "ios",
+      "android",
+      "web",
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "hosting": "X-Center (target); existing deployment not migrated in this overhaul"
+  },
+  "features": {
+    "identity": "in-progress",
+    "serviceStorage": "in-progress",
+    "privateSync": "in-progress",
+    "pwa": "existing-unverified",
+    "onboarding": "existing-unverified",
+    "developerOptions": "pending-audit",
+    "ideas": "pending",
+    "sampleData": "pending",
+    "screenshotRendering": "pending",
+    "plugins": "architecture-only"
+  },
+  "distribution": {
+    "githubReleases": "existing",
+    "altSource": "existing",
+    "obtainium": "pending-verification"
+  },
+  "qualityGates": {
+    "server": "npm test",
+    "app": "npx tsc --noEmit; npm run lint",
+    "manifest": "python3 scripts/validate-uads.py"
+  },
+  "requirements": [
+    {
+      "id": "UADS-ARCH-001",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-ARCH-002",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-003",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DOC-004",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-ARCH-005",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-GIT-006",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-GIT-007",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-CI-008",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-CI-009",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-010",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-011",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DATA-012",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-ARCH-013",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DIST-014",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DEV-015",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-REL-016",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-017",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-018",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DATA-019",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DATA-020",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-SEC-021",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-022",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-023",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-OPS-024",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DIST-025",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-026",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-GIT-027",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DOC-028",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-ARCH-029",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-ARCH-030",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-REL-031",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-032",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-033",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-GIT-034",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DEV-035",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-036",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-037",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-OPS-038",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DIST-039",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-REL-040",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-041",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-042",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-SEC-043",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-REL-044",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-OPS-045",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-046",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-047",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-048",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-CI-049",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-050",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-051",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DOC-052",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    }
+  ],
+  "exceptions": []
+}
