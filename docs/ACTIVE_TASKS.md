@@ -91,3 +91,11 @@ Register and family work is in fedf9c5. SM-07 now supports roster management, ca
 ### Document text
 
 SM-06 and SM-11 now expose verified PDF text only to current class or school members. A single-page PDF fixture caught a cleanup incompatibility with unpdf 3.1.0. Correcting it restored extraction. Integrity, denial, stale revisions, deleted records and invalid PDFs are covered. Next connect local study, practice PDF creation and search. No issuer or device sessions were used.
+
+### User-requested checkpoint and 24-hour pause
+
+Pause requested 2026-12-21 21:09:48 UTC. Resume no earlier than 2026-12-22 21:09:48 UTC (22:09:48 Europe/Rome) unless the user changes that instruction. All remaining implementation is paused at the user's request. No automatic release, deployment or build.
+
+- f0ea92f covers the agenda and planner. ffe60e9 covers authenticated PDF text extraction. SM-11 is partially implemented. The checkpoint includes the study helpers and PDF writer, without UI wiring or model execution. Next add repeatable tests for the study logic and PDF generation, then implement the owner-scoped local index and connect the existing Search tab routes, on-device model adapters, study history and resource summaries. Continue the remaining queue, including SM-12, SM-14–20, before the build gate.
+- 33 app tests and 24 server tests passed. TypeScript and focused lint for the three study modules passed. An in-memory test generated and reopened a three-page PDF with Italian accents in Node. An earlier VM test crossed JavaScript realms, which pdf-lib rejects for page dimensions. The same-runtime test passed. Native and browser PDF export, real accounts, live mail, device pickers and full platform verification remain open. The app dependency audit still needs review. No release claims.
+- The hardware signing key was unavailable, so checkpoint commits are unsigned. The two existing Finder metadata changes remain outside the checkpoint. Local server credentials remain ignored. Preserve the overhaul branch and fast-forward testing only.
