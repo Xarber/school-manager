@@ -48,8 +48,10 @@ function visibleSchedule(record, studentId, teacher) {
 router.post('/get', endpoint(async req => {
     const { item, teacher } = await itemAccess(req, 'lessons', req.body.lessonid);
     requireValue(item.data.isExam && item.data.scheduled, 404);
-    const record = await get(req.provider.service, 'schedules', item.id);
-    requireValue(!record.data.archived, 404);
+    const record = await readPrivate(req.provider.service, 'schedules', item.id);
+    if (!record || record.data.archived) {
+        return { data: { dates: [], lock: false, exclude: [], _revision: record?.revision || 0 } };
+    }
     return { data: visibleSchedule(record, req.user.userinfo_id, teacher) };
 }));
 
@@ -58,7 +60,7 @@ router.post('/add', endpoint(async req => {
     const { service } = req.provider;
     const schedule = validateSlots(req.body, item.data, root.data.students);
     const prior = await readPrivate(service, 'schedules', item.id);
-    requireValue(!prior || prior.data.archived || prior.revision === req.body._revision,
+    requireValue(!prior || prior.revision === req.body._revision,
         409, 'Bookings have changed. Reload the exam.');
     const saved = await replace(service, 'schedules', prior || { id: item.id, revision: 0 }, {
         ...schedule, classid: root.id, _id: prior?.data._id || objectId(), editedAt: Date.now(),
@@ -75,16 +77,29 @@ router.post('/update', endpoint(async req => {
     const { item, teacher } = await itemAccess(req, 'lessons', req.body.lessonid);
     const me = req.user.userinfo_id;
     requireValue(!teacher && item.data.isExam && item.data.scheduled, 403);
-    const day = z.iso.datetime().parse(req.body.day);
+    const day = z.iso.datetime().nullable().parse(req.body.day);
+    const previous = z.iso.datetime().optional().parse(req.body.previousDay);
+    requireValue(day || previous);
     const record = await amend(req.provider.service, 'schedules', item.id, data => {
         requireValue(!data.archived && !data.lock && !data.exclude.includes(me), 403, 'Booking is closed.');
-        const slot = data.dates.find(entry => entry.day === day);
-        requireValue(slot, 404, 'This slot no longer exists.');
-        if (slot.students.includes(me)) return null;
-        requireValue(!data.dates.some(entry => entry.students.includes(me)), 409, 'Already booked.');
-        requireValue(slot.availability === -1 || slot.students.length < slot.availability, 409, 'This slot is full.');
-        return { ...data, editedAt: Date.now(), dates: data.dates.map(entry =>
-            entry === slot ? { ...slot, students: [...slot.students, me] } : entry) };
+        const mine = data.dates.find(entry => entry.students.includes(me));
+        if (mine?.day === day || (!mine && !day)) return null;
+        // A stale request must never remove a newer reservation. Check
+        // availability and move both seats in the same revision.
+        requireValue(mine?.day === previous, 409, 'Reload your booking.');
+        requireValue(!mine || Date.parse(mine.day) > Date.now(), 403, 'This exam has started.');
+        if (day) {
+            const slot = data.dates.find(entry => entry.day === day);
+            requireValue(slot, 404, 'This slot no longer exists.');
+            requireValue(Date.parse(day) > Date.now(), 403, 'This exam has started.');
+            requireValue(slot.availability === -1 || slot.students.length < slot.availability, 409, 'This slot is full.');
+        }
+        const dates = data.dates.map(entry => {
+            if (entry === mine) return { ...entry, students: entry.students.filter(id => id !== me) };
+            if (entry.day === day) return { ...entry, students: [...entry.students, me] };
+            return entry;
+        });
+        return { ...data, editedAt: Date.now(), dates };
     });
     return { data: visibleSchedule(record, me, false) };
 }));

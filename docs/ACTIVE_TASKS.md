@@ -79,3 +79,7 @@ c3537dc covers the picker and timetable changes. SM-04–06 and SM-13 include sc
 ### Family, management and register
 
 ed741eb was pushed and verified on testing. SM-09, SM-10, SM-13, SM-15 and SM-18 now include subject teams, teacher requests, family sharing, feedback, directory actions, grades, goals and daily attendance. Archival is reversible. Twenty-two API and twenty-two client tests passed, including retries, corrections and multiple teachers. TypeScript passed. UI and live multi-account verification remain open. Next finish examination booking and the private planner. No release build or deployment has been launched.
+
+### Scheduled exams
+
+Register and family work is in fedf9c5. SM-07 now supports roster management, cancellation and atomic moves. Twenty-four server tests and twenty-three app tests passed, with TypeScript and focused lint. The server suite includes simultaneous booking, hidden exams, teacher and student permissions, stale cancellation and full destination slots. Native and browser UI verification remain open. Next implement SM-09 and SM-11 with one private record layer for planning and study.

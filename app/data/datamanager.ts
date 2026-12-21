@@ -210,6 +210,7 @@ const defaultLessonData = {
     scheduled: false as boolean,
     schedule: undefined as string | LessonScheduleData | undefined, // _id rel
     isExam: false as boolean,
+    audience: undefined as string[] | undefined,
     addedAt: '' as string,
     editedAt: 0 as number
 };

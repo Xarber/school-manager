@@ -4,7 +4,7 @@ const { randomUUID } = require('node:crypto');
 const { fixture } = require('./testApi');
 const { get, amend } = require('./records');
 
-const date = '2027-01-08';
+const date = '2099-01-08';
 const day = date + 'T09:00:00.000Z';
 
 test('role checks, scoped invitations, redacted exam roster and concurrent last seat', async t => {
@@ -228,4 +228,49 @@ test('one teacher can teach several groups, subject teams must come from the cur
     assert.ok(groups.includes(another) && groups.includes(classid));
     await second.request('classes/subjects/add', { classid: another, name: 'English', gradeType: 'points',
         maxgrade: 10, teacher: edit.teacher }, 400);
+});
+
+test('moving an exam seat is atomic and stale cancellation, hidden exams and closed schedules are rejected', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, bob, classid, subjectid } = await classroom();
+    const lesson = { classid, subjectid, date, time: '09:00', title: 'Geometry', isExam: true, isScheduled: true };
+    const { data: lessonid } = await teacher.request('classes/lessons/add', { ...lesson, audience: [alice.member] });
+    const read = 'classes/scheduled/get';
+    const book = 'classes/scheduled/update';
+    const save = 'classes/scheduled/add';
+    const empty = (await teacher.request(read, { lessonid })).data;
+    assert.equal(empty._revision, 0);
+    const next = day.replace('T09', 'T10');
+    const past = '2020-01-01T10:00:00.000Z';
+    const dates = [day, next, past].map(time => ({ day: time, students: [], availability: 1 }));
+    await teacher.request(save, { ...empty, lessonid, dates: [{ ...dates[0], students: [bob.member] }] }, 400);
+    await teacher.request(save, { ...empty, lessonid, dates });
+    await bob.request(read, { lessonid }, 404);
+    await bob.request(book, { lessonid, day }, 404);
+    await alice.request(book, { lessonid, day: past }, 403);
+    await alice.request(book, { lessonid, day });
+    await alice.request(book, { lessonid, day: next }, 409);
+    await alice.request(book, { lessonid, day: next, previousDay: day });
+    await alice.request(book, { lessonid, day: null, previousDay: day }, 409);
+    const current = (await teacher.request(read, { lessonid })).data;
+    assert.deepEqual(current.dates.map(slot => slot.students.length), [0, 1, 0]);
+    const closed = (await teacher.request(save, { ...current, lessonid, lock: true })).data;
+    await alice.request(book, { lessonid, day: null, previousDay: next }, 403);
+    await teacher.request(save, { ...closed, lessonid, lock: false });
+    await alice.request(book, { lessonid, day: null, previousDay: next });
+    const final = (await alice.request(book, { lessonid, day: null, previousDay: next })).data;
+    assert.ok(final.dates.every(slot => !slot.students.length));
+});
+
+test('a full slot never costs a student their existing reservation', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, bob, classid, subjectid } = await classroom();
+    const { data: lessonid } = await teacher.request('classes/lessons/add', {
+        classid, subjectid, date, time: '09:00', title: 'Geometry', isExam: true, isScheduled: true,
+    });
+    const next = day.replace('T09', 'T10');
+    const dates = [day, next].map((time, index) => ({ day: time, students: [index ? bob.member : alice.member], availability: 1 }));
+    await teacher.request('classes/scheduled/add', { lessonid, dates, lock: false, exclude: [] });
+    await alice.request('classes/scheduled/update', { lessonid, previousDay: day, day: next }, 409);
+    assert.deepEqual((await teacher.request('classes/scheduled/get', { lessonid })).data.dates, dates);
 });

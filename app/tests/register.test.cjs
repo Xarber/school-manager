@@ -34,3 +34,24 @@ test("local grade input accepts decimal commas but never treats an empty field a
         assert.equal(gradeGoal([], goal, maximum, first), null);
     }
 });
+
+test("slot moves keep the original immutable and never exceed capacity or bypass exclusions", () => {
+    const { capacity, remainingSeats, assignSeat, slotTime } = load("data/examSeats.ts");
+    assert.equal(capacity(""), -1);
+    assert.equal(capacity(" 30 "), 30);
+    assert.equal(capacity("300"), 300);
+    for (const invalid of ["0", "301", "1.5", "-1", "3e2", "7x"]) assert.equal(capacity(invalid), null);
+    const schedule = { exclude: ["c"], dates: [
+        { day: "a", students: ["one"], availability: 1 }, { day: "b", students: ["two"], availability: -1 },
+    ] };
+    assert.equal(remainingSeats(schedule.dates[1]), Infinity);
+    assert.equal(assignSeat(schedule, "two", "a"), null);
+    assert.equal(assignSeat(schedule, "c", "b"), null);
+    assert.equal(assignSeat(schedule, "one", "missing"), null);
+    const moved = assignSeat(schedule, "one", "b");
+    assert.equal(moved.dates[0].students.length, 0);
+    assert.deepEqual([...moved.dates[1].students], ["two", "one"]);
+    assert.equal(schedule.dates[0].students.length, 1);
+    assert.equal(assignSeat(moved, "one", null).dates[1].students.length, 1);
+    assert.match(slotTime("2030-01-02T10:00:00Z", "it"), /2030/);
+});

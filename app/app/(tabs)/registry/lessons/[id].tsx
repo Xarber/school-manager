@@ -202,13 +202,9 @@ function LessonTab() {
     const { id } = useLocalSearchParams();
     const theme = useTheme();
     const style = createStyling.createCommonStyles(theme);
-    const classData = useClassData();
-    const user = useUserData();
     const language = useLanguage();
     const { lessons, unloadedLessons } = useLessonData();
     const lesson = (lessons as LessonData[]).find(item => item._id === id);
-    const isTeacher = classData.data.teachers.some((member: UserInfo | string) =>
-        (typeof member === "string" ? member : member._id) === user.data.userInfo._id);
 
     if (unloadedLessons.includes(id)) return <ActivityIndicator color={theme.text} />;
     if (!lesson) return (
@@ -219,14 +215,14 @@ function LessonTab() {
     const time = new Date(dateTime).toLocaleTimeString(i18n.locale, { hour: "2-digit", minute: "2-digit" });
 
     return (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, width: "100%", maxWidth: 760, alignSelf: "center" }}>
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 14, width: "100%", maxWidth: 760, alignSelf: "center" }}>
             <View style={[style.card, { padding: 16, gap: 10 }]}>
                 <Text accessibilityRole="header" style={style.headerText}>{lesson.title}</Text>
                 <Text style={style.text}>{i18n.t("registry.lessons.datestring", { date: day, time })}</Text>
                 <Text style={style.text}>{lesson.description}</Text>
                 {lesson.isExam && <Text style={style.text}>{i18n.t("registry.lessons.exam")}</Text>}
             </View>
-            {lesson.isExam && lesson.scheduled && <ExamSchedule key={lesson._id} lessonid={lesson._id} teacher={isTeacher} />}
+            {lesson.isExam && lesson.scheduled && <ExamSchedule key={lesson._id} lessonid={lesson._id} audience={lesson.audience} />}
         </ScrollView>
     );
 }

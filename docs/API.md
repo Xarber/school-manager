@@ -50,3 +50,9 @@ Students can view their own results and filter by subject. The grade goal is an 
 Registry → Attendance uses a local calendar day. A teacher explicitly selects present, late, absent or excused. Untouched rows remain unchanged. The API checks the daily revision, current roster and staff role. Concurrent changes require a fresh read. Students see only their own history. Student report caches are account, host and class specific and marked with the time of the last successful read. Staff and family reports are held only while viewed and require a connection. Local classes never issue grades.
 
 Profile → Family access lets a student generate a ten-minute code and approve individual classes. A separate account enters the code to request access. Refresh after either step to see the other party's response. No automated verification of age or legal status is performed. Profile → Feedback and ideas accepts problem reports, requests and comments from managed accounts. The body and category are visible to administrators. Do not include student records.
+
+## Scheduled exams
+
+An exam can be visible to the entire class or to a named subset. Eligibility is checked server-side when listing, reading and booking. Students never receive the list of recipients or other students' names in a booking. A schedule with no slots is a valid starting state. Teachers add dated slots, choose capacity, review and assign eligible students, remove empty slots and open or close self-service booking. Class teachers see the roster.
+
+A student's `classes/scheduled/update` takes the lesson ID and a future date. Moving between slots requires the previous date, cancellation requires that date and a null destination. The server checks the existing booking, lock, time, capacity and exclusions before atomically replacing the schedule. A move to a full slot leaves the first seat reserved. Retried requests cannot cancel a different booking. The UI refreshes after a conflict.
