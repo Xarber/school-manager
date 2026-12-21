@@ -23,8 +23,11 @@ function completePage(res, message, returnUrl) {
     return res.type('text/plain').send(message);
 }
 
-function webReturn(value) {
+function appReturn(value) {
     if (!value) return undefined;
+    // Android resumes the already-paired transaction. No credential,
+    // verifier or OAuth response ever crosses the custom scheme.
+    if (value === 'schoolmanager://welcome/account/login') return value;
     const url = new URL(value);
     if (!allowedOrigin(url.origin) || url.pathname !== '/welcome/account/login'
         || url.search || url.hash || url.username || url.password) throw new Error('Invalid web return');
@@ -51,7 +54,12 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
         if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge)) {
             return fail(res, 400, 'Invalid sign-in proof.');
         }
-        const redirect = webReturn(returnUrl);
+        let redirect;
+        try {
+            redirect = appReturn(returnUrl);
+        } catch {
+            return fail(res, 400, 'Invalid sign-in destination.');
+        }
         const login = await (await req.app.locals.identity.oidc()).begin();
         const record = await req.app.locals.identity.serviceRecords();
         await record.put(transactions, login.transaction.state, {

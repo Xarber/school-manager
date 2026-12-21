@@ -49,6 +49,7 @@ async function start(t) {
     const service = container();
     const client = {
         ...container(), userInfo: async () => identity, friends: async () => ({ friends: [{ username: 'test' }] }),
+        accountOverview: async () => ({ storage: { used: 120, capacity: 2048 }, connectedApps: 1 }),
         avatar: async () => new Response(Uint8Array.from([137, 80, 78, 71]), { headers: { 'Content-Type': 'image/png' } }),
     };
     const log = { refreshes: 0, revoked: 0, mail: [], exchanged: 0 };
@@ -90,6 +91,21 @@ async function start(t) {
     return { service, client, call, log, begin };
 }
 
+test('Android returns to a fixed scheme, never supplying a token in the URL', async t => {
+    const { call, begin } = await start(t);
+    const returnUrl = 'schoolmanager://welcome/account/login';
+    for (const invalid of [returnUrl + '?token=sample', 'other://welcome/account/login', 'https://other.invalid']) {
+        await call('account/xcenter/start', { challenge: hash(opaque()), returnUrl: invalid }, 400);
+    }
+    await call('account/xcenter/start', { challenge: hash(opaque()) }, 403, { 'X-School-Client': 'web' });
+    const pickup = await begin({}, false, returnUrl);
+    const callback = await call('account/callback?code=sample&state=' + pickup.id, null, 303);
+    assert.equal(callback.headers.get('location'), returnUrl);
+    const session = await call('account/xcenter/pickup', pickup);
+    assert.ok(jwt.decode(session.token).xcenter);
+    assert.equal(session.headers.has('set-cookie'), false);
+});
+
 test('browser callback is single-use, session rotation is serialized and sign-out revokes access', async t => {
     const { call, begin, log, service } = await start(t);
     const browser = { Origin: origin, 'X-School-Client': 'web' };
@@ -120,6 +136,8 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     assert.equal(info.profile.preferred_username, identity.preferred_username);
     assert.match(avatar.photo, /^data:image\/png;base64,/);
     assert.equal(friends.friends.length, 1);
+    const summary = await call('account/overview', null, 200, headers);
+    assert.equal(summary.data.storage.used, 120);
     const devices = await call('account/sessions', {}, 200, headers);
     assert.equal(devices.data.length, 1);
     assert.ok(devices.data[0].current);

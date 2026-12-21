@@ -25,3 +25,9 @@ The issuer, registered client and subject select a single principal. The second 
 Shared data and sealed grants use private service records. Personal profile settings, bookmarks, completed homework, plans and study notes use the delegated user container. Students receive a private copy of their own grade and attendance entries when they read them. The teacher register remains authoritative. Never grant a class from a bookmark. Managed requests cannot fall through to the old storage router. MongoDB remains an optional source for legacy credentials, verification, old sessions and migration. New installations can omit `MONGODB_URI`. When it is configured an outage must prevent a new, unverified legacy match.
 
 Set `SCHOOL_ADMIN_SUBJECTS` to explicitly approved provider subjects before their first sign-in. Existing roles are retained on relinking. Never infer staff status from an email suffix or a user-submitted role.
+
+## Returning from sign-in
+
+Web returns to the exact allowed origin at `/welcome/account/login`. The app retains the proof in per-tab storage until the return and verifies the cookie with a profile request before accepting the marker. Only a provider grant with a refresh token enables a durable web marker. Turning off persistent login leaves it in tab storage. The account overview reads the authenticated photo separately from UserInfo and requests a storage summary. A missing photo or unavailable storage summary does not invalidate a complete identity.
+
+Android starts the system authentication session through Expo WebBrowser. The only permitted native redirect is `schoolmanager://welcome/account/login`. This link carries no secrets. A short-lived proof in SecureStore allows Android to recreate the app on that link. Cancellation clears the proof. iOS uses the official Account Overview backend sign-in adapter and the same API pickup. A custom scheme alone cannot redeem a grant.

@@ -113,7 +113,7 @@ function createApp({ authenticate = auth, identity = require('./db/xcenter'), se
     app.use(i18n.init);
     app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigin(origin)), credentials: true }));
     app.use((req, res, next) => {
-        if (req.get('Origin') && !allowedOrigin(req.get('Origin'))) {
+        if ((req.get('Origin') || req.get('X-School-Client') === 'web') && !allowedOrigin(req.get('Origin'))) {
             return res.status(403).json({ error: 'Unrecognized application origin.' });
         }
         next();

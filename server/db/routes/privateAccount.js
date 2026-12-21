@@ -65,6 +65,13 @@ router.post('/account/update', endpoint(async req => {
     return { revision: saved.revision };
 }));
 
+router.get('/account/overview', endpoint(async req => {
+    const { storage, connectedApps } = await req.provider.client.accountOverview();
+    requireValue([storage.used, storage.capacity, connectedApps].every(value =>
+        Number.isSafeInteger(value) && value >= 0), 503);
+    return { data: { storage: { used: storage.used, capacity: storage.capacity }, connectedApps } };
+}));
+
 router.get('/account/sync', endpoint(async req => {
     const record = await readPrivate(req.provider.client, 'account', 'sync');
     return { data: record?.data || defaults, revision: record?.revision || 0 };
