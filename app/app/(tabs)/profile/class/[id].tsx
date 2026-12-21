@@ -311,28 +311,22 @@ function AllClassSubjects() {
     };
 
 
-    let subjectItems = subjects.map((subject: SubjectData) => {
-        let subjectTeachers = [];
-
-        for (let teacher of subject.teacher) {
-            // classData.data.teachers where {_id: teacher}
-            let teacherData = classData.data.teachers.find((teacherData: UserInfo) => teacherData._id === teacher);
-
-            if (teacherData) {
-                subjectTeachers.push(teacherData);
-            }
-        }
-
+    const canEdit = classId === DataManager.classData.offline
+        || recordIds(classData.data.teachers).includes(userData.data.userInfo?._id);
+    const subjectItems = subjects.map(subject => {
+        const assigned = recordIds(subject.teacher);
+        const names = classData.data.teachers
+            .filter((member: UserInfo) => assigned.includes(member._id))
+            .map((member: UserInfo) => [member.name, member.surname].filter(Boolean).join(" ")).filter(Boolean);
         return {
             title: subject.name,
-            description: i18n.t("profile.class.subjects.teachers.list.text", {teachers: subjectTeachers.map((teacher: UserInfo) => teacher.name + " " + teacher.surname).join(", ")}),
-            onPress: () => {
-
-            }
-        }
+            description: names.length ? names.join(", ") : i18n.t("register.scale") + " · " + subject.maxgrade,
+            onPress: canEdit ? () => router.push({
+                pathname: "/modal/subject/[action]", params: { action: "edit", classid: classId, subjectid: subject._id },
+            }) : undefined,
+        };
     });
-
-    subjectItems = [...subjectItems, ...unloadedSubjects];
+    subjectItems.push(...unloadedSubjects);
 
     return (
         <>

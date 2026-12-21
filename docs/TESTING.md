@@ -27,3 +27,7 @@ The client suite now passes 16 tests, including month-end changes, Europe/Rome d
 ### School and conversation checks
 
 The school API tests exercise institutional address matching, reused and expired proofs, conditional file deletion, school membership independent of app administration and a synthetic file round trip. The managed tests cover current friendship and moderation. Client tests cover QR input, school address validation and message reconciliation after removal. A physical camera, file handoff, real school email, provider consent and live multidevice chat have not been verified.
+
+### Register regression tests
+
+The app suite tests mixed scales, excluded marks, zero, Italian decimal input, one and two grade projections, a planned first mark, rounding and unreachable goals. The API suite tests teacher assignments across classes, role checks, retry after a lost response, scale preservation, withdrawal and attendance patches. The family report tests cover named approval, current membership and revocation. These are isolated data tests, not device or production observations.

@@ -215,14 +215,13 @@ const defaultLessonData = {
 };
 export type LessonData = typeof defaultLessonData;
 
-const defaultLessonScheduleDateData = {
-    day: new Date(0) as Date,
-    students: [] as string[] | UserInfo[] | (1 | string)[], // _id rel
-    availability: -1 as number,
-    addedAt: '' as string,
-    editedAt: 0 as number
+export type LessonScheduleDateData = {
+    day: Date;
+    students: string[] | UserInfo[] | (1 | string)[];
+    availability: number;
+    addedAt: string;
+    editedAt: number;
 };
-export type LessonScheduleDateData = typeof defaultLessonScheduleDateData;
 
 const defaultLessonScheduleData = {
     _id: "" as string,
@@ -292,17 +291,16 @@ const defaultSchoolData = {
 };
 export type SchoolData = typeof defaultSchoolData;
 
-const defaultInvitationData = {
-    _id: "" as string,
-    author: "" as string | UserInfo, // _id rel
-    targetid: "" as string | ClassData | SchoolData, // _id rel
-    for: "class" as "class" | "school",
-    joinAs: "student" as "student" | "teacher",
-    maxUsage: -1 as number,
-    used: 0 as number,
-    addedAt: '' as string,
-}
-export type InvitationData = typeof defaultInvitationData;
+export type InvitationData = {
+    _id: string;
+    author: string | UserInfo;
+    targetid: string | ClassData | SchoolData;
+    for: "class" | "school";
+    joinAs: "student" | "teacher";
+    maxUsage: number;
+    used: number;
+    addedAt: string;
+};
 
 const defaultReadInvitationData = {
     _id: "" as string,
@@ -329,79 +327,74 @@ const defaultFileData = {
 }
 export type FileData = typeof defaultFileData;
 
-const defaultPasskeyData = {
-    _id: "" as string,
-    account_id: "" as string | AccountData, // _id rel
-    parent: false as boolean,
-    credentialId: "" as string,
-    publicKey: "" as string,
-    counter: 0 as number,
-    transports: [] as string[],
-    deviceType: "" as string,
-    backedUp: false as boolean,
-    aaguid: "" as string,
-    webauthnUserId: "" as string,
-    name: "Passkey" as string,
-    lastUsedAt: null as string | null,
-    createdAt: "" as string,
-    updatedAt: "" as string,
+export type PasskeyData = {
+    _id: string;
+    account_id: string | AccountData;
+    parent: boolean;
+    credentialId: string;
+    publicKey: string;
+    counter: number;
+    transports: string[];
+    deviceType: string;
+    backedUp: boolean;
+    aaguid: string;
+    webauthnUserId: string;
+    name: string;
+    lastUsedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
 };
-export type PasskeyData = typeof defaultPasskeyData;
 
-const defaultPasskeyChallengeData = {
-    _id: "" as string,
-    challengeId: "" as string,
-    challenge: "" as string,
-    type: "registration" as "registration" | "authentication",
-    account_id: null as string | AccountData | null, // _id rel
-    parent: false as boolean,
-    webauthnUserId: null as string | null,
-    exchange_id: null as string | PasskeyExchangeData | null, // _id rel
-    expiresAt: "" as string,
-    createdAt: "" as string,
-    updatedAt: "" as string,
+export type PasskeyChallengeData = {
+    _id: string;
+    challengeId: string;
+    challenge: string;
+    type: "registration" | "authentication";
+    account_id: string | AccountData | null;
+    parent: boolean;
+    webauthnUserId: string | null;
+    exchange_id: string | PasskeyExchangeData | null;
+    expiresAt: string;
+    createdAt: string;
+    updatedAt: string;
 };
-export type PasskeyChallengeData = typeof defaultPasskeyChallengeData;
 
-const defaultPasskeyExchangeData = {
-    _id: "" as string,
-    codeHash: "" as string,
-    action: "login" as "add" | "login",
-    purpose: "browser" as "browser" | "app",
-    account_id: null as string | AccountData | null, // _id rel
-    parent: false as boolean,
-    callbackUrl: null as string | null,
-    codeChallenge: "" as string,
-    pendingPasskey: null as PasskeyData | null,
-    consumedAt: null as string | null,
-    expiresAt: "" as string,
-    createdAt: "" as string,
-    updatedAt: "" as string,
+export type PasskeyExchangeData = {
+    _id: string;
+    codeHash: string;
+    action: "add" | "login";
+    purpose: "browser" | "app";
+    account_id: string | AccountData | null;
+    parent: boolean;
+    callbackUrl: string | null;
+    codeChallenge: string;
+    pendingPasskey: PasskeyData | null;
+    consumedAt: string | null;
+    expiresAt: string;
+    createdAt: string;
+    updatedAt: string;
 };
-export type PasskeyExchangeData = typeof defaultPasskeyExchangeData;
 
-const defaultVerificationData = {
-    _id: "" as string,
-    email: "" as string,
-    code: "" as string,
-    createdAt: "" as string,
+export type VerificationData = {
+    _id: string;
+    email: string;
+    code: string;
+    createdAt: string;
 };
-export type VerificationData = typeof defaultVerificationData;
 
-const defaultSessionData = {
-    _id: "" as string,
-    account_id: "" as string | AccountData, // _id rel
-    tokenId: "" as string,
-    deviceName: "" as string,
-    userAgent: "" as string | undefined,
-    appVersion: "" as string | undefined,
-    createdAt: "" as string,
-    lastUsedAt: "" as string,
-    expiresAt: "" as string,
-    revokedAt: null as string | null,
-    revokedReason: "" as string | undefined,
+export type SessionData = {
+    _id: string;
+    account_id: string | AccountData;
+    tokenId: string;
+    deviceName: string;
+    userAgent: string | undefined;
+    appVersion: string | undefined;
+    createdAt: string;
+    lastUsedAt: string;
+    expiresAt: string;
+    revokedAt: string | null;
+    revokedReason: string | undefined;
 };
-export type SessionData = typeof defaultSessionData;
 
 function scopedCacheKey(key: string | null, db: string | null, account: StoredAccount) {
     if (!key || !db || isLocalClassKey(key)) return key;
@@ -567,9 +560,13 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     };
 
     const reload = useEffectEvent(load);
+    const invalidate = useEffectEvent(() => { generation.current++; });
     const serialized = JSON.stringify(body);
     useEffect(() => {
-        void reload();
+        let active = true;
+        // A tab can be replaced before its first read starts. Avoid
+        // starting a request for a discarded mount or running it twice.
+        queueMicrotask(() => { if (active) void reload(); });
         const accountChanged = watchAccount(() => {
             if (!local) {
                 if (!isAccount) setData(defaultValue);
@@ -577,7 +574,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             }
         });
         const refreshed = watchRefresh(key => {
-            if (!local && dbkey && (!key || key === appkey || (appkey && key.startsWith(appkey + ":owner:")))) {
+            if (dbkey && (key === appkey || (!local && (!key || (appkey && key.startsWith(appkey + ":owner:")))))) {
                 void reload(true);
             }
         });
@@ -585,7 +582,8 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (key === appkey) void reload(true);
         }) : undefined;
         return () => {
-            generation.current++;
+            active = false;
+            invalidate();
             accountChanged();
             refreshed();
             changed?.();

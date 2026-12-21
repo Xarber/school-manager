@@ -187,3 +187,45 @@ test('app administrators review teachers, feedback and directory metadata withou
     await admin.request('management/action', { ...user, kind: 'accounts', action: 'disable' });
     await bob.request('account/get', {}, 403);
 });
+
+test('retry-safe grading preserves scale, withdrawal propagates and attendance edits retain other students', async t => {
+    const { classroom, service } = await fixture(t);
+    const { teacher, alice, bob, classid, subjectid } = await classroom();
+    const grade = { classid, subjectid, userid: alice.member, title: 'Geometry', grade: 9, _mutation: randomUUID() };
+    const { data: gradeid } = await teacher.request('classes/grades/add', grade);
+    assert.equal((await teacher.request('classes/grades/add', grade)).data, gradeid);
+    await teacher.request('classes/grades/add', { ...grade, grade: 8 }, 409);
+    assert.equal((await alice.request('classes/grades/get', { classid })).data.length, 1);
+    await amend(service, 'subjects', subjectid, data => ({ ...data, maxgrade: 100 }));
+    await teacher.request('classes/grades/update', { classid, gradeid, grade: 50, _revision: 1 }, 400);
+    await teacher.request('classes/grades/update', { classid, gradeid, grade: 8, _revision: 1 });
+    await teacher.request('classes/grades/delete', { classid, gradeid, _revision: 1 }, 409);
+    await teacher.request('classes/grades/delete', { classid, gradeid, _revision: 2 });
+    assert.deepEqual((await alice.request('classes/grades/get', { classid })).data, []);
+    assert.deepEqual((await get(alice.client, 'grades', gradeid)).data, { archived: true, _revision: 3 });
+
+    const record = { classid, date, marks: { [alice.member]: 'late' }, _revision: 0 };
+    await teacher.request('classes/attendance/update', record);
+    await teacher.request('classes/attendance/update', { ...record, _revision: 1, marks: { [bob.member]: 'excused' } });
+    assert.equal((await alice.request('classes/attendance/get', { classid })).data[0].status, 'late');
+    assert.equal((await bob.request('classes/attendance/get', { classid })).data[0].status, 'excused');
+});
+
+test('one teacher can teach several groups, subject teams must come from the current class', async t => {
+    const { classroom, add } = await fixture(t);
+    const { teacher, alice, classid, subjectid } = await classroom();
+    const second = await add('other-teacher', 'teacher');
+    const invite = await teacher.request('invitation/add', { targetid: classid, for: 'class', joinAs: 'teacher', maxUsage: 1 });
+    await second.request('invitation/update', { code: invite.data });
+    const { data: subject } = await second.request('classes/subjects/get', { subjectid });
+    const edit = { subjectid, _revision: subject._revision, teacher: [teacher.member, second.member] };
+    await teacher.request('classes/subjects/update', { ...edit, teacher: [teacher.member, alice.member] }, 400);
+    await alice.request('classes/subjects/update', edit, 403);
+    const { data } = await second.request('classes/subjects/update', edit);
+    assert.deepEqual(data.teacher, edit.teacher);
+    const { data: another } = await second.request('classes/add', { name: 'Group 5' });
+    const groups = (await second.request('account/get')).data.classes;
+    assert.ok(groups.includes(another) && groups.includes(classid));
+    await second.request('classes/subjects/add', { classid: another, name: 'English', gradeType: 'points',
+        maxgrade: 10, teacher: edit.teacher }, 400);
+});

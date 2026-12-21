@@ -1,137 +1,108 @@
-import { useTheme } from '@/constants/useThemes';
-import { BlurView } from 'expo-blur';
-import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Action, Field, Note, Page, Row, Section } from "@/components/SchoolControls";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import i18n from "@/constants/i18n";
+import { ClassData, DataManager, SubjectData, UserInfo, useAppDataSync, useDBitem } from "@/data/datamanager";
+import { recordIds } from "@/data/linkedRecords";
+import { memberLabel, parseScore } from "@/data/register";
+import { refreshData } from "@/data/sync";
+import { useUserData } from "@/data/UserDataContext";
 
-import { AlertProps, useAlert } from '@/components/alert/AlertContext';
-import { KeyboardShift } from '@/components/keyboardShift';
-import i18n from '@/constants/i18n';
-import { useNetworkContext } from '@/constants/NetworkContext';
-import createStyling from '@/constants/styling';
-import { DataManager, useAppDataSync, useDBitem } from '@/data/datamanager';
-import { useUserData } from '@/data/UserDataContext';
+type Subject = SubjectData & { _revision?: number };
+type Props = { group: ClassData; self: string; initial?: Subject; save: (item: Subject) => Promise<unknown> };
 
-interface updateSubjectProps {
-    action: string;
-    classid: string;
-    maxgrade: number;
-    gradeType: string;
-    name: string;
-    setLoading: (loading: boolean) => void;
-    create: (data: object) => Promise<any>;
-    alert: {
-        show: (props: AlertProps) => void;
-        hide: () => void;
-    }
-}
+function SubjectForm({ group, self, initial, save }: Props) {
+    const { serverReachable } = useNetworkContext();
+    const [name, setName] = useState(initial?.name ?? "");
+    const [maximum, setMaximum] = useState(String(initial?.maxgrade ?? 100));
+    const [selected, setSelected] = useState(() => initial ? recordIds(initial.teacher) : [self]);
+    const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const subject = useDBitem(DataManager.subjectData.db, DataManager.subjectData.default);
+    const local = group._id === DataManager.classData.offline;
+    const teachers = (group.teachers as (string | UserInfo)[]).filter((teacher): teacher is UserInfo => typeof teacher !== "string");
+    const assigned = teachers.filter(teacher => selected.includes(teacher._id)).map(teacher => teacher._id);
+    const maxgrade = parseScore(maximum);
+    const valid = maxgrade !== null && maxgrade > 0 && maxgrade <= 10000;
+    const allowed = local || (!!assigned.length && (!!initial || serverReachable));
+    const choose = (id: string) => setSelected(current => current.includes(id)
+        ? current.filter(teacher => teacher !== id) : [...current, id]);
 
-async function updateSubject({action, classid, maxgrade, gradeType, name, setLoading, create, alert}: updateSubjectProps) {
-    setLoading(true);
-    switch (action) {
-        case "create":
-            create({
-                classid,
-                name,
-                maxgrade,
-                gradeType
-            }).then(data => {
-                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
-                alert.show({title: i18n.t("modal.subject.create.success.title"), message: i18n.t("modal.subject.create.success.description"), actions: [
-                    {
-                        title: i18n.t("modal.subject.create.success.confirm"),
-                        onPress: () => {
-                            alert.hide();
-                            router.back();
-                        }
-                    }
-                ]});
-                setLoading(false);
-            }).catch(err => {
-                alert.show({title: i18n.t("modal.subject.create.error.title"), message: err.message});
-                setLoading(false);
-            })
-            break;
-        default:
-            setLoading(false);
-            return {error: "Invalid action"};
-    }
-}
-
-function NewSubject() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const [subjectName, setSubjectName] = useState("");
-    const params = useLocalSearchParams();
-    const classId = params.classid as string;
-    const network = useNetworkContext();
-
-    const [bottomHeight, setBottomHeight] = useState(0);
-
-    const userData = useUserData();
-    const [loading, setLoading] = useState(false);
-
-    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && subjectName.trim().length > 0;
-
-    const classData = useAppDataSync(DataManager.classData.db, `${DataManager.classData.app}:${classId}`, DataManager.classData.default, {
-        classid: classId
-    });
-    const subjectData = useDBitem(DataManager.subjectData.db, DataManager.subjectData.default);
-
-    const alert = useAlert();
+    const submit = async () => {
+        if (!valid || !name.trim() || !allowed || busy) return;
+        setBusy(true);
+        setFailed(false);
+        try {
+            const fields = { name: name.trim(), maxgrade, gradeType: initial?.gradeType ?? "points" as const,
+                teacher: local ? [] : assigned };
+            const result = initial ? await save({ ...initial, ...fields })
+                : await subject.create({ ...fields, classid: group._id });
+            if (!result) return setFailed(true);
+            if (initial) refreshData(DataManager.subjectData.app + ":" + initial._id);
+            if (router.canGoBack()) router.back();
+            else router.replace("/registry");
+        } catch {
+            setFailed(true);
+        } finally {
+            setBusy(false);
+        }
+    };
 
     return (
         <>
-            <Stack.Screen options={{headerTitle: i18n.t("modal.subject.create.stack.title")}} />
-            {
-                classData.loading ? <ActivityIndicator size="small" color={theme.text} /> : 
-                <KeyboardShift>
-                    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingBottom: bottomHeight}}>
-                        <View style={[commonStyle.dashboardSection, modalStyle.container]}>
-                            <View style={modalStyle.cardDetails}>
-                                <Text style={commonStyle.headerText}>{subjectName || i18n.t("modal.subject.create.name.default")}</Text>
-                                {
-                                    userData.loading ? 
-                                    <ActivityIndicator size="small" color={theme.text} /> :
-                                    <Text style={commonStyle.text}>{i18n.t("modal.subject.create.teacher.text", { teacher: userData.data.name })}</Text>
-                                }
-                                <Text style={commonStyle.text}>{i18n.t("modal.subject.create.createdon.text", {createdOn: new Date().toDateString()})}</Text>
-                                <Text style={commonStyle.text}>{i18n.t("modal.subject.create.merge.text", {subjectName: subjectName || i18n.t("modal.subject.create.name.default"), className: classData.data.name})}</Text>
-                            </View>
-                            <View style={modalStyle.cardEdit}>
-                                <View style={modalStyle.cardEditField}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.subject.create.input.name.title")}</Text>
-                                    <TextInput maxLength={30} style={modalStyle.cardEditFieldInput} placeholderTextColor={theme.disabled} placeholder={i18n.t("modal.subject.create.name.default")} value={subjectName} onChangeText={text => setSubjectName(text)}/>
-                                </View>
-                            </View>
-                        </View>
-                    </ScrollView>
-                    <View style={modalStyle.bottomActions} onLayout={e => setBottomHeight(e.nativeEvent.layout.height + 40)}>
-                        <BlurView>
-                            <TouchableOpacity disabled={!canProceed || loading} onPress={()=>updateSubject({
-                                action: "create",
-                                name: subjectName.trim(),
-                                maxgrade: 100,
-                                gradeType: "points",
-                                classid: classId,
-                                setLoading,
-                                create: subjectData.create,
-                                alert
-                            })} style={[modalStyle.bottomActionButton, canProceed ? {} : {backgroundColor: theme.disabled}]}>
-                                {loading
-                                    ? <ActivityIndicator size="small" color={theme.text} />
-                                    : <Text style={[commonStyle.text, modalStyle.bottomActionButtonText]}>{i18n.t("modal.subject.create.confirm")}</Text>
-                                }
-                            </TouchableOpacity>
-                        </BlurView>
-                    </View>
-                </KeyboardShift>
-            }
+            <Section title={group.name || i18n.t("profile.class.offlineclass.name")} icon="book-outline">
+                <Field label={i18n.t("modal.subject.create.input.name.title")} value={name} onChangeText={setName}
+                    editable={!busy} maxLength={30} autoCapitalize="sentences" />
+                <Field label={i18n.t("register.scale")} keyboardType="decimal-pad" maxLength={10}
+                    value={maximum} editable={!busy} onChangeText={setMaximum} />
+                <Row>
+                    {[10, 20, 30, 100].map(value => (
+                        <Action key={value} label={String(value)} selected={maxgrade === value}
+                            onPress={() => setMaximum(String(value))} disabled={busy} />
+                    ))}
+                </Row>
+                {!valid && <Note alert>{i18n.t("register.invalidScale")}</Note>}
+            </Section>
+            {!local && (
+                <Section title={i18n.t("register.teachers")} icon="people-outline">
+                    <Note>{i18n.t("register.teacherHelp")}</Note>
+                    <Row>
+                        {teachers.map(teacher => (
+                            <Action key={teacher._id} label={memberLabel(teacher)} selected={assigned.includes(teacher._id)}
+                                icon={assigned.includes(teacher._id) ? "checkbox-outline" : "square-outline"}
+                                onPress={() => choose(teacher._id)} disabled={busy} />
+                        ))}
+                    </Row>
+                </Section>
+            )}
+            {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
+            {!initial && !local && serverReachable === false && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+            <Action label={i18n.t(initial ? "commonActions.save" : "modal.subject.create.confirm")} primary busy={busy}
+                onPress={submit} disabled={!allowed || !name.trim() || !valid} icon="checkmark-outline" />
         </>
     );
 }
 
 export default function SubjectModal() {
-    return <NewSubject />;
+    const { action, classid, subjectid } = useLocalSearchParams<{ action: string; classid: string; subjectid?: string }>();
+    const user = useUserData();
+    const group = useAppDataSync(DataManager.classData.db, DataManager.classData.app + ":" + classid,
+        DataManager.classData.default, { classid });
+    const edit = action === "edit" && !!subjectid && recordIds(group.data.subjects).includes(subjectid);
+    const subject = useAppDataSync(edit ? DataManager.subjectData.db : null,
+        edit ? DataManager.subjectData.app + ":" + subjectid : null, DataManager.subjectData.default, { subjectid });
+    const self = user.data.userInfo?._id;
+    const allowed = classid === DataManager.classData.offline || recordIds(group.data.teachers).includes(self);
+    const ready = group.data._id === classid && (action === "create" || (edit && subject.data._id === subjectid));
+    const title = i18n.t(action === "create" ? "modal.subject.create.stack.title" : "register.editSubject");
+    return (
+        <Page title={title}>
+            {group.loading || user.loading || (edit && subject.loading) ? <ActivityIndicator /> : ready && allowed ? (
+                <SubjectForm key={classid + subjectid} group={group.data} self={self}
+                    initial={edit ? subject.data : undefined} save={subject.save} />
+            ) : <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+        </Page>
+    );
 }

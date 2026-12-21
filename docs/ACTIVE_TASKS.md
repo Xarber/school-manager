@@ -13,13 +13,13 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-06 | Resources/link/file upload | In Progress | Linked and uploaded resources use verified service storage. Device upload/download and legacy file migration remain. |
 | SM-07 | Scheduled exams, restricted recipients (SEN/DSA) | In Progress | Recipient selection and read enforcement implemented, with unit coverage. Verify booking UI and API across roles. |
 | SM-08 | Offline sync and local guest class | In Progress | Offline subjects, lessons and homework creation implemented. Versioned replay tested with substitutes. Verify guest and managed runtime flows. |
-| SM-09 | Personal homework and exams, grades and goal calculations | Queued | Private account data, local/offline operation |
-| SM-10 | Teacher requests and parent accounts | Queued | Explicit approval and safe role boundaries |
+| SM-09 | Personal homework and exams, grades and goal calculations | In Progress | Private account data, local/offline operation |
+| SM-10 | Teacher requests and parent accounts | In Progress | Explicit approval and safe role boundaries |
 | SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | Queued | Existing AI implementation and on-device runtime review |
 | SM-12 | Calendar integration, push, home-screen quick actions | Queued | Existing native integrations; actual device validation |
-| SM-13 | Schools, events, school documents/modules, administration, attendance | Queued | School verification, staff authorization, privacy |
+| SM-13 | Schools, events, school documents/modules, administration, attendance | In Progress | School verification, staff authorization, privacy |
 | SM-14 | Custom server hosting and trust | Queued | Tauri, deployment and trust boundary |
-| SM-15 | Feedback/ideas, optimization, themes/icons and animations | Queued | Existing design, lint and features |
+| SM-15 | Feedback/ideas, optimization, themes/icons and animations | In Progress | Existing design, lint and features |
 | SM-16 | UADS infrastructure and release readiness | In Progress | Registry, schema and validator in source. Structural validation passed for 52 sections. CI and functional gates remain. |
 | SM-17 | Final validation and integration | Queued | All implementation/independent preparation before build; preserve established channels |
 | SM-18 | Voter feedback and layout usability | In Progress | Offline entry, creation and README quick start implemented. Verify actual guest flow and review desktop styling and theme discovery. |
@@ -75,3 +75,7 @@ e6acc12 was integrated into local and remote testing. SM-18 and SM-19 moved ahea
 ### School, chat and resources client
 
 c3537dc covers the picker and timetable changes. SM-04–06 and SM-13 include school directory, verification, school office, events, consent-based import, conversations, moderation and shared files. The school feed had an unbound moderator identifier during development. Fixed and exercised by the school integration test. Twenty server and nineteen client tests, TypeScript and targeted lint passed. Live account, native permission, device transfer and online chat checks remain. Next implement register, family, role requests, app administration and feedback.
+
+### Family, management and register
+
+ed741eb was pushed and verified on testing. SM-09, SM-10, SM-13, SM-15 and SM-18 now include subject teams, teacher requests, family sharing, feedback, directory actions, grades, goals and daily attendance. Archival is reversible. Twenty-two API and twenty-two client tests passed, including retries, corrections and multiple teachers. TypeScript passed. UI and live multi-account verification remain open. Next finish examination booking and the private planner. No release build or deployment has been launched.

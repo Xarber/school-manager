@@ -7,7 +7,7 @@ import { useAccountData } from "@/data/AccountDataContext";
 import { ClassData, DataManager, prepareOfflineData } from "@/data/datamanager";
 import { useUserData } from "@/data/UserDataContext";
 import { BlurView } from "expo-blur";
-import { router, Stack } from "expo-router";
+import { Href, router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,7 +29,7 @@ export default function ProfileTab() {
     const { map: classMap, loaders: classLoaders, reload: reloadClasses } =
         useLinkedRecords(DataManager.classData, "classid", classIds);
 
-    let classes = (Object.values(classMap) as ClassData[])
+    const classes = (Object.values(classMap) as ClassData[])
     .filter((cls: ClassData) => typeof cls === "object" && cls)
     .map((cls: ClassData) => {
         return ({
@@ -46,7 +46,7 @@ export default function ProfileTab() {
         })
     });
 
-    let unloadedClasses = (classIds as string[])
+    const unloadedClasses = (classIds as string[])
     .filter((cls: any) => typeof classMap[cls] === "undefined")
     .map((cls: any) => {
         return ({
@@ -71,15 +71,15 @@ export default function ProfileTab() {
         }
     });
 
-    classes = [...classes, ...unloadedClasses];
+    classes.push(...unloadedClasses);
 
-    let profilePageData = {
+    const profilePageData = {
         userdata: userData.data,
         classes,
         accountdata: accountData
     };
 
-    let activeClassIndex = profilePageData.userdata.classes.findIndex((cls: ClassData) => cls._id === profilePageData.userdata.settings.activeClassId);
+    const activeClassIndex = classes.findIndex(cls => cls._id === userData.data.settings.activeClassId);
 
     if (activeClassIndex > 0) {
         const [item] = profilePageData.classes.splice(activeClassIndex, 1);
@@ -119,7 +119,7 @@ export default function ProfileTab() {
                         <View style={[HomeScreenStyle.dashboard, optimizationStyle.container]}>
                             <View style={optimizationStyle.item}>
                                 <DashboardItem title={isUserLoggedIn ? i18n.t("profile.panel.loggedin.title", {user: profilePageData.userdata.userInfo.name}) : i18n.t("profile.panel.loggedout.title")} items={(()=>{
-                                    let items = [
+                                    const items = [
                                         { title: i18n.t("profile.panel.name.title"), description: profilePageData.userdata.name, onPress: () => {
                                             router.push("/profile/profiledata", {withAnchor: true});
                                         }},
@@ -128,12 +128,20 @@ export default function ProfileTab() {
                                         }}
                                     ];
                                     if (isUserLoggedIn && accountData.data.xcenter) {
-                                        items.push({ title: i18n.t("school.title"), description: i18n.t("school.intro"), onPress: () => {
-                                            router.push("/profile/schools" as import("expo-router").Href);
-                                        }});
-                                        items.push({ title: i18n.t("chat.title"), description: i18n.t("chat.intro"), onPress: () => {
-                                            router.push("/profile/chat" as import("expo-router").Href);
-                                        }});
+                                        const admin = userData.data.userInfo.role === "admin";
+                                        const destinations = [
+                                            ["school.title", "school.intro", "schools"],
+                                            ["chat.title", "chat.intro", "chat"],
+                                            ["family.title", "family.intro", "family"],
+                                            [admin ? "management.adminTitle" : "management.access", "management.intro", "access"],
+                                            ["management.feedback", "management.feedbackIntro", "feedback"],
+                                        ];
+                                        for (const [title, description, path] of destinations) {
+                                            items.push({
+                                                title: i18n.t(title), description: i18n.t(description),
+                                                onPress: () => router.push(("/profile/" + path) as Href),
+                                            });
+                                        }
                                     }
                                     if (!isUserLoggedIn) {
                                         items.push({ title: i18n.t("profile.panel.login.title"), description: i18n.t("profile.panel.login.description"), onPress: () => {

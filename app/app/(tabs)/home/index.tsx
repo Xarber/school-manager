@@ -1,6 +1,6 @@
 import { addDays, dayKey, schoolDate } from "@/utils/schoolDates";
 import DashboardItem from "@/components/dashboardItem";
-import UserGrades from "@/components/gradesComponent";
+import GradeSummary from "@/components/GradeSummary";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { BlurView } from "expo-blur";
@@ -138,7 +138,6 @@ function HomeScreen({userData}: {userData: UserData}) {
 
     let homescreenPageData = {
         homework: allClassHomework,
-        grades: userData.grades ?? [],
         subjects: subjects,
         tomorrow: tomorrowSection,
         exams: exams,
@@ -187,9 +186,7 @@ function HomeScreen({userData}: {userData: UserData}) {
                                 })} />
                             </View>
                             <View style={optimizationStyle.item}>
-                                <UserGrades items={[]} maxItems={3} expand={() => {
-                                    router.push("/registry/grades", {withAnchor: true});
-                                }}/>
+                                <GradeSummary />
                                 <DashboardItem title={i18n.t("home.upcoming.title")} items={upcomingExams.map((e: any, i: number)=>{
                                     let subject = subjects.find((s: any)=>s._id === e.subjectid)?.name;
                                     let data = {

@@ -1,7 +1,8 @@
 const express = require('express');
 const { z } = require('zod');
-const { endpoint, requireValue, create, all, get, replace, objectId, versioned } = require('../../records');
+const { endpoint, requireValue, ensure, all, get, replace, objectId, versioned } = require('../../records');
 const { membership, itemAccess } = require('../../classAccess');
+const { hash } = require('../../xcenter');
 const { readPrivate } = require('../../privateData');
 
 const router = express.Router();
@@ -11,16 +12,24 @@ const gradeFields = z.object({
     gradeTitle: z.string().max(30).optional(),
 });
 
-async function visibleGrades(service, classid, student) {
+async function visibleGrades(service, classid, student, client) {
     const grades = await all(service, 'grades-' + classid);
-    return grades.filter(entry => !entry.data.archived && entry.data.user === student).map(versioned);
+    const own = grades.filter(entry => entry.data.user === student).map(versioned);
+    if (client) {
+        for (const grade of own) {
+            // A withdrawn result must not remain current in a private copy.
+            const data = grade.archived ? { archived: true, _revision: grade._revision } : grade;
+            await mirror(client, 'grades', grade._id, data);
+        }
+    }
+    return own.filter(grade => !grade.archived).sort((a, b) => Date.parse(b.addedAt) - Date.parse(a.addedAt));
 }
 
 // The school's issued result stays authoritative. A student's copy is
 // private and cannot be used to change the register or another account.
 async function mirror(client, collection, id, data) {
     const previous = await readPrivate(client, collection, id);
-    if (JSON.stringify(previous?.data) === JSON.stringify(data)) return;
+    if (previous?.data._revision > data._revision || JSON.stringify(previous?.data) === JSON.stringify(data)) return;
     try {
         await replace(client, collection, previous || { id, revision: 0 }, data);
     } catch (error) {
@@ -34,10 +43,8 @@ router.post('/grades/get', endpoint(async req => {
     const target = req.body.userid || req.user.userinfo_id;
     requireValue(teacher || target === req.user.userinfo_id, 403);
     requireValue(root.data.students.includes(target), 404, 'Select a student in this class.');
-    const grades = await visibleGrades(req.provider.service, root.id, target);
-    if (target === req.user.userinfo_id) {
-        for (const grade of grades) await mirror(req.provider.client, 'grades', grade._id, grade);
-    }
+    const client = target === req.user.userinfo_id ? req.provider.client : undefined;
+    const grades = await visibleGrades(req.provider.service, root.id, target, client);
     return { data: grades.filter(grade => (!subjectid || grade.subject === subjectid)
         && (!examid || grade.exam === examid) && (!homeworkid || grade.homework === homeworkid)) };
 }));
@@ -52,8 +59,9 @@ async function validateGrade(req, root, source) {
         requireValue(lesson.data.isExam && (!lesson.data.audience?.length || lesson.data.audience.includes(source.user)));
     }
     const fields = gradeFields.parse({ ...source, ...req.body });
-    requireValue(fields.grade <= item.data.maxgrade, 400, 'Grade exceeds the maximum for this subject.');
-    return { ...fields, maximum: item.data.maxgrade };
+    const maximum = source.maximum || item.data.maxgrade;
+    requireValue(fields.grade <= maximum, 400, 'Grade exceeds the maximum for this subject.');
+    return { ...fields, maximum };
 }
 
 router.post('/grades/add', endpoint(async req => {
@@ -61,10 +69,15 @@ router.post('/grades/add', endpoint(async req => {
     const source = { class: root.id, subject: req.body.subjectid, user: req.body.userid,
         homework: req.body.homeworkid || null, exam: req.body.examid || null };
     const fields = await validateGrade(req, root, source);
-    const _id = objectId();
-    await create(req.provider.service, 'grades-' + root.id, _id, {
-        _id, ...source, ...fields, teacher: req.user.userinfo_id, addedAt: new Date().toISOString(), editedAt: Date.now(),
-    });
+    // A lost response must not issue a second grade. Older clients do not
+    // submit an operation ID and retain single-submit behavior.
+    const mutation = z.uuid().optional().parse(req.body._mutation);
+    const teacher = req.user.userinfo_id;
+    const _id = mutation ? hash([teacher, root.id, mutation].join(':')).slice(0, 24) : objectId();
+    const input = { _id, ...source, ...fields, teacher };
+    const entry = await ensure(req.provider.service, 'grades-' + root.id, _id,
+        () => ({ ...input, addedAt: new Date().toISOString(), editedAt: Date.now() }));
+    requireValue(!entry.data.archived && Object.keys(input).every(key => entry.data[key] === input[key]), 409);
     return { data: _id };
 }));
 
@@ -87,7 +100,7 @@ const attendance = z.record(z.string().regex(/^[0-9a-f]{24}$/), z.enum(['present
 async function visibleAttendance(service, classid, student) {
     const days = await all(service, 'attendance-' + classid);
     return days.filter(day => day.data.marks[student]).map(day => ({
-        date: day.id, status: day.data.marks[student], editedAt: day.data.editedAt,
+        date: day.id, status: day.data.marks[student], editedAt: day.data.editedAt, _revision: day.revision,
     })).sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -110,8 +123,12 @@ router.post('/attendance/update', endpoint(async req => {
     const marks = attendance.parse(req.body.marks);
     requireValue(Object.keys(marks).every(id => root.data.students.includes(id)), 403);
     const revision = z.number().int().nonnegative().parse(req.body._revision);
+    // Preserve records for former students. A roster change must not let
+    // the next mark for today erase their historical attendance.
+    const previous = await readPrivate(req.provider.service, 'attendance-' + root.id, date);
+    requireValue(revision === (previous?.revision || 0), 409);
     const saved = await replace(req.provider.service, 'attendance-' + root.id, { id: date, revision }, {
-        date, marks, teacher: req.user.userinfo_id, editedAt: Date.now(),
+        date, marks: { ...previous?.data.marks, ...marks }, teacher: req.user.userinfo_id, editedAt: Date.now(),
     });
     return { data: versioned(saved) };
 }));

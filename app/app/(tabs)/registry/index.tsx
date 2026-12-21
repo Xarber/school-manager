@@ -1,5 +1,6 @@
 import ActionMenu from "@/components/actionMenu";
-import GradeGrid from "@/components/gradeGrid";
+import GradeSummary from "@/components/GradeSummary";
+import { useRoster } from "@/data/useRegister";
 import i18n from "@/constants/i18n";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
@@ -14,7 +15,6 @@ export default function RegistryTab() {
     const theme = useTheme();
     const router = useRouter();
     const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
-    const RegistryStyle = createStyling.createRegistryStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
     const commonStyle = createStyling.createCommonStyles(theme);
 
@@ -22,6 +22,7 @@ export default function RegistryTab() {
     const bottomInset = safeAreaInsets.bottom || 20;
 
     const userData = useUserData();
+    const roster = useRoster();
     const activeClassId = userData.data.settings?.activeClassId;
     
     if (userData.loading) return (
@@ -30,7 +31,7 @@ export default function RegistryTab() {
         </View>
     )
 
-    if (activeClassId == "") return (
+    if (activeClassId === "") return (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
             <Ionicons name="alert-circle" size={40} color={theme.text} />
             <Text style={commonStyle.text}>{i18n.t("registry.lessons.warn.noclass.text")}</Text>
@@ -40,7 +41,6 @@ export default function RegistryTab() {
         </View>
     );
 
-    let registryPageData = {grades: userData.data.grades};
     const offline = activeClassId === "oflclsid";
     
     return (
@@ -51,12 +51,10 @@ export default function RegistryTab() {
                     <Text style={HomeScreenStyle.welcomeText}>{i18n.t("registry.customheader.title")}</Text>
                 </BlurView>
                 <View style={[HomeScreenStyle.dashboard, optimizationStyle.container, {flex: 1}]}>
-                    <View style={optimizationStyle.item}>
-                        <GradeGrid title={i18n.t("registry.grades.title")} maxValue={10.1} items={registryPageData.grades} />
-                    </View>
+                    {!offline && <View style={optimizationStyle.item}><GradeSummary /></View>}
                     <View style={[optimizationStyle.item]}>
                         <ActionMenu title={i18n.t("registry.class.title")} items={[
-                            ...(offline ? [{ title: i18n.t("profile.class.subjects.all.create.title"), onPress: () => {
+                            ...(offline || roster.teacher ? [{ title: i18n.t("profile.class.subjects.all.create.title"), onPress: () => {
                                 router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid: activeClassId } });
                             } }] : []),
                             { title: i18n.t("registry.class.homework.title"), onPress: () => {
@@ -65,9 +63,11 @@ export default function RegistryTab() {
                             { title: i18n.t("registry.class.lessons.title"), onPress: () => {
                                 router.push("/registry/lessons/all");
                             } },
-                            { title: i18n.t("registry.class.grades.title"), onPress: () => {
+                            ...(!offline ? [{ title: i18n.t("registry.class.grades.title"), onPress: () => {
                                 router.push("/registry/grades");
-                            } },
+                            } }, { title: i18n.t("register.attendance"), onPress: () => {
+                                router.push("/registry/attendance" as import("expo-router").Href);
+                            } }] : []),
                             { title: i18n.t("registry.class.comunications.title"), onPress: () => {
                                 router.push("/registry/comunications/all");
                             } },
