@@ -7,6 +7,8 @@ router.use(require('./classes/registry').router);
 router.use('/classes/scheduled', require('./classes/bookings').router);
 router.use('/classes', require('./classes/register').router);
 router.use('/invitation', require('./classes/access'));
+router.use('/family', require('./family'));
+router.use('/management', require('./management'));
 router.use('/chat', require('./chat'));
 router.use('/schools', require('./schools').router);
 router.use('/resources', limit(100, 60_000, req => req.user.userinfo_id), require('./resources').router);

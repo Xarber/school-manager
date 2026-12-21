@@ -48,7 +48,7 @@ async function lessonIds(req, ids, teacher) {
 
 async function present(req, record, kind, teacher) {
     const service = req.provider.service;
-    const { lastEdit, ...data } = versioned(record);
+    const { lastEdit, administration, ...data } = versioned(record);
     if (kind === 'lessons') return visibleLesson(data, teacher);
     if (kind === 'subjects' || kind === 'classes') data.lessons = await lessonIds(req, data.lessons, teacher);
     if (kind === 'classes') {

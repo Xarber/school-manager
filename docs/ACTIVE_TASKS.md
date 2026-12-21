@@ -59,3 +59,7 @@ The implementation order groups dependent items from the table above. First prot
 ### Identity and storage implementation
 
 SM-02, SM-03, SM-04, SM-07 and SM-08 remain in progress. Isolated API checks exercised the callback, cancellation, replay, refresh, revocation and migration from a temporary MongoDB instance, including account, class and lesson IDs. Role and roster checks, concurrent booking, private plans and friendship revocation passed in loopback tests using a substitute SDK container. Real issuer consent, native and browser sessions, migration of production records, storage reconciliation, school verification and client integration still require evidence. The build gate is closed while independent implementation continues. Dependency work is recorded in ab8d9be.
+
+### School and family access
+
+2f606dd implements the managed server and offline revision contract. For SM-04–07, SM-10 and SM-13 the server now supports institutional challenges, QR admission, events, document and form access, family approval, teacher requests, feedback and reversible administration. Loopback API regression tests covered expiry, duplication, cross-account isolation, stale revisions, file round trips and revoked access. Mobile, browser, real SMTP and issuer checks remain outstanding. SM-14, SM-16 and the remaining client work continue before the application build gate.

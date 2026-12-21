@@ -35,7 +35,8 @@ async function resolveSession(decoded, services = {}) {
         get(service, 'principals', owner), get(service, bucket, decoded.session_id),
     ]);
     const person = principal.data;
-    requireValue(person.ready && !person.disabled && entry.data.expiry > Date.now(), 401, 'Invalid token');
+    requireValue(person.ready && !person.disabled && entry.data.expiry > Date.now()
+        && entry.data.createdAt > (person.sessionsRevokedAt || 0), 401, 'Invalid token');
     if (entry.data.refreshing) {
         const stalled = Date.now() - entry.data.refreshing > 30_000;
         throw new RequestError(stalled ? 401 : 503, stalled ? 'Sign in again.' : 'Session refresh in progress.');
@@ -97,7 +98,8 @@ function authenticateProvider(decoded, services) {
 async function sessionsFor(req) {
     const { service, principal } = req.provider;
     const items = await all(service, collection(principal.id));
-    return items.filter(item => item.data.expiry > Date.now()).map(({ id, data }) => ({
+    return items.filter(item => item.data.expiry > Date.now()
+        && item.data.createdAt > (principal.data.sessionsRevokedAt || 0)).map(({ id, data }) => ({
         _id: id, tokenId: id, deviceName: data.deviceName, appVersion: data.appVersion,
         createdAt: new Date(data.createdAt), lastUsedAt: new Date(data.lastUsedAt),
         expiresAt: new Date(data.expiry), current: id === req.session.tokenId,

@@ -1,115 +1,222 @@
 const express = require('express');
 const crypto = require('node:crypto');
 const { domainToASCII } = require('node:url');
-const { UserInfo } = require('../models/User');
-const { serviceRecords, hash } = require('../xcenter');
-const { readPrivate, updatePrivate } = require('../privateData');
+const QRCode = require('qrcode');
+const { z } = require('zod');
+const { hash, seal, unseal } = require('../xcenter');
+const { codeDigest } = require('../mail');
+const { readPrivate } = require('../privateData');
+const { limit } = require('../middleware/limits');
+const { memberName } = require('../principals');
+const { administrator, isAdministrator, schoolAccess, schoolById, schoolStaff } = require('../schoolAccess');
+const { endpoint, text, requireValue, create, all, get, amend, replace, ensure, versioned } = require('../records');
 
 const router = express.Router();
+const perPerson = req => req.provider.principal.id;
+const challengeKey = (req, school) => hash(perPerson(req) + ':' + school.id);
+const people = school => 'school-people-' + school.id;
 
 function normalizeDomain(input) {
-    if (typeof input !== 'string') return '';
+    if (typeof input !== 'string' || /[\s/@:#%?\\]/.test(input.trim())) return '';
     const domain = domainToASCII(input.trim().toLowerCase());
-    return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(domain) ? domain : '';
+    return domain.length <= 253 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ? domain : '';
+}
+
+function normalizeAddress(input, domain) {
+    if (!domain || typeof input !== 'string') return null;
+    const email = input.trim().toLowerCase();
+    const [local, suffix, extra] = email.split('@');
+    if (!local || extra !== undefined || normalizeDomain(suffix) !== domain) return null;
+    const canonical = local + '@' + domain;
+    return z.email().max(254).safeParse(canonical).success ? canonical : null;
 }
 
 function institutionalEmail(identity, domain) {
-    if (!identity.email_verified || typeof identity.email !== 'string') return null;
-    const email = identity.email.trim().toLowerCase();
-    const parts = email.split('@');
-    if (parts.length !== 2 || !parts[0] || normalizeDomain(parts[1]) !== domain) return null;
+    return identity?.email_verified === true ? normalizeAddress(identity.email, domain) : null;
+}
+
+function address(req, school) {
+    const email = normalizeAddress(req.body.email, school.data.domain);
+    requireValue(email, 400, 'Enter an email address issued by this school.');
     return email;
 }
 
-async function schoolById(records, id) {
-    if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)) return null;
-    return readPrivate({ records }, 'schools', id);
+router.get('/', endpoint(async req => {
+    const service = req.provider.service;
+    const schools = (await all(service, 'schools')).filter(item => !item.data.archived);
+    const entries = await Promise.all(schools.map(async school => {
+        const { id, data } = school;
+        const member = await readPrivate(service, people(school), perPerson(req));
+        return {
+            id, name: data.name, domain: data.domain, city: data.city,
+            joined: Boolean(member && !member.data.disabled), staff: schoolStaff(req, data),
+            canPublish: Boolean(member && !member.data.disabled && data.administrators.includes(perPerson(req))),
+        };
+    }));
+    return { schools: entries, admin: isAdministrator(req) };
+}));
+
+router.post('/create', endpoint(async req => {
+    administrator(req);
+    const domain = normalizeDomain(req.body.domain);
+    requireValue(domain);
+    const id = hash(domain);
+    await create(req.provider.service, 'schools', id, {
+        name: text(req.body.name, 100), city: text(req.body.city, 100, true), domain,
+        administrators: [], createdAt: Date.now(),
+    });
+    return { id };
+}));
+
+// A signed-in X-Center ID email can be personal. A separate challenge
+// proves the institutional address without changing the login identity.
+router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), endpoint(async req => {
+    const school = await schoolById(req, req.body.schoolId);
+    const { service } = req.provider;
+    const email = address(req, school);
+    const id = challengeKey(req, school);
+    const previous = await readPrivate(service, 'school-challenges', id);
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const now = Date.now();
+    const addressId = hash('institution:' + email);
+    const rate = await ensure(service, 'school-mail-limits', addressId, () => ({ sent: 0, reset: now + 3600000 }));
+    const quota = rate.data.reset <= now ? { sent: 0, reset: now + 3600000 } : rate.data;
+    requireValue(quota.sent < 3, 429, 'Wait before requesting another verification email.');
+    await replace(service, 'school-mail-limits', rate, { ...quota, sent: quota.sent + 1 });
+    const saved = await replace(service, 'school-challenges', previous || { id, revision: 0 }, {
+        expiresAt: now + 300_000, remaining: 5, addressId, address: seal(email),
+        digest: codeDigest(id, email, code),
+    });
+    const italian = req.getLocale() === 'it';
+    try {
+        await req.app.locals.sendMail({
+            to: email,
+            subject: italian ? 'Verifica la tua scuola in School Manager' : 'Verify your school in School Manager',
+            text: italian
+                ? 'Il codice per ' + school.data.name + ' è ' + code + '. Scade tra 5 minuti. Non condividerlo.'
+                : 'Your code for ' + school.data.name + ' is ' + code + '. It expires in 5 minutes. Do not share it.',
+        });
+    } catch (error) {
+        await service.records.delete('school-challenges', id, { revision: saved.revision }).catch(() => {});
+        throw error;
+    }
+    return { expiresIn: 300 };
+}));
+
+router.post('/verify-email', limit(12, 300_000, perPerson), endpoint(async req => {
+    const school = await schoolById(req, req.body.schoolId);
+    const { service } = req.provider;
+    const id = challengeKey(req, school);
+    const code = z.string().regex(/^\d{6}$/).parse(req.body.otp);
+    const email = address(req, school);
+    const entry = await get(service, 'school-challenges', id);
+    const challenge = entry.data;
+    requireValue(challenge.digest && challenge.remaining > 0 && challenge.expiresAt > Date.now(),
+        403, 'Request a new school email code.');
+    if (codeDigest(id, email, code) !== challenge.digest) {
+        await replace(service, 'school-challenges', entry, { ...challenge, remaining: challenge.remaining - 1 });
+        requireValue(false, 403, 'Check the school email and code.');
+    }
+    await replace(service, 'school-challenges', entry, {
+        addressId: challenge.addressId, address: challenge.address, verified: true, expiresAt: Date.now() + 600_000,
+    });
+    return { expiresIn: 600 };
+}));
+
+router.post('/verification-code', limit(25, 60_000, perPerson), endpoint(async req => {
+    const { school } = await schoolAccess(req, req.body.schoolId, true);
+    const code = crypto.randomBytes(18).toString('base64url');
+    const qr = await QRCode.toDataURL(code, { width: 400, margin: 4, errorCorrectionLevel: 'M' });
+    await create(req.provider.service, 'school-verifications', hash(code), {
+        school: school.id, expiresAt: Date.now() + 60_000, issuer: perPerson(req),
+    });
+    return { code, qr, expiresIn: 60 };
+}));
+
+router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
+    const { service, client } = req.provider;
+    const school = await schoolById(req, req.body.schoolId);
+    const person = perPerson(req);
+    const id = challengeKey(req, school);
+    const challenge = await readPrivate(service, 'school-challenges', id);
+    requireValue(challenge?.data.verified && challenge.data.expiresAt > Date.now(), 403, 'Verify your school email first.');
+    const { addressId, address: sealedAddress } = challenge.data;
+    const code = z.string().regex(/^[A-Za-z0-9_-]{24}$/).parse(req.body.code);
+    const verification = await readPrivate(service, 'school-verifications', hash(code));
+    requireValue(verification && verification.data.school === school.id && verification.data.expiresAt > Date.now()
+        && !verification.data.consumed, 403, 'Request a new QR code from your school.');
+    const issuer = await get(service, 'principals', verification.data.issuer);
+    requireValue(!issuer.data.disabled && (issuer.data.role === 'admin' || school.data.administrators.includes(issuer.id)), 403);
+    const previous = await readPrivate(service, people(school), person);
+    requireValue(!previous || (!previous.data.disabled && previous.data.addressId === addressId), 409, 'Contact the school office.');
+    await replace(service, 'school-verifications', verification, { ...verification.data, consumed: true });
+    const claim = await ensure(service, 'school-memberships', addressId, () => ({ principal: person, schoolId: school.id }));
+    requireValue(claim.data.principal === person && claim.data.schoolId === school.id,
+        409, 'This institutional address is already registered.');
+    const member = await ensure(service, people(school), person, () => ({
+        member: req.user.userinfo_id, addressId, verifiedAt: Date.now(), disabled: false,
+    }));
+    requireValue(member.data.addressId === addressId && !member.data.disabled, 409);
+    const prior = await readPrivate(client, 'schools', school.id);
+    await replace(client, 'schools', prior || { id: school.id, revision: 0 }, {
+        schoolId: school.id, name: school.data.name, email: unseal(sealedAddress), verifiedAt: member.data.verifiedAt,
+    });
+    await service.records.delete('school-challenges', id, { revision: challenge.revision });
+    return { id: school.id };
+}));
+
+router.post('/members', endpoint(async req => {
+    const { school } = await schoolAccess(req, req.body.schoolId, true);
+    const { service } = req.provider;
+    const members = await all(service, people(school));
+    return { data: await Promise.all(members.map(async item => ({
+        id: item.id, name: await memberName(service, item.data.member), disabled: item.data.disabled,
+        administrator: school.data.administrators.includes(item.id), revision: item.revision,
+    }))) };
+}));
+
+router.post('/member', endpoint(async req => {
+    const { school } = await schoolAccess(req, req.body.schoolId, true);
+    const { service } = req.provider;
+    const member = await get(service, people(school), req.body.id);
+    requireValue(member.id !== perPerson(req) && member.revision === req.body.revision, 409);
+    const action = z.enum(['appoint', 'remove', 'disable', 'enable']).parse(req.body.action);
+    if (action === 'appoint' || action === 'remove') {
+        administrator(req);
+        requireValue(!member.data.disabled || action === 'remove', 403);
+        await amend(service, 'schools', school.id, data => ({
+            ...data, administrators: action === 'appoint' ? [...new Set([...data.administrators, member.id])]
+                : data.administrators.filter(id => id !== member.id),
+        }));
+    } else {
+        requireValue(!school.data.administrators.includes(member.id), 403, 'Remove administrator access first.');
+        await replace(service, people(school), member, { ...member.data, disabled: action === 'disable' });
+    }
+}));
+
+async function schoolPublisher(req) {
+    const { school } = await schoolAccess(req, req.body.schoolId);
+    requireValue(school.data.administrators.includes(perPerson(req)), 403);
+    return school;
 }
 
-router.get('/', async (req, res) => {
-    try {
-        if (!req.provider) return res.sendStatus(401);
-        const records = await serviceRecords();
-        const page = await records.list('schools');
-        res.json({ success: true, schools: page.records.map(({ id, data }) => ({
-            id, name: data.name, domain: data.domain, city: data.city,
-        })) });
-    } catch {
-        res.status(503).json({ error: 'Schools are unavailable.' });
-    }
-});
+router.post('/events', endpoint(async req => {
+    const { school } = await schoolAccess(req, req.body.schoolId);
+    const events = await all(req.provider.service, 'events-' + school.id);
+    return { data: events.filter(item => !item.data.archived).map(versioned).sort((a, b) => a.date.localeCompare(b.date)) };
+}));
 
-router.post('/create', async (req, res) => {
-    try {
-        // App administrators must verify a school before it is listed.
-        // A user can never designate themselves as a school administrator.
-        if (!req.provider || req.user.parent || !await UserInfo.exists({ _id: req.user.userinfo_id, role: 'admin' })) {
-            return res.sendStatus(403);
-        }
-        const domain = normalizeDomain(req.body.domain);
-        const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
-        const city = typeof req.body.city === 'string' ? req.body.city.trim() : '';
-        if (!domain || !name || name.length > 100 || city.length > 100) return res.sendStatus(400);
-        const records = await serviceRecords();
-        const id = hash(domain);
-        await records.put('schools', id, {
-            public: false, data: { name, city, domain, administrators: [req.provider.subject] },
-        }, { revision: 0 });
-        res.json({ success: true, id });
-    } catch {
-        res.status(409).json({ error: 'School could not be created.' });
-    }
-});
+router.post('/event', endpoint(async req => {
+    const school = await schoolPublisher(req);
+    const collection = 'events-' + school.id;
+    const { service } = req.provider;
+    const entry = req.body.id ? await get(service, collection, req.body.id) : { id: crypto.randomUUID(), revision: 0 };
+    requireValue(!entry.data?.archived && entry.revision === req.body.revision, 409);
+    const event = req.body.remove && entry.revision ? { ...entry.data, archived: true } : {
+        id: entry.id, title: text(req.body.title, 120), description: text(req.body.description, 4000, true),
+        date: z.iso.datetime().parse(req.body.date), location: text(req.body.location, 150, true),
+    };
+    return { data: versioned(await replace(service, collection, entry, event)) };
+}));
 
-router.post('/verification-code', async (req, res) => {
-    try {
-        if (!req.provider || req.user.parent) return res.sendStatus(403);
-        const records = await serviceRecords();
-        const school = await schoolById(records, req.body.schoolId);
-        if (!school?.data.administrators.includes(req.provider.subject)) return res.sendStatus(403);
-        const code = crypto.randomBytes(18).toString('base64url');
-        await records.put('school-verifications', hash(code), {
-            public: false, data: { school: school.id, expiresAt: Date.now() + 60_000 },
-        }, { revision: 0 });
-        res.json({ success: true, code, expiresIn: 60 });
-    } catch {
-        res.status(503).json({ error: 'Unable to issue verification code.' });
-    }
-});
-
-router.post('/join', async (req, res) => {
-    try {
-        if (!req.provider || req.user.parent) return res.sendStatus(403);
-        const records = await serviceRecords();
-        const school = await schoolById(records, req.body.schoolId);
-        if (!school) return res.sendStatus(404);
-        const identity = await req.provider.client.userInfo();
-        if (identity.sub !== req.provider.subject) return res.sendStatus(403);
-        const email = institutionalEmail(identity, school.data.domain);
-        if (!email) return res.status(403).json({ error: 'Select a verified institutional email in X-Center ID before joining.' });
-        const code = req.body.code;
-        if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{24}$/.test(code)) return res.sendStatus(400);
-        const verification = await readPrivate({ records }, 'school-verifications', hash(code));
-        if (!verification || verification.data.school !== school.id || verification.data.expiresAt <= Date.now()) {
-            return res.status(403).json({ error: 'School verification code has expired or is invalid.' });
-        }
-        // Atomically consume the existing code. The institution address is
-        // separately verified by the issuer, and may only bind one student.
-        await records.delete('school-verifications', verification.id, { revision: verification.revision });
-        const emailId = hash(school.id + ':' + email);
-        const membership = await readPrivate({ records }, 'school-memberships', emailId);
-        if (membership && membership.data.subject !== identity.sub) {
-            return res.status(409).json({ error: 'This institutional address is already registered.' });
-        }
-        if (!membership) await records.put('school-memberships', emailId, {
-            public: false, data: { schoolId: school.id, subject: identity.sub, role: 'student' },
-        }, { revision: 0 });
-        const previous = await readPrivate(req.provider.client, 'schools', school.id);
-        await updatePrivate(req.provider.client, 'schools', school.id, { schoolId: school.id, name: school.data.name }, previous);
-        res.json({ success: true });
-    } catch {
-        res.status(409).json({ error: 'School verification could not finish. Request another code.' });
-    }
-});
-
-module.exports = { router, normalizeDomain, institutionalEmail };
+module.exports = { router, normalizeDomain, institutionalEmail, schoolPublisher };

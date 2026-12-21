@@ -1,0 +1,30 @@
+# School Manager API
+
+Use the single configured HTTPS origin. Responses are private and non-cacheable. The default method is JSON POST. A successful response includes `success`. API failures use HTTP status and a safe `error` message. A session rejected with `SESSION_EXPIRED` must be removed from active use. Transport failures preserve local drafts.
+
+## Identity and storage
+
+See [X-Center ID](XCENTER_ID.md) for credential, legacy migration and environment setup. The mounted account endpoints are in `server/db/routes/xcenter.js` and `privateAccount.js`. The latter runs exclusively for managed accounts. GET profile, avatar and friends through `/api/account/xcenter/`. The profile comes from a fresh UserInfo response, the photo is fetched through the authenticated SDK, and a friend without an app-specific subject cannot be messaged.
+
+Use `/api/account/get` to retrieve stable user and class references. Send the previous `_revision` with settings and shared snapshot edits. Use a fresh `_mutation` UUID for each new offline edit and reuse it for a retry. A stale revision yields HTTP 409. GET and POST `/api/account/sync` control settings, planner and study separately. Private entries use `/api/personal/list`, `get` and `update`. The caller cannot select a different owner. A removed entry is a tombstone so other devices can observe the removal.
+
+## Registry and conversations
+
+The existing classes, subjects, homework, lessons, communications and materials API names are retained. The API checks the current class, subject and referenced item before access. `classes/scheduled` validates exam assignments, eligible students, date limits and seat capacity. Grade writes and attendance updates in `classes/register.js` require a teacher on the roster. A student may fetch only their own results. Invitations reserve a seat with an atomic revision check. Teachers must already be approved to redeem staff invitations.
+
+`/api/chat/messages` and `send` take a kind and target. Direct threads need a current X-Center friend and a School Manager account on the same registration. Class and school threads require active membership. Use the same message UUID for retries. Paging cursors come from the provider. The service can read authorized shared content. This is not end-to-end encrypted messaging.
+
+## School enrollment and administration
+
+1. A designated application administrator registers a school with its exact institutional domain at `schools/create`. GET `schools` returns the public directory for signed-in accounts and their own membership flags.
+2. The student provides a school address at `schools/email`. The API delivers a six-digit code to that address. `schools/verify-email` checks the same address, school and account within five minutes and at most five attempts. A successful proof lasts ten minutes.
+3. School staff or an application administrator issues a single-use, one-minute QR code at `schools/verification-code`. `schools/join` consumes it, claims one normalized address for one principal and writes a private membership copy. A personal login email alone is insufficient. Addresses are unique by lowercased mailbox and normalized domain. The institution must control aliases.
+4. App administrators can appoint a verified school member. School administrators can manage membership and publish events and documents. Removing staff rights precedes suspending that member. School feed and document reads always require membership. The service retains a keyed challenge and sealed delivery address during verification, an address digest for uniqueness and a roster reference. The readable verified address belongs in the member's private container.
+
+The resources API accepts exactly one of `schoolId` and `classid`. Links must be HTTP(S) without embedded credentials. File upload is opt-in using `ALLOW_UPLOADS=true` and `UPLOAD_LIMIT` in MiB, capped at 25. Accept PDF, PNG or JPEG with a matching signature. This check is not malware scanning. Serve files as attachments. List responses hide provider file IDs. Removal checks the original revision and retains a private deletion marker until byte deletion succeeds.
+
+`management/teacher` records a pending request, with no change in permissions before administrator approval. `management/directory` and `management/action` cover accounts, requests, schools, classes and voluntary feedback. Searches expose only administrative metadata, request reasons and submitted feedback. Disabling an account invalidates previous sessions. Class and school removal is reversible archival. No production deletion or retention purge is performed.
+
+## Family
+
+The student creates a ten-minute family invitation. An adult uses a separate X-Center login and redeems the code with `family/request`. Both sides can inspect `family/list`. Only the student can approve a nonempty selection of their current classes. Either party can revoke. `family/report` rechecks the grant and roster, then returns only the named student's grades and attendance for the selected classes. Family membership never authenticates the adult as the student. The application cannot determine legal guardianship from a code. Institutional procedures must confirm the relationship where required.

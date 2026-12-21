@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomBytes, randomUUID, createHash } = require('node:crypto');
+const { fixture } = require('./testApi');
+const { hash } = require('./xcenter');
+const { amend, get } = require('./records');
+
+process.env.JWT_SECRET = randomBytes(32).toString('hex');
+
+async function enrollment(t) {
+    const api = await fixture(t);
+    const admin = await api.add('office', 'admin');
+    const student = await api.add('student');
+    const input = { name: 'Example School', city: 'Test City', domain: 'school.example' };
+    await student.request('schools/create', input, 403);
+    const { id: schoolId } = await admin.request('schools/create', input);
+    const email = 'first@school.example';
+    async function verify(actor, address = email) {
+        await actor.request('schools/email', { schoolId, email: address });
+        const code = api.mailbox.at(-1).text.match(/\b\d{6}\b/)[0];
+        await actor.request('schools/verify-email', { schoolId, email: address, otp: '000000' }, 403);
+        await actor.request('schools/verify-email', { schoolId, email: address, otp: code });
+        await actor.request('schools/verify-email', { schoolId, email: address, otp: code }, 403);
+    }
+    const qr = () => admin.request('schools/verification-code', { schoolId });
+    return { ...api, admin, student, schoolId, verify, qr, email };
+}
+
+test('institutional challenge and one-minute QR are both required and cannot be shared', async t => {
+    const { add, student, schoolId, verify, qr, email, service } = await enrollment(t);
+    const peer = await add('other');
+    await student.request('schools/email', { schoolId, email: 'user@school.example.other' }, 400);
+    await student.request('schools/verification-code', { schoolId }, 403);
+    const expired = await qr();
+    assert.equal(expired.expiresIn, 60);
+    assert.match(expired.qr, /^data:image\/png;base64,/);
+    await student.request('schools/join', { schoolId, code: expired.code }, 403);
+    await verify(student);
+    await amend(service, 'school-verifications', hash(expired.code), data => ({ ...data, expiresAt: Date.now() - 1 }));
+    await student.request('schools/join', { schoolId, code: expired.code }, 403);
+    const { code } = await qr();
+    await student.request('schools/join', { schoolId, code });
+    assert.equal((await get(student.client, 'schools', schoolId)).data.email, email);
+    assert.ok(!JSON.stringify([...service.store]).includes(email));
+    await verify(peer, email.toUpperCase());
+    await peer.request('schools/join', { schoolId, code }, 403);
+    await peer.request('schools/join', { schoolId, code: (await qr()).code }, 409);
+    assert.equal((await peer.request('schools', null)).schools[0].joined, false);
+});
+
+test('school events, documents, forms and feed require membership independent of app administration', async t => {
+    const { student, schoolId, verify, qr, admin } = await enrollment(t);
+    await verify(student);
+    await student.request('schools/join', { schoolId, code: (await qr()).code });
+    const event = { schoolId, title: 'Field trip', date: '2027-01-08T10:00:00.000Z', revision: 0 };
+    await student.request('schools/event', event, 403);
+    const [member] = (await admin.request('schools/members', { schoolId })).data;
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'appoint' });
+    await student.request('schools/event', event);
+    assert.equal((await student.request('schools/events', { schoolId })).data[0].title, event.title);
+    const form = { schoolId, title: 'Permission form', category: 'form', url: 'https://school.example/doc.pdf' };
+    await student.request('resources/link', form);
+    const [resource] = (await student.request('resources/list', { schoolId })).resources;
+    assert.equal(resource.category, 'form');
+    await admin.request('resources/list', { schoolId }, 403);
+    await student.request('chat/send', { kind: 'school', target: schoolId, id: randomUUID(), text: 'Meet at the gate.' });
+    await admin.request('chat/messages', { kind: 'school', target: schoolId }, 403);
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'remove' });
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'disable' });
+    await student.request('chat/messages', { kind: 'school', target: schoolId }, 403);
+    await student.request('schools/events', { schoolId }, 403);
+});
+
+test('class document round trip, content check, read permissions and stale deletion', async t => {
+    const { classroom, service, base, add } = await fixture(t);
+    const { teacher, alice, classid } = await classroom();
+    const outsider = await add('external');
+    process.env.ALLOW_UPLOADS = 'true';
+    let bytes;
+    service.files = {
+        async uploadChunks(file, read) {
+            bytes = Buffer.from(read(0, file.size), 'base64');
+            return { id: 'file-id', sha256: createHash('sha256').update(bytes).digest('hex') };
+        },
+        download: async () => new Response(bytes),
+        delete: async () => { bytes = null; },
+    };
+    const upload = (subject, content) => {
+        const body = new FormData();
+        body.append('classid', classid);
+        body.append('title', 'Worksheet');
+        body.append('file', new Blob([content], { type: 'application/pdf' }), 'sample.pdf');
+        return fetch(base + '/api/resources/file', { method: 'POST', headers: { 'X-Test-Account': subject }, body });
+    };
+    const pdf = '%PDF-1.7\nSynthetic fixture';
+    assert.equal((await upload(alice.subject, pdf)).status, 403);
+    assert.equal((await upload(teacher.subject, 'script')).status, 400);
+    const saved = await upload(teacher.subject, pdf);
+    assert.equal(saved.status, 200);
+    const { id } = await saved.json();
+    const path = base + '/api/resources/' + classid + '/' + id + '/download';
+    const download = subject => fetch(path, { headers: { 'X-Test-Account': subject } });
+    assert.equal((await download(outsider.subject)).status, 403);
+    assert.equal(await (await download(alice.subject)).text(), pdf);
+    await teacher.request('resources/delete', { classid, id, revision: 0 }, 409);
+    await teacher.request('resources/delete', { classid, id, revision: 1 });
+    assert.equal(bytes, null);
+});
