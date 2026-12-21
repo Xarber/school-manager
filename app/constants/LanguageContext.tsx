@@ -1,40 +1,33 @@
-import { getLocale, setLocale } from '@/constants/i18n';
-import { useUserData } from '@/data/UserDataContext';
-import * as React from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { getLocale, setLocale, systemLocale } from "@/constants/i18n";
+import { useUserData } from "@/data/UserDataContext";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
-const LanguageContext = createContext({
-  locale: 'en',
-  setAppLocale: (lang: string) => {},
-});
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+}
 
-export const LanguageProvider = ({ children }: { children: React.ReactNode }) => {
-  const systemLocale = getLocale() as string;
-  const [locale, setLocaleState] = useState(systemLocale);
-  const userData = useUserData();
+function setAppLocale(lang: string) {
+    const next = !lang || lang === "system" ? systemLocale : lang;
+    if (getLocale() === next) return;
+    setLocale(next);
+    for (const listener of listeners) listener();
+}
 
-  const setAppLocale = (lang: string) => {
-    setLocale(lang);        // updates i18n
-    setLocaleState(lang);   // triggers global rerender
-  };
+const LanguageContext = createContext({ locale: systemLocale, setAppLocale });
 
-  useEffect(() => {
-      const userLanguage = userData.data.settings?.language;
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+    const locale = useSyncExternalStore(subscribe, getLocale, getLocale);
+    const user = useUserData();
+    const saved = user.data.settings?.language;
+    useEffect(() => {
+        if (!user.loading) setAppLocale(saved);
+    }, [saved, user.loading]);
 
-      if (userLanguage === "system") {
-          setAppLocale(systemLocale);
-      } else if (userLanguage) {
-          setAppLocale(userLanguage);
-      }
-  }, [userData.data.settings?.language, systemLocale]);
-
-  return (
-    <LanguageContext.Provider key={locale} value={{ locale, setAppLocale }}>
-      {children}
-    </LanguageContext.Provider>
-  );
-};
+    return <LanguageContext.Provider value={{ locale, setAppLocale }}>{children}</LanguageContext.Provider>;
+}
 
 export function useLanguage() {
-  return useContext(LanguageContext);
+    return useContext(LanguageContext);
 }

@@ -1,5 +1,6 @@
 import { getLocales } from 'expo-localization';
 import { I18n } from 'i18n-js';
+import { LocaleConfig } from 'react-native-calendars';
 
 import en from '@/locales/en.json';
 import it from '@/locales/it.json';
@@ -14,29 +15,22 @@ export const translations = {
   it,
 };
 
-// // Ensure singleton instance across imports
-// let i18n: I18n;
-
-// if (!(global as any).__i18n) {
-//   (global as any).__i18n = new I18n(translations);
-// }
-
-// i18n = (global as any).__i18n;
-
 const i18n = new I18n(translations);
 
-// Manual language setter (does NOT auto apply)
-let currentLocale = getLocales()[0]?.languageCode ?? 'en';
+export const systemLocale = getLocales()[0]?.languageCode ?? 'en';
+let currentLocale = systemLocale;
 
 export const setLocale = (locale: string) => {
   currentLocale = locale;
   i18n.locale = locale;
+  LocaleConfig.locales[locale] = i18n.t("components.calendar.localeconfig");
+  LocaleConfig.defaultLocale = locale;
 };
 
 export const getLocale = () => currentLocale;
 
 i18n.enableFallback = true;
 i18n.defaultLocale = 'en';
-i18n.locale = currentLocale;
+setLocale(currentLocale);
 
 export default i18n;

@@ -56,3 +56,18 @@ export function createLocalClassItem(kind: LocalType, input: LocalRecord, stores
     writeQueue = write.catch(() => {});
     return write;
 }
+
+// Local homework belongs to this device even if a managed account is open.
+// Keep its completion flag out of the signed-in student's settings.
+export function setLocalHomeworkDone(prefix: string, id: string, completed: boolean) {
+    const operation = writeQueue.then(async () => {
+        if (!id.startsWith(localClassId + "-")) throw new Error("Not an offline assignment");
+        const key = prefix + ":" + id;
+        const item = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
+        if (item?._id !== id) throw new Error("Assignment unavailable");
+        await AsyncStorage.setItem(key, JSON.stringify({ ...item, completed, editedAt: Date.now() }));
+        for (const listener of listeners) listener(key);
+    });
+    writeQueue = operation.catch(() => {});
+    return operation;
+}

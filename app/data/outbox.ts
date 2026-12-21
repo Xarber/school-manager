@@ -56,6 +56,29 @@ const editable = new Set([
     "/api/classes/homework", "/api/classes/comunications", "/api/personal",
 ]);
 
+// A preference draft must not freeze the verified profile or roster.
+// Keep relation arrays, provider data and credentials out of updates.
+const writable: Record<string, string[]> = {
+    "/api/account": ["settings", "completedhomework"],
+    "/api/classes": ["name", "notes", "schedule"],
+    "/api/classes/subjects": ["name", "maxgrade", "gradeType", "teacher", "allowOwnGrades"],
+    "/api/classes/lessons": ["title", "description", "date", "time", "room", "isExam", "isScheduled", "audience"],
+    "/api/classes/homework": ["title", "description", "points", "dueDate"],
+    "/api/classes/comunications": ["title", "content", "date", "time", "urgency", "requiresConfirmation", "confirmationType"],
+};
+
+export function updatePayload(path: string, reference: object, value: Fields) {
+    const allowed = writable[path];
+    if (!allowed) return { ...reference, ...value };
+    const fields = Object.fromEntries(allowed.filter(key => key in value).map(key => [key, value[key]]));
+    return { ...reference, ...fields };
+}
+
+export function overlayDraft(remote: Fields, change: Change) {
+    const fields = updatePayload(change.path, {}, change.body);
+    return { ...remote, ...fields, _revision: change.revision };
+}
+
 function stripSecrets(key: string, value: unknown) {
     return /^(token|access_token|refresh_token|authorization|password|pushToken|pushTokens|otpbackup|verifier)$/i.test(key)
         ? undefined : value;
@@ -94,17 +117,23 @@ export async function pendingChanges(account: StoredAccount): Promise<Change[]> 
     return items;
 }
 
+// Remote reads and acknowledgments share the same local transaction
+// queue. A slower response must not overwrite an edit being saved.
+export function serializeChanges<T>(task: () => Promise<T>) {
+    const operation = latest.then(task);
+    latest = operation.then(() => {}, () => {});
+    return operation;
+}
+
 function mutate(account: StoredAccount, edit: (items: Change[]) => Promise<void> | void) {
     const key = queueKey(account);
     if (!key || !account.xcenter) return Promise.reject(new Error("Sign in again before syncing."));
-    const operation = latest.then(async () => {
+    return serializeChanges(async () => {
         const items = await pendingChanges(account);
         await edit(items);
         await AsyncStorage.setItem(key, JSON.stringify(items, stripSecrets));
         for (const listener of changes) listener();
     });
-    latest = operation.catch(() => {});
-    return operation;
 }
 
 export function enqueue(account: StoredAccount, key: string, path: string, body: Fields, revision: number) {
@@ -161,6 +190,9 @@ async function replay(account: StoredAccount, options: SyncOptions) {
         const result = await options.send(edit, account.token);
         if (!await stillCurrent() || [401, 408, 429].includes(result.status) || result.status >= 500) return;
 
+        // Sync can be paused on another device after reading the switches.
+        // Keep private drafts intact if the service declines the upload.
+        if (result.status === 403 && ["/api/personal", "/api/account"].includes(edit.path)) continue;
         let applied = false;
         await mutate(account, async items => {
             const index = items.findIndex(item => item.key === edit.key);

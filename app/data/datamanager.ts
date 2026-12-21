@@ -1,4 +1,4 @@
-import { cacheKeyFor, enqueue, pendingChanges, type Fields } from "./outbox";
+import { cacheKeyFor, enqueue, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
@@ -193,6 +193,7 @@ const defaultHomeworkData = {
     points: 0 as number | undefined,
     material: [] as string[] | MaterialData[], // _id rel
     dueDate: '' as string,
+    completed: undefined as boolean | undefined,
     addedAt: '' as string,
     editedAt: 0 as number
 };
@@ -420,14 +421,6 @@ async function post(path: string, token: string, body: object) {
     return result;
 }
 
-// Never put a populated roster, profile, or unrelated settings in a queued
-// edit. Only send fields owned by the update operation.
-function updatePayload(db: string, body: object, value: Fields) {
-    if (db === "/api/account") return { settings: value.settings, completedhomework: value.completedhomework };
-    if (db === "/api/classes") return { ...body, name: value.name, notes: value.notes, schedule: value.schedule };
-    return { ...body, ...value };
-}
-
 export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: object = {}) {
     const [state, setState] = useState({ key: appkey, value: defaultValue });
     const data = state.key === appkey ? state.value : defaultValue;
@@ -468,13 +461,14 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 if (generation.current !== run) return;
                 const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
                 if (pending && pending.issue !== "access") {
-                    // A remote refresh must not erase the user's unsent draft.
-                    const draft = cached && JSON.parse(cached);
-                    return show(draft || { ...stored.data, ...pending.body, _revision: pending.revision });
+                    const next = overlayDraft(stored.data, pending);
+                    await AsyncStorage.setItem(pending.key, JSON.stringify(next));
+                    return show(next);
                 }
                 if (generation.current !== run) return;
                 if (stored.data?.syncOptions?.settings === false && cached) {
                     const localUser = JSON.parse(cached);
+                    stored.data._revision = localUser._revision ?? stored.data._revision;
                     stored.data.settings = localUser.settings;
                     stored.data.completedhomework = localUser.completedhomework;
                 }
@@ -511,8 +505,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 const saved = await writeAccount(accountKey, next as StoredAccount);
                 if (!saved) throw new Error("Account changed.");
                 return readAccount(accountKey);
-            } else if (dbkey === "/api/account" && account.xcenter && data.syncOptions?.settings === false && key) {
-                await AsyncStorage.setItem(key, JSON.stringify(next));
+
             } else if (dbkey && account.token && !local) {
                 const payload = account.xcenter ? updatePayload(dbkey, body, next) : { ...body, ...next };
                 if (account.xcenter && key && Number.isSafeInteger(data?._revision)) {
@@ -520,7 +513,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     // identifier survives lost responses and process restarts.
                     await enqueue(account, key, dbkey, payload, data._revision);
                     await AsyncStorage.setItem(key, JSON.stringify(next));
-                    if (network.serverPath) {
+                    if (network.serverPath && !(dbkey === "/api/account" && data.syncOptions?.settings === false)) {
                         await syncNow(false).catch(() => {});
                         const saved = await AsyncStorage.getItem(key);
                         if (saved) next = JSON.parse(saved);

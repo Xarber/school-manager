@@ -1,0 +1,178 @@
+import { useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useTheme } from "@/constants/useThemes";
+import i18n from "@/constants/i18n";
+import { Activity, ActivityFilter, periods, periodsOn } from "@/data/agenda";
+import { useAgenda } from "@/data/useAgenda";
+import { useUserData } from "@/data/UserDataContext";
+import { usePersonal } from "@/data/PersonalContext";
+import { localClassId, setLocalHomeworkDone } from "@/data/localClass";
+import { DataManager } from "@/data/datamanager";
+import { recordIds } from "@/data/linkedRecords";
+import { dayKey, onDay, timeKey } from "@/utils/schoolDates";
+import DateField from "./DateField";
+import { Action, Field, Note, Row, Section } from "./SchoolControls";
+import SubjectChoices from "./SubjectChoices";
+import { openPlan } from "./PersonalEditor";
+
+const t = (key: string) => i18n.t("agenda." + key);
+export type Agenda = ReturnType<typeof useAgenda>;
+
+export function formatDay(date: Date) {
+    return date.toLocaleDateString(i18n.locale, { weekday: "long", day: "numeric", month: "long" });
+}
+
+export function useFilters(now: number) {
+    const [filter, change] = useState<ActivityFilter>(() => ({
+        subjectid: "", period: "all", query: "", day: dayKey(new Date(now)),
+    }));
+    return { filter, change };
+}
+
+export function Filters({ filter, change, now, subject }: ReturnType<typeof useFilters> & { now: number; subject?: string }) {
+    const [expanded, setExpanded] = useState(false);
+    const active = filter.period !== "all" || !!filter.subjectid || !!filter.query;
+    const label = [t("filters"), subject, filter.period !== "all" && (filter.period === "date" ? filter.day : t(filter.period))]
+        .filter(Boolean).join(" · ");
+    return (
+        <View style={{ gap: 12 }}>
+            <Row>
+                <Action label={label} selected={expanded || active} icon="options-outline" onPress={() => setExpanded(!expanded)} />
+                {active && <Action label={t("reset")} icon="close-circle-outline"
+                    onPress={() => change({ period: "all", query: "", subjectid: "", day: dayKey(new Date(now)) })} />}
+            </Row>
+            {expanded && (
+                <>
+                    <Field label={i18n.t("commonActions.search")} value={filter.query}
+                        onChangeText={query => change({ ...filter, query })} />
+                    <Row>
+                        {periods.map(period => (
+                            <Action label={t(period)} key={period} selected={filter.period === period}
+                                onPress={() => change({ ...filter, period })} />
+                        ))}
+                    </Row>
+                    {filter.period === "date" && (
+                        <DateField mode="date" value={onDay(new Date(2000, 0, 1, 12), filter.day) || new Date(now)}
+                            onChange={value => change({ ...filter, day: dayKey(value) })} />
+                    )}
+                    <SubjectChoices selected={filter.subjectid ? [filter.subjectid] : []}
+                        choose={id => change({ ...filter, subjectid: filter.subjectid === id ? "" : id })} />
+                </>
+            )}
+        </View>
+    );
+}
+
+export function openActivity(item: Activity) {
+    if (item.personal) return openPlan({ id: item.id });
+    if (item.kind === "homework") return router.push({ pathname: "/registry/homework", params: { id: item.id } });
+    router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } });
+}
+
+const icons = {
+    homework: "book-outline", lesson: "easel-outline", exam: "school-outline",
+    session: "timer-outline", goal: "flag-outline",
+} as const;
+
+export function AgendaRow({ item, withDay }: { item: Activity; withDay?: boolean }) {
+    const theme = useTheme();
+    const meta = [
+        item.personal && t("private"), i18n.t("planner." + item.kind), item.subject,
+        item.booked ? i18n.t("examSchedule.booked") : item.scheduled && i18n.t("calendar.exams.scheduled"),
+        item.completed && i18n.t("planner.completed"),
+    ].filter(Boolean).join(" · ");
+    const accent = theme.type === "light" ? "#124f9d" : "#b5d5ff";
+    return (
+        <Pressable onPress={() => openActivity(item)} accessibilityRole="button"
+            style={({ pressed }) => [styles.activity, { opacity: pressed ? 0.65 : 1 }]}>
+            <View style={styles.time}>
+                <Ionicons accessible={false} color={accent} name={item.completed ? "checkmark-circle" : icons[item.kind]} size={20} />
+                <Text style={{ color: theme.text, fontSize: 14, fontVariant: ["tabular-nums"] }}>{timeKey(item.date)}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+                {withDay && <Text style={{ color: accent, fontSize: 14, fontWeight: "600" }}>{formatDay(item.date)}</Text>}
+                <Text numberOfLines={2} style={[styles.name, { color: theme.text }]}>{item.title}</Text>
+                <Text style={{ color: theme.text, fontSize: 14 }}>{meta}</Text>
+                {!!item.description && (
+                    <Text style={{ color: theme.text, fontSize: 14 }} numberOfLines={2}>{item.description}</Text>
+                )}
+            </View>
+            <Ionicons accessible={false} name="chevron-forward" size={18} color={theme.text} />
+        </Pressable>
+    );
+}
+
+export function PeriodList({ agenda, day }: { agenda: Agenda; day: string }) {
+    const theme = useTheme();
+    const entries = periodsOn(day, agenda.group.schedule, agenda.subjects);
+    if (!entries.length) return null;
+    return (
+        <View style={{ gap: 6 }}>
+            {entries.map((period, index) => (
+                <View key={period.start + index} style={styles.period}>
+                    <Text style={{ color: theme.text, fontVariant: ["tabular-nums"] }}>{period.start} – {period.end}</Text>
+                    <Note strong>{period.names.join(" · ") || i18n.t("components.unloaded.subject.title")}</Note>
+                </View>
+            ))}
+            <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline" onPress={() => router.push("/registry/schedule")} />
+        </View>
+    );
+}
+
+export function AgendaStatus({ agenda }: { agenda: Agenda }) {
+    if (agenda.loading) return <ActivityIndicator accessibilityLabel={i18n.t("commonActions.loading")} />;
+    if (!agenda.classid) return (
+        <Section title={t("chooseClass")} icon="school-outline">
+            <Note>{t("chooseHint")}</Note>
+            <Action label={i18n.t("registry.lessons.warn.noclass.button")} icon="people-outline"
+                primary onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
+        </Section>
+    );
+    if (!agenda.group._id || agenda.incomplete) return (
+        <Section title={t("incomplete")} icon="cloud-offline-outline">
+            <Action label={i18n.t("commonActions.retry")} onPress={agenda.reload} icon="refresh-outline" />
+        </Section>
+    );
+    return null;
+}
+
+export function HomeworkCompletion({ item }: { item: Activity }) {
+    const user = useUserData();
+    const personal = usePersonal();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(false);
+    const toggle = async () => {
+        if (busy) return;
+        setBusy(true);
+        setError(false);
+        try {
+            if (item.personal) {
+                await personal.save({ ...item.personal, completed: !item.completed });
+            } else if (item.id.startsWith(localClassId + "-")) {
+                await setLocalHomeworkDone(DataManager.homeworkData.app, item.id, !item.completed);
+            } else {
+                const done = recordIds(user.data.completedhomework);
+                const completedhomework = item.completed ? done.filter(id => id !== item.id) : [...done, item.id];
+                const saved = await user.save({ ...user.data, completedhomework });
+                if (!saved) setError(true);
+            }
+        } catch { setError(true); }
+        finally { setBusy(false); }
+    };
+    return (
+        <>
+            <Action label={item.completed ? t("reopen") : i18n.t("planner.done")} icon="checkmark-circle-outline"
+                onPress={toggle} busy={busy} primary={!item.completed} />
+            {error && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
+        </>
+    );
+}
+
+const styles = StyleSheet.create({
+    activity: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
+    name: { fontWeight: "600", fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+    time: { alignItems: "center", gap: 4 },
+    period: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingVertical: 6 },
+});

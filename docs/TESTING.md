@@ -31,3 +31,7 @@ The school API tests exercise institutional address matching, reused and expired
 ### Register regression tests
 
 The app suite tests mixed scales, excluded marks, zero, Italian decimal input, one and two grade projections, a planned first mark, rounding and unreachable goals. The API suite tests teacher assignments across classes, role checks, retry after a lost response, scale preservation, withdrawal and attendance patches. The family report tests cover named approval, current membership and revocation. These are isolated data tests, not device or production observations.
+
+### Planner and agenda
+
+Private store tests cover account and host separation, guest restart, paused categories, malformed entries, deletion markers and stale responses. The queue tests check provider profile freshness while preferences have local edits. Agenda tests cover mixed subject references, a booked time, New Year across local days, diacritics and guest completion. The four agenda tests ran with the host zone and with America/Los_Angeles and Pacific/Auckland.

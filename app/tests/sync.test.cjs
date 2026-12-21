@@ -110,3 +110,30 @@ test("paused categories do not upload, cache cleaning preserves guest work, draf
     assert.ok(retained.every(key => storage.has(key)));
     assert.equal((await api.pendingChanges(account)).length, 2);
 });
+
+test("preference drafts preserve up-to-date profile and class membership on refresh", () => {
+    const { api } = fixture();
+    const remote = { name: "Current", userInfo: { username: "current" }, classes: ["new"],
+        settings: { theme: "system" }, syncOptions: { settings: false }, _revision: 9 };
+    const body = { name: "Stale", userInfo: { username: "old" }, classes: [], settings: { theme: "light" } };
+    const updated = api.overlayDraft(remote, { path: "/api/account", body, revision: 4 });
+    assert.equal(updated.name, "Current");
+    assert.equal(updated.userInfo.username, "current");
+    assert.deepEqual(updated.classes, ["new"]);
+    assert.equal(updated.syncOptions.settings, false);
+    assert.equal(updated.settings.theme, "light");
+    assert.equal(updated._revision, 4);
+    const subject = api.updatePayload("/api/classes/subjects", { subjectid: "a" },
+        { ...body, teacher: ["me"], homework: ["peer"], lessons: ["private"] });
+    assert.deepEqual(Object.keys(subject).sort(), ["name", "subjectid", "teacher"]);
+});
+
+test("a sync pause between dispatch and upload keeps private edits for later", async () => {
+    const { api, storage, key } = fixture();
+    storage.set(key, "private");
+    await api.enqueue(account, key, "/api/account", { settings: { language: "it" } }, 6);
+    await api.flush(account, { current: live, send: async () => ({ status: 403 }) });
+    const [queued] = await api.pendingChanges(account);
+    assert.equal(queued.issue, undefined);
+    assert.equal(storage.get(key), "private");
+});

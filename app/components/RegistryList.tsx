@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { router } from "expo-router";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import i18n from "@/constants/i18n";
+import { Activity, filterActivities } from "@/data/agenda";
+import { useAgenda } from "@/data/useAgenda";
+import { dayKey } from "@/utils/schoolDates";
+import { useClock } from "@/utils/useClock";
+import { Action, Note, Page, Row, Section } from "./SchoolControls";
+import { AgendaRow, AgendaStatus, Filters, formatDay, useFilters } from "./Agenda";
+import { openPlan } from "./PersonalEditor";
+
+const t = (key: string) => i18n.t("agenda." + key);
+type Mode = "all" | "active" | "completed" | "missed" | "exam" | "lesson";
+
+function matches(item: Activity, mode: Mode, now: number) {
+    if (mode === "active") return !item.completed && item.date.getTime() >= now;
+    if (mode === "completed") return item.completed;
+    if (mode === "missed") return !item.completed && item.date.getTime() < now;
+    return mode === "all" || mode === item.kind;
+}
+
+export default function RegistryList({ kind }: { kind: "homework" | "lessons" }) {
+    const agenda = useAgenda();
+    const now = useClock();
+    const filters = useFilters(now);
+    const network = useNetworkContext();
+    const [mode, setMode] = useState<Mode>("all");
+    const [limit, setLimit] = useState(40);
+    const homework = kind === "homework";
+    const choices: Mode[] = homework ? ["all", "active", "completed", "missed"] : ["all", "lesson", "exam"];
+    const items = agenda.items.filter(item => (homework ? item.kind === "homework" : ["lesson", "exam"].includes(item.kind))
+        && matches(item, mode, now));
+    const visible = filterActivities(items, filters.filter, new Date(now));
+    const today = dayKey(new Date(now));
+    const upcoming = visible.filter(item => dayKey(item.date) >= today);
+    const previous = visible.filter(item => dayKey(item.date) < today).reverse();
+    const grouped = new Map<string, Activity[]>();
+    for (const item of [...upcoming, ...previous].slice(0, limit)) {
+        const key = dayKey(item.date);
+        const group = grouped.get(key) || [];
+        group.push(item);
+        grouped.set(key, group);
+    }
+    const subject = agenda.subjects.find(entry => entry._id === filters.filter.subjectid);
+    const add = () => {
+        const params = { action: "create", classid: agenda.classid };
+        if (homework) router.push({ pathname: "/modal/homework/[action]", params });
+        else router.push({ pathname: "/modal/lesson/[action]", params });
+    };
+    return (
+        <Page title={i18n.t("registry." + kind + ".stack.title")} refresh={agenda}>
+            <AgendaStatus agenda={agenda} />
+            <Section title={agenda.group.name || i18n.t("profile.class.offlineclass.name")} icon={homework ? "book-outline" : "easel-outline"}>
+                <Row>
+                    {agenda.canEdit && <Action label={t(homework ? "addHomework" : "addLesson")} icon="add-circle-outline"
+                        primary onPress={add} disabled={!agenda.local && !network.serverReachable} />}
+                    <Action label={t(homework ? "ownHomework" : "ownExam")} icon="lock-closed-outline"
+                        onPress={() => openPlan({ add: homework ? "homework" : "exam", subjectid: subject?._id })} />
+                </Row>
+                <Row>
+                    {choices.map(value => (
+                        <Action label={t(value)} key={value} selected={mode === value} onPress={() => setMode(value)} />
+                    ))}
+                </Row>
+                <Filters {...filters} now={now} subject={subject?.name} />
+            </Section>
+            {!agenda.loading && !visible.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
+            {[...grouped].map(([key, entries]) => (
+                <Section key={key} title={formatDay(entries[0].date)} icon="calendar-outline">
+                    {entries.map(item => <AgendaRow key={item.id} item={item} />)}
+                </Section>
+            ))}
+            {visible.length > limit && <Action label={i18n.t("management.more")} onPress={() => setLimit(limit + 40)} />}
+        </Page>
+    );
+}

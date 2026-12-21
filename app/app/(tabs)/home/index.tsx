@@ -1,234 +1,121 @@
-import { addDays, dayKey, schoolDate } from "@/utils/schoolDates";
-import DashboardItem from "@/components/dashboardItem";
+import { router } from "expo-router";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AgendaRow, AgendaStatus, formatDay, PeriodList } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
-import createStyling from "@/constants/styling";
+import { openPlan } from "@/components/PersonalEditor";
+import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
+import { useNetworkContext } from "@/constants/NetworkContext";
 import { useTheme } from "@/constants/useThemes";
-import { BlurView } from "expo-blur";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-
-import findToday from "@/components/findToday";
 import i18n from "@/constants/i18n";
-import { useLanguage } from "@/constants/LanguageContext";
-import { useClassData } from "@/data/ClassContext";
-import { HomeworkData, LessonData, SubjectData, UserData, WeekSchedule } from "@/data/datamanager";
-import { useHomeworkData } from "@/data/HomeworkMapContext";
-import { useLessonData } from "@/data/LessonMapContext";
-import { useSubjectData } from "@/data/SubjectMapContext";
-import { useUserData } from "@/data/UserDataContext";
-import { Ionicons } from "@expo/vector-icons";
-import { Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { filterExamsDate, filterLessonsFromExams } from "../calendar";
-import { regroupHomework, stringToColor } from "../registry/homework";
-import { regroupLessonsByDate } from "../registry/lessons/[id]";
-import { useAlert } from "@/components/alert/AlertContext";
+import { useAgenda } from "@/data/useAgenda";
+import { periodsOn } from "@/data/agenda";
+import { addDays, dayKey } from "@/utils/schoolDates";
+import { useClock } from "@/utils/useClock";
 
-function HomeScreen({userData}: {userData: UserData}) {
-    const language = useLanguage();
+const t = (key: string) => i18n.t("agenda." + key);
+
+export default function HomeScreen() {
     const theme = useTheme();
-    const router = useRouter();
-    const [refreshing, setRefreshing] = useState(false);
-    const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const alert = useAlert();
+    const agenda = useAgenda();
+    const network = useNetworkContext();
+    const { width, fontScale } = useWindowDimensions();
+    const now = useClock();
+    const today = new Date(now);
+    const tomorrow = addDays(today, 1);
+    const dates = [dayKey(today), dayKey(tomorrow)];
+    const { classid, group, subjects, items } = agenda;
+    const exams = items.filter(item => item.kind === "exam" && !item.completed && dayKey(item.date) > dates[1]);
+    const late = items.filter(item => item.kind === "homework" && !item.completed && item.date.getTime() < now);
+    const wide = width / fontScale >= 820;
+    const start = !agenda.loading && !subjects.length && agenda.canEdit;
+    const canCreate = agenda.local || !!network.serverReachable;
 
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-    
-    const activeClassId = userData.settings.activeClassId;
-
-    const classData = useClassData();
-
-    let subjects = useSubjectData().subjects;
-    const lessonsData = useLessonData().lessons;
-
-    const lessonData = [] as {subjectid: string, data: LessonData[]}[];
-    lessonsData.forEach((e: LessonData)=>{
-        let subject = subjects.find((s: SubjectData)=>(s.lessons as string[]).includes(e._id))?._id;
-
-        if (lessonData.find((lsn: any) => lsn.subjectid === subject)) {
-            lessonData.find((lsn: any) => lsn.subjectid === subject)?.data.push(e);
-        } else {
-            lessonData.push({subjectid: subject, data: [e]});
-            return;
-        }
-    });
-
-    const homeworksData = useHomeworkData().homework;
-    const homeworkData = [] as {subjectid: string, data: HomeworkData[]}[];
-    homeworksData.forEach((e: HomeworkData)=>{
-        let subject = subjects.find((s: SubjectData)=>(s.homework as string[]).includes(e._id))?._id;
-
-        if (homeworkData.find((hmw: any) => hmw.subjectid === subject)) {
-            homeworkData.find((hmw: any) => hmw.subjectid === subject)?.data.push(e);
-        } else {
-            homeworkData.push({subjectid: subject, data: [e]});
-            return;
-        }
-    });
-
-    const reload = async () => {
-        setRefreshing(true);
-        //await Promise.all([userData.load()]);
-        await Promise.all([]);
-        setRefreshing(false);
+    const day = (index: number) => {
+        const date = dates[index];
+        const list = items.filter(item => dayKey(item.date) === date && !item.completed);
+        const periods = periodsOn(date, group.schedule, subjects);
+        return (
+            <Section title={index ? i18n.t("home.tomorrow.title") : t("today")} icon={index ? "calendar-outline" : "sunny-outline"}>
+                <Note>{formatDay(index ? tomorrow : today)}</Note>
+                <PeriodList agenda={agenda} day={date} />
+                {list.slice(0, 6).map(item => <AgendaRow key={item.id} item={item} />)}
+                {!agenda.loading && !agenda.incomplete && !list.length && !periods.length && <Note>{t("clear")}</Note>}
+                <Action label={t("viewDay")} icon="calendar-outline"
+                    onPress={() => router.push({ pathname: "/calendar", params: { day: date } })} />
+            </Section>
+        );
     };
-    
-    useFocusEffect(
-        useCallback(()=>{
-            //reload();
-        }, [])
-    )
-
-    if (activeClassId == "") return (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="alert-circle" size={40} color={theme.text} />
-            <Text style={commonStyle.text}>{i18n.t("registry.lessons.warn.noclass.text")}</Text>
-            <Pressable style={commonStyle.button} onPress={()=>router.replace("/profile/class/all", {withAnchor: true})}>
-                <Text style={commonStyle.buttonText}>{i18n.t("registry.lessons.warn.noclass.button")}</Text>
-            </Pressable>
-        </View>
-    );
-    
-    const allClassHomework = regroupHomework(homeworkData);
-    const allClassLessons = regroupLessonsByDate(lessonData);
-    const lessons = filterLessonsFromExams(false, allClassLessons);
-    const exams = filterLessonsFromExams(true, allClassLessons);
-
-    const tomorrow = addDays(new Date(), 1);
-    const tomorrowKey = dayKey(tomorrow);
-    const lessonDay = (item: LessonData) => dayKey(new Date(item.date + "T" + item.time));
-    const upcomingExams = filterExamsDate(3, exams).filter((item: LessonData) => lessonDay(item) > tomorrowKey);
-    const tomorrowExams = filterExamsDate(1, exams).filter((item: LessonData) => lessonDay(item) === tomorrowKey);
-    const tomorrowLessons = filterExamsDate(1, lessons).filter((item: LessonData) => lessonDay(item) === tomorrowKey);
-    const tomorrowHomework = allClassHomework.filter(item => dayKey(schoolDate(item.dueDate)) === tomorrowKey);
-
-    const tomorrowHours = classData.data.schedule.find((e: WeekSchedule) => e.day === tomorrow.getDay())?.hours ?? [];
-    const tomorrowSubjects = [] as {subject: string, hours: string[]}[];
-    tomorrowHours.forEach((s: any) => {
-        s.subjects.forEach((e: string) => {
-            let subIndex = tomorrowSubjects.find((e2: any) => e2.subject === e);
-            if (!subIndex) tomorrowSubjects.push({subject: e, hours: [s.startTime + " - " + s.endTime]});
-            else subIndex.hours.push(s.startTime + " - " + s.endTime);
-        });
-    });
-
-    const tomorrowDay = tomorrow.toLocaleDateString(i18n.locale, {
-        weekday: "long",
-    });
-    
-    let tomorrowSection: any[] = [];
-    if (tomorrowExams.length > 0) tomorrowSection = [...tomorrowSection, ...tomorrowExams];
-    if (tomorrowHomework.length > 0) tomorrowSection = [...tomorrowSection, ...tomorrowHomework];
-    if (tomorrowLessons.length > 0) tomorrowSection = [...tomorrowSection, ...tomorrowLessons];
-    if (tomorrowSubjects.length > 0) {
-        tomorrowSubjects.forEach((subject: {subject: string, hours: string[]}) => {
-            if (tomorrowSection.find((e: any) => e.subjectid === subject.subject)) return;
-            tomorrowSection.push({
-                isSchedule: true,
-                subjectid: subject.subject,
-                title: subjects.find((e: SubjectData) => e._id === subject.subject)?.name,
-                description: subject.hours.join(", ")
-            });
-        })
-    }
-
-    let homescreenPageData = {
-        homework: allClassHomework,
-        subjects: subjects,
-        tomorrow: tomorrowSection,
-        exams: exams,
-        userdata: userData
-    };
-
-    const today = findToday(language);
 
     return (
-        <>
-            <Stack.Screen options={{ headerTitle: today }} />
-            {
-                ((classData.loading) && !refreshing) ? (
-                    <View style={{flex: 1, alignItems: "center", justifyContent: "center"}}>
-                        <ActivityIndicator size="small" color={theme.text} />
-                    </View>
-                ) : (
-                    <ScrollView style={commonStyle.mainView} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} stickyHeaderIndices={[0]} contentContainerStyle={{paddingBottom: bottomInset}} refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                    }>
-                        <BlurView style={[HomeScreenStyle.dashboardSectionHeader, {display: "none"}]}>
-                            <Text style={HomeScreenStyle.welcomeText}>{today}</Text>
-                        </BlurView>
-                        <View style={[HomeScreenStyle.dashboard, optimizationStyle.container]}>
-                            {/* todo - Schedule, Exams, Quick Homework */}
-                            <View style={optimizationStyle.item}>
-                                <DashboardItem title={i18n.t("home.tomorrow.title")} items={homescreenPageData.tomorrow.map((e: any, i: number)=>{
-                                    let subject = subjects.find((s: any)=>s._id === e.subjectid)?.name;
-                                    let data = {
-                                        title: e.title,
-                                        description: e.description,
-                                        subtitle: (e.isExam ? i18n.t("home.tomorrow.exam") : 
-                                            (!!e.dueDate ? i18n.t("home.tomorrow.homework") : 
-                                            (!!e.isSchedule ? i18n.t("home.tomorrow.schedule") : 
-                                            i18n.t("home.tomorrow.lesson")
-                                            ))),
-                                        onPress: () => {
-                                            //router.push(`/calendar/${e.date}`);
-                                        }
-                                    } as any;
-                                    if (subject && !e.isSchedule) data.badge = {
-                                        text: subject,
-                                        color: stringToColor(e.subjectid)
-                                    };
-                                    return data;
-                                })} />
-                            </View>
-                            <View style={optimizationStyle.item}>
-                                <GradeSummary />
-                                <DashboardItem title={i18n.t("home.upcoming.title")} items={upcomingExams.map((e: any, i: number)=>{
-                                    let subject = subjects.find((s: any)=>s._id === e.subjectid)?.name;
-                                    let data = {
-                                        title: e.title,
-                                        description: e.description,
-                                        subtitle: e.date,
-                                        onPress: () => {
-                                            //router.push(`/calendar/${e.date}`);
-                                        }
-                                    } as any;
-                                    if (subject) data.badge = {
-                                        text: subject,
-                                        color: stringToColor(e.subjectid)
-                                    }
-                                    return data;
-                                })} maxItems={3} expand={() => {
-                                    router.push("/registry/lessons/all", {withAnchor: true});
-                                }}/>
-                            </View>
+        <Page title={i18n.t("root.tabs.home.label")} wide refresh={agenda}>
+            <AgendaStatus agenda={agenda} />
+            {!!classid && (
+                <>
+                    <View style={[styles.heading, wide && styles.wide]}>
+                        <View style={{ flex: 1, gap: 4 }}>
+                            <Text style={{ color: theme.text, fontSize: 15 }}>{formatDay(today)}</Text>
+                            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+                                {agenda.local ? i18n.t("profile.class.offlineclass.name") : group.name}
+                            </Text>
                         </View>
-                    </ScrollView>
-                )
-            }
-        </>
+                        <Row>
+                            <Action label={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all")} />
+                            <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
+                        </Row>
+                    </View>
+                    {start ? (
+                        <Section title={t("first")} icon="book-outline">
+                            <Note>{t(agenda.local ? "firstHint" : "teacherHint")}</Note>
+                            <Row>
+                                <Action label={t("addSubject")} primary icon="add-circle-outline" disabled={!canCreate}
+                                    onPress={() => router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid } })} />
+                                <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework" })} />
+                            </Row>
+                        </Section>
+                    ) : (
+                        <Row>
+                            {agenda.canEdit && (
+                                <>
+                                    <Action label={t("addLesson")} icon="easel-outline" primary disabled={!canCreate}
+                                        onPress={() => router.push({ pathname: "/modal/lesson/[action]", params: { action: "create", classid } })} />
+                                    <Action label={t("addHomework")} icon="book-outline" disabled={!canCreate}
+                                        onPress={() => router.push({ pathname: "/modal/homework/[action]", params: { action: "create", classid } })} />
+                                </>
+                            )}
+                            <Action label={t("ownExam")} icon="lock-closed-outline" onPress={() => openPlan({ add: "exam" })} />
+                        </Row>
+                    )}
+                    <View style={[styles.columns, wide && styles.wide]}>
+                        <View style={styles.column}>
+                            {day(0)}
+                            {!!late.length && (
+                                <Section title={t("missed") + " · " + late.length} icon="alarm-outline">
+                                    {late.slice(-3).reverse().map(item => <AgendaRow key={item.id} item={item} withDay />)}
+                                    <Action label={t("homeworkList")} onPress={() => router.push("/registry/homework")} />
+                                </Section>
+                            )}
+                            <GradeSummary />
+                        </View>
+                        <View style={styles.column}>
+                            {day(1)}
+                            <Section title={i18n.t("home.upcoming.title")} icon="school-outline">
+                                {!agenda.loading && !exams.length && <Note>{t("noExams")}</Note>}
+                                {exams.slice(0, 3).map(item => <AgendaRow key={item.id} item={item} withDay />)}
+                                <Action label={t("lessonsList")} icon="easel-outline" onPress={() => router.push("/registry/lessons/all")} />
+                            </Section>
+                        </View>
+                    </View>
+                </>
+            )}
+            {!classid && <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />}
+        </Page>
     );
 }
 
-export default function HomeScreenHandler() {
-    const userData = useUserData();
-    const theme = useTheme();
-
-    return (
-        <>
-            {
-                userData.loading ? (
-                    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                        <ActivityIndicator size="small" color={theme.text} />
-                    </View>
-                ) : (
-                    <HomeScreen userData={userData.data} />
-                )
-            }
-        </>
-    )
-}
+const styles = StyleSheet.create({
+    title: { fontWeight: "700", fontSize: 30, letterSpacing: -0.8 },
+    heading: { gap: 12, paddingVertical: 6 },
+    wide: { flexDirection: "row", alignItems: "flex-start" },
+    columns: { gap: 16 },
+    column: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, gap: 16 },
+});

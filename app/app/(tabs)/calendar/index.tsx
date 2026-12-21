@@ -1,344 +1,91 @@
-import { addDays, dayKey, schoolDate } from "@/utils/schoolDates";
-import DashboardItem from '@/components/dashboardItem';
-import createStyling from '@/constants/styling';
-import { useTheme } from '@/constants/useThemes';
-import { BlurView } from 'expo-blur';
-import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { Calendar, LocaleConfig } from 'react-native-calendars';
+import { useState } from "react";
+import { View, useWindowDimensions } from "react-native";
+import { Calendar } from "react-native-calendars";
+import { useLocalSearchParams } from "expo-router";
+import { AgendaRow, AgendaStatus, formatDay, PeriodList } from "@/components/Agenda";
+import { openPlan } from "@/components/PersonalEditor";
+import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
+import { useTheme } from "@/constants/useThemes";
+import { useLanguage } from "@/constants/LanguageContext";
+import i18n from "@/constants/i18n";
+import { useAgenda } from "@/data/useAgenda";
+import { periodsOn } from "@/data/agenda";
+import { addDays, dayKey, onDay } from "@/utils/schoolDates";
+import { useClock } from "@/utils/useClock";
 
-import findToday from '@/components/findToday';
-import i18n from '@/constants/i18n';
-import { useLanguage } from '@/constants/LanguageContext';
-import { useClassData } from '@/data/ClassContext';
-import { HomeworkData, LessonData, SubjectData, UserData } from "@/data/datamanager";
-import { useHomeworkData } from '@/data/HomeworkMapContext';
-import { useLessonData } from '@/data/LessonMapContext';
-import { useSubjectData } from '@/data/SubjectMapContext';
-import { useUserData } from '@/data/UserDataContext';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { regroupHomework, stringToColor } from '../registry/homework';
-import { regroupLessonsByDate } from '../registry/lessons/[id]';
+const t = (key: string) => i18n.t("agenda." + key);
+type Marked = Record<string, { dots?: { key: string; color: string }[]; selected?: boolean; selectedColor?: string }>;
 
-export function loadHomeworkForDate(date: string, homework: any) {
-    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
-    const filtered = homework.filter((e: any)=>dayKey(schoolDate(e.dueDate)) === selectedDate);
-    return filtered;
-}
-
-export function loadLessonsForDate(date: string, lessons: any) {
-    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
-    const filtered = lessons.find((e: any)=>e[0] === selectedDate)?.[1] ?? [];
-    const mapped = filtered?.map((e: any)=>{
-        return {
-            ...e.data,
-            subjectid: e.subjectid
-        }
-    });
-    return mapped;
-}
-
-export function filterLessonsFromExams(exam: boolean, allClassLessons: any) {
-    return (allClassLessons as any[]).map(([date, items]: [string, LessonData[]]) => [
-        date,
-        items.filter((item: any) => item.data.isExam === exam)
-    ]);
-}
-
-export function loadExamsForDate(date: string, exams: any) {
-    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
-    const filtered = exams.find((e: any)=>e[0] === selectedDate)?.[1] ?? [];
-    const mapped = filtered?.map((e: any)=>{
-        return {
-            ...e.data,
-            subjectid: e.subjectid
-        }
-    });
-    return mapped;
-}
-
-export function filterExamsDate(days: number, exams: any) {
-    const today = new Date();
-    const first = dayKey(today);
-    const last = dayKey(addDays(today, days));
-    const filtered = exams
-        .filter(([date]: [string]) => date >= first && date <= last)
-        .flatMap((e: any) => e[1] ?? []);
-
-    const mapped = filtered.map((e: any) => ({
-        ...e.data,
-        subjectid: e.subjectid
-    }));
-
-    return mapped;
-}
-
-function applyCalendarLocale() {
-    LocaleConfig.locales.lang = i18n.t("components.calendar.localeconfig");
-    LocaleConfig.defaultLocale = "lang";
-}
-applyCalendarLocale();
-
-function CalendarComponent({userData}: {userData: UserData}) {
+function Month({ initial }: { initial?: string }) {
     const theme = useTheme();
-    const router = useRouter();
-    const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const [refreshing, setRefreshing] = useState(false);
-    const language = useLanguage();
-    useEffect(() => applyCalendarLocale(), [language]);
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = dayKey(tomorrow);
-
-    const [markedDates, setMarkedDates] = useState({});
-    const [selectedDate, setSelectedDate] = useState(tomorrowStr);
-
-    const activeClassId = userData.settings.activeClassId;
-
-    const classData = useClassData();
-    let subjects = useSubjectData().subjects;
-    const lessonsData = useLessonData().lessons;
-
-    const lessonData = [] as {subjectid: string, data: LessonData[]}[];
-    lessonsData.forEach((e: LessonData)=>{
-        let subject = subjects.find((s: SubjectData)=>(s.lessons as string[]).includes(e._id))?._id;
-
-        if (lessonData.find((lsn: any) => lsn.subjectid === subject)) {
-            lessonData.find((lsn: any) => lsn.subjectid === subject)?.data.push(e);
-        } else {
-            lessonData.push({subjectid: subject, data: [e]});
-            return;
-        }
+    const { width, fontScale } = useWindowDimensions();
+    const agenda = useAgenda();
+    const { locale } = useLanguage();
+    const now = useClock();
+    const [day, select] = useState(() => {
+        const requested = initial && onDay(new Date(2000, 0, 1, 12), initial);
+        return requested || addDays(new Date(now), 1);
     });
-
-    const homeworksData = useHomeworkData().homework;
-    const homeworkData = [] as {subjectid: string, data: HomeworkData[]}[];
-    homeworksData.forEach((e: HomeworkData)=>{
-        let subject = subjects.find((s: SubjectData)=>(s.homework as string[]).includes(e._id))?._id;
-
-        if (homeworkData.find((hmw: any) => hmw.subjectid === subject)) {
-            homeworkData.find((hmw: any) => hmw.subjectid === subject)?.data.push(e);
-        } else {
-            homeworkData.push({subjectid: subject, data: [e]});
-            return;
-        }
-    });
-
-    const reload = async () => {
-        setRefreshing(true);
-        //await Promise.all([userData.load()]);
-        await Promise.all([]);
-        loadMarkedDates(selectedDate);
-        setRefreshing(false);
-    };
-
-    useFocusEffect(
-        useCallback(()=>{
-            //reload();
-        }, [])
-    )
-
-    const allClassHomework = regroupHomework(homeworkData);
-    const allClassLessons = regroupLessonsByDate(lessonData);
-    
-    const lessons = filterLessonsFromExams(false, allClassLessons);
-    const exams = filterLessonsFromExams(true, allClassLessons);
-    
-    const calendarPageData = {
-        homework: allClassHomework,
-        lessons: lessons,
-        exams: exams,
-        userdata: userData
-    };
-
-    const loadMarkedDates = (selectedDay?: string) => {
-        // theme.disabled = Homework
-        // theme.caution = Exams
-        // theme.primary = Scheduled
-        const now = new Date();
-        const today = dayKey(now);
-        let markedDates = {} as any;
-
-        exams.forEach(([day, items]: any) => {
-            let dayDots = [] as any[];
-            let mark = false;
-            let dayHasExam = false;
-            let dayHasScheduled = false;
-            if (items.length > 0) {
-                items.forEach((item: any) => {
-                    if (item.data.isExam || item.data.scheduled) {mark = true;}
-                    if (item.data.scheduled) {
-                        if (dayHasScheduled) return;
-                        dayHasScheduled = true;
-                        dayDots.push({key: `scheduled:${item.data._id}`, color: theme.primary});
-                    }
-                    else if (item.data.isExam) {
-                        if (dayHasExam) return;
-                        dayHasExam = true;
-                        dayDots.push({key: `exam:${item.data._id}`, color: theme.caution});
-                    }
-                });
-            }
-
-            if (mark) {
-                markedDates[day] = {
-                    dots: dayDots
-                }
-            }
-        });
-
-        allClassHomework.forEach((item)=>{
-            if (item.dueDate) {
-                const date = dayKey(schoolDate(item.dueDate));
-                if (!markedDates[date]?.hasHomework) markedDates[date] = {
-                    ...(markedDates[date] || {}),
-                    dots: [...((markedDates[date] || {}).dots || []), {key: `homework:${item._id}`, color: theme.disabled}],
-                    hasHomework: true
-                }
-            }
-        });
-
-        // if (selectedDay != today) markedDates[today] = { dots: [...((markedDates[today] || {}).dots || []), {key: "today", color: theme.secondary}]};
-        if (selectedDay) markedDates[selectedDay] = { ...(markedDates[selectedDay] || {}), selected: true, selectedColor: (selectedDay === today ? theme.secondary : theme.primary) };
-
-        setMarkedDates(markedDates);
-    };
-
-    useEffect(()=>{
-        loadMarkedDates(selectedDate);
-    }, [selectedDate, (!classData.loading)]);
-
-    let calendarTheme = {
-        backgroundColor: "transparent",
-        calendarBackground: "transparent",
-        selectedDayTextColor: theme.text,
-        todayTextColor: theme.secondary,
-        dayTextColor: theme.text,
-        textDisabledColor: theme.disabled,
-        monthTextColor: theme.text,
-    };
-
-    if (activeClassId == "") return (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="alert-circle" size={40} color={theme.text} />
-            <Text style={commonStyle.text}>{i18n.t("registry.lessons.warn.noclass.text")}</Text>
-            <Pressable style={commonStyle.button} onPress={()=>router.replace("/profile/class/all", {withAnchor: true})}>
-                <Text style={commonStyle.buttonText}>{i18n.t("registry.lessons.warn.noclass.button")}</Text>
-            </Pressable>
-        </View>
-    );;
+    const date = dayKey(day);
+    const marked: Marked = {};
+    const colors = theme.type === "light"
+        ? { exam: "#b22939", homework: "#145aa4", lesson: "#167556", personal: "#6d43b0" }
+        : { exam: "#ff939f", homework: "#9cc9ff", lesson: "#8ce0b8", personal: "#d8baff" };
+    for (const item of agenda.items) {
+        const key = dayKey(item.date);
+        const kind = item.personal || item.kind === "goal" || item.kind === "session" ? "personal" : item.kind;
+        const dots = marked[key]?.dots || [];
+        if (!dots.some(dot => dot.key === kind)) dots.push({ key: kind, color: colors[kind] });
+        marked[key] = { dots };
+    }
+    marked[date] = { ...marked[date], selected: true, selectedColor: "#135bb6" };
+    const entries = agenda.items.filter(item => dayKey(item.date) === date);
+    const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
+    const wide = width / fontScale >= 820;
+    const [calendarId, setCalendarId] = useState(0);
 
     return (
-        <>
-            <Stack.Screen options={{ headerTitle: i18n.t("calendar.stack.title") }} />
-            {
-                ((classData.loading) && !refreshing) ? (
-                    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-                        <ActivityIndicator size="small" color={theme.text} />
-                    </View>
-                ) : (
-                    <ScrollView style={commonStyle.mainView} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} stickyHeaderIndices={[0]} contentContainerStyle={{ paddingBottom: bottomInset}} refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                    }>
-                        <BlurView style={[HomeScreenStyle.dashboardSectionHeader, {display: "none"}]}>
-                            <Text style={HomeScreenStyle.welcomeText}>{i18n.t("calendar.customheader.title")}</Text>
-                        </BlurView>
-                        <View style={optimizationStyle.container}>
-                            <View style={optimizationStyle.item}>
-                                <View style={{ flex: 1, paddingTop: 15 }}>
-                                    <Calendar
-                                        markingType="multi-dot"
-                                        key={`${theme.type}-${language.locale}`}
-                                        hideExtraDays={true}
-                                        firstDay={1}
-                                        
-                                        theme={calendarTheme}
-
-                                        onDayPress={(day) => setSelectedDate(day.dateString)}
-                                        markedDates={markedDates}
-                                    />
-                                </View>
-                            </View>
-                            <View style={optimizationStyle.item}>
-                                <View style={[HomeScreenStyle.dashboard, {flex: 1}]}>
-                                    <DashboardItem title={findToday(language, selectedDate)} items={[]} collapsed={true} noItemsText='' />
-                                    {(
-                                        loadHomeworkForDate(selectedDate, calendarPageData.homework).length == 0 &&
-                                        loadLessonsForDate(selectedDate, calendarPageData.lessons).length == 0 &&
-                                        loadExamsForDate(selectedDate, calendarPageData.exams) == 0
-                                    ) && (
-                                        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 10 }}>
-                                            <Ionicons name="albums-outline" size={40} color={theme.text} />
-                                            <Text style={commonStyle.text}>{i18n.t("calendar.dayview.free")}</Text>
-                                        </View>
-                                    )}
-                                    <DashboardItem hideIfEmpty={true} title={i18n.t("calendar.homework.title")} items={loadHomeworkForDate(selectedDate, calendarPageData.homework).map((e: any)=>{
-                                        return {
-                                            title: e.title,
-                                            description: e.description,
-                                            badge: {
-                                                text: subjects.find((subject: SubjectData) => subject._id === e.subjectid)?.name,
-                                                color: stringToColor(e.subjectid)
-                                            },
-                                            onPress: () => {}
-                                        };
-                                    })} />
-                                    <DashboardItem hideIfEmpty={true} title={i18n.t("calendar.lessons.title")} items={loadLessonsForDate(selectedDate, calendarPageData.lessons).map((e: any)=>{
-                                        return {
-                                            title: e.title,
-                                            description: e.description,
-                                            badge: {
-                                                text: subjects.find((subject: SubjectData) => subject._id === e.subjectid)?.name,
-                                                color: stringToColor(e.subjectid)
-                                            },
-                                            onPress: () => {}
-                                        };
-                                    })} />
-                                    <DashboardItem hideIfEmpty={true} title={i18n.t("calendar.exams.title")} items={loadExamsForDate(selectedDate, calendarPageData.exams).map((e: any)=>{
-                                        return {
-                                            title: e.title,
-                                            subtitle: e.scheduled ? i18n.t("calendar.exams.scheduled") : undefined,
-                                            description: e.description,
-                                            badge: {
-                                                text: subjects.find((subject: SubjectData) => subject._id === e.subjectid)?.name,
-                                                color: stringToColor(e.subjectid)
-                                            },
-                                            onPress: () => {}
-                                        };
-                                    })} />
-                                </View>
-                            </View>
-                        </View>
-                    </ScrollView>
-                )
-            }
-        </>
+        <Page title={i18n.t("calendar.stack.title")} wide refresh={agenda}>
+            <AgendaStatus agenda={agenda} />
+            <View style={{ flexDirection: wide ? "row" : "column", gap: 16, alignItems: wide ? "flex-start" : "stretch" }}>
+                <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
+                    <Section>
+                        <Calendar key={[theme.type, locale, calendarId].join("-")} markingType="multi-dot"
+                            firstDay={1} current={date} enableSwipeMonths markedDates={marked}
+                            theme={{
+                                calendarBackground: "transparent", selectedDayTextColor: "#fff",
+                                monthTextColor: theme.text, dayTextColor: theme.text, textSectionTitleColor: theme.text,
+                                todayTextColor: colors.homework, arrowColor: colors.homework, textDisabledColor: theme.disabled,
+                            }} onDayPress={choice => {
+                                const next = onDay(day, choice.dateString);
+                                if (next) select(next);
+                            }} />
+                        <Row>
+                            <Action label={t("today")} icon="today-outline" onPress={() => {
+                                select(new Date(now));
+                                setCalendarId(value => value + 1);
+                            }} />
+                            <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
+                        </Row>
+                    </Section>
+                </View>
+                <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
+                    <Section title={formatDay(day)} icon="calendar-outline">
+                        <PeriodList day={date} agenda={agenda} />
+                        {!agenda.loading && !agenda.incomplete && !entries.length && !periods.length && <Note>{t("clear")}</Note>}
+                        {entries.map(item => <AgendaRow key={item.id} item={item} />)}
+                        <Row>
+                            <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework", day: date })} />
+                            <Action label={t("ownExam")} icon="lock-closed-outline" onPress={() => openPlan({ add: "exam", day: date })} />
+                        </Row>
+                    </Section>
+                </View>
+            </View>
+        </Page>
     );
 }
 
 export default function CalendarScreen() {
-    const userData = useUserData();
-    const theme = useTheme();
-
-    return (
-        <>
-            {
-                userData.loading ? (
-                    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                        <ActivityIndicator size="small" color={theme.text} />
-                    </View>
-                ) : (
-                    <CalendarComponent userData={userData.data} />
-                )
-            }
-        </>
-    )
+    const { day } = useLocalSearchParams<{ day?: string }>();
+    return <Month key={day} initial={day} />;
 }

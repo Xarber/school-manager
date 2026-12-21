@@ -1,6 +1,6 @@
 # 🎓 School Manager
-![Expo](https://img.shields.io/badge/Expo-57.0.7-blue)
-![React Native](https://img.shields.io/badge/React%20Native-0.86.0-green)
+![Expo](https://img.shields.io/badge/Expo-58.1.4-blue)
+![React Native](https://img.shields.io/badge/React%20Native-0.88.2-green)
 ![License](https://img.shields.io/badge/license-AGPL%203.0-purple)
 
 Welcome to the school manager repo!
@@ -21,7 +21,7 @@ Its goal is to facilitate finding homework, lessons, and planning your study ses
 ![Preview](docs/screenshots/ip16p_preview.png)
 
 # 🪄 How it works
-This is an Expo 57 React Native app, built for mobile and web.
+This is an Expo 58 React Native app, built for mobile and web.
 
 School Manager uses Tauri to bundle the web version of the app into a desktop environment app.
 
@@ -39,9 +39,12 @@ Node.js API server handling authentication, database access, and email OTP verif
 ### Try the offline class
 
 1. Open the web app, then choose **Open web app**. You can finish or skip the introduction without an account.
-2. Open **Profile → Offline class → Subjects** and create a subject such as Mathematics or English.
-3. In **Registry**, open **Lessons** or **Homework**, tap **Add**, and choose the subject you created.
-4. Open **Calendar** to see dated work. Your offline class is stored on the current browser or device.
+2. Choose **Add subject** on Home or in Registry. Try Mathematics or English.
+3. Choose **Add lesson** or **Add homework**, select the subject and set a date. Mark a lesson as an exam if needed.
+4. Open **Calendar** to see dated work. Open a homework item to mark it complete.
+5. Under **Registry → My planner**, add private homework or an exam. The offline class stays on the current browser or device.
+
+To share a class, sign in with X-Center ID. Teachers can request access under **Profile → Account role**. Join a class with an invitation or choose **Profile → Schools** for institution-wide events and documents. Joining a school requires your institutional email and a fresh code from the school office. Existing School Manager users should start with the migration option in the login screen.
 
 A shared class requires a School Manager account and an invitation. Teachers create and manage shared subjects and lessons. The X-Center ID overhaul in development includes a migration entry for existing accounts. The hosted demo may still run an earlier release.
 

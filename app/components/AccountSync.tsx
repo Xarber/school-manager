@@ -17,8 +17,15 @@ const t = (key: string) => i18n.t("accountSync." + key);
 function details(data: Fields) {
     const settings = data.settings as Fields | undefined;
     const finished = Array.isArray(data.completedhomework) ? data.completedhomework.length : undefined;
+    const timetable = Array.isArray(data.schedule) ? data.schedule.map(day => {
+        if (!Array.isArray(day?.hours) || !day.hours.length) return "";
+        const weekday = new Date(2026, 0, 4 + Number(day.day)).toLocaleDateString(i18n.locale, { weekday: "short" });
+        return weekday + " " + day.hours.map((hour: Fields) => [hour.startTime, hour.endTime].join("–")).join(", ");
+    }).filter(Boolean).join(" · ") : "";
     const values = settings ? [settings.theme, settings.language, finished] :
-        [data.name, data.title, data.description, data.content, data.date, data.time, data.dueDate, data.progress];
+        [data.name, data.title, data.description, data.content, data.date, data.time, data.dueDate, data.progress,
+            data.target, data.minutes, data.maxgrade, timetable, Array.isArray(data.notes) && data.notes.join(", "),
+            data.completed && i18n.t("planner.completed"), data.removed && i18n.t("commonActions.remove")];
     return values.filter(value => typeof value === "number" || (typeof value === "string" && value))
         .join(" · ") || (data.editedAt ? new Date(Number(data.editedAt)).toLocaleString() : "—");
 }
@@ -169,7 +176,7 @@ export function useAccountSync() {
 
     useEffect(() => {
         const controller = new AbortController();
-        void load(controller.signal);
+        queueMicrotask(() => { if (!controller.signal.aborted) void load(controller.signal); });
         return () => controller.abort();
     }, [load]);
 

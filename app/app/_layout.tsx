@@ -20,6 +20,7 @@ import { HomeworkDataProvider } from "@/data/HomeworkMapContext";
 import { LessonDataProvider } from "@/data/LessonMapContext";
 import { LessonScheduleDataProvider } from "@/data/LessonScheduleContext";
 import { SubjectDataProvider } from "@/data/SubjectMapContext";
+import { PersonalProvider } from "@/data/PersonalContext";
 import { UserDataProvider } from "@/data/UserDataContext";
 import { DataManager } from "@/data/datamanager";
 import { clearAccountCache, ensureBackgroundSyncRegistered, startForegroundSync } from "@/data/sync";
@@ -184,29 +185,31 @@ export default function RootLayout() {
       <AccountDataProvider>
         <DebugDataProvider>
           <UserDataProvider>
-            <ClassDataProvider>
-              <ClassmateDataProvider>
-                <SubjectDataProvider>
-                  <ComunicationDataProvider>
-                    <LessonDataProvider>
-                      <LessonScheduleDataProvider>
-                        <HomeworkDataProvider>
-                          <ContextThemeProvider>
-                            <LanguageProvider>
-                              <AlertProvider>
-                                <InvalidTokenHandler />
-                                <SessionRenewal />
-                                <AppLayout />
-                              </AlertProvider>
-                            </LanguageProvider>
-                          </ContextThemeProvider>
-                        </HomeworkDataProvider>
-                      </LessonScheduleDataProvider>
-                    </LessonDataProvider>
-                  </ComunicationDataProvider>
-                </SubjectDataProvider>
-              </ClassmateDataProvider>
-            </ClassDataProvider>
+            <PersonalProvider>
+              <ClassDataProvider>
+                <ClassmateDataProvider>
+                  <SubjectDataProvider>
+                    <ComunicationDataProvider>
+                      <LessonDataProvider>
+                        <LessonScheduleDataProvider>
+                          <HomeworkDataProvider>
+                            <ContextThemeProvider>
+                              <LanguageProvider>
+                                <AlertProvider>
+                                  <InvalidTokenHandler />
+                                  <SessionRenewal />
+                                  <AppLayout />
+                                </AlertProvider>
+                              </LanguageProvider>
+                            </ContextThemeProvider>
+                          </HomeworkDataProvider>
+                        </LessonScheduleDataProvider>
+                      </LessonDataProvider>
+                    </ComunicationDataProvider>
+                  </SubjectDataProvider>
+                </ClassmateDataProvider>
+              </ClassDataProvider>
+            </PersonalProvider>
           </UserDataProvider>
         </DebugDataProvider>
       </AccountDataProvider>

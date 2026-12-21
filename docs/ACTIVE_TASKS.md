@@ -83,3 +83,7 @@ ed741eb was pushed and verified on testing. SM-09, SM-10, SM-13, SM-15 and SM-18
 ### Scheduled exams
 
 Register and family work is in fedf9c5. SM-07 now supports roster management, cancellation and atomic moves. Twenty-four server tests and twenty-three app tests passed, with TypeScript and focused lint. The server suite includes simultaneous booking, hidden exams, teacher and student permissions, stale cancellation and full destination slots. Native and browser UI verification remain open. Next implement SM-09 and SM-11 with one private record layer for planning and study.
+
+### Private planner and agenda
+
+7a0fc01 was integrated into local and remote testing. SM-08, SM-09, SM-11 and SM-18 include private planning, offline edits, day and subject filters, scheduled booking time, a first-subject entry and an interactive dashboard. Thirty-three client tests and TypeScript passed. A settings draft previously hid a newly loaded profile and roster. It now applies only its editable fields. Remaining work includes the search and study interface, local model and document tools, platform integrations, presentation and runtime validation. No application build has been started.

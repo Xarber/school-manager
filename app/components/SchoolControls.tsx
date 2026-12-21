@@ -1,6 +1,6 @@
 import { ComponentProps, ReactNode, useState } from "react";
 import {
-    ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
+    ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
 } from "react-native";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,12 +14,20 @@ type Icon = ComponentProps<typeof Ionicons>["name"];
 type Children = { children: ReactNode };
 const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 
-export function Page({ title, children, managed, wide }: Children & { title: string; managed?: boolean; wide?: boolean }) {
+type PageProps = Children & {
+    title: string;
+    managed?: boolean;
+    wide?: boolean;
+    refresh?: { refreshing: boolean; reload: () => void };
+};
+
+export function Page({ title, children, managed, wide, refresh }: PageProps) {
     const account = useAccountData();
     const { bottom, left, right } = useSafeAreaInsets();
     const allowed = account.data.active && account.data.xcenter;
     return (
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+            refreshControl={refresh && <RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.reload} />}
             contentContainerStyle={{ paddingBottom: bottom + 32, paddingLeft: left, paddingRight: right }}>
             <Stack.Screen options={{ title }} />
             <View key={account.data.userid || "guest"} style={[styles.page, { maxWidth: wide ? 1120 : 740 }]}>

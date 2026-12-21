@@ -1,86 +1,91 @@
-import ActionMenu from "@/components/actionMenu";
+import { useWindowDimensions, View } from "react-native";
+import { router } from "expo-router";
+import { AgendaStatus } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
-import { useRoster } from "@/data/useRegister";
+import { openPlan } from "@/components/PersonalEditor";
+import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
+import { useAgenda } from "@/data/useAgenda";
+import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
-import createStyling from "@/constants/styling";
-import { useTheme } from "@/constants/useThemes";
-import { useUserData } from "@/data/UserDataContext";
-import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
-import { Stack, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const t = (key: string) => i18n.t("agenda." + key);
 
 export default function RegistryTab() {
-    const theme = useTheme();
-    const router = useRouter();
-    const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const commonStyle = createStyling.createCommonStyles(theme);
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const userData = useUserData();
-    const roster = useRoster();
-    const activeClassId = userData.data.settings?.activeClassId;
-    
-    if (userData.loading) return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-            <ActivityIndicator size="small" color={theme.text} />
-        </View>
-    )
-
-    if (activeClassId === "") return (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="alert-circle" size={40} color={theme.text} />
-            <Text style={commonStyle.text}>{i18n.t("registry.lessons.warn.noclass.text")}</Text>
-            <Pressable style={commonStyle.button} onPress={()=>router.replace("/profile/class/all", {withAnchor: true})}>
-                <Text style={commonStyle.buttonText}>{i18n.t("registry.lessons.warn.noclass.button")}</Text>
-            </Pressable>
-        </View>
-    );
-
-    const offline = activeClassId === "oflclsid";
-    
+    const agenda = useAgenda();
+    const { width, fontScale } = useWindowDimensions();
+    const { serverReachable } = useNetworkContext();
+    const { classid, group, local, subjects, canEdit } = agenda;
+    const wide = width / fontScale >= 820;
+    const canCreate = local || !!serverReachable;
+    const column = { gap: 16, flex: wide ? 1 : undefined, minWidth: 0 };
     return (
-        <>
-            <Stack.Screen options={{ headerTitle: i18n.t("registry.stack.title") }} />
-            <ScrollView style={commonStyle.mainView} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingBottom: bottomInset}} stickyHeaderIndices={[0]}>
-                <BlurView style={[HomeScreenStyle.dashboardSectionHeader, {display: "none"}]}>
-                    <Text style={HomeScreenStyle.welcomeText}>{i18n.t("registry.customheader.title")}</Text>
-                </BlurView>
-                <View style={[HomeScreenStyle.dashboard, optimizationStyle.container, {flex: 1}]}>
-                    {!offline && <View style={optimizationStyle.item}><GradeSummary /></View>}
-                    <View style={[optimizationStyle.item]}>
-                        <ActionMenu title={i18n.t("registry.class.title")} items={[
-                            ...(offline || roster.teacher ? [{ title: i18n.t("profile.class.subjects.all.create.title"), onPress: () => {
-                                router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid: activeClassId } });
-                            } }] : []),
-                            { title: i18n.t("registry.class.homework.title"), onPress: () => {
-                                router.push("/registry/homework");
-                            } },
-                            { title: i18n.t("registry.class.lessons.title"), onPress: () => {
-                                router.push("/registry/lessons/all");
-                            } },
-                            ...(!offline ? [{ title: i18n.t("registry.class.grades.title"), onPress: () => {
-                                router.push("/registry/grades");
-                            } }, { title: i18n.t("register.attendance"), onPress: () => {
-                                router.push("/registry/attendance" as import("expo-router").Href);
-                            } }] : []),
-                            { title: i18n.t("registry.class.comunications.title"), onPress: () => {
-                                router.push("/registry/comunications/all");
-                            } },
-                            { title: i18n.t("registry.class.schedule.title"), onPress: () => {
-                                router.push("/registry/schedule");
-                            } },
-                            { title: i18n.t("registry.class.resources.title"), onPress: () => {
-                                router.push("/registry/resources/all");
-                            } },
-                        ]} />
-                    </View>
+        <Page title={i18n.t("registry.stack.title")} wide refresh={agenda}>
+            <AgendaStatus agenda={agenda} />
+            <View style={{ flexDirection: wide ? "row" : "column", gap: 16, alignItems: wide ? "flex-start" : "stretch" }}>
+                <View style={column}>
+                    {!!classid && (
+                        <Section title={local ? i18n.t("profile.class.offlineclass.name") : group.name} icon="school-outline">
+                            {local && <Note>{t("offlineHint")}</Note>}
+                            <Row>
+                                <Action label={i18n.t("profile.class.subjects.header.title")} icon="book-outline"
+                                    onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id: classid, page: "subjects" } })} />
+                                {canEdit && <Action label={t("addSubject")} icon="add-circle-outline" primary={!subjects.length}
+                                    disabled={!canCreate} onPress={() => router.push({
+                                        pathname: "/modal/subject/[action]", params: { action: "create", classid },
+                                    })} />}
+                            </Row>
+                            <Action label={t("homeworkList")} icon="checkbox-outline" onPress={() => router.push("/registry/homework")} />
+                            <Action label={t("lessonsList")} icon="easel-outline" onPress={() => router.push("/registry/lessons/all")} />
+                            <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline"
+                                onPress={() => router.push("/registry/schedule")} />
+                            <Action label={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all")} />
+                        </Section>
+                    )}
+                    <Section title={i18n.t("planner.title")} icon="lock-closed-outline">
+                        <Note>{t("personalHint")}</Note>
+                        <Row>
+                            <Action label={t("ownHomework")} onPress={() => openPlan({ add: "homework" })} />
+                            <Action label={t("ownExam")} onPress={() => openPlan({ add: "exam" })} />
+                            <Action label={t("allPlans")} icon="list-outline" primary onPress={() => openPlan()} />
+                        </Row>
+                    </Section>
                 </View>
-            </ScrollView>
-        </>
+                {!!classid && <View style={column}>
+                    {canEdit && (
+                        <Section title={t("create")} icon="add-circle-outline">
+                            <Row>
+                                <Action label={t("addLesson")} icon="easel-outline" disabled={!canCreate}
+                                    onPress={() => router.push({ pathname: "/modal/lesson/[action]", params: { action: "create", classid } })} />
+                                <Action label={t("addHomework")} icon="book-outline" disabled={!canCreate}
+                                    onPress={() => router.push({ pathname: "/modal/homework/[action]", params: { action: "create", classid } })} />
+                            </Row>
+                        </Section>
+                    )}
+                    {local ? (
+                        <Section title={t("connect")} icon="people-outline">
+                            <Note>{t("connectHint")}</Note>
+                            <Action label={i18n.t("profile.stack.title")} icon="person-circle-outline" onPress={() => router.push("/profile")} />
+                        </Section>
+                    ) : (
+                        <>
+                            <GradeSummary />
+                            <Section title={t("shared")} icon="people-outline">
+                                {!agenda.teacher && (
+                                    <Row>
+                                        <Action label={i18n.t("register.grades")} icon="ribbon-outline" onPress={() => router.push("/registry/grades")} />
+                                        <Action label={i18n.t("register.attendance")} icon="calendar-outline" onPress={() => router.push("/registry/attendance")} />
+                                    </Row>
+                                )}
+                                <Action label={i18n.t("registry.class.comunications.title")} icon="megaphone-outline"
+                                    onPress={() => router.push("/registry/comunications/all")} />
+                                <Action label={i18n.t("registry.class.resources.title")} icon="documents-outline"
+                                    onPress={() => router.push("/registry/resources/all")} />
+                                <Action label={i18n.t("chat.title")} icon="chatbubbles-outline" onPress={() => router.push("/profile/chat")} />
+                            </Section>
+                        </>
+                    )}
+                </View>}
+            </View>
+        </Page>
     );
 }
