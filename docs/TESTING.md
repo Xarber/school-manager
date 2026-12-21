@@ -17,3 +17,9 @@ Restored both locked Node installations with npm 11.9 on Node 24.14. Removed unu
 At 7f238a8 the API suite passed 19 tests. The loopback server tests use a substitute issuer and app record containers. The legacy migration fixture uses a temporary MongoDB instance, an intercepted mail delivery and a fresh code. Android redirect restrictions, browser cookies, consent, session rotation and sign-out were exercised at the API boundary.
 
 On the client run `npm test`, `npm run typecheck` and `npx expo install --check` inside app. SDK 58 compatibility, TypeScript and 13 client tests passed in this batch. The Android, iOS storage and web adapters in Node tests are test doubles. These tests cover interrupted sign-in, cancellation, blocked cookies, owner isolation, retry, conflict handling and guest record persistence. They do not establish live OAuth or native operation.
+
+## Date, subject and timetable regression checks
+
+The shared date field uses the installed community picker's imperative Android API, iOS controls and local browser inputs. Subject selection uses labeled, searchable buttons. The timetable no longer requires a server for the offline class. Moving a period replaces the original interval. Displaying a break never inserts one into stored class data.
+
+The client suite now passes 16 tests, including month-end changes, Europe/Rome daylight saving, midnight grouping, overlap, a moved period and stale edit rejection. A stub of the Android adapter simulated cancellation, a delayed callback, competing taps, an invalid value and an unavailable activity. TypeScript and targeted lint checks ran. Confirm actual activity dismissal, background and foreground, rotation, keyboard and large-text behavior on Android hardware. No native crash trace was available. These are preventive fixes and focused regressions.

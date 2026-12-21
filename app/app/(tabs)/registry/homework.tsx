@@ -1,3 +1,4 @@
+import { schoolDate } from "@/utils/schoolDates";
 import { localClassId } from "@/data/localClass";
 import ActionButtons from '@/components/actionButtons';
 import DashboardItem from '@/components/dashboardItem';
@@ -61,8 +62,8 @@ function HomeworkList({ homework, classData, refreshing, reload }: {
     let subjects = useSubjectData().subjects;
 
     for (let i = 0; i < homework.length; i++) {
-        const dateObj = new Date(homework[i].dueDate);
-        const date = dateObj.toLocaleDateString("en-GB", {
+        const dateObj = schoolDate(homework[i].dueDate);
+        const date = dateObj.toLocaleDateString(i18n.locale, {
             weekday: "long",
             day: "2-digit",
             month: "2-digit",
@@ -164,7 +165,7 @@ function HomeworkComponent({mode, userData, classid, classData, reload, refreshi
             });
             if (completedhomework.length > 0) return true;
         }
-        if (new Date(item.dueDate).getTime() < new Date().getTime()) {
+        if (schoolDate(item.dueDate).getTime() < new Date().getTime()) {
             if (mode === "missed") return true;
         }
         return false;

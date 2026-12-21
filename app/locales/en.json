@@ -249,7 +249,12 @@
                 "title": "Loading...",
                 "description": "This homework is still loading."
             }
-        }
+        },
+        "invalidDate": "Choose a valid date and time.",
+        "noSubjects": "Add a subject to start planning lessons and homework.",
+        "periodOverlap": "Another period already uses this time.",
+        "periodChanged": "This period has changed. Reopen the timetable to see the latest version.",
+        "removePeriod": "Remove this period from the timetable?"
     },
     "welcome": {
         "page": {

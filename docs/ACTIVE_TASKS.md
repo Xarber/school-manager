@@ -67,3 +67,7 @@ SM-02, SM-03, SM-04, SM-07 and SM-08 remain in progress. Isolated API checks exe
 ### Account and offline client
 
 SM-02, SM-03, SM-07 and SM-08 now include the account overview, fresh profile and photo, secure browser and native sessions, the explicit legacy proof route, scoped caches and revision-checked replay. 7f238a8 supports the Android return and browser origin checks. a5d5e18 aligns Expo SDK 58 modules. Nineteen API tests and thirteen app tests passed with TypeScript and Expo dependency verification. See TESTING.md for environment limits. Real login, device handoff, provider recovery and user-facing sync conflicts still require runtime evidence. Continue SM-04–07, SM-10 and SM-13 in the app. No release or deployment started.
+
+### Timetable and picker batch
+
+e6acc12 was integrated into local and remote testing. SM-18 and SM-19 moved ahead of school UI because the same date and subject controls serve events, exams, study and planner forms. The offline subject Save button still required a server despite local persistence being implemented. That gate is fixed. The native dropdown in schedule editing, invalid browser date transitions and a mutation of the weekly schedule were removed. The shared controls and timeline passed 16 client tests and TypeScript. Android is blocked on an available target and web evidence waits for the build gate. Next resume the school and family UI.

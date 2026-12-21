@@ -39,34 +39,21 @@ export default function Timeline(props: TimelineProps) {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
 
-    if (props.renderBreaks != false) {
-        for (let i = 0;i < props.periods.length;i++) {
-            if (props.periods[i + 1] == null) break;
-            if (props.periods[i + 1].startTime != props.periods[i].endTime) {
-                const [h1, m1] = props.periods[i].endTime.split(":").map(Number);
-                const [h2, m2] = props.periods[i + 1].startTime.split(":").map(Number);
-                const [d1, d2] = [new Date(), new Date()];
-
-                d1.setHours(h1, m1, 0, 0);
-                d2.setHours(h2, m2, 0, 0);
-
-                if (d1.getTime() > d2.getTime()) continue;
-
-                props.periods.splice(i + 1, 0, {
-                    startTime: props.periods[i].endTime,
-                    endTime: props.periods[i + 1].startTime,
-                    break: true,
-                    items: []
-                });
-            }
+    // Breaks are presentation only. Never insert them into the saved timetable.
+    const periods: TimelinePeriod[] = [];
+    for (const period of props.periods) {
+        const previous = periods[periods.length - 1];
+        if (props.renderBreaks !== false && previous && previous.endTime < period.startTime) {
+            periods.push({ startTime: previous.endTime, endTime: period.startTime, break: true, items: [] });
         }
+        periods.push(period);
     }
 
     return (
         <View style={{ padding: 10 }}>
             {props.title && <Text style={commonStyle.dashboardSectionTitle}>{props.title}</Text>}
-            {props.periods.map((period, index) => {
-                return <TimelinePeriod key={index} period={period} props={props} index={index} />
+            {periods.map((period, index) => {
+                return <TimelinePeriodRow key={index} period={period} props={{ ...props, periods }} index={index} />
             })}
             {props.edit?.editing && (
                 <TouchableOpacity onPress={() => {
@@ -80,7 +67,7 @@ export default function Timeline(props: TimelineProps) {
     );
 }
 
-function TimelinePeriod({period, props, index}: {period: TimelinePeriod, props: TimelineProps, index: number}) {
+function TimelinePeriodRow({period, props, index}: {period: TimelinePeriod, props: TimelineProps, index: number}) {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
 
@@ -101,9 +88,9 @@ function TimelinePeriod({period, props, index}: {period: TimelinePeriod, props: 
             <View style={[{ flex: 1, display: "flex", flexDirection: "row", gap: 5 }]}>
                 <View style={{ flex: 1, gap: 10 }}>
                     {period.break ? null : period.items.map(( item, index ) => {
-                        return <TimelineItem key={index} item={item} index={index} />
+                        return <TimelineItemRow key={index} item={item} index={index} />
                     })}
-                    {(period.break || period.items.length == 0) && (
+                    {(period.break || period.items.length === 0) && (
                         <View style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: 5 }}>
                             <Ionicons name="albums-outline" size={20} color={theme.disabled} />
                             <Text style={[commonStyle.text, { color: theme.disabled }]}>{i18n.t("components.timeline.noitems")}</Text>
@@ -126,7 +113,7 @@ function TimelinePeriod({period, props, index}: {period: TimelinePeriod, props: 
     )
 }
 
-function TimelineItem({item, index}: {item: TimelineItem, index: number}) {
+function TimelineItemRow({item, index}: {item: TimelineItem, index: number}) {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
 

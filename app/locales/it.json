@@ -249,7 +249,12 @@
                 "title": "Carico...",
                 "description": "Questo compito si sta ancora caricando."
             }
-        }
+        },
+        "invalidDate": "Scegli una data e un’ora valide.",
+        "noSubjects": "Aggiungi una materia per iniziare a pianificare lezioni e compiti.",
+        "periodOverlap": "C’è già una lezione in questo intervallo.",
+        "periodChanged": "L’ora è stata modificata. Riapri l’orario per vedere la versione aggiornata.",
+        "removePeriod": "Rimuovere questa lezione dall’orario?"
     },
     "welcome": {
         "page": {

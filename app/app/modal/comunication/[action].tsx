@@ -1,9 +1,8 @@
+import DateField from "@/components/DateField";
 import { useTheme } from '@/constants/useThemes';
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { openAndroidDatePicker } from "@/utils/androidDatePicker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useState } from "react";
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { AlertProps, useAlert } from '@/components/alert/AlertContext';
 import { KeyboardShift } from '@/components/keyboardShift';
@@ -15,7 +14,7 @@ import { DataManager, useDBitem } from '@/data/datamanager';
 import { useUserData } from '@/data/UserDataContext';
 import { BlurView } from 'expo-blur';
 import { Switch } from 'react-native-paper';
-import SegmentedControl from "@expo/ui/community/segmented-control";
+import UrgencyControl from "@expo/ui/community/segmented-control";
 
 interface updateComunicationProps {
     action: string;
@@ -28,7 +27,7 @@ interface updateComunicationProps {
     requiresConfirmation: boolean;
     confirmationType: "accept" | "message";
     setLoading: (loading: boolean) => void;
-    create: (data: Object) => Promise<any>;
+    create: (data: object) => Promise<any>;
     alert: {
         show: (props: AlertProps) => void;
         hide: () => void;
@@ -93,24 +92,11 @@ function NewComunication() {
     const canProceed = network.serverReachable === true && (comunicationName.length > 0) && (comunicationDescription.length > 0);
 
     const classData = useClassData();
-    useEffect(()=>{
-        classData.load();
-    }, []);
 
     const comunicationData = useDBitem(DataManager.comunicationData.db, DataManager.comunicationData.default);
 
     const alert = useAlert();
 
-    const updateDate = (e: any, d: Date | undefined)=>{
-        setDate(d || date);
-    };
-
-    const showMode = (currentMode: "date" | "time") => {
-        openAndroidDatePicker(date, currentMode, setDate, () => {
-            alert.show({ title: i18n.t("components.pickerError"), message: "" });
-        });
-    };
-    
     let urgencies = [
         i18n.t("modal.comunication.create.urgency.options.low"),
         i18n.t("modal.comunication.create.urgency.options.medium"),
@@ -149,61 +135,11 @@ function NewComunication() {
                                 </View>
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.datetime.title")}</Text>
-                                    {
-                                        Platform.OS === "android" && (
-                                            <View style={{display: "flex", flexDirection: "row", gap: 10}}>
-                                                <TouchableOpacity style={[commonStyle.button, {backgroundColor: theme.opaqueCard}]} onPress={()=>showMode("date")}>
-                                                    <Text style={commonStyle.text}>{date.toDateString()}</Text>
-                                                </TouchableOpacity>
-                                                <TouchableOpacity style={[commonStyle.button, {backgroundColor: theme.opaqueCard}]} onPress={()=>showMode("time")}>
-                                                    <Text style={commonStyle.text}>{date.toTimeString().split(" ")[0]}</Text>
-                                                </TouchableOpacity>
-                                            </View>
-                                        )
-                                    }
-                                    {
-                                        Platform.OS === "web" && (
-                                            <View style={{display: "flex", flexDirection: "row", gap: 10}}>
-                                                <input
-                                                    type="date"
-                                                    style={modalStyle.cardEditFieldInput}
-                                                    value={date.toISOString().split("T")[0]}
-                                                    onChange={(e: any) => {
-                                                        const [y,m,d] = e.target.value.split("-").map(Number);
-                                                        const newDate = new Date(date);
-                                                        newDate.setFullYear(y);
-                                                        newDate.setMonth(m-1);
-                                                        newDate.setDate(d);
-                                                        setDate(newDate);
-                                                    }}
-                                                />
-                                                <input
-                                                    type="time"
-                                                    style={modalStyle.cardEditFieldInput}
-                                                    value={date.toTimeString().slice(0,5)}
-                                                    onChange={(e: any) => {
-                                                        const [h,min] = e.target.value.split(":").map(Number);
-                                                        const newDate = new Date(date);
-                                                        newDate.setHours(h);
-                                                        newDate.setMinutes(min);
-                                                        setDate(newDate);
-                                                    }}
-                                                />
-                                            </View>
-                                        )
-                                    }
-                                    {
-                                        Platform.OS === "ios" && <DateTimePicker 
-                                            value={date}
-                                            mode="datetime"
-                                            display="default"
-                                            onChange={updateDate}
-                                        />
-                                    }
+                                    <DateField value={date} onChange={setDate} />
                                 </View>
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.urgency.title")}</Text>
-                                    <SegmentedControl 
+                                    <UrgencyControl
                                         values={urgencies}
                                         selectedIndex={selectedUrgencyIndex}
                                         onChange={(v)=>{
@@ -262,15 +198,5 @@ function NewComunication() {
 }
 
 export default function ComunicationModal() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const params = useLocalSearchParams();
-    const page = params.action;
-
-    switch (page) {
-        case "create":
-            return <NewComunication />;
-        default:
-            return <NewComunication />;
-    }
+    return <NewComunication />;
 }

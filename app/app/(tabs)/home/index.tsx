@@ -1,3 +1,4 @@
+import { addDays, dayKey, schoolDate } from "@/utils/schoolDates";
 import DashboardItem from "@/components/dashboardItem";
 import UserGrades from "@/components/gradesComponent";
 import createStyling from "@/constants/styling";
@@ -97,14 +98,15 @@ function HomeScreen({userData}: {userData: UserData}) {
     const lessons = filterLessonsFromExams(false, allClassLessons);
     const exams = filterLessonsFromExams(true, allClassLessons);
 
-    const upcomingExams = filterExamsDate(3, exams).filter((e: any)=>{
-        return (e.date != new Date().toISOString().split("T")[0]) && (e.date != new Date(new Date().getTime() + 86400000).toISOString().split("T")[0])
-    });
-    const tomorrowExams = filterExamsDate(1, exams).filter((e: any)=>e.date != new Date().toISOString().split("T")[0]);
-    const tomorrowLessons = filterExamsDate(1, lessons).filter((e: any)=>e.date != new Date().toISOString().split("T")[0]);
-    const tomorrowHomework = allClassHomework.filter((e: any)=>e.dueDate.split(" ")[0] === new Date(new Date().getTime() + 86400000).toISOString().split("T")[0]);;
+    const tomorrow = addDays(new Date(), 1);
+    const tomorrowKey = dayKey(tomorrow);
+    const lessonDay = (item: LessonData) => dayKey(new Date(item.date + "T" + item.time));
+    const upcomingExams = filterExamsDate(3, exams).filter((item: LessonData) => lessonDay(item) > tomorrowKey);
+    const tomorrowExams = filterExamsDate(1, exams).filter((item: LessonData) => lessonDay(item) === tomorrowKey);
+    const tomorrowLessons = filterExamsDate(1, lessons).filter((item: LessonData) => lessonDay(item) === tomorrowKey);
+    const tomorrowHomework = allClassHomework.filter(item => dayKey(schoolDate(item.dueDate)) === tomorrowKey);
 
-    const tomorrowHours = classData.data.schedule.find((e: WeekSchedule) => e.day === new Date(new Date().getTime() + 86400000).getDay())?.hours ?? [];
+    const tomorrowHours = classData.data.schedule.find((e: WeekSchedule) => e.day === tomorrow.getDay())?.hours ?? [];
     const tomorrowSubjects = [] as {subject: string, hours: string[]}[];
     tomorrowHours.forEach((s: any) => {
         s.subjects.forEach((e: string) => {
@@ -114,7 +116,7 @@ function HomeScreen({userData}: {userData: UserData}) {
         });
     });
 
-    const tomorrowDay = new Date(new Date().getTime() + 86400000).toLocaleDateString("en-GB", {
+    const tomorrowDay = tomorrow.toLocaleDateString(i18n.locale, {
         weekday: "long",
     });
     

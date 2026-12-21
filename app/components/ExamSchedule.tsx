@@ -1,3 +1,4 @@
+import DateField from "./DateField";
 import { apiFetch } from "@/utils/apiFetch";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from "react-native";
@@ -18,7 +19,12 @@ export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; 
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
     const [schedule, setSchedule] = useState<Schedule>();
-    const [date, setDate] = useState("");
+    const [date, setDate] = useState(() => {
+        const next = new Date();
+        next.setMinutes(0, 0, 0);
+        next.setHours(next.getHours() + 1);
+        return next;
+    });
     const [capacity, setCapacity] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -99,19 +105,16 @@ export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; 
                 );
             })}
             {teacher && <>
-                <TextInput value={date} onChangeText={setDate} accessibilityLabel={i18n.t("examSchedule.date")}
-                    autoCorrect={false} autoCapitalize="none" placeholder="YYYY-MM-DD HH:mm" placeholderTextColor={theme.disabled} style={inputStyle} />
+                <DateField label={i18n.t("examSchedule.date")} value={date} onChange={setDate} />
                 <TextInput value={capacity} onChangeText={setCapacity} accessibilityLabel={i18n.t("examSchedule.capacity")}
                     keyboardType="number-pad" placeholder={i18n.t("examSchedule.capacity")} placeholderTextColor={theme.disabled} style={inputStyle} />
                 <Pressable style={style.button} accessibilityRole="button" disabled={busy || !server} onPress={() => {
-                    const localDate = new Date(date.trim().replace(" ", "T"));
                     const seats = capacity.trim() ? Number(capacity) : -1;
-                    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(date.trim())
-                        || Number.isNaN(localDate.getTime()) || !Number.isInteger(seats) || seats === 0 || seats < -1) {
+                    if (!Number.isInteger(seats) || seats === 0 || seats < -1 || seats > 300) {
                         setError(i18n.t("examSchedule.invalid"));
                         return;
                     }
-                    const day = localDate.toISOString();
+                    const day = date.toISOString();
                     if (current.dates.some(slot => slot.day === day)) {
                         setError(i18n.t("examSchedule.duplicate"));
                         return;

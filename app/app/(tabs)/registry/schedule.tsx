@@ -1,7 +1,7 @@
 import ActionButtons from '@/components/actionButtons';
 import Timeline from '@/components/timeline';
 import i18n from '@/constants/i18n';
-import { useNetworkContext } from '@/constants/NetworkContext';
+import { localClassId } from '@/data/localClass';
 import createStyling, { defaultScreenSizes } from '@/constants/styling';
 import { useTheme } from '@/constants/useThemes';
 import { useClassData } from '@/data/ClassContext';
@@ -10,8 +10,8 @@ import { useSubjectData } from '@/data/SubjectMapContext';
 import { useUserData } from '@/data/UserDataContext';
 import { Ionicons } from '@expo/vector-icons';
 import { TabView, TabBar } from 'react-native-tab-view';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,18 +19,11 @@ export default function ScheduleTab() {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
     const [refreshing, setRefreshing] = useState(false);
     const userData = useUserData();
-    const activeClassId = userData.data.settings.activeClassId;
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
     const classData = useClassData();
-    let subjectIds = classData.data.subjects;
-    let subjects = useSubjectData().subjects;
 
     const reload = async () => {
         setRefreshing(true);
@@ -38,13 +31,7 @@ export default function ScheduleTab() {
         setRefreshing(false);
     };
 
-    useFocusEffect(
-        useCallback(()=>{
-            //reload();
-        }, [])
-    )
-
-    const [tabIndex, setTabIndex] = useState(0);
+    const [tabIndex, setTabIndex] = useState(() => (new Date().getDay() + 6) % 7);
 
     const dayNames = i18n.t('components.calendar.localeconfig.dayNames') as string[];
     const dayNamesShort = i18n.t('components.calendar.localeconfig.dayNamesShort') as string[];
@@ -61,28 +48,6 @@ export default function ScheduleTab() {
         </View>
     )
 
-    function ScheduleSunday() {
-        return <ScheduleDay day={0} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleMonday() {
-        return <ScheduleDay day={1} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleTuesday() {
-        return <ScheduleDay day={2} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleWednesday() {
-        return <ScheduleDay day={3} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleThursday() {
-        return <ScheduleDay day={4} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleFriday() {
-        return <ScheduleDay day={5} refreshing={refreshing} reload={reload} />
-    }
-    function ScheduleSaturday() {
-        return <ScheduleDay day={6} refreshing={refreshing} reload={reload} />
-    }
-
     return (
         <>
             <View style={[optimizationStyle.container, { flex: 1 }]}>
@@ -96,18 +61,10 @@ export default function ScheduleTab() {
                         navigationState={{ index: tabIndex, routes: tabRoutes }}
                         onIndexChange={setTabIndex}
                         initialLayout={{ width }}
-                        renderScene={({ route }) => {
-                            switch (route.key) {
-                                case '1': return <ScheduleMonday />;
-                                case '2': return <ScheduleTuesday />;
-                                case '3': return <ScheduleWednesday />;
-                                case '4': return <ScheduleThursday />;
-                                case '5': return <ScheduleFriday />;
-                                case '6': return <ScheduleSaturday />;
-                                case '0': return <ScheduleSunday />;
-                                default: return null;
-                            }
-                        }}
+                        lazy
+                        renderScene={({ route }) => (
+                            <ScheduleDay day={Number(route.key)} refreshing={refreshing} reload={reload} />
+                        )}
                         renderTabBar={(props) => (
                             <TabBar
                                 {...props}
@@ -130,14 +87,13 @@ function ScheduleDay({day, refreshing, reload}: {day: number, refreshing: boolea
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const [mode, setMode] = useState<"read" | "write">("read");
-    const [loading, setLoading] = useState(false);
 
     const userData = useUserData();
     const classData = useClassData();
     const subjects = useSubjectData().subjects;
-    const network = useNetworkContext();
-
-    if (network.serverReachable === false && mode == "write") setMode("read");
+    const canEdit = classData.data._id === localClassId || classData.data.teachers.some(
+        (teacher: UserInfo | string) => (typeof teacher === "string" ? teacher : teacher._id) === userData.data.userInfo._id,
+    );
 
     const safeAreaInsets = useSafeAreaInsets();
     const bottomInset = safeAreaInsets.bottom || 20;
@@ -169,14 +125,14 @@ function ScheduleDay({day, refreshing, reload}: {day: number, refreshing: boolea
 
     return (
         <>
-            <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={[{ paddingBottom: bottomInset + 70 }, (periods.length == 0 && { flex: 1 })]} refreshControl={
+            <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={[{ paddingBottom: bottomInset + 70 }, (periods.length === 0 && { flex: 1 })]} refreshControl={
                 <RefreshControl refreshing={refreshing} onRefresh={reload} />
             }>
                 <View style={{ padding: 20, paddingBottom: 0 }}>
                     <Text style={commonStyle.headerText}>{i18n.t("components.calendar.localeconfig.dayNames")[day]}</Text>
                 </View>
-                <Timeline edit={{ editing: mode === "write", addItem, addPeriod }} periods={periods} />
-                {periods.length == 0 && (
+                <Timeline edit={{ editing: canEdit && mode === "write", addItem, addPeriod }} periods={periods} />
+                {periods.length === 0 && (
                     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, gap: 10 }}>
                         <Ionicons name="albums-outline" size={40} color={theme.text} />
                         <Text style={commonStyle.text}>{i18n.t("registry.schedule.noperiods")}</Text>
@@ -190,19 +146,17 @@ function ScheduleDay({day, refreshing, reload}: {day: number, refreshing: boolea
                     onPress: () => {
                         setMode("write");
                     },
-                    display: (classData.data.teachers.find((e: UserInfo) =>  e._id === userData.data.userInfo._id) ? true : false) && mode === "read",
-                    enabled: network.serverReachable == true
+                    display: canEdit && mode === "read",
+                    enabled: canEdit
                 },
                 {
                     title: i18n.t("profile.data.actions.save.title"),
                     iconName: "checkmark",
-                    buffering: loading,
                     onPress: () => {
-                        // ...
                         setMode("read");
                     },
-                    display: mode === "write",
-                    enabled: network.serverReachable == true
+                    display: canEdit && mode === "write",
+                    enabled: canEdit
                 },
             ]} align="right" itemStyles={{ borderRadius: 360 }} />
         </>

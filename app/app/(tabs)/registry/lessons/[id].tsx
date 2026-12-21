@@ -1,3 +1,4 @@
+import { dayKey } from "@/utils/schoolDates";
 import ExamSchedule from "@/components/ExamSchedule";
 import { localClassId } from "@/data/localClass";
 import ActionButtons from '@/components/actionButtons';
@@ -24,8 +25,9 @@ export function regroupLessonsByDate(lessonArray: {subjectid: string, data: Less
 
     for (let i = 0; i < lessonArray.length; i++) {
         lessonArray[i].data.forEach((e) => {
-            (dateIndex as any)[e.date] ??= [];
-            (dateIndex as any)[e.date].push({
+            const localDay = dayKey(new Date(e.date + "T" + e.time));
+            (dateIndex as any)[localDay] ??= [];
+            (dateIndex as any)[localDay].push({
                 subjectid: lessonArray[i].subjectid,
                 data: e
             });

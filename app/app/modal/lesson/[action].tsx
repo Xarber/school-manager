@@ -1,10 +1,9 @@
+import SubjectChoices from "@/components/SubjectChoices";
+import DateField from "@/components/DateField";
 import { useTheme } from '@/constants/useThemes';
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { openAndroidDatePicker } from "@/utils/androidDatePicker";
-import { Picker } from "@react-native-picker/picker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { AlertProps, useAlert } from '@/components/alert/AlertContext';
 import { KeyboardShift } from '@/components/keyboardShift';
@@ -12,8 +11,7 @@ import i18n from '@/constants/i18n';
 import { useNetworkContext } from '@/constants/NetworkContext';
 import createStyling from '@/constants/styling';
 import { useClassData } from '@/data/ClassContext';
-import { DataManager, SubjectData, useDBitem } from '@/data/datamanager';
-import { useSubjectData } from '@/data/SubjectMapContext';
+import { DataManager, useDBitem } from '@/data/datamanager';
 import { useUserData } from '@/data/UserDataContext';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
@@ -32,7 +30,7 @@ interface updateLessonProps {
     isScheduled: boolean;
     audience: string[];
     setLoading: (loading: boolean) => void;
-    create: (data: Object) => Promise<any>;
+    create: (data: object) => Promise<any>;
     alert: {
         show: (props: AlertProps) => void;
         hide: () => void;
@@ -87,7 +85,6 @@ function NewLesson() {
     const [isExam, setIsExam] = useState(false);
     const [limitedAudience, setLimitedAudience] = useState(false);
     const [audience, setAudience] = useState<string[]>([]);
-    const [subjectPickeriOSvisible, setSubjectPickeriOSvisible] = useState(false);
     const [lessonDescription, setLessonDescription] = useState("");
     const params = useLocalSearchParams();
     const classId = params.classid as string;
@@ -98,30 +95,14 @@ function NewLesson() {
     const userData = useUserData();
     const [loading, setLoading] = useState(false);
 
-    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && (lessonName.length > 0) && (subjectId.length > 0) && (!isExam || !limitedAudience || audience.length > 0);
+    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && (lessonName.trim().length > 0) && (subjectId.length > 0) && (!isExam || !limitedAudience || audience.length > 0);
 
     const classData = useClassData();
-    useEffect(()=>{
-        classData.load();
-    }, []);
 
-    let subjects = useSubjectData().subjects;
 
     const lessonData = useDBitem(DataManager.lessonData.db, DataManager.lessonData.default);
 
     const alert = useAlert();
-
-    const updateDate = (e: any, d: Date | undefined)=>{
-        setDate(d || date);
-    };
-
-    const showMode = (currentMode: "date" | "time") => {
-        openAndroidDatePicker(date, currentMode, setDate, () => {
-            alert.show({ title: i18n.t("components.pickerError"), message: "" });
-        });
-    };
-    
-    useEffect(() => { if (subjectPickeriOSvisible) Keyboard.dismiss(); }, [subjectPickeriOSvisible]);
 
     return (
         <>
@@ -154,96 +135,21 @@ function NewLesson() {
                                 </View>
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.subject.title")}</Text>
-                                    {
-                                        Platform.OS !== "web" && (
-                                            <>
-                                                <TouchableOpacity style={modalStyle.cardEditFieldSelect} onPress={()=>setSubjectPickeriOSvisible(true)}>
-                                                    <Text style={modalStyle.cardEditFieldSelectText}>{subjects.find((subject: SubjectData) => subject._id === subjectId)?.name ?? i18n.t("modal.lesson.create.subject.select")}</Text>
-                                                    <Ionicons style={modalStyle.cardEditFieldSelectChevron} name="chevron-down" size={18} color={theme.text} />
-                                                </TouchableOpacity>
-                                            </>
-                                        )
-                                    }
-                                    {
-                                        Platform.OS === "web" && (
-                                            <Picker
-                                                mode="dropdown"
-                                                style={modalStyle.cardEditFieldSelect}
-                                                dropdownIconColor={theme.text}
-                                                selectedValue={subjectId}
-                                                onValueChange={value => setSubjectId(value)}
-                                            >
-                                                <Picker.Item style={modalStyle.cardEditFieldSelectItem} label={i18n.t("modal.lesson.create.subject.select")} value="" enabled={subjectId.length === 0} />
-                                                {
-                                                    subjects.map((subject: SubjectData) => <Picker.Item style={modalStyle.cardEditFieldSelectItem} key={subject._id} label={subject.name} value={subject._id} />)
-                                                }
-                                            </Picker>
-                                        )
-                                    }
+                                    <SubjectChoices selected={[subjectId]} choose={setSubjectId} classid={classId} />
                                 </View>
                                 <View style={modalStyle.cardEditField}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.datetime.title")}</Text>
-                                    {
-                                        Platform.OS === "android" && (
-                                            <View style={{display: "flex", flexDirection: "row", gap: 10}}>
-                                                <TouchableOpacity style={[commonStyle.button, {backgroundColor: theme.opaqueCard}]} onPress={()=>showMode("date")}>
-                                                    <Text style={commonStyle.text}>{date.toDateString()}</Text>
-                                                </TouchableOpacity>
-                                                <TouchableOpacity style={[commonStyle.button, {backgroundColor: theme.opaqueCard}]} onPress={()=>showMode("time")}>
-                                                    <Text style={commonStyle.text}>{date.toTimeString().split(" ")[0]}</Text>
-                                                </TouchableOpacity>
-                                            </View>
-                                        )
-                                    }
-                                    {
-                                        Platform.OS === "web" && (
-                                            <View style={{display: "flex", flexDirection: "row", gap: 10}}>
-                                                <input
-                                                    type="date"
-                                                    style={modalStyle.cardEditFieldInput}
-                                                    value={date.toISOString().split("T")[0]}
-                                                    onChange={(e: any) => {
-                                                        const [y,m,d] = e.target.value.split("-").map(Number);
-                                                        const newDate = new Date(date);
-                                                        newDate.setFullYear(y);
-                                                        newDate.setMonth(m-1);
-                                                        newDate.setDate(d);
-                                                        setDate(newDate);
-                                                    }}
-                                                />
-                                                <input
-                                                    type="time"
-                                                    style={modalStyle.cardEditFieldInput}
-                                                    value={date.toTimeString().slice(0,5)}
-                                                    onChange={(e: any) => {
-                                                        const [h,min] = e.target.value.split(":").map(Number);
-                                                        const newDate = new Date(date);
-                                                        newDate.setHours(h);
-                                                        newDate.setMinutes(min);
-                                                        setDate(newDate);
-                                                    }}
-                                                />
-                                            </View>
-                                        )
-                                    }
-                                    {
-                                        Platform.OS === "ios" && <DateTimePicker 
-                                            value={date}
-                                            mode="datetime"
-                                            display="default"
-                                            onChange={updateDate}
-                                        />
-                                    }
+                                    <DateField value={date} onChange={setDate} />
                                 </View>
                                 <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between"}]}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.isexam.title")}</Text>
                                     <Switch value={isExam} onValueChange={value => setIsExam(value)}/>
                                 </View>
-                                <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between", display: isExam ? "flex" : "none"}]}>
+                                <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between", display: isExam && classId !== DataManager.classData.offline ? "flex" : "none"}]}>
                                     <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.create.isscheduled.title")}</Text>
                                     <Switch value={isScheduled} onValueChange={value => setIsScheduled(value)}/>
                                 </View>
-                                {isExam && (
+                                {isExam && classId !== DataManager.classData.offline && (
                                     <View style={modalStyle.cardEditField}>
                                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                                             <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.lesson.audience.label")}</Text>
@@ -292,29 +198,6 @@ function NewLesson() {
                             </TouchableOpacity>
                         </BlurView>
                     </View>
-                    {
-                        Platform.OS !== "web" && subjectPickeriOSvisible &&
-                        <Pressable onPress={()=>setSubjectPickeriOSvisible(false)} style={[modalStyle.cardEditFieldPickerBackground, !subjectPickeriOSvisible && {display: "none"}]}>
-                            <Pressable style={[modalStyle.cardEditFieldPickerView]} onPress={e=>e.stopPropagation()}>
-                                <BlurView style={modalStyle.cardEditFieldPickerBlurView}>
-                                    {Platform.OS === "android" ? <ScrollView style={{ maxHeight: 280 }}>
-                                        {subjects.filter((subject: SubjectData) => subject._id && subject.name).map((subject: SubjectData) => (
-                                            <Pressable key={subject._id} accessibilityRole="button"
-                                                onPress={() => { setSubjectId(subject._id); setSubjectPickeriOSvisible(false); }}
-                                                style={commonStyle.dashboardSectionItem}>
-                                                <Text style={commonStyle.text}>{subject.name}</Text>
-                                            </Pressable>
-                                        ))}
-                                    </ScrollView> : <Picker style={modalStyle.cardEditFieldPicker} selectedValue={subjectId} onValueChange={value => {if (value.length > 0) setSubjectId(value)}}>
-                                        <Picker.Item label={i18n.t("modal.lesson.create.subject.select")} value="" enabled={subjectId.length === 0}/>
-                                        {
-                                            subjects.map((subject: SubjectData) => <Picker.Item key={subject._id} label={subject.name} value={subject._id} />)
-                                        }
-                                    </Picker>}
-                                </BlurView>
-                            </Pressable>
-                        </Pressable>
-                    }
                 </KeyboardShift>
             }
         </>
@@ -322,15 +205,5 @@ function NewLesson() {
 }
 
 export default function LessonModal() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const params = useLocalSearchParams();
-    const page = params.action;
-
-    switch (page) {
-        case "create":
-            return <NewLesson />;
-        default:
-            return <NewLesson />;
-    }
+    return <NewLesson />;
 }

@@ -1,3 +1,4 @@
+import { addDays, dayKey, schoolDate } from "@/utils/schoolDates";
 import DashboardItem from '@/components/dashboardItem';
 import createStyling from '@/constants/styling';
 import { useTheme } from '@/constants/useThemes';
@@ -22,13 +23,13 @@ import { regroupHomework, stringToColor } from '../registry/homework';
 import { regroupLessonsByDate } from '../registry/lessons/[id]';
 
 export function loadHomeworkForDate(date: string, homework: any) {
-    const selectedDate = new Date(date).toISOString().split("T")[0];
-    const filtered = homework.filter((e: any)=>e.dueDate.split(" ")[0] === selectedDate);
+    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
+    const filtered = homework.filter((e: any)=>dayKey(schoolDate(e.dueDate)) === selectedDate);
     return filtered;
 }
 
 export function loadLessonsForDate(date: string, lessons: any) {
-    const selectedDate = new Date(date).toISOString().split("T")[0];
+    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
     const filtered = lessons.find((e: any)=>e[0] === selectedDate)?.[1] ?? [];
     const mapped = filtered?.map((e: any)=>{
         return {
@@ -47,7 +48,7 @@ export function filterLessonsFromExams(exam: boolean, allClassLessons: any) {
 }
 
 export function loadExamsForDate(date: string, exams: any) {
-    const selectedDate = new Date(date).toISOString().split("T")[0];
+    const selectedDate = date.length === 10 ? date : dayKey(new Date(date));
     const filtered = exams.find((e: any)=>e[0] === selectedDate)?.[1] ?? [];
     const mapped = filtered?.map((e: any)=>{
         return {
@@ -59,16 +60,11 @@ export function loadExamsForDate(date: string, exams: any) {
 }
 
 export function filterExamsDate(days: number, exams: any) {
-    const now = Date.now();
-    const maxDiff = days * 24 * 60 * 60 * 1000;
-
+    const today = new Date();
+    const first = dayKey(today);
+    const last = dayKey(addDays(today, days));
     const filtered = exams
-        .filter((e: any) => {
-            if (e[1].length === 0) return false;
-            const examTime = new Date(e[0]).getTime();
-            const diff = examTime - now;
-            return diff >= 0 && diff <= maxDiff;
-        })
+        .filter(([date]: [string]) => date >= first && date <= last)
         .flatMap((e: any) => e[1] ?? []);
 
     const mapped = filtered.map((e: any) => ({
@@ -100,7 +96,7 @@ function CalendarComponent({userData}: {userData: UserData}) {
 
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const tomorrowStr = dayKey(tomorrow);
 
     const [markedDates, setMarkedDates] = useState({});
     const [selectedDate, setSelectedDate] = useState(tomorrowStr);
@@ -168,7 +164,7 @@ function CalendarComponent({userData}: {userData: UserData}) {
         // theme.caution = Exams
         // theme.primary = Scheduled
         const now = new Date();
-        const today = now.toISOString().split('T')[0];
+        const today = dayKey(now);
         let markedDates = {} as any;
 
         exams.forEach(([day, items]: any) => {
@@ -201,7 +197,7 @@ function CalendarComponent({userData}: {userData: UserData}) {
 
         allClassHomework.forEach((item)=>{
             if (item.dueDate) {
-                const date = item.dueDate.split(" ")[0];
+                const date = dayKey(schoolDate(item.dueDate));
                 if (!markedDates[date]?.hasHomework) markedDates[date] = {
                     ...(markedDates[date] || {}),
                     dots: [...((markedDates[date] || {}).dots || []), {key: `homework:${item._id}`, color: theme.disabled}],

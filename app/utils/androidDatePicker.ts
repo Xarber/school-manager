@@ -1,34 +1,38 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
-let open = false;
+type Mode = "date" | "time";
+let current: { mode: Mode } | undefined;
 
-// Keep a second Android dialog from opening while the first one is settling.
+// Only one native dialog may be attached to the activity at a time.
+// A callback from an older activity must never dismiss a newer picker.
 export function openAndroidDatePicker(
     value: Date,
-    mode: "date" | "time",
+    mode: Mode,
     onSelect: (date: Date) => void,
     onFailure: () => void,
 ) {
-    if (Platform.OS !== "android" || open) return;
-    if (!Number.isFinite(value.getTime())) {
+    if (Platform.OS !== "android" || current) return;
+    if (AppState.currentState !== "active" || !Number.isFinite(value?.getTime())) {
         onFailure();
         return;
     }
-    open = true;
-    const dismiss = () => { open = false; };
-    const fail = () => {
-        dismiss();
-        onFailure();
+    const dialog = { mode };
+    current = dialog;
+    const dismiss = () => {
+        if (current !== dialog) return false;
+        current = undefined;
+        return true;
     };
+    const fail = () => { if (dismiss()) onFailure(); };
     try {
         DateTimePickerAndroid.open({
-            value,
-            mode,
+            value, mode,
             ...(mode === "time" ? { is24Hour: true } : {}),
             onValueChange: (_, date) => {
-                dismiss();
-                if (Number.isFinite(date.getTime())) onSelect(date);
+                if (!dismiss()) return;
+                if (Number.isFinite(date?.getTime())) onSelect(date);
+                else onFailure();
             },
             onDismiss: dismiss,
             onError: fail,
@@ -36,4 +40,12 @@ export function openAndroidDatePicker(
     } catch {
         fail();
     }
+    return () => {
+        if (!dismiss()) return;
+        try {
+            void DateTimePickerAndroid.dismiss(mode).catch(() => {});
+        } catch {
+            // The Activity may already have been destroyed.
+        }
+    };
 }

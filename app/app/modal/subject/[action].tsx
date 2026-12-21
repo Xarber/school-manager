@@ -19,7 +19,7 @@ interface updateSubjectProps {
     gradeType: string;
     name: string;
     setLoading: (loading: boolean) => void;
-    create: (data: Object) => Promise<any>;
+    create: (data: object) => Promise<any>;
     alert: {
         show: (props: AlertProps) => void;
         hide: () => void;
@@ -72,7 +72,7 @@ function NewSubject() {
     const userData = useUserData();
     const [loading, setLoading] = useState(false);
 
-    const canProceed = network.serverReachable === true && subjectName.length > 0;
+    const canProceed = (classId === DataManager.classData.offline || network.serverReachable === true) && subjectName.trim().length > 0;
 
     const classData = useAppDataSync(DataManager.classData.db, `${DataManager.classData.app}:${classId}`, DataManager.classData.default, {
         classid: classId
@@ -111,7 +111,7 @@ function NewSubject() {
                         <BlurView>
                             <TouchableOpacity disabled={!canProceed || loading} onPress={()=>updateSubject({
                                 action: "create",
-                                name: subjectName,
+                                name: subjectName.trim(),
                                 maxgrade: 100,
                                 gradeType: "points",
                                 classid: classId,
@@ -133,15 +133,5 @@ function NewSubject() {
 }
 
 export default function SubjectModal() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const params = useLocalSearchParams();
-    const page = params.action;
-
-    switch (page) {
-        case "create":
-            return <NewSubject />;
-        default:
-            return <NewSubject />;
-    }
+    return <NewSubject />;
 }
