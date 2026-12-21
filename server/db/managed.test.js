@@ -108,6 +108,29 @@ test('direct chats respect current friendship and class feeds check the active r
     await other.request('chat/messages', { kind: 'class', target: classid }, 403);
 });
 
+test('message removal rechecks the thread, the author and the displayed revision', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, bob, classid } = await classroom();
+    const room = { kind: 'class', target: classid };
+    const outgoing = { ...room, text: 'Class reminder', id: randomUUID() };
+    const { message } = await alice.request('chat/send', outgoing);
+    const remove = { ...room, id: message.id, revision: message.revision };
+    await bob.request('chat/remove', remove, 403);
+    await teacher.request('chat/remove', { ...remove, revision: 0 }, 409);
+    await teacher.request('chat/remove', remove);
+    const [redacted] = (await alice.request('chat/messages', room)).messages;
+    assert.equal(redacted.removed, true);
+    for (const key of ['text', 'username', 'sender']) assert.equal(key in redacted, false);
+    await alice.request('chat/send', outgoing, 409);
+    alice.friends.add(bob.subject);
+    bob.friends.add(alice.subject);
+    const direct = { ...outgoing, kind: 'direct', target: bob.subject };
+    const result = await alice.request('chat/send', direct);
+    const deleteDirect = { ...direct, id: result.message.id, revision: result.message.revision };
+    await bob.request('chat/remove', { ...deleteDirect, target: alice.subject }, 403);
+    await alice.request('chat/remove', deleteDirect);
+});
+
 test('family reports require explicit class approval and stop on departure or revocation', async t => {
     const { classroom, add, service } = await fixture(t);
     const { teacher, alice, bob, classid, subjectid } = await classroom();

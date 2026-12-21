@@ -1,164 +1,81 @@
-import { apiFetch } from "@/utils/apiFetch";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Stack } from "expo-router";
-import * as Crypto from "expo-crypto";
-import { useTheme } from "@/constants/useThemes";
-import createStyling from "@/constants/styling";
-import { useNetworkContext } from "@/constants/NetworkContext";
+import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
+import ChatRoom from "@/components/ChatRoom";
+import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import DashboardItem from "@/components/dashboardItem";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Conversation } from "@/data/chat";
+import { DataManager } from "@/data/datamanager";
+import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import type { SchoolDirectory } from "@/data/school";
+import { useSchoolQuery } from "@/utils/useSchoolQuery";
 
+const t = (key: string) => i18n.t("chat." + key);
 type Friend = { username: string; sub?: string };
-type Thread = { kind: "direct" | "class"; target: string; title: string };
-type Message = { id: string; username: string; text: string; createdAt: number; mine: boolean };
 
-export default function ChatPage() {
-    const { data } = useAccountData();
-    return <ChatSession key={data.token} />;
-}
+function Chats() {
+    const { schoolId } = useLocalSearchParams<{ schoolId?: string }>();
+    const [selected, setSelected] = useState<Conversation>();
+    const [fromSchool, setFromSchool] = useState(Boolean(schoolId));
+    const { data: user } = useUserData();
+    const [search, setSearch] = useState("");
+    const [imported, setImported] = useState(false);
+    const classes = useLinkedRecords(DataManager.classData, "classid", recordIds(user.classes));
+    const schools = useSchoolQuery<SchoolDirectory>("schools", null, !selected);
+    const friends = useSchoolQuery<{ friends: Friend[] }>("account/xcenter/friends", null, imported && !selected);
+    const joined = schools.data?.schools.filter(item => item.joined) ?? [];
+    const school = fromSchool && joined.find(item => item.id === schoolId);
+    const conversation: Conversation | undefined = selected || (school ? {
+        kind: "school", title: school.name, target: school.id,
+    } : undefined);
+    const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase().replace(/^@/, ""));
+    const contacts = friends.data?.friends.filter(friend => matches(friend.username)) ?? [];
 
-function ChatSession() {
-    const theme = useTheme();
-    const style = createStyling.createCommonStyles(theme);
-    const network = useNetworkContext();
-    const account = useAccountData();
-    const user = useUserData();
-    const bottom = useSafeAreaInsets().bottom;
-    const [friends, setFriends] = useState<Friend[]>([]);
-    const [thread, setThread] = useState<Thread>();
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [cursor, setCursor] = useState<string>();
-    const [draft, setDraft] = useState("");
-    const [pendingId, setPendingId] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-
-    const request = useCallback(async (path: string, body?: object, signal?: AbortSignal) => {
-        if (!network.serverPath || !account.data.token) throw new Error("Connect to School Manager first.");
-        const response = await apiFetch(network.serverPath + path, {
-            method: body ? "POST" : "GET",
-            signal,
-            headers: { Authorization: "Bearer " + account.data.token, "Content-Type": "application/json" },
-            ...(body ? { body: JSON.stringify(body) } : {}),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? "Request failed.");
-        return result;
-    }, [network.serverPath, account.data.token]);
-
-    const refreshFriends = useCallback(async (signal?: AbortSignal) => {
-        try {
-            const result = await request("/api/account/xcenter/friends", undefined, signal);
-            if (signal?.aborted) return;
-            setFriends(result.friends);
-            setError("");
-        } catch (cause) {
-            if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "Unable to import friends.");
-        }
-    }, [request]);
-
-    useEffect(() => {
-        if (!account.data.active || !account.data.xcenter) return;
-        const abort = new AbortController();
-        const start = requestAnimationFrame(() => void refreshFriends(abort.signal));
-        return () => { abort.abort(); cancelAnimationFrame(start); };
-    }, [refreshFriends, account.data.active, account.data.xcenter]);
-
-    const loadMessages = useCallback(async (nextThread: Thread, nextCursor?: string, signal?: AbortSignal) => {
-        try {
-            const result = await request("/api/chat/messages", { ...nextThread, cursor: nextCursor }, signal);
-            if (signal?.aborted) return;
-            setMessages(previous => {
-                const combined = nextCursor ? [...previous, ...result.messages] : result.messages;
-                return [...new Map<string, Message>(combined.map((message: Message) => [message.id, message])).values()]
-                    .sort((a, b) => a.createdAt - b.createdAt);
-            });
-            setCursor(result.nextCursor);
-            setError("");
-        } catch (cause) {
-            if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "Unable to load chat.");
-        }
-    }, [request]);
-
-    useEffect(() => {
-        if (!thread) return;
-        const abort = new AbortController();
-        const start = requestAnimationFrame(() => void loadMessages(thread, undefined, abort.signal));
-        return () => { abort.abort(); cancelAnimationFrame(start); };
-    }, [thread, loadMessages]);
-
-    const selectThread = (next?: Thread) => {
-        setThread(next);
-        setMessages([]);
-        setCursor(undefined);
-        setDraft("");
-        setPendingId("");
-        setError("");
-    };
-
-    const send = async () => {
-        if (!thread || !draft.trim() || busy) return;
-        const id = pendingId || Crypto.randomUUID();
-        setBusy(true);
-        setPendingId(id);
-        try {
-            await request("/api/chat/send", { ...thread, text: draft, id });
-            setDraft("");
-            setPendingId("");
-            await loadMessages(thread);
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Unable to send.");
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    if (!account.data.xcenter || !account.data.active) return (
-        <View style={{ padding: 20 }}><Text style={style.text}>Sign in with X-Center ID to import friends and chat.</Text></View>
+    if (conversation) return (
+        <ChatRoom key={conversation.kind + conversation.target} conversation={conversation}
+            back={() => { setSelected(undefined); setFromSchool(false); }} />
     );
 
     return (
-        <>
-            <Stack.Screen options={{ title: thread?.title ?? "Chat" }} />
-            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 16, gap: 12 }}>
-                {!!error && <Text style={style.text} accessibilityRole="alert">{error}</Text>}
-                {!thread ? (
-                    <>
-                        <DashboardItem title="X-Center friends" items={friends.map(friend => ({
-                            title: "@" + friend.username,
-                            description: friend.sub ? "Open conversation" : "Has not linked School Manager",
-                            onPress: friend.sub ? () => selectThread({ kind: "direct", target: friend.sub!, title: "@" + friend.username }) : undefined,
-                        }))} />
-                        <Pressable style={style.button} onPress={() => refreshFriends()}><Text style={style.buttonText}>Refresh friends</Text></Pressable>
-                        {user.data.settings.activeClassId && user.data.settings.activeClassId !== "oflclsid" &&
-                            <Pressable style={style.button} onPress={() => selectThread({ kind: "class", target: user.data.settings.activeClassId, title: "Class chat" })}>
-                                <Text style={style.buttonText}>Open class chat</Text>
-                            </Pressable>}
-                    </>
-                ) : (
-                    <>
-                        <Pressable style={style.button} onPress={() => selectThread(undefined)}><Text style={style.buttonText}>Conversations</Text></Pressable>
-                        <Pressable style={style.button} onPress={() => loadMessages(thread)}><Text style={style.buttonText}>Refresh messages</Text></Pressable>
-                        {messages.map(message => (
-                            <View key={message.id} style={[style.dashboardSectionItem, { alignSelf: message.mine ? "flex-end" : "flex-start", maxWidth: "90%", flexDirection: "column" }]}>
-                                <Text style={style.text}>@{message.username}</Text>
-                                <Text style={style.text}>{message.text}</Text>
-                                <Text style={style.text}>{new Date(message.createdAt).toLocaleString()}</Text>
-                            </View>
-                        ))}
-                        {!!cursor && <Pressable style={style.button} onPress={() => loadMessages(thread, cursor)}><Text style={style.buttonText}>Load more</Text></Pressable>}
-                        <TextInput accessibilityLabel="Message" placeholder="Message" placeholderTextColor={theme.disabled} value={draft}
-                            maxLength={4000} multiline editable={!busy} onChangeText={value => { setDraft(value); setPendingId(""); }}
-                            style={[style.text, { borderWidth: 1, borderColor: theme.disabled, borderRadius: 12, padding: 12 }]} />
-                        <Pressable disabled={busy || !draft.trim()} style={style.button} onPress={send}>
-                            {busy ? <ActivityIndicator /> : <Text style={style.buttonText}>Send</Text>}
-                        </Pressable>
-                    </>
-                )}
-            </ScrollView>
-        </>
+        <Page title={t("title")}>
+            {classes.loaders}
+            <Field label={t("find")} value={search} onChangeText={setSearch} autoCorrect={false} />
+            <Section icon="people-outline" title={t("friends")}>
+                <Note>{t("about")}</Note>
+                <Action label={t(imported ? "refresh" : "import")} icon={imported ? "refresh-outline" : "person-add-outline"}
+                    primary={!imported} onPress={() => imported ? friends.reload() : setImported(true)} disabled={friends.loading} />
+                <QueryStatus query={friends} />
+                {friends.data && !contacts.length && <Note>{t("noFriends")}</Note>}
+                {contacts.map(friend => (
+                    <Action key={friend.username} icon="person-circle-outline" disabled={!friend.sub}
+                        label={"@" + friend.username + (friend.sub ? "" : " · " + t("notLinked"))}
+                        onPress={() => {
+                            if (friend.sub) setSelected({ kind: "direct", target: friend.sub, title: "@" + friend.username });
+                        }} />
+                ))}
+            </Section>
+            <Section icon="school-outline" title={t("classes")}>
+                {!classes.loading && !classes.records.length && <Note>{t("noClasses")}</Note>}
+                {classes.records.filter(item => matches(item.name)).map(item => (
+                    <Action key={item._id} icon="chatbubbles-outline" label={item.name}
+                        onPress={() => setSelected({ kind: "class", target: item._id, title: item.name })} />
+                ))}
+            </Section>
+            <Section icon="business-outline" title={t("schools")}>
+                <QueryStatus query={schools} />
+                {!joined.length && schools.data && <Note>{t("noSchools")}</Note>}
+                {joined.filter(item => matches(item.name)).map(item => (
+                    <Action key={item.id} icon="chatbubbles-outline" label={item.name}
+                        onPress={() => setSelected({ kind: "school", target: item.id, title: item.name })} />
+                ))}
+            </Section>
+        </Page>
     );
+}
+
+export default function ChatPage() {
+    const { data: account } = useAccountData();
+    if (!account.xcenter || !account.active) return <Page title={t("title")} managed>{null}</Page>;
+    return <Chats key={account.userid} />;
 }

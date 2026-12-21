@@ -22,7 +22,7 @@ export function Page({ title, children, managed, wide }: Children & { title: str
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
             contentContainerStyle={{ paddingBottom: bottom + 32, paddingLeft: left, paddingRight: right }}>
             <Stack.Screen options={{ title }} />
-            <View style={[styles.page, { maxWidth: wide ? 1120 : 740 }]}>
+            <View key={account.data.userid || "guest"} style={[styles.page, { maxWidth: wide ? 1120 : 740 }]}>
                 {managed && !allowed ? (
                     account.loading ? <ActivityIndicator /> : (
                         <Section title={i18n.t("commonActions.signInRequired")} icon="lock-closed-outline">
@@ -124,6 +124,17 @@ export function ConfirmAction({ prompt, ...props }: ActionProps & { prompt: stri
                 <Action {...props} primary onPress={() => { setConfirm(false); props.onPress(); }} />
             </Row>
         </Animated.View>
+    );
+}
+
+export function QueryStatus({ query }: { query: { loading: boolean; error?: string; reload: () => void } }) {
+    if (query.loading) return <ActivityIndicator accessibilityLabel={i18n.t("commonActions.loading")} />;
+    if (!query.error) return null;
+    return (
+        <View style={{ gap: 8 }}>
+            <Note alert>{query.error}</Note>
+            <Action label={i18n.t("commonActions.retry")} onPress={query.reload} icon="refresh-outline" />
+        </View>
     );
 }
 

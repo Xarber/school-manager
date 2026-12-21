@@ -8,11 +8,11 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-01 | Existing project inventory, SDK and registration | In Progress | Registration confirmed by user. Pinned SDK installed. Issuer discovery and service database read/write/revision checks passed. |
 | SM-02 | Primary X-Center ID login, session, migration, AccountOverview, full profile | In Progress | Callback, pickup, AccountOverview and fresh legacy verification/link flow are implemented. Verify isolated migration and profile on web and native. |
 | SM-03 | X-Center service storage, private user container, data migration | In Progress | Database key verified. Service data and private preferences implemented in part. Inventory and reconcile remaining legacy records before cutover. |
-| SM-04 | Friends list and chat/class/school feeds | In Progress | Friend import and direct/class chat in source. Verify consent and recipient access. School feed remains queued. |
-| SM-05 | School verification and institutional email | In Progress | Exact verified institutional email domain and one-use code are in source. QR flow and administrator UI remain. |
+| SM-04 | Friends list and chat/class/school feeds | In Progress | Optional friend import, direct and group conversations in source. Verify consent and live recipient access. |
+| SM-05 | School verification and institutional email | In Progress | Institutional email, single-use QR, events and school management in source. Verify camera and live mail. |
 | SM-06 | Resources/link/file upload | In Progress | Linked and uploaded resources use verified service storage. Device upload/download and legacy file migration remain. |
 | SM-07 | Scheduled exams, restricted recipients (SEN/DSA) | In Progress | Recipient selection and read enforcement implemented, with unit coverage. Verify booking UI and API across roles. |
-| SM-08 | Offline sync and local guest class | In Progress | Offline subjects, lessons and homework creation implemented. Shared record replay and conflict handling remain. |
+| SM-08 | Offline sync and local guest class | In Progress | Offline subjects, lessons and homework creation implemented. Versioned replay tested with substitutes. Verify guest and managed runtime flows. |
 | SM-09 | Personal homework and exams, grades and goal calculations | Queued | Private account data, local/offline operation |
 | SM-10 | Teacher requests and parent accounts | Queued | Explicit approval and safe role boundaries |
 | SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | Queued | Existing AI implementation and on-device runtime review |
@@ -23,7 +23,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-16 | UADS infrastructure and release readiness | In Progress | Registry, schema and validator in source. Structural validation passed for 52 sections. CI and functional gates remain. |
 | SM-17 | Final validation and integration | Queued | All implementation/independent preparation before build; preserve established channels |
 | SM-18 | Voter feedback and layout usability | In Progress | Offline entry, creation and README quick start implemented. Verify actual guest flow and review desktop styling and theme discovery. |
-| SM-19 | Android picker crashes | In Progress | Date picker wrapper and Android subject rows implemented. Check schedule subject picker and test on Android. |
+| SM-19 | Android picker crashes | In Progress | Date picker wrapper and Android subject rows implemented. Schedule subject controls replaced. Test on Android. |
 | SM-20 | PWA landing, onboarding and changelogs | In Progress | Root landing, tour and release archive in source. Validate install/offline and add platform screenshot evidence, release tooling and Developer Mode notes. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. No production changes or credential rotation authorized.
@@ -71,3 +71,7 @@ SM-02, SM-03, SM-07 and SM-08 now include the account overview, fresh profile an
 ### Timetable and picker batch
 
 e6acc12 was integrated into local and remote testing. SM-18 and SM-19 moved ahead of school UI because the same date and subject controls serve events, exams, study and planner forms. The offline subject Save button still required a server despite local persistence being implemented. That gate is fixed. The native dropdown in schedule editing, invalid browser date transitions and a mutation of the weekly schedule were removed. The shared controls and timeline passed 16 client tests and TypeScript. Android is blocked on an available target and web evidence waits for the build gate. Next resume the school and family UI.
+
+### School, chat and resources client
+
+c3537dc covers the picker and timetable changes. SM-04–06 and SM-13 include school directory, verification, school office, events, consent-based import, conversations, moderation and shared files. The school feed had an unbound moderator identifier during development. Fixed and exercised by the school integration test. Twenty server and nineteen client tests, TypeScript and targeted lint passed. Live account, native permission, device transfer and online chat checks remain. Next implement register, family, role requests, app administration and feedback.

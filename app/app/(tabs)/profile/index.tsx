@@ -128,10 +128,10 @@ export default function ProfileTab() {
                                         }}
                                     ];
                                     if (isUserLoggedIn && accountData.data.xcenter) {
-                                        items.push({ title: "Schools", description: "Verify your school affiliation", onPress: () => {
+                                        items.push({ title: i18n.t("school.title"), description: i18n.t("school.intro"), onPress: () => {
                                             router.push("/profile/schools" as import("expo-router").Href);
                                         }});
-                                        items.push({ title: "Chat", description: "Friends and class conversations", onPress: () => {
+                                        items.push({ title: i18n.t("chat.title"), description: i18n.t("chat.intro"), onPress: () => {
                                             router.push("/profile/chat" as import("expo-router").Href);
                                         }});
                                     }

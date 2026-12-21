@@ -61,6 +61,15 @@
       "expo-font",
       "expo-image",
       "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan a one-minute school verification code when you choose Scan QR code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
       "expo-sqlite",
       "expo-background-task",
       [

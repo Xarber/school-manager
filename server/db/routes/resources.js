@@ -50,7 +50,7 @@ router.post('/list', endpoint(async req => {
         const { fileId, ...data } = item.data;
         return { ...data, id: item.id, revision: item.revision };
     });
-    return { resources, nextCursor: page.nextCursor };
+    return { resources, nextCursor: page.nextCursor, maxBytes: limit };
 }));
 
 router.post('/link', endpoint(async req => {

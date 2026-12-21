@@ -1,81 +1,87 @@
-import { apiFetch } from "@/utils/apiFetch";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput } from "react-native";
-import { Stack } from "expo-router";
-import { useTheme } from "@/constants/useThemes";
-import createStyling from "@/constants/styling";
-import { useNetworkContext } from "@/constants/NetworkContext";
-import { useAccountData } from "@/data/AccountDataContext";
-import DashboardItem from "@/components/dashboardItem";
+import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import i18n from "@/constants/i18n";
+import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
+import { SchoolAdmission } from "@/components/SchoolAdmission";
+import SchoolEvents from "@/components/SchoolEvents";
+import { CreateSchool, SchoolOffice } from "@/components/SchoolOffice";
+import ResourceLibrary from "@/components/ResourceLibrary";
+import { SchoolDirectory } from "@/data/school";
+import { useSchoolQuery } from "@/utils/useSchoolQuery";
 
-type School = { id: string; name: string; domain: string; city: string };
+const t = (key: string) => i18n.t("school." + key);
+
+function Directory() {
+    const { schoolId } = useLocalSearchParams<{ schoolId?: string }>();
+    const schools = useSchoolQuery<SchoolDirectory>("schools");
+    const [query, setQuery] = useState("");
+    const [selected, setSelected] = useState(schoolId);
+    const [adding, setAdding] = useState(false);
+    const [page, setPage] = useState<"events" | "office" | "documents" | "join">();
+    const school = schools.data?.schools.find(item => item.id === selected);
+    const admin = schools.data?.admin === true;
+
+    if (!schools.data) return <QueryStatus query={schools} />;
+    if (adding && admin) return <CreateSchool close={() => setAdding(false)} created={id => {
+        setAdding(false);
+        setSelected(id);
+        setPage("office");
+        schools.reload();
+    }} />;
+
+    if (!school) {
+        const matches = schools.data.schools.filter(item =>
+            [item.name, item.city, item.domain].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+        ).sort((a, b) => Number(b.joined) - Number(a.joined) || a.name.localeCompare(b.name));
+        return (
+            <>
+                <Section title={t("title")} icon="school-outline">
+                    <Field label={t("find")} value={query} onChangeText={setQuery} autoCorrect={false} />
+                    <Row>
+                        <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={schools.reload} />
+                        {admin && <Action label={t("create")} icon="add-circle-outline" primary onPress={() => setAdding(true)} />}
+                    </Row>
+                    {!matches.length && <Note>{t("noSchool")}</Note>}
+                </Section>
+                {matches.map(item => (
+                    <Section key={item.id} title={item.name} icon={item.joined ? "checkmark-circle-outline" : "school-outline"}>
+                        <Note>{[item.city, item.domain].filter(Boolean).join(" · ")}</Note>
+                        <Action label={t(item.joined || item.staff ? "open" : "verify")} icon="chevron-forward-outline"
+                            onPress={() => { setPage(undefined); setSelected(item.id); }} />
+                    </Section>
+                ))}
+            </>
+        );
+    }
+
+    const current = page ?? (school.joined ? "events" : school.staff ? "office" : "join");
+    return (
+        <>
+            <Section title={school.name} icon="school-outline">
+                <Note>{[school.city, school.domain].filter(Boolean).join(" · ")}</Note>
+                <Row>
+                    <Action label={t("all")} icon="chevron-back" onPress={() => setSelected(undefined)} />
+                    {school.joined ? (
+                        <>
+                            <Action label={t("events")} icon="calendar-outline" selected={current === "events"} onPress={() => setPage("events")} />
+                            <Action label={t("documents")} icon="folder-outline" selected={current === "documents"} onPress={() => setPage("documents")} />
+                            <Action label={t("feed")} icon="chatbubbles-outline"
+                                onPress={() => router.push({ pathname: "/profile/chat", params: { schoolId: school.id } })} />
+                        </>
+                    ) : <Action label={t("verify")} selected={current === "join"} icon="shield-checkmark-outline" onPress={() => setPage("join")} />}
+                    {school.staff && <Action label={t("office")} selected={current === "office"}
+                        icon="people-outline" onPress={() => setPage("office")} />}
+                </Row>
+            </Section>
+            {current === "join" && !school.joined && <SchoolAdmission school={school}
+                onJoined={() => { schools.reload(); setPage("events"); }} />}
+            {current === "events" && school.joined && <SchoolEvents school={school} />}
+            {current === "documents" && school.joined && <ResourceLibrary schoolId={school.id} canEdit={school.canPublish} />}
+            {current === "office" && school.staff && <SchoolOffice schoolId={school.id} admin={admin} />}
+        </>
+    );
+}
 
 export default function SchoolPage() {
-    const theme = useTheme();
-    const style = createStyling.createCommonStyles(theme);
-    const network = useNetworkContext();
-    const account = useAccountData();
-    const [schools, setSchools] = useState<School[]>([]);
-    const [selected, setSelected] = useState<School>();
-    const [code, setCode] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState("");
-
-    useEffect(() => {
-        let active = true;
-        if (!account.data.xcenter || !account.data.token || !network.serverPath) return;
-        apiFetch(network.serverPath + "/api/schools", { headers: { Authorization: "Bearer " + account.data.token } })
-            .then(async response => {
-                if (!response.ok) throw new Error("Schools are unavailable.");
-                const body = await response.json();
-                if (active) setSchools(body.schools);
-            })
-            .catch(error => { if (active) setMessage(error.message); });
-        return () => { active = false; };
-    }, [network.serverPath, account.data.token, account.data.xcenter]);
-
-    const join = async () => {
-        if (!selected || !network.serverPath || busy) return;
-        setBusy(true);
-        try {
-            const response = await apiFetch(network.serverPath + "/api/schools/join", {
-                method: "POST",
-                headers: { Authorization: "Bearer " + account.data.token, "Content-Type": "application/json" },
-                body: JSON.stringify({ schoolId: selected.id, code: code.trim() }),
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error ?? "Could not join school.");
-            setMessage("School affiliation verified.");
-            setCode("");
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : "Verification failed.");
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    return (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-            <Stack.Screen options={{ title: "Schools" }} />
-            {!account.data.xcenter || !account.data.active ? <Text style={style.text}>Sign in with X-Center ID first.</Text> : (
-                <>
-                    <DashboardItem title="Schools" items={schools.map(school => ({
-                        title: school.name, description: school.city + " · " + school.domain,
-                        onPress: () => { setSelected(school); setMessage(""); },
-                    }))} />
-                    {selected && <>
-                        <Text style={style.headerText}>{selected.name}</Text>
-                        <Text style={style.text}>Your X-Center ID must use a verified @{selected.domain} address. Ask the school administrator for a current one-time verification code.</Text>
-                        <TextInput accessibilityLabel="School verification code" value={code} onChangeText={setCode}
-                            autoCapitalize="none" autoCorrect={false} maxLength={24}
-                            style={[style.text, { borderWidth: 1, borderColor: theme.disabled, borderRadius: 12, padding: 12 }]} />
-                        <Pressable style={style.button} disabled={busy || code.trim().length !== 24} onPress={join}>
-                            {busy ? <ActivityIndicator /> : <Text style={style.buttonText}>Verify and join</Text>}
-                        </Pressable>
-                    </>}
-                </>
-            )}
-            {!!message && <Text accessibilityRole="alert" style={style.text}>{message}</Text>}
-        </ScrollView>
-    );
+    return <Page title={t("title")} managed><Directory /></Page>;
 }

@@ -23,3 +23,7 @@ On the client run `npm test`, `npm run typecheck` and `npx expo install --check`
 The shared date field uses the installed community picker's imperative Android API, iOS controls and local browser inputs. Subject selection uses labeled, searchable buttons. The timetable no longer requires a server for the offline class. Moving a period replaces the original interval. Displaying a break never inserts one into stored class data.
 
 The client suite now passes 16 tests, including month-end changes, Europe/Rome daylight saving, midnight grouping, overlap, a moved period and stale edit rejection. A stub of the Android adapter simulated cancellation, a delayed callback, competing taps, an invalid value and an unavailable activity. TypeScript and targeted lint checks ran. Confirm actual activity dismissal, background and foreground, rotation, keyboard and large-text behavior on Android hardware. No native crash trace was available. These are preventive fixes and focused regressions.
+
+### School and conversation checks
+
+The school API tests exercise institutional address matching, reused and expired proofs, conditional file deletion, school membership independent of app administration and a synthetic file round trip. The managed tests cover current friendship and moderation. Client tests cover QR input, school address validation and message reconciliation after removal. A physical camera, file handoff, real school email, provider consent and live multidevice chat have not been verified.
