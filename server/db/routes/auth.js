@@ -1,6 +1,6 @@
+const { deliverToken } = require('../webSession');
 const express = require('express');
-const nodemailer = require('nodemailer');
-const resend = require("resend");
+const { codeDigest } = require('../mail');
 const crypto = require('crypto');
 const { UserInfo, UserData } = require('../models/User'); // Adjust path
 const { Account } = require('../models/Account');
@@ -21,32 +21,6 @@ function verify2FA(user, token, window = 1) {
   });
 }
 
-let transporter;
-
-if (process.env.EMAIL_SEND_MODE === 'resend') {
-  transporter = new resend.Resend(process.env.RESEND_API_KEY);
-} else if (process.env.EMAIL_SEND_MODE === 'nodemailer') {
-  transporter = nodemailer.createTransport({
-    host: 'smtp.mail.me.com',
-    port: 587,
-    secure: false,
-
-    auth: {
-      user: process.env.ICLOUD_NODEMAILER_USER,
-      pass: process.env.ICLOUD_NODEMAILER_PWD
-    },
-    requireTLS: true
-  });
-}
-
-const sendWithTimeout = (promise, ms = 10000) =>
-  Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Email timeout")), ms)
-    )
-]);
-
 // Middleware to validate JWT token and attach req.user
 const authenticateToken = require('../middleware/auth');
 const path = require('path');
@@ -64,6 +38,7 @@ function limitAttempts(scope, key, maxAttempts, windowMs) {
   }
   const bucketKey = `${scope}:${key}`;
   const existing = attempts.get(bucketKey);
+  if (!existing && attempts.size >= 50_000) return false;
   const bucket = existing && existing.resetAt > now
     ? existing
     : { count: 0, resetAt: now + windowMs };
@@ -95,13 +70,10 @@ router.post(paths.authenticate, async (req, res) => {
       return res.status(429).json({ error: 'Too many verification requests. Try again later.' });
     }
 
-    const code = crypto.randomInt(100000, 999999).toString(); // 6-digit code
+    const code = crypto.randomInt(100000, 1000000).toString(); // 6-digit code
 
-    // Delete old code if exists
-    await Verification.deleteOne({ email });
-
-    // Save new code
-    await Verification.create({ email, code });
+    const digest = codeDigest('legacy', email, code);
+    await Verification.updateOne({ email }, { $set: { code: digest, createdAt: new Date() } }, { upsert: true });
 
     let words = req.t("emails.otp.words");
     let emailCode = words[Math.floor(Math.random() * words.length)] // Date.now().toString().slice(-6);
@@ -123,7 +95,6 @@ router.post(paths.authenticate, async (req, res) => {
 
     // Send email
     const mailOptions = {
-      from: `"School Manager" <${process.env.ICLOUD_NODEMAILER_SENDFROM}>`,
       to: email,
       subject: req.t("emails.otp.subject", { emoji: emailCode.split(" ")[1] }),
       text: req.t("emails.otp.text", { code, emailCode }),
@@ -131,19 +102,16 @@ router.post(paths.authenticate, async (req, res) => {
     };
 
     try {
-      if (process.env.EMAIL_SEND_MODE === 'resend') await sendWithTimeout(transporter.emails.send(mailOptions));
-      if (process.env.EMAIL_SEND_MODE === 'nodemailer') await sendWithTimeout(transporter.sendMail(mailOptions));
-    } catch(e) {
-      console.warn(`[AUTH] Failed to send verification code to ${email}, code: ${emailCode}\n`);
-      if (!process.argv.includes("-o") && !process.argv.includes("--force-online")) throw e;
+      await req.app.locals.sendMail(mailOptions);
+    } catch (error) {
+      await Verification.deleteOne({ email, code: digest });
+      throw error;
     }
 
-    console.log(`[AUTH] Sent verification code to ${email}, code: ${emailCode}\n`);
-    
     res.json({ success: true, message: req.t("messages.otp_sent"), code: emailCode });
   } catch (error) {
-    console.error('Send error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.send_otp"), dbError: error });
+    console.warn('Legacy code delivery failed.');
+    res.status(500).json({ error: req.t("errors.request_responses.fail.send_otp") });
   }
 });
 
@@ -168,13 +136,13 @@ router.post(paths.authenticateOtp, async (req, res) => {
     let debugData = (userInfo && await Debug.findOne({ userid: userInfo.userid })) || null;
     let account = (userInfo && await Account.findOne({ userid: userInfo.userid })) || null;
 
-    if (!userInfo || !account?.active || account.locked || !userData || !debugData) {
+    if (!userInfo || !account?.active || account.locked || account.xcenterSubject || !userData || !debugData) {
       return res.status(400).json({ error: req.t("errors.invalid_otp") });
     }
 
     // Consume an unexpired email code in the same operation that verifies it.
     const verification = await Verification.findOneAndDelete({
-      email, code, createdAt: { $gt: new Date(Date.now() - 300_000) },
+      email, code: codeDigest('legacy', email, code), createdAt: { $gt: new Date(Date.now() - 300_000) },
     });
     const backupCode = account.otpbackup?.base32 && verify2FA(account.otpbackup, code);
     if (!verification && !backupCode) {
@@ -193,33 +161,36 @@ router.post(paths.authenticateOtp, async (req, res) => {
 
     res.json({
       success: true,
-      token,
+      token: deliverToken(req, res, token),
       email,
       isNewUser: false
     });
   } catch (error) {
-    console.error('Verify error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.login"), dbError: error });
+    console.warn('Legacy code verification failed.');
+    res.status(500).json({ error: req.t("errors.request_responses.fail.login") });
   }
 });
 
 router.post(paths.dbMe, authenticateToken, async (req, res) => {
   if (!req.user) return res.status(401).json({ error: req.t("errors.unauthorized") });
   try {
+    if (req.provider || req.user.parent) return res.sendStatus(403);
     const user = await UserInfo.findOne({ _id: req.user.userinfo_id }).lean();
     if (!user) return res.status(404).json({ error: req.t("errors.user_not_found") });
     res.json({ success: true, data: user });
   } catch (error) {
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_user"), dbError: error });
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_user") });
   }
 });
 
 router.post(paths.dbMe + paths.dbUpdate, authenticateToken, async (req, res) => {
   if (!req.user) return res.status(401).json({ error: req.t("errors.unauthorized") });
   try {
+    if (req.provider || req.user.parent) return res.sendStatus(403);
     const user = await UserInfo.findOne({ _id: req.user.userinfo_id }).lean();
     if (!user) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
+    if (process.env.XCENTER_DATABASE_KEY) return res.sendStatus(403);
     const { name, surname } = req.body;
     if (req.body.email !== undefined) {
       const requestedEmail = normaliseEmail(req.body.email);
@@ -236,7 +207,7 @@ router.post(paths.dbMe + paths.dbUpdate, authenticateToken, async (req, res) => 
     
     res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_user"), dbError: error });
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_user") });
   }
 });
 

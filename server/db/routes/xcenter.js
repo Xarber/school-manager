@@ -1,18 +1,16 @@
 const express = require('express');
-const { Account } = require('../models/Account');
-const { UserData, UserInfo } = require('../models/User');
-const { Debug } = require('../models/Debug');
+const { accountFor } = require('../principals');
+const { issueSession, revokeSession } = require('../providerSessions');
+const { deliverToken, clearCookie, allowedOrigin } = require('../webSession');
+const { limit } = require('../middleware/limits');
+const { RequestError } = require('../records');
 const { Session } = require('../models/Session');
-const { createSessionToken } = require('../session');
 const authenticate = require('../middleware/auth');
 const { canStartLegacyLink, migrationWindow } = require('../legacyMigration');
-const { oidc, serviceRecords, userClient, seal, unseal, hash, validateIdentity, providerSession } = require('../xcenter');
+const { seal, unseal, hash, validateIdentity } = require('../xcenter');
 
 const router = express.Router();
 const transactions = 'login-transactions';
-const sessions = 'issuer-sessions';
-const issuer = 'https://id.xcenter.it';
-const idleMs = 14 * 24 * 60 * 60 * 1000;
 const maxAge = migrationWindow;
 
 function fail(res, status, error) {
@@ -28,8 +26,7 @@ function completePage(res, message, returnUrl) {
 function webReturn(value) {
     if (!value) return undefined;
     const url = new URL(value);
-    const allowed = (process.env.XCENTER_WEB_ORIGINS || 'https://schoolmanager.expo.app').split(',');
-    if (!allowed.includes(url.origin) || url.pathname !== '/welcome/account/login'
+    if (!allowedOrigin(url.origin) || url.pathname !== '/welcome/account/login'
         || url.search || url.hash || url.username || url.password) throw new Error('Invalid web return');
     return url.href;
 }
@@ -40,7 +37,7 @@ router.use((req, res, next) => {
     next();
 });
 
-router.post('/xcenter/start', authenticate, async (req, res) => {
+router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
     try {
         const { challenge, returnUrl, migrate } = req.body;
         let legacyLink;
@@ -55,8 +52,8 @@ router.post('/xcenter/start', authenticate, async (req, res) => {
             return fail(res, 400, 'Invalid sign-in proof.');
         }
         const redirect = webReturn(returnUrl);
-        const login = await (await oidc()).begin();
-        const record = await serviceRecords();
+        const login = await (await req.app.locals.identity.oidc()).begin();
+        const record = await req.app.locals.identity.serviceRecords();
         await record.put(transactions, login.transaction.state, {
             public: false,
             data: {
@@ -80,7 +77,7 @@ router.get('/callback', async (req, res) => {
         if (typeof req.query.state !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(req.query.state)) {
             return res.status(400).send('Invalid sign-in transaction.');
         }
-        record = await serviceRecords();
+        record = await req.app.locals.identity.serviceRecords();
         entry = await record.get(transactions, req.query.state);
         const data = entry.data;
         if (data.status !== 'pending' || data.expiresAt < Date.now()) {
@@ -90,87 +87,51 @@ router.get('/callback', async (req, res) => {
         const claimed = await record.put(transactions, entry.id, {
             public: false, data: { ...data, status: 'processing' },
         }, { revision: entry.revision });
-        entry = { ...entry, revision: claimed.revision };
+        entry = { ...entry, claimed: true, revision: claimed.revision };
+        if (req.query.error) {
+            await record.put(transactions, entry.id, {
+                public: false, data: { challenge: data.challenge, status: 'cancelled', expiresAt: data.expiresAt },
+            }, { revision: claimed.revision });
+            return completePage(res, 'Sign-in cancelled. Return to School Manager.', data.returnUrl);
+        }
         const callback = new URL(process.env.XCENTER_REDIRECT_URI);
         callback.search = new URL(req.originalUrl, callback.origin).search;
-        const { tokens, identity } = await (await oidc()).complete(callback, unseal(data.transaction));
+        const { tokens, identity } = await (await req.app.locals.identity.oidc()).complete(callback, unseal(data.transaction));
         validateIdentity(identity);
         await record.put(transactions, entry.id, {
             public: false,
-            data: { challenge: data.challenge, status: 'ready', expiresAt: data.expiresAt,
+            data: { challenge: data.challenge, status: 'ready', issuedAt: Date.now(), expiresAt: Math.min(data.expiresAt, Date.now() + 120_000),
                 ...(data.legacyLink ? { legacyLink: data.legacyLink } : {}),
                 result: seal({ tokens, identity }) },
         }, { revision: claimed.revision });
         return completePage(res, 'Sign-in complete. Return to School Manager.', data.returnUrl);
     } catch (error) {
+        if (record && entry && entry.data?.status === 'pending' && entry.claimed) {
+            const { challenge, expiresAt, returnUrl } = entry.data;
+            await record.put(transactions, entry.id, {
+                public: false, data: { challenge, status: 'cancelled', expiresAt },
+            }, { revision: entry.revision }).catch(() => {});
+            if (returnUrl) return completePage(res, '', returnUrl);
+        }
         console.error('X-Center callback failed:', error.name);
         return res.status(400).type('text/plain').send('Sign-in could not be completed. Return to School Manager and try again.');
     }
 });
 
-async function accountFor(identity, accountId) {
-    let account = await Account.findOne({ xcenterIssuer: issuer, xcenterSubject: identity.sub });
-    if (account && accountId && String(account._id) !== accountId) {
-        throw new Error('This X-Center ID is already linked to another account.');
-    }
-    if (!account && accountId) {
-        account = await Account.findById(accountId);
-        if (!account || !account.active || account.locked || account.xcenterSubject) {
-            throw new Error('The existing account cannot be linked.');
-        }
-        const linked = await Account.findOneAndUpdate({
-            _id: account._id, active: true, locked: { $ne: true }, xcenterSubject: { $exists: false },
-        }, { $set: { xcenterIssuer: issuer, xcenterSubject: identity.sub } }, { new: true });
-        if (!linked) throw new Error('Account link changed; please try again.');
-        account = linked;
-    }
-
-    const email = identity.email.toLowerCase();
-    if (!account) {
-        // An existing email must be explicitly linked through a legacy session.
-        if (await UserInfo.exists({ email })) {
-            throw new Error('Sign into your existing School Manager account to migrate it.');
-        }
-        const userid = 'xid_' + hash(issuer + ':' + identity.sub);
-        const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
-        const userInfo = await UserInfo.findOneAndUpdate({ userid }, {
-            $setOnInsert: { userid, name: (identity.given_name || identity.name).slice(0, 30),
-                surname: identity.family_name.slice(0, 40),
-                email, role: 'student', ...dates },
-        }, { upsert: true, new: true, setDefaultsOnInsert: true });
-        const userData = await UserData.findOneAndUpdate({ userid }, {
-            $setOnInsert: { userid, userInfo: userInfo._id, settings: {}, ...dates },
-        }, { upsert: true, new: true, setDefaultsOnInsert: true });
-        const debug = await Debug.findOneAndUpdate({ userid }, {
-            $setOnInsert: { userid, ...dates },
-        }, { upsert: true, new: true, setDefaultsOnInsert: true });
-        account = await Account.findOneAndUpdate({ userid }, {
-            $setOnInsert: { userid, userData: userData._id, userDebug: debug._id,
-                xcenterIssuer: issuer, xcenterSubject: identity.sub, ...dates },
-        }, { upsert: true, new: true, setDefaultsOnInsert: true });
-    }
-    if (!account.active || account.locked) throw new Error('Account unavailable.');
-    const [userData, userInfo, debugData] = await Promise.all([
-        UserData.findOne({ userid: account.userid }), UserInfo.findOne({ userid: account.userid }),
-        Debug.findOne({ userid: account.userid }),
-    ]);
-    if (!userData || !userInfo || !debugData) throw new Error('Existing account requires repair.');
-    return { account, userData, userInfo, debugData };
-}
-
-router.post('/xcenter/pickup', async (req, res) => {
+router.post('/xcenter/pickup', limit(120), async (req, res) => {
     try {
         const { id, verifier } = req.body;
         if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(id)
             || typeof verifier !== 'string' || !/^[a-f0-9]{64}$/.test(verifier)) {
             return fail(res, 400, 'Invalid sign-in proof.');
         }
-        const record = await serviceRecords();
+        const record = await req.app.locals.identity.serviceRecords();
         const entry = await record.get(transactions, id);
         const data = entry.data;
         if (data.expiresAt < Date.now() || data.challenge !== hash(verifier)) {
             return fail(res, 403, 'Sign-in expired or proof rejected.');
         }
+        if (data.status === 'cancelled') return fail(res, 400, 'Sign-in was cancelled. You can try again.');
         if (data.status === 'pending' || data.status === 'processing') {
             return res.status(202).json({ success: false, pending: true });
         }
@@ -185,18 +146,17 @@ router.post('/xcenter/pickup', async (req, res) => {
                 legacyProofAt: new Date(verifiedAt),
                 expiresAt: { $gt: new Date() },
             });
-            if (!stillAuthorized) return fail(res, 403, 'Verify your legacy account again before linking.');
+            if (!stillAuthorized || verifiedAt > Date.now() || Date.now() - verifiedAt >= migrationWindow) return fail(res, 403, 'Verify your legacy account again before linking.');
         }
-        const account = await accountFor(validateIdentity(identity), data.legacyLink?.accountId);
-        const accessExpiry = Date.now() + Number(tokens.expires_in || 600) * 1000;
-        const expiry = new Date(tokens.refresh_token ? Date.now() + idleMs : accessExpiry);
-        const result = await createSessionToken({ ...account, req, xcenter: true, expiry });
-        await record.put(sessions, result.session.tokenId, {
-            public: false, data: { subject: identity.sub, expiry: expiry.getTime(),
-                credentials: seal({ tokens, accessExpiry }) },
-        }, { revision: 0 });
-        res.json({ success: true, token: result.token, userid: account.account.userid });
+        const service = { records: record };
+        const client = await req.app.locals.identity.userClient(tokens.access_token);
+        const account = await accountFor(service, client, validateIdentity(identity), data.legacyLink?.accountId);
+        const session = await issueSession(req, service, account, identity, tokens, data.issuedAt);
+        const token = deliverToken(req, res, session.token, session.expiresAt, Boolean(tokens.refresh_token));
+        res.json({ success: true, token, userid: account.data.userid, persistent: Boolean(tokens.refresh_token) });
     } catch (error) {
+        if (error instanceof RequestError) return fail(res, error.status, error.message);
+        if ([404, 409, 412].includes(error.status)) return fail(res, 409, 'Sign-in expired or already used.');
         console.error('X-Center pickup failed:', error.name);
         fail(res, 409, 'Sign-in could not be completed. If you already have an account, link it from your existing session.');
     }
@@ -204,21 +164,27 @@ router.post('/xcenter/pickup', async (req, res) => {
 
 router.get('/xcenter/profile', authenticate, async (req, res) => {
     try {
-        const { client, subject } = req.provider || await providerSession(req);
+        if (!req.provider) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
+        const { client, subject } = req.provider;
         const profile = validateIdentity(await client.userInfo());
         if (profile.sub !== subject) return fail(res, 403, 'Invalid account identity.');
-        res.json({ success: true, profile });
+        const { sub, email, email_verified, given_name, family_name, preferred_username,
+            name, picture, xcenter_verified, xcenter_admin } = profile;
+        res.json({ success: true, profile: { sub, email, email_verified, given_name, family_name,
+            preferred_username, name, picture, xcenter_verified, xcenter_admin } });
     } catch (error) {
-        fail(res, 401, 'X-Center ID connection unavailable.');
+        if (error.status === 401) return fail(res, 401, 'Invalid token');
+        fail(res, 503, 'X-Center ID connection unavailable.');
     }
 });
 
 router.get('/xcenter/avatar', authenticate, async (req, res) => {
     try {
-        const { client } = req.provider || await providerSession(req);
+        if (!req.provider) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
+        const { client } = req.provider;
         const avatar = await client.avatar();
         const type = avatar.headers.get('content-type');
-        if (!type?.startsWith('image/') || !avatar.ok) return fail(res, 404, 'No profile photo.');
+        if (!/^image\/(jpeg|png|webp)(;|$)/i.test(type) || !avatar.ok) return fail(res, 404, 'No profile photo.');
         const bytes = Buffer.from(await avatar.arrayBuffer());
         if (bytes.length > 5 * 1024 * 1024) return fail(res, 413, 'Profile photo too large.');
         res.json({ success: true, photo: 'data:' + type.split(';')[0] + ';base64,' + bytes.toString('base64') });
@@ -229,7 +195,8 @@ router.get('/xcenter/avatar', authenticate, async (req, res) => {
 
 router.get('/xcenter/friends', authenticate, async (req, res) => {
     try {
-        const { client } = req.provider || await providerSession(req);
+        if (!req.provider) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
+        const { client } = req.provider;
         const { friends } = await client.friends();
         res.json({ success: true, friends });
     } catch {
@@ -238,21 +205,16 @@ router.get('/xcenter/friends', authenticate, async (req, res) => {
 });
 
 router.post('/xcenter/logout', authenticate, async (req, res) => {
-    if (!req.session) return fail(res, 401, 'Not signed in.');
+    if (!req.session) return fail(res, 401, 'Invalid token');
     try {
-        await Session.updateOne({ _id: req.session._id }, { $set: { revokedAt: new Date() } });
-        if (req.session.xcenter) {
-            const record = await serviceRecords();
-            const entry = await record.get(sessions, req.session.tokenId);
-            const { tokens } = unseal(entry.data.credentials);
-            await record.delete(sessions, entry.id, { revision: entry.revision });
-            await (await oidc()).revoke(tokens.refresh_token || tokens.access_token,
-                tokens.refresh_token ? 'refresh_token' : 'access_token');
-        }
-        res.json({ success: true });
-    } catch (error) {
+        let revoked = true;
+        if (req.provider) revoked = await revokeSession(req, req.session.tokenId);
+        else await Session.updateOne({ _id: req.session._id }, { $set: { revokedAt: new Date() } });
+        clearCookie(req, res);
+        res.json({ success: true, revoked });
+    } catch {
         fail(res, 503, 'Remote sign-out could not finish. Try again.');
     }
 });
 
-module.exports = { router, providerSession };
+module.exports = { router };

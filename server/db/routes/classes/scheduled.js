@@ -51,10 +51,10 @@ router.post(paths.dbGet, async (req, res) => {
       data.exclude = excluded ? [user.userinfo_id] : [];
       data.dates = data.dates.map(date => {
         const students = date.students.map(s => {
-          if (s.equals(user.userinfo_id)) return s;
+          if (String(s) === String(user.userinfo_id)) return s;
           return 1;
         });
-        return { ...date.toObject(), students };
+        return { ...date, students };
       });
 
       return res.json({ success: true, data });

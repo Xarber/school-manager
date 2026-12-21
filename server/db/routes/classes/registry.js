@@ -1,0 +1,237 @@
+const express = require('express');
+const { z } = require('zod');
+const { validateAudience } = require('../../examAudience');
+const { membership, itemAccess, present } = require('../../classAccess');
+const { memberName } = require('../../principals');
+const { readPrivate } = require('../../privateData');
+const {
+    amend, all, get, create, replace, objectId, endpoint, requireValue, text, checkRevision, stamped,
+} = require('../../records');
+
+const router = express.Router();
+const id = z.string().regex(/^[a-f0-9]{24}$/);
+const title = z.string().trim().min(1).max(50);
+const description = z.string().max(8000).default('');
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?Z?$/);
+const day = z.iso.date();
+
+const definitions = {
+    subjects: {
+        key: 'subjectid', schema: z.object({
+            name: title.max(30), maxgrade: z.number().positive().max(10000), gradeType: z.enum(['points', 'letter', 'percentage']),
+            teacher: z.array(id).nonempty().optional(), allowOwnGrades: z.boolean().default(false),
+        }),
+    },
+    homework: {
+        key: 'homeworkid', schema: z.object({
+            title, description, points: z.number().nonnegative().max(10000).nullish(),
+            dueDate: z.string().max(40).refine(value => Number.isFinite(Date.parse(value.replace(' ', 'T')))),
+        }),
+    },
+    lessons: {
+        key: 'lessonid', schema: z.object({
+            title, description, date: day, time: clock, room: z.string().max(80).optional(),
+            isExam: z.boolean().default(false), audience: z.array(id).default([]),
+        }),
+    },
+    comunications: {
+        key: 'comunicationid', schema: z.object({
+            title, content: description, time: clock.optional(), date: day.optional(),
+            urgency: z.enum(['low', 'medium', 'high']).default('low'),
+            requiresConfirmation: z.boolean().default(false), confirmationType: z.enum(['message', 'accept']).default('accept'),
+        }),
+    },
+    materials: {
+        key: 'materialid', schema: z.object({
+            title, description, type: z.literal('link'), url: z.url({ protocol: /^https?$/ }).max(2048),
+        }),
+    },
+};
+
+function fieldsFor(kind, body, cls, member, previous = {}) {
+    const data = definitions[kind].schema.parse({ ...previous, ...body });
+    if (kind === 'subjects') {
+        data.teacher = [...new Set(data.teacher || [member])];
+        requireValue(data.teacher.every(user => cls.teachers.includes(user)), 400, 'Assign teachers from this class.');
+    }
+    if (kind === 'lessons') {
+        data.audience = validateAudience(data.audience, cls.students, data.isExam);
+        requireValue(data.audience, 400, 'Choose exam recipients from this class.');
+        data.teacher = previous.teacher || member;
+        data.scheduled = data.isExam && (body.isScheduled === true || (body.isScheduled === undefined && !!previous.scheduled));
+    }
+    if (kind === 'comunications') data.sender = previous.sender || member;
+    if (kind === 'materials') {
+        const url = new URL(data.url);
+        requireValue(!url.username && !url.password);
+    }
+    return data;
+}
+
+const dates = () => ({ addedAt: new Date().toISOString(), editedAt: Date.now() });
+
+async function bookmark(req, classid) {
+    await amend(req.provider.client, 'account', 'personal', data =>
+        data.classes.includes(classid) ? null : { ...data, classes: [...data.classes, classid] });
+}
+
+router.post('/classes/add', endpoint(async req => {
+    const { principal, service } = req.provider;
+    requireValue(['teacher', 'admin'].includes(principal.data.role) && !req.user.parent, 403, 'Only teachers can create classes.');
+    const { name, description, notes } = req.body;
+    const items = Array.isArray(notes) ? notes : notes ? [notes] : [];
+    const _id = objectId();
+    const data = {
+        _id, name: text(name, 30), notes: z.array(z.string().max(500)).max(30).parse(description ? [...items, description] : items),
+        teachers: [req.user.userinfo_id], students: [], material: [], files: [],
+        subjects: [], lessons: [], homework: [], comunications: [],
+        schedule: [1, 2, 3, 4, 5, 6, 0].map(day => ({ day, hours: [], ...dates() })), ...dates(),
+    };
+    await create(service, 'classes', _id, data);
+    await bookmark(req, _id);
+    return { data: _id };
+}));
+
+router.post('/classes/get', endpoint(async req => {
+    const { root, teacher } = await membership(req, req.body.classid);
+    return { data: await present(req, root, 'classes', teacher) };
+}));
+
+const week = z.array(z.object({
+    day: z.number().int().min(0).max(6),
+    hours: z.array(z.object({ subjects: z.array(id).nonempty(), startTime: clock, endTime: clock })).max(40),
+})).max(7);
+
+function validateWeek(schedule, subjects) {
+    const parsed = week.parse(schedule);
+    requireValue(new Set(parsed.map(entry => entry.day)).size === parsed.length);
+    for (const entry of parsed) {
+        for (const hour of entry.hours) {
+            requireValue(hour.subjects.every(item => subjects.includes(item)), 400, 'Choose subjects from this class.');
+            requireValue(hour.startTime < hour.endTime, 400, 'The end must be after the start.');
+        }
+    }
+    return parsed.map(entry => ({ ...entry, ...dates() }));
+}
+
+router.post('/classes/update', endpoint(async req => {
+    const { root } = await membership(req, req.body.classid, true);
+    const { service, principal } = req.provider;
+    if (!checkRevision(root, req.body, principal.id)) return { revision: root.revision };
+    const next = { ...root.data, ...stamped(root.data, req.body, principal.id) };
+    if (req.body.name !== undefined) next.name = text(req.body.name, 30);
+    if (req.body.notes !== undefined) next.notes = z.array(z.string().max(500)).max(30).parse(req.body.notes);
+    if (req.body.schedule !== undefined) next.schedule = validateWeek(req.body.schedule, root.data.subjects);
+    const saved = await replace(service, 'classes', root, next);
+    return { data: await present(req, saved, 'classes', true), revision: saved.revision };
+}));
+
+router.post('/classes/delete', endpoint(async req => {
+    const { root } = await membership(req, req.body.classid, true);
+    await replace(req.provider.service, 'classes', root, { ...root.data, archived: true, editedAt: Date.now() });
+}));
+
+router.post('/users/get', endpoint(async req => {
+    const { root } = await membership(req, req.body.classid);
+    requireValue([...root.data.teachers, ...root.data.students].includes(req.body.userid), 404);
+    return { data: await memberName(req.provider.service, req.body.userid) };
+}));
+
+async function showPost(req, entry, teacher) {
+    const { service } = req.provider;
+    const data = await present(req, entry, 'comunications', teacher);
+    data.sender = await memberName(service, data.sender);
+    const collection = 'responses-' + entry.id;
+    const responses = teacher ? await all(service, collection)
+        : [await readPrivate(service, collection, req.user.userinfo_id)].filter(Boolean);
+    data.responses = await Promise.all(responses.map(async response => ({
+        ...response.data, user: await memberName(service, response.data.user),
+    })));
+    return data;
+}
+
+router.post('/classes/comunications/responses/add', endpoint(async req => {
+    const { item, teacher } = await itemAccess(req, 'comunications', req.body.comunicationid);
+    requireValue(!teacher && item.data.requiresConfirmation, 403);
+    const user = req.user.userinfo_id;
+    const message = text(req.body.message, 300, true);
+    if (item.data.confirmationType === 'message') requireValue(message);
+    else requireValue(typeof req.body.state === 'boolean');
+    await create(req.provider.service, 'responses-' + item.id, user, {
+        _id: objectId(), user, material: [], state: req.body.state === true, message, ...dates(),
+    });
+    return { data: user };
+}));
+
+async function listItems(req, kind) {
+    const { classid, subjectid } = req.body;
+    const { service } = req.provider;
+    if (subjectid && ['lessons', 'homework'].includes(kind)) {
+        const { item, teacher } = await itemAccess(req, 'subjects', subjectid);
+        const subject = await present(req, item, 'subjects', teacher);
+        return Promise.all(subject[kind].map(async id => present(req, await get(service, kind, id), kind, teacher)));
+    }
+    const { root, teacher } = await membership(req, classid);
+    if (kind === 'comunications') {
+        return Promise.all(root.data.comunications.map(async id => showPost(req, await get(service, kind, id), teacher)));
+    }
+    if (kind === 'subjects') {
+        return Promise.all(root.data.subjects.map(async id => present(req, await get(service, kind, id), kind, teacher)));
+    }
+    requireValue(kind === 'homework' || kind === 'lessons');
+    return Promise.all(root.data.subjects.map(async subjectid => ({
+        subjectid, data: await listItems({ ...req, body: { subjectid } }, kind),
+    })));
+}
+
+for (const [kind, definition] of Object.entries(definitions)) {
+    const route = '/classes/' + kind;
+    const relation = kind === 'materials' ? 'material' : kind;
+    router.post(route + '/get', endpoint(async req => {
+        const id = req.body[definition.key];
+        if (!id) return { data: await listItems(req, kind) };
+        const { item, teacher } = await itemAccess(req, kind, id);
+        return { data: kind === 'comunications' ? await showPost(req, item, teacher) : await present(req, item, kind, teacher) };
+    }));
+
+    router.post(route + '/add', endpoint(async req => {
+        const { root } = await membership(req, req.body.classid, true);
+        const { service } = req.provider;
+        const subjectid = ['lessons', 'homework', 'materials'].includes(kind) ? req.body.subjectid : null;
+        if (kind === 'lessons' || kind === 'homework') requireValue(subjectid);
+        if (subjectid) requireValue(root.data.subjects.includes(subjectid), 403);
+        const data = fieldsFor(kind, req.body, root.data, req.user.userinfo_id);
+        const _id = objectId();
+        await create(service, kind, _id, {
+            _id, ...data, classid: root.id, subjectid: subjectid || null, material: [], ...dates(),
+            ...(kind === 'subjects' ? { homework: [], lessons: [] } : {}),
+            ...(kind === 'comunications' ? { responses: [] } : {}),
+        });
+        await amend(service, subjectid ? 'subjects' : 'classes', subjectid || root.id, parent => {
+            requireValue(!parent.archived && (!subjectid || parent.classid === root.id), 403);
+            return { ...parent, [relation]: [...parent[relation], _id], editedAt: Date.now() };
+        });
+        return { data: _id };
+    }));
+
+    router.post(route + '/update', endpoint(async req => {
+        const { item, root } = await itemAccess(req, kind, req.body[definition.key], true);
+        const { service, principal } = req.provider;
+        if (!checkRevision(item, req.body, principal.id)) return { revision: item.revision };
+        const fields = fieldsFor(kind, req.body, root.data, req.user.userinfo_id, item.data);
+        const saved = await replace(service, kind, item, {
+            ...item.data, ...fields, ...stamped(item.data, req.body, principal.id),
+        });
+        return { data: await present(req, saved, kind, true), revision: saved.revision };
+    }));
+
+    router.post(route + '/delete', endpoint(async req => {
+        const { item, parent } = await itemAccess(req, kind, req.body[definition.key], true);
+        const { service } = req.provider;
+        await replace(service, item.data.subjectid ? 'subjects' : 'classes', parent, {
+            ...parent.data, [relation]: parent.data[relation].filter(id => id !== item.id), editedAt: Date.now(),
+        });
+    }));
+}
+
+module.exports = { router, validateWeek, bookmark };

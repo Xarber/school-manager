@@ -2,25 +2,18 @@ const express = require('express');
 const multer = require('multer');
 const crypto = require('node:crypto');
 const { Readable } = require('node:stream');
-const { isValidObjectId } = require('mongoose');
-const { Class } = require('../models/Class');
-const { Material } = require('../models/Material');
-
+const { membership } = require('../classAccess');
 const router = express.Router();
 const limit = Math.min(Math.max(Number(process.env.UPLOAD_LIMIT) || 10, 1), 25) * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: limit } });
 
 async function member(req, classid, teacherOnly = false) {
-    if (!req.provider || req.user.parent || !isValidObjectId(classid)) return null;
-    const cls = await Class.findById(classid).lean();
-    if (!cls) return null;
-    const teacher = cls.teachers.some(id => String(id) === String(req.user.userinfo_id));
-    const student = cls.students.some(id => String(id) === String(req.user.userinfo_id));
-    return teacher || (!teacherOnly && student) ? cls : null;
+    const access = await membership(req, classid, teacherOnly).catch(() => null);
+    return access?.root.data;
 }
 
-async function storage() {
-    return (await import('@xcenter-id/server')).createServiceClient();
+async function storage(req) {
+    return req.provider.service.files ? req.provider.service : (await import('@xcenter-id/server')).createServiceClient();
 }
 
 function collection(classid) {
@@ -49,15 +42,14 @@ router.post('/list', async (req, res) => {
     try {
         const cls = await member(req, req.body.classid);
         if (!cls) return res.sendStatus(403);
-        const { records } = await storage();
+        const { records } = await storage(req);
         const page = await records.list(collection(cls._id), {
             ...(typeof req.body.cursor === 'string' ? { cursor: req.body.cursor } : {}),
         });
-        const resources = page.records.map(item => ({ id: item.id, ...item.data, revision: item.revision }));
-        if (!req.body.cursor) {
-            const legacy = await Material.find({ _id: { $in: cls.material || [] } }).lean();
-            resources.push(...legacy.map(item => ({ ...item, id: item._id.toString(), legacy: true })));
-        }
+        const resources = page.records.map(item => {
+            const { fileId, ...data } = item.data;
+            return { id: item.id, ...data, revision: item.revision };
+        });
         res.json({ success: true, resources, nextCursor: page.nextCursor });
     } catch {
         res.status(503).json({ error: 'Unable to load resources.' });
@@ -70,7 +62,7 @@ router.post('/link', async (req, res) => {
         const data = resourceFields(req);
         const url = new URL(req.body.url);
         if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return res.sendStatus(400);
-        const { records } = await storage();
+        const { records } = await storage(req);
         await records.put(collection(req.body.classid), crypto.randomUUID(), {
             public: false, data: { ...data, type: 'link', url: url.href, addedAt: new Date().toISOString() },
         }, { revision: 0 });
@@ -87,7 +79,7 @@ router.post('/file', upload.single('file'), async (req, res) => {
         const file = req.file;
         const mimetype = file && fileType(file.buffer);
         if (!mimetype || !file.size) return res.status(400).json({ error: 'Choose a PDF, PNG, or JPEG.' });
-        const { files, records } = await storage();
+        const { files, records } = await storage(req);
         const name = safeName(file.originalname);
         const result = await files.uploadChunks({ name, size: file.size },
             (offset, length) => file.buffer.subarray(offset, offset + length).toString('base64'));
@@ -109,7 +101,7 @@ router.post('/file', upload.single('file'), async (req, res) => {
 router.get('/:classid/:id/download', async (req, res) => {
     try {
         if (!await member(req, req.params.classid)) return res.sendStatus(403);
-        const { records, files } = await storage();
+        const { records, files } = await storage(req);
         const resource = await records.get(collection(req.params.classid), req.params.id);
         if (resource.data.type !== 'file') return res.sendStatus(404);
         const file = await files.download(resource.data.fileId);
@@ -126,8 +118,9 @@ router.get('/:classid/:id/download', async (req, res) => {
 router.post('/delete', async (req, res) => {
     try {
         if (!await member(req, req.body.classid, true)) return res.sendStatus(403);
-        const { records, files } = await storage();
+        const { records, files } = await storage(req);
         const resource = await records.get(collection(req.body.classid), req.body.id);
+        if (req.body.revision !== resource.revision) return res.sendStatus(409);
         await records.delete(collection(req.body.classid), resource.id, { revision: resource.revision });
         if (resource.data.type === 'file') await files.delete(resource.data.fileId);
         res.json({ success: true });

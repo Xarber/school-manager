@@ -1,3 +1,4 @@
+const { deliverToken } = require('../webSession');
 const express = require("express");
 const crypto = require("crypto");
 
@@ -25,7 +26,7 @@ const router = express.Router();
 const RP_NAME = process.env.RP_NAME || "School Manager";
 const RP_ID = process.env.RP_ID;
 
-const RP_ORIGINS = process.env.RP_ORIGINS
+const RP_ORIGINS = (process.env.RP_ORIGINS || '')
     .split(",")
     .map(origin => origin.trim())
     .filter(Boolean);
@@ -33,7 +34,7 @@ const RP_ORIGINS = process.env.RP_ORIGINS
 const CHALLENGE_TIMEOUT = 1000 * 60 * 5;
 const EXCHANGE_TIMEOUT = 1000 * 60 * 30;
 const APP_SCHEME = process.env.APP_SCHEME || "schoolmanager";
-const PASSKEY_WEB_ORIGIN = (process.env.PASSKEY_WEB_ORIGIN || RP_ORIGINS[0]).replace(/\/$/, "");
+const PASSKEY_WEB_ORIGIN = (process.env.PASSKEY_WEB_ORIGIN || RP_ORIGINS[0] || '').replace(/\/$/, "");
 const AAGUID_CATALOG_URL = "https://raw.githubusercontent.com/passkeydeveloper/passkey-authenticator-aaguids/refs/heads/main/aaguid.json";
 const AAGUID_CATALOG_TTL = 1000 * 60 * 60 * 24;
 
@@ -187,7 +188,7 @@ async function createLoginToken(account_id, parent = false, req) {
 
     if (!userData || !userInfo || !debugData) return null;
 
-    if (account.locked || !account.active) return null;
+    if (account.locked || !account.active || account.xcenterSubject) return null;
     const { token } = await createSessionToken({ account, userData, userInfo, debugData, parent, req, legacyProofAt: new Date() });
 
     return {
@@ -275,7 +276,7 @@ router.post("/exchange/start", async (req, res) => {
             expiresIn: EXCHANGE_TIMEOUT / 1000,
         });
     } catch (error) {
-        console.error(error);
+        console.error('Passkey operation failed.', error.name);
         return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
@@ -326,12 +327,12 @@ router.post("/exchange/complete", async (req, res) => {
         return res.json({
             success: true,
             action: "login",
-            token: login.token,
+            token: deliverToken(req, res, login.token),
             email: login.userInfo.email,
             isNewUser: false,
         });
     } catch (error) {
-        console.error(error);
+        console.error('Passkey operation failed.', error.name);
         return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
@@ -368,10 +369,9 @@ router.post(paths.dbGet, async (req, res) => {
             data: passkeys,
         });
     } catch(error) {
-        console.error(error);
+        console.error('Passkey operation failed.', error.name);
         return res.status(500).json({
             error: req.t("errors.generic"),
-            dbError: error,
         });
     }
 });
@@ -553,8 +553,8 @@ router.post(paths.dbCreate, async (req, res) => {
 
         return res.status(400).json({ error: "Invalid mode" });
     } catch(error) {
-        console.error(error);
-        return res.status(500).json({ error: req.t("errors.generic"), dbError: error });
+        console.error('Passkey operation failed.', error.name);
+        return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
 
@@ -666,7 +666,7 @@ router.post(paths.dbUpdate, async (req, res) => {
                 
             return res.json({
                 success: true,
-                token: login.token,
+                token: deliverToken(req, res, login.token),
                 email: login.userInfo.email,
                 isNewUser: false
             });
@@ -674,8 +674,8 @@ router.post(paths.dbUpdate, async (req, res) => {
 
         return res.status(400).json({ error: "Invalid mode" });
     } catch(error) {
-        console.error(error);
-        return res.status(500).json({ error: req.t("errors.generic"), dbError: error });
+        console.error('Passkey operation failed.', error.name);
+        return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
 
@@ -702,8 +702,8 @@ router.post("/rename", async (req, res) => {
 
         return res.json({ success: true, name: passkey.name });
     } catch(error) {
-        console.error(error);
-        return res.status(500).json({ error: req.t("errors.generic"), dbError: error.message });
+        console.error('Passkey operation failed.', error.name);
+        return res.status(500).json({ error: req.t("errors.generic").message });
     }
 });
 
@@ -728,8 +728,8 @@ router.post(paths.dbDelete, async (req, res) => {
         return res.json({ success: true });
 
     } catch(error) {
-        console.error(error);
-        return res.status(500).json({ error: req.t("errors.generic"), dbError: error.message });
+        console.error('Passkey operation failed.', error.name);
+        return res.status(500).json({ error: req.t("errors.generic").message });
     }
 });
 

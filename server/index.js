@@ -5,7 +5,7 @@ const dotenv = require('dotenv');
 const cors = require("cors");
 const i18n = require("i18n");
 const path = require('path');
-dotenv.config();
+if (require.main === module) dotenv.config({ quiet: true });
 
 const useLocalDB = process.argv.includes("-l") || process.argv.includes("--local");
 let mongod;
@@ -17,7 +17,7 @@ i18n.configure({
     defaultLocale: 'en',
     directory: path.join(__dirname, 'locales'),
     objectNotation: true,
-    autoReload: true,
+    autoReload: process.env.RELOAD_LOCALES === 'true',
     updateFiles: false,
     api: {
         '__': 't',
@@ -49,9 +49,10 @@ const subjectsRoutes = require('./db/routes/classes/subjects');
 const invitationRoutes = require('./db/routes/invitation');
 const uploadRoutes = require('./db/routes/db/upload');
 const passkeyRoutes = require('./db/routes/passkeys');
-const chatRoutes = require('./db/routes/chat');
-const { router: schoolRoutes } = require('./db/routes/schools');
-const { router: resourceRoutes } = require('./db/routes/resources');
+const managedRoutes = require('./db/routes/managed');
+const { allowedOrigin } = require('./db/webSession');
+const { limit } = require('./db/middleware/limits');
+const crypto = require('node:crypto');
 
 async function connectDB() {
     let mongoDBuri = process.env.MONGODB_URI
@@ -68,6 +69,7 @@ async function connectDB() {
         console.warn("[DB] Using local database:", mongoDBuri);
     }
 
+    if (!mongoDBuri) return;
     await mongoose.connect(mongoDBuri, {
         dbName: `schoolmanager-${branch}`,
         appName: "SchoolManager-API",
@@ -84,25 +86,75 @@ async function disconnectDB() {
     } catch(e) {}
 }
 
-async function startServer() {
-    await connectDB();
-
+function createApp({ authenticate = auth, identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
     const app = express();
+    app.locals.identity = identity;
+    app.locals.sendMail = sendMail;
+    app.disable('x-powered-by');
+    if (process.env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 'loopback');
+    app.use((req, res, next) => {
+        const requestId = crypto.randomUUID();
+        const started = Date.now();
+        res.set('X-Request-ID', requestId);
+        res.set('Cache-Control', 'private, no-store');
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.on('finish', () => {
+            if (res.statusCode < 500 && process.env.REQUEST_LOGS !== 'true') return;
+            console.info(JSON.stringify({
+                time: new Date().toISOString(), level: res.statusCode >= 500 ? 'error' : 'info',
+                service: 'school-manager', version: require('./package.json').version,
+                deployment: process.env.BUILD_COMMIT || 'local', requestId,
+                operation: req.method + ' ' + (req.route?.path || 'other'),
+                status: res.statusCode, durationMs: Date.now() - started,
+            }));
+        });
+        next();
+    });
     app.use(i18n.init);
-    app.use(cors());
+    app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigin(origin)), credentials: true }));
+    app.use((req, res, next) => {
+        if (req.get('Origin') && !allowedOrigin(req.get('Origin'))) {
+            return res.status(403).json({ error: 'Unrecognized application origin.' });
+        }
+        next();
+    });
     app.use(express.json());
     app.use(locales);
     app.use(debugTest);  // Debug middleware for metrics and testing
     app.use('/api/account', xcenterRoutes);
-    app.use('/api/auth', authRoutes);
+    app.get('/health/live', (req, res) => res.json({ ok: true, service: 'school-manager',
+        version: require('./package.json').version, commit: process.env.BUILD_COMMIT || null }));
+    app.get('/health/ready', limit(15), async (req, res) => {
+        try {
+            const { serviceRecords } = identity;
+            const records = await serviceRecords();
+            await records.list('health', { signal: AbortSignal.timeout(4500) });
+            if (process.env.MONGODB_URI && mongoose.connection.readyState !== 1) throw new Error();
+            res.json({ ok: true });
+        } catch {
+            res.status(503).json({ ok: false });
+        }
+    });
+    const legacyAvailable = (req, res, next) => mongoose.connection.readyState === 1
+        ? next() : res.status(503).json({ error: 'Legacy access is unavailable on this server.' });
+    app.use('/api/auth', legacyAvailable, authRoutes);
 
-    app.use(auth);
-    app.use('/api/passkeys', passkeyRoutes);
+    app.use(authenticate);
+    app.use('/api/passkeys', legacyAvailable, limit(60), (req, res, next) => {
+        if (req.provider) return res.status(403).json({ error: 'Manage credentials in X-Center ID.' });
+        next();
+    }, passkeyRoutes);
     app.use(authEnforce);
 
-    app.use('/api/chat', chatRoutes);
-    app.use('/api/schools', schoolRoutes);
-    app.use('/api/resources', resourceRoutes);
+    app.use('/api', (req, res, next) => req.provider ? managedRoutes(req, res, next) : next());
+    app.use((req, res, next) => {
+        if (req.user.parent && !req.path.endsWith('/get')) return res.sendStatus(403);
+        if (process.env.XCENTER_DATABASE_KEY && !req.path.endsWith('/get') &&
+            !req.path.startsWith('/api/account/sessions')) {
+            return res.status(403).json({ error: 'Link X-Center ID before changing records.' });
+        }
+        next();
+    });
     app.use('/api/account', accountRoutes);  // todo: Delete account
     app.use('/api/users', userRoutes);  // Mount routes
 
@@ -121,18 +173,34 @@ async function startServer() {
 
     // Invalid URL
     app.use((req, res) => {
-        console.error('Invalid endpoint accessed:', req.method, req.originalUrl);
         res.status(404).json({ error: req.t("errors.invalid_endpoint") });
     });
 
-    app.listen(paths.dbPort, () => {
+    app.use((error, req, res, next) => {
+        if (res.headersSent) return next(error);
+        const status = error.type === 'entity.parse.failed' ? 400 : error.status === 413 ? 413 : 503;
+        res.status(status).json({ error: status === 503 ? 'Service temporarily unavailable.' : 'Invalid request.' });
+    });
+    return app;
+}
+
+async function startServer() {
+    if (!process.env.JWT_SECRET) throw new Error('Missing product signing configuration.');
+    await connectDB();
+    return createApp().listen(paths.dbPort, () => {
         console.warn(`Server is running on port ${paths.dbPort}.`);
     });
 }
 
-process.on("SIGINT", async () => {
-    disconnectDB();
-    process.exit(0);
-});
+if (require.main === module) {
+    startServer().then(server => {
+        for (const signal of ['SIGINT', 'SIGTERM']) {
+            process.once(signal, () => server.close(() => void disconnectDB()));
+        }
+    }).catch(() => {
+        console.error('School Manager startup failed. Check service and legacy database configuration.');
+        process.exitCode = 1;
+    });
+}
 
-startServer();
+module.exports = { createApp };
