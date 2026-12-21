@@ -36,6 +36,7 @@ async function updateSubject({action, classid, maxgrade, gradeType, name, setLoa
                 maxgrade,
                 gradeType
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({title: i18n.t("modal.subject.create.success.title"), message: i18n.t("modal.subject.create.success.description"), actions: [
                     {
                         title: i18n.t("modal.subject.create.success.confirm"),
@@ -47,7 +48,7 @@ async function updateSubject({action, classid, maxgrade, gradeType, name, setLoa
                 ]});
                 setLoading(false);
             }).catch(err => {
-                alert.show({title: i18n.t("modal.subject.create.error.title"), message: err});
+                alert.show({title: i18n.t("modal.subject.create.error.title"), message: err.message});
                 setLoading(false);
             })
             break;

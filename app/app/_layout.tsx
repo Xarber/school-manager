@@ -1,3 +1,4 @@
+import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
 import PwaUpdate from "@/components/PwaUpdate";
 import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
@@ -21,7 +22,7 @@ import { LessonScheduleDataProvider } from "@/data/LessonScheduleContext";
 import { SubjectDataProvider } from "@/data/SubjectMapContext";
 import { UserDataProvider } from "@/data/UserDataContext";
 import { DataManager } from "@/data/datamanager";
-import { ensureBackgroundSyncRegistered, startForegroundSync } from "@/data/sync";
+import { clearAccountCache, ensureBackgroundSyncRegistered, startForegroundSync } from "@/data/sync";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { BlurView } from "expo-blur";
@@ -42,28 +43,13 @@ function InvalidTokenHandler() {
     accountRef.current = accountData.data;
   }, [accountData.data]);
 
-  useEffect(() => {
-    const originalFetch = globalThis.fetch;
-
-    globalThis.fetch = async (...args) => {
-      const response = await originalFetch(...args);
-      if (response.status !== 401 || signingOutRef.current || !accountRef.current.active) {
-        return response;
-      }
-
-      const body = await response.clone().json().catch(() => null);
-      const error = typeof body?.error === "string" ? body.error.trim().toLowerCase() : "";
-      if (error !== "invalid token" && error !== "token non valido") {
-        return response;
-      }
-
+  useEffect(() => onSessionExpired(async token => {
+      const account = accountRef.current;
+      if (signingOutRef.current || !account.active || token !== account.token) return;
       signingOutRef.current = true;
-      const signedOutAccount = { ...accountRef.current, active: false, token: "" };
-      accountRef.current = signedOutAccount;
       try {
-        // Clear storage first so the account state cannot retry the invalid token.
-        await writeAccount(DataManager.accountData.app, signedOutAccount);
-        await accountData.load();
+        if (!await writeAccount(DataManager.accountData.app, { active: false, token: "" }, token)) return;
+        await clearAccountCache(account);
         alert.show({
           title: i18n.t("components.session.invalidToken.title"),
           message: i18n.t("components.session.invalidToken.description"),
@@ -85,13 +71,7 @@ function InvalidTokenHandler() {
         signingOutRef.current = false;
       }
 
-      return response;
-    };
-
-    return () => {
-      globalThis.fetch = originalFetch;
-    };
-  }, [accountData, alert, router]);
+  }), [alert, router]);
 
   return null;
 }
@@ -118,7 +98,7 @@ function SessionRenewal() {
 
       inFlightRef.current = true;
       try {
-        const response = await fetch(`${network.serverPath}/api/account/sessions/current/renew`, {
+        const response = await apiFetch(`${network.serverPath}/api/account/sessions/current/renew`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${account.token}`,
@@ -128,10 +108,10 @@ function SessionRenewal() {
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success || typeof result.token !== "string") return;
 
-        const renewedAccount = { ...accountRef.current, token: result.token };
+        if (accountRef.current.token !== account.token) return;
+        const renewedAccount = { ...account, token: result.token };
+        if (!await writeAccount(DataManager.accountData.app, renewedAccount, account.token)) return;
         accountRef.current = renewedAccount;
-        await writeAccount(DataManager.accountData.app, renewedAccount);
-        await accountData.load();
         lastRenewalRef.current = Date.now();
       } catch {
         // Offline starts are retried after the network or app state changes.
@@ -191,11 +171,9 @@ function AppLayout() {
 }
 
 function SyncBootstrap() {
-  useEffect(() => {
-    ensureBackgroundSyncRegistered();      // background schedule (OS decides when) [page:3]
-    const stop = startForegroundSync();    // app-open triggers/listeners (AppState, etc.) [web:35]
-    return () => stop?.();
-  }, []);
+  const { serverReachable } = useNetworkContext();
+  useEffect(() => { void ensureBackgroundSyncRegistered(); }, []);
+  useEffect(() => startForegroundSync(serverReachable === true), [serverReachable]);
 
   return null;
 }

@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput } from "react-native";
 import { Stack } from "expo-router";
@@ -23,7 +24,7 @@ export default function SchoolPage() {
     useEffect(() => {
         let active = true;
         if (!account.data.xcenter || !account.data.token || !network.serverPath) return;
-        fetch(network.serverPath + "/api/schools", { headers: { Authorization: "Bearer " + account.data.token } })
+        apiFetch(network.serverPath + "/api/schools", { headers: { Authorization: "Bearer " + account.data.token } })
             .then(async response => {
                 if (!response.ok) throw new Error("Schools are unavailable.");
                 const body = await response.json();
@@ -37,7 +38,7 @@ export default function SchoolPage() {
         if (!selected || !network.serverPath || busy) return;
         setBusy(true);
         try {
-            const response = await fetch(network.serverPath + "/api/schools/join", {
+            const response = await apiFetch(network.serverPath + "/api/schools/join", {
                 method: "POST",
                 headers: { Authorization: "Bearer " + account.data.token, "Content-Type": "application/json" },
                 body: JSON.stringify({ schoolId: selected.id, code: code.trim() }),

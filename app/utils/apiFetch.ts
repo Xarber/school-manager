@@ -1,0 +1,52 @@
+import { Platform } from "react-native";
+import { dbpaths } from "@/data/db";
+
+type Listener = (token: string) => void;
+const expired = new Set<Listener>();
+
+export function onSessionExpired(listener: Listener) {
+    expired.add(listener);
+    return () => { expired.delete(listener); };
+}
+
+// The web marker selects the expected session. Only the API's HttpOnly
+// cookie authenticates it. This prevents a second tab silently swapping users.
+export async function apiFetch(url: string, init: RequestInit = {}) {
+    const target = new URL(url);
+    if (target.origin !== dbpaths.use || !target.pathname.startsWith("/api/") || target.username || target.password) {
+        throw new Error("Unexpected School Manager server.");
+    }
+    const headers = new Headers(init.headers);
+    const token = headers.get("Authorization")?.replace(/^Bearer /, "");
+    if (Platform.OS === "web") {
+        headers.set("X-School-Client", "web");
+        if (token?.startsWith("web.")) {
+            headers.delete("Authorization");
+            headers.set("X-School-Session", token.slice(4));
+        }
+    }
+    const timeout = new AbortController();
+    const abort = () => timeout.abort();
+    if (init.signal?.aborted) abort();
+    init.signal?.addEventListener("abort", abort, { once: true });
+    const upload = typeof FormData !== "undefined" && init.body instanceof FormData;
+    const timer = setTimeout(abort, upload ? 120_000 : 25_000);
+    let response: Response;
+    try {
+        response = await fetch(url, {
+            ...init, headers, signal: timeout.signal, credentials: Platform.OS === "web" ? "include" : "omit",
+            redirect: "error", cache: "no-store",
+        });
+    } finally {
+        clearTimeout(timer);
+        init.signal?.removeEventListener("abort", abort);
+    }
+    if (response.status === 401 && token) {
+        const body = await response.clone().json().catch(() => null);
+        const reason = typeof body?.error === "string" ? body.error.toLowerCase() : "";
+        if (body?.code === "SESSION_EXPIRED" || reason === "invalid token" || reason === "token non valido") {
+            for (const listener of expired) listener(token);
+        }
+    }
+    return response;
+}

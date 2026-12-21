@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Stack } from "expo-router";
@@ -37,7 +38,7 @@ function ChatSession() {
 
     const request = useCallback(async (path: string, body?: object, signal?: AbortSignal) => {
         if (!network.serverPath || !account.data.token) throw new Error("Connect to School Manager first.");
-        const response = await fetch(network.serverPath + path, {
+        const response = await apiFetch(network.serverPath + path, {
             method: body ? "POST" : "GET",
             signal,
             headers: { Authorization: "Bearer " + account.data.token, "Content-Type": "application/json" },

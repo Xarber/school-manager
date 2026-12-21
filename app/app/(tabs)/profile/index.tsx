@@ -1,13 +1,14 @@
+import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import DashboardItem from "@/components/dashboardItem";
 import i18n from "@/constants/i18n";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ClassData, DataLoader, DataManager, prepareOfflineData } from "@/data/datamanager";
+import { ClassData, DataManager, prepareOfflineData } from "@/data/datamanager";
 import { useUserData } from "@/data/UserDataContext";
 import { BlurView } from "expo-blur";
-import { router, Stack, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, Stack } from "expo-router";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,18 +21,13 @@ export default function ProfileTab() {
 
     const userData = useUserData();
     const accountData = useAccountData();
-    const [classMap, setClassMap] = useState(({} as {[key: string]: ClassData}));
 
     const safeAreaInsets = useSafeAreaInsets();
     const bottomInset = safeAreaInsets.bottom || 20;
 
-    if (userData.data.classes.length === 1 && !userData.data.settings.activeClassId) {
-        userData.save({...userData.data, settings: {...userData.data.settings,
-            activeClassId: (userData.data.classes[0]._id ?? userData.data.classes[0])
-        }});
-    }
-
-    const classIds = userData.data.classes;
+    const classIds = recordIds(userData.data.classes);
+    const { map: classMap, loaders: classLoaders, reload: reloadClasses } =
+        useLinkedRecords(DataManager.classData, "classid", classIds);
 
     let classes = (Object.values(classMap) as ClassData[])
     .filter((cls: ClassData) => typeof cls === "object" && cls)
@@ -92,47 +88,22 @@ export default function ProfileTab() {
 
     const reload = async () => {
         setRefreshing(true);
-        //await Promise.all([userData.load()]);
+        reloadClasses();
         await Promise.all([accountData.load(), userData.load()]);
         setRefreshing(false);
     };
 
-    useFocusEffect(
-        useCallback(() => {
-            //reload();
-        }, [])
-    );
 
     const isUserLoggedIn = profilePageData.accountdata.data.active;
 
     useEffect(()=>{
-        prepareOfflineData({userInfo: userData.data.userInfo, keys: DataManager.classData});
+        void prepareOfflineData({ userInfo: DataManager.userInfo.default, keys: DataManager.classData });
     }, []);
     
     return (
         <>
             <Stack.Screen options={{ headerTitle: i18n.t("profile.stack.title") }} />
-            {classIds.map((id: string) => {
-                return (
-                    <DataLoader
-                        key={id}
-                        id={id}
-                        keys={DataManager.classData}
-                        body={{ classid: id }}
-                        onLoad={(id, classdata) =>
-                            setClassMap(prev => {
-                                if (prev[id]?._id === classdata.data?._id) {
-                                    return prev;
-                                }
-                                return {
-                                    ...prev,
-                                    [id]: classdata.data
-                                };
-                            })
-                        }
-                    />
-                )
-            })}
+            {classLoaders}
             {
                 ((userData.loading || accountData.loading) && !refreshing) ? (
                     <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -169,6 +140,9 @@ export default function ProfileTab() {
                                             router.push("/welcome/account/login");
                                         }});
                                     } else if (!accountData.data.xcenter) {
+                                        items.push({ title: i18n.t("welcome.account.migration.entry"), description: i18n.t("welcome.account.migration.linkDescription"), onPress: () => {
+                                            router.push("/welcome/account/link");
+                                        }});
                                         items.push({ title: i18n.t("profile.panel.logout.title"), description: i18n.t("profile.panel.logout.description"), onPress: () => {
                                             router.push("/welcome/account/logout");
                                         }});

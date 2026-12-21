@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import DeveloperReleaseNotes from "@/components/DeveloperReleaseNotes";
 import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
@@ -15,7 +16,8 @@ import { turnOffNotifications, turnOnNotifications } from "@/data/notifications"
 import { useUserData } from "@/data/UserDataContext";
 import { addPasskey } from "@/utils/passkeyLogin";
 import { Feather, Ionicons, Octicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { clearCachedRecords } from "@/data/outbox";
+import { DataManager } from "@/data/datamanager";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, Switch, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -52,7 +54,7 @@ function LanguageTab() {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
     
     const language = useLanguage();
@@ -125,7 +127,7 @@ function SecurityTab() {
         }
 
         try {
-            const response = await fetch(`${network.serverPath}/api/passkeys/get`, {
+            const response = await apiFetch(`${network.serverPath}/api/passkeys/get`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${accountData.data.token}`,
@@ -158,7 +160,7 @@ function SecurityTab() {
         }
 
         try {
-            const response = await fetch(`${network.serverPath}/api/account/sessions`, {
+            const response = await apiFetch(`${network.serverPath}/api/account/sessions`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${accountData.data.token}` },
             });
@@ -190,7 +192,7 @@ function SecurityTab() {
 
         setRevokingSessionId(session.tokenId);
         try {
-            const response = await fetch(`${network.serverPath}/api/account/sessions/revoke`, {
+            const response = await apiFetch(`${network.serverPath}/api/account/sessions/revoke`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${accountData.data.token}`,
@@ -272,7 +274,7 @@ function SecurityTab() {
 
         setDeletingId(passkeyId);
         try {
-            const response = await fetch(`${network.serverPath}/api/passkeys/delete`, {
+            const response = await apiFetch(`${network.serverPath}/api/passkeys/delete`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${accountData.data.token}`,
@@ -305,7 +307,7 @@ function SecurityTab() {
 
         setRenamingId(passkeyId);
         try {
-            const response = await fetch(`${network.serverPath}/api/passkeys/rename`, {
+            const response = await apiFetch(`${network.serverPath}/api/passkeys/rename`, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${accountData.data.token}`,
@@ -525,7 +527,7 @@ function NotificationsTab() {
     const commonStyle = createStyling.createCommonStyles(theme);
     const modalStyle = createStyling.createModalStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
 
     const accountData = useAccountData();
@@ -588,7 +590,7 @@ function AppLockTab() {
     const commonStyle = createStyling.createCommonStyles(theme);
     const modalStyle = createStyling.createModalStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
 
     const accountData = useAccountData();
@@ -662,7 +664,7 @@ function AppearanceTab() {
     const commonStyle = createStyling.createCommonStyles(theme);
     const userData = useUserData();
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
 
     const safeAreaInsets = useSafeAreaInsets();
@@ -733,7 +735,7 @@ function AllSettingsTab() {
     const router = useRouter();
     const alert = useAlert();
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
     const accountData = useAccountData();
 
@@ -777,11 +779,28 @@ function AllSettingsTab() {
                                 router.push("/profile/settings/notifications");
                             } },
                         ]} noItemsText={i18n.t("profile.settings.general.noitems.text")} />
-                        <DashboardItem title={i18n.t("profile.settings.data.title")} items={[
-                            { title: i18n.t("profile.settings.data.clear.title"), description: i18n.t("profile.settings.data.clear.description"), onPress: () => {
-                                AsyncStorage.clear().then(()=>alert.show({title: i18n.t("profile.settings.data.clear.success.title"), message: i18n.t("profile.settings.data.clear.success.description")}));
-                            } },
-                        ]} noItemsText={i18n.t("profile.settings.data.noitems.text")} />
+                        {accountData.data.active && (
+                            <DashboardItem title={i18n.t("profile.settings.data.title")} items={[{
+                                title: i18n.t("accountSync.clear"),
+                                description: i18n.t("accountSync.clearDetail"),
+                                onPress: () => alert.show({
+                                    title: i18n.t("accountSync.clear"),
+                                    message: i18n.t("accountSync.clearDetail"),
+                                    actions: [
+                                        { title: i18n.t("commonActions.cancel"), onPress: alert.hide },
+                                        { title: i18n.t("commonActions.confirm"), onPress: async () => {
+                                            alert.hide();
+                                            try {
+                                                await clearCachedRecords(accountData.data, DataManager.appkey);
+                                                alert.show({ title: i18n.t("accountSync.cleared"), message: "" });
+                                            } catch {
+                                                alert.show({ title: i18n.t("commonActions.error"), message: "" });
+                                            }
+                                        } },
+                                    ],
+                                }),
+                            }]} />
+                        )}
                         <DeveloperReleaseNotes />
                     </ScrollView>
                 </View>

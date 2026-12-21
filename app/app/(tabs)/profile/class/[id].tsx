@@ -1,13 +1,12 @@
+import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import ActionButtons from "@/components/actionButtons";
 import DashboardItem, { getTextColor } from "@/components/dashboardItem";
-import LabsScreen from "@/components/LabsScreen";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import createStyling, { defaultScreenSizes } from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ClassData, DataLoader, DataManager, SubjectData, useAppDataSync, UserInfo } from "@/data/datamanager";
-import { devMode } from "@/data/devMode";
+import { ClassData, DataManager, SubjectData, useAppDataSync, UserInfo } from "@/data/datamanager";
 import { useUserData } from "@/data/UserDataContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -19,11 +18,10 @@ function AllClassList() {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
     const [refreshing, setRefreshing] = useState(false);
     const router = useRouter();
-    const [classMap, setClassMap] = useState(({} as {[key: string]: ClassData}));
     const network = useNetworkContext();
 
     const insets = useSafeAreaInsets();
@@ -32,16 +30,13 @@ function AllClassList() {
     const userData = useUserData();
     const accountData = useAccountData();
     
-    if (userData.data.classes.length === 1 && !userData.data.settings.activeClassId) {
-        userData.save({...userData.data, settings: {...userData.data.settings,
-            activeClassId: (userData.data.classes[0]._id ?? userData.data.classes[0])
-        }});
-    }
-
-    const classIds = userData.data.classes;
+    const classIds = recordIds(userData.data.classes);
+    const { map: classMap, loaders: classLoaders, reload: reloadClasses } =
+        useLinkedRecords(DataManager.classData, "classid", classIds);
 
     const reload = async () => {
         setRefreshing(true);
+        reloadClasses();
         await Promise.all([userData.load()]);
         setRefreshing(false);
     };
@@ -105,27 +100,7 @@ function AllClassList() {
 
     return (
         <>
-            {classIds.map((id: string) => {
-                return (
-                    <DataLoader
-                        key={id}
-                        id={id}
-                        keys={DataManager.classData}
-                        body={{ classid: id }}
-                        onLoad={(id, classdata) =>
-                            setClassMap(prev => {
-                                if (prev[id]?._id === classdata.data?._id) {
-                                    return prev;
-                                }
-                                return {
-                                    ...prev,
-                                    [id]: classdata.data
-                                };
-                            })
-                        }
-                    />
-                )
-            })}
+            {classLoaders}
             {(userData.loading && !refreshing) ? 
             (
                 <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -179,7 +154,7 @@ function Class(props: { classId: string }) {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width, height } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
     const [refreshing, setRefreshing] = useState(false);
     const router = useRouter();
@@ -205,11 +180,6 @@ function Class(props: { classId: string }) {
         setRefreshing(false);
     };
 
-    useFocusEffect(
-        useCallback(() => {
-            //reload();
-        }, [])
-    );
 
     return (userData.loading || classData.loading && !refreshing) ? 
     (
@@ -297,7 +267,6 @@ function Class(props: { classId: string }) {
 
 function AllClassSubjects() {
     const theme = useTheme();
-    const [subjectMap, setSubjectMap] = useState(({} as {[key: string]: SubjectData}));
     const commonStyle = createStyling.createCommonStyles(theme);
     const optimizationStyle = createStyling.createOptimizationStyles(theme);
     const { width } = useWindowDimensions();
@@ -315,7 +284,9 @@ function AllClassSubjects() {
     const classData = useAppDataSync(DataManager.classData.db, `${DataManager.classData.app}:${classId}`, DataManager.classData.default, {
         classid: classId
     });
-    let subjectIds = classData.data.subjects;
+    const subjectIds = recordIds(classData.data.subjects);
+    const { map: subjectMap, loaders: subjectLoaders } =
+        useLinkedRecords(DataManager.subjectData, "subjectid", subjectIds);
 
     let subjects = (Object.values(subjectMap) as SubjectData[])
     .filter((sbj: SubjectData) => typeof sbj === "object" && sbj);
@@ -339,11 +310,6 @@ function AllClassSubjects() {
         setRefreshing(false);
     };
 
-    useFocusEffect(
-        useCallback(() => {
-            //reload();
-        }, [])
-    );
 
     let subjectItems = subjects.map((subject: SubjectData) => {
         let subjectTeachers = [];
@@ -370,27 +336,7 @@ function AllClassSubjects() {
 
     return (
         <>
-            {subjectIds.map((id: string) => {
-                return (
-                    <DataLoader
-                        key={id}
-                        id={id}
-                        keys={DataManager.subjectData}
-                        body={{ subjectid: id }}
-                        onLoad={(id, subjectdata) =>
-                            setSubjectMap(prev => {
-                                if (prev[id]?._id === subjectdata.data?._id) {
-                                    return prev;
-                                }
-                                return {
-                                    ...prev,
-                                    [id]: subjectdata.data
-                                };
-                            })
-                        }
-                    />
-                )
-            })}
+            {subjectLoaders}
             {((classData.loading || userData.loading) && !refreshing) ? 
             (
                 <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>

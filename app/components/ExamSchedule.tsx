@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useTheme } from "@/constants/useThemes";
@@ -8,7 +9,7 @@ import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 
 type Slot = { day: string; availability: number; students: (string | number)[] };
-type Schedule = { dates: Slot[]; lock: boolean; exclude: string[] };
+type Schedule = { _revision?: number; dates: Slot[]; lock: boolean; exclude: string[] };
 
 export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; teacher: boolean }) {
     const theme = useTheme();
@@ -29,7 +30,7 @@ export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; 
         const abort = new AbortController();
         const load = async () => {
             try {
-                const response = await fetch(server + "/api/classes/scheduled/get", {
+                const response = await apiFetch(server + "/api/classes/scheduled/get", {
                     method: "POST", signal: abort.signal,
                     headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
                     body: JSON.stringify({ lessonid }),
@@ -51,7 +52,7 @@ export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; 
         setBusy(true);
         setError("");
         try {
-            const response = await fetch(server + "/api/classes/scheduled/" + (booking ? "update" : "add"), {
+            const response = await apiFetch(server + "/api/classes/scheduled/" + (booking ? "update" : "add"), {
                 method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
                 body: JSON.stringify(booking ? { lessonid, day: booking.day } : { lessonid, ...next }),
             });
@@ -59,7 +60,8 @@ export default function ExamSchedule({ lessonid, teacher }: { lessonid: string; 
                 const body = await response.json().catch(() => ({}));
                 throw new Error(body.error ?? i18n.t("components.saveFailed"));
             }
-            setSchedule(next);
+            const saved = await response.json();
+            setSchedule(saved.data?.dates ? saved.data : next);
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : i18n.t("components.saveFailed"));
         } finally {

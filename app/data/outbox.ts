@@ -1,0 +1,202 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { randomUUID } from "expo-crypto";
+import type { StoredAccount } from "@/utils/accountStorage";
+
+export type Fields = Record<string, unknown>;
+export type Change = {
+    id: string;
+    key: string;
+    path: string;
+    body: Fields;
+    revision: number;
+    changedAt: number;
+    issue?: "conflict" | "access" | "invalid";
+};
+
+export type SyncSettings = { settings: boolean; planner: boolean; study: boolean };
+export type SyncState = { data: SyncSettings; revision: number };
+
+export function enabledFor(change: Change, settings: SyncSettings) {
+    if (change.path === "/api/account") return settings.settings;
+    if (change.path !== "/api/personal") return true;
+    return change.body.category === "study" ? settings.study : settings.planner;
+}
+
+type Result = { status: number; revision?: number; data?: Fields };
+const changes = new Set<() => void>();
+let latest = Promise.resolve();
+const active = new Map<string, Promise<void>>();
+
+export function onQueueChange(listener: () => void) {
+    changes.add(listener);
+    return () => { changes.delete(listener); };
+}
+
+export function ownerScope(account: StoredAccount) {
+    if (!account.active || !account.token || !account.origin) return "";
+    const owner = account.userid || (!account.xcenter && account.username);
+    if (!owner) return "";
+    return [account.origin, account.xcenter ? "xcenter" : "legacy", owner].map(encodeURIComponent).join(":");
+}
+
+export function cacheKeyFor(key: string, account: StoredAccount) {
+    const owner = ownerScope(account);
+    return owner ? key + ":owner:" + owner : key + ":guest";
+}
+
+export function queueKey(account: StoredAccount) {
+    const owner = ownerScope(account);
+    return owner && "schoolmanager.changes.v2:" + owner;
+}
+
+// Only versioned updates are replayable. Never retry a booking, invitation,
+// new class, or another non-idempotent operation as an ordinary edit.
+const editable = new Set([
+    "/api/account", "/api/classes", "/api/classes/subjects", "/api/classes/lessons",
+    "/api/classes/homework", "/api/classes/comunications", "/api/personal",
+]);
+
+function stripSecrets(key: string, value: unknown) {
+    return /^(token|access_token|refresh_token|authorization|password|pushToken|pushTokens|otpbackup|verifier)$/i.test(key)
+        ? undefined : value;
+}
+
+export async function clearCachedRecords(account: StoredAccount, prefix: string, signOut = false) {
+    const scope = ownerScope(account);
+    if (!scope) return;
+    const retained = new Set((await pendingChanges(account)).map(item => item.key));
+    const keys = (await AsyncStorage.getAllKeys()).filter(key => {
+        if (!key.startsWith(prefix + ":") || !key.endsWith(":owner:" + scope)) return false;
+        // Never clear personal works-in-progress, disabled-sync data, guest
+        // records, developer ideas or onboarding state as part of cache cleanup.
+        if (key.startsWith(prefix + ":personal:")) return false;
+        if (!signOut && (retained.has(key) || key.startsWith(prefix + ":userData:"))) return false;
+        return /:(classData|classmateData|subjectData|gradeData|homeworkData|lessonData|lessonScheduleData|comunicationData|materialData|invitation|debugData|userData|register):/.test(key);
+    });
+    if (keys.length) await AsyncStorage.multiRemove(keys);
+}
+
+export async function protectLegacyQueue(key: string) {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) return;
+    const items = JSON.parse(raw);
+    // Previous versions had no trustworthy owner/server binding. Preserve
+    // the drafts for recovery without authenticating or replaying them.
+    const safe = JSON.stringify(items, stripSecrets);
+    if (safe !== raw) await AsyncStorage.setItem(key, safe);
+}
+
+export async function pendingChanges(account: StoredAccount): Promise<Change[]> {
+    const key = queueKey(account);
+    if (!key) return [];
+    const items = JSON.parse((await AsyncStorage.getItem(key)) ?? "[]");
+    if (!Array.isArray(items)) throw new Error("Cannot read pending changes.");
+    return items;
+}
+
+function mutate(account: StoredAccount, edit: (items: Change[]) => Promise<void> | void) {
+    const key = queueKey(account);
+    if (!key || !account.xcenter) return Promise.reject(new Error("Sign in again before syncing."));
+    const operation = latest.then(async () => {
+        const items = await pendingChanges(account);
+        await edit(items);
+        await AsyncStorage.setItem(key, JSON.stringify(items, stripSecrets));
+        for (const listener of changes) listener();
+    });
+    latest = operation.catch(() => {});
+    return operation;
+}
+
+export function enqueue(account: StoredAccount, key: string, path: string, body: Fields, revision: number) {
+    if (!editable.has(path) || !key.endsWith(":owner:" + ownerScope(account))
+        || !Number.isSafeInteger(revision) || revision < 0) {
+        return Promise.reject(new Error("Refresh this item before editing offline."));
+    }
+    return mutate(account, items => {
+        const index = items.findIndex(item => item.key === key);
+        const previous = items[index];
+        const change: Change = {
+            key, id: randomUUID(), path, body, changedAt: Date.now(),
+            revision: previous?.revision ?? revision, issue: previous?.issue,
+        };
+        if (previous) items[index] = change;
+        else items.push(change);
+    });
+}
+
+export function resolveChange(account: StoredAccount, id: string, remote: Fields, keepLocal: boolean) {
+    return mutate(account, async items => {
+        const index = items.findIndex(item => item.id === id);
+        const current = items[index];
+        if (!current) throw new Error("This edit has changed. Review it again.");
+        if (!keepLocal) {
+            if (Number.isSafeInteger(remote._revision)) await AsyncStorage.setItem(current.key, JSON.stringify(remote, stripSecrets));
+            else await AsyncStorage.removeItem(current.key);
+            items.splice(index, 1);
+            return;
+        }
+        if (current.issue !== "conflict" || !Number.isSafeInteger(remote._revision)) {
+            throw new Error("This change cannot be retried.");
+        }
+        items[index] = { ...current, id: randomUUID(), revision: Number(remote._revision), issue: undefined };
+    });
+}
+
+type SyncOptions = {
+    current: () => Promise<StoredAccount>;
+    send: (edit: Change, token: string) => Promise<Result>;
+    applied?: (key: string) => void;
+    settings?: SyncSettings;
+};
+
+async function replay(account: StoredAccount, options: SyncOptions) {
+    const stillCurrent = async () => {
+        const live = await options.current();
+        return queueKey(live) === queueKey(account) && live.token === account.token;
+    };
+    for (const edit of await pendingChanges(account)) {
+        if (options.settings && !enabledFor(edit, options.settings)) continue;
+        if (edit.issue || !editable.has(edit.path) || !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
+        if (!await stillCurrent()) return;
+        const result = await options.send(edit, account.token);
+        if (!await stillCurrent() || [401, 408, 429].includes(result.status) || result.status >= 500) return;
+
+        let applied = false;
+        await mutate(account, async items => {
+            const index = items.findIndex(item => item.key === edit.key);
+            const current = items[index];
+            if (!current) return;
+            if (result.status >= 200 && result.status < 300 && Number.isSafeInteger(result.revision)) {
+                if (current.id !== edit.id) {
+                    // A newer change landed while the upload was in flight.
+                    current.revision = Number(result.revision);
+                    return;
+                }
+                const local = JSON.parse((await AsyncStorage.getItem(edit.key)) ?? "{}");
+                await AsyncStorage.setItem(edit.key, JSON.stringify({
+                    ...local, ...result.data, _revision: result.revision,
+                }, stripSecrets));
+                items.splice(index, 1);
+                applied = true;
+            } else if (current.id === edit.id) {
+                if ([403, 404].includes(result.status)) {
+                    current.issue = "access";
+                    await AsyncStorage.removeItem(edit.key);
+                } else {
+                    current.issue = [409, 412].includes(result.status) ? "conflict" : "invalid";
+                }
+            }
+        });
+        if (applied) options.applied?.(edit.key);
+    }
+}
+
+export function flush(account: StoredAccount, options: SyncOptions) {
+    const key = queueKey(account);
+    if (!key || !account.xcenter) return Promise.resolve();
+    const previous = active.get(key);
+    if (previous) return previous;
+    const running = replay(account, options).finally(() => active.delete(key));
+    active.set(key, running);
+    return running;
+}

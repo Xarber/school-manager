@@ -1,20 +1,26 @@
+import i18n from "@/constants/i18n";
+import { apiFetch } from "@/utils/apiFetch";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
-import { Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { dbpaths } from "@/data/db";
+import { Linking, Platform } from "react-native";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 
 export const xcenterClientId = "xid-dae83359-e118-4768-8413-d466538d66a0";
+const androidReturn = "schoolmanager://welcome/account/login";
+let androidSignIn = false;
 const pendingKey = "schoolmanager.xcenter.pending";
 
 type Pending = { id: string; verifier: string; server: string; expiresAt: number };
-type SaveSession = (token: string, userid: string) => Promise<void>;
+type SaveSession = (token: string, userid: string, persistent: boolean) => Promise<void>;
 
 async function begin(server: string, legacyToken?: string, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
     if (!server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
     const bytes = await Crypto.getRandomBytesAsync(32);
     const verifier = Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
     const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier);
-    const response = await fetch(server + "/api/account/xcenter/start", {
+    const response = await apiFetch(server + "/api/account/xcenter/start", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -25,20 +31,33 @@ async function begin(server: string, legacyToken?: string, returnUrl?: string): 
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to start sign-in.");
     const url = new URL(result.browserUrl);
-    if (url.origin !== "https://id.xcenter.it") throw new Error("Unexpected identity provider.");
+    if (url.origin !== "https://id.xcenter.it" || url.username || url.password) throw new Error("Unexpected identity provider.");
     return { pending: { id: result.id, verifier, server, expiresAt: Date.now() + 600_000 }, url: url.href };
 }
 
 async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal) {
+    if (pending.server !== dbpaths.use || !pending.server.startsWith("https://")
+        || !/^[A-Za-z0-9_-]{20,100}$/.test(pending.id) || !/^[a-f0-9]{64}$/.test(pending.verifier)
+        || !Number.isSafeInteger(pending.expiresAt) || pending.expiresAt > Date.now() + 600_000) {
+        throw new Error(i18n.t("accountSync.finishLogin"));
+    }
     while (Date.now() < pending.expiresAt && !signal?.aborted) {
-        const response = await fetch(pending.server + "/api/account/xcenter/pickup", {
+        const response = await apiFetch(pending.server + "/api/account/xcenter/pickup", {
             method: "POST", signal,
             headers: { "Content-Type": "application/json", ...getSessionMetadataHeaders() },
             body: JSON.stringify({ id: pending.id, verifier: pending.verifier }),
         });
         const result = await response.json();
-        if (response.ok && result.success && typeof result.token === "string") {
-            if (!signal?.aborted) await save(result.token, result.userid);
+        if (response.ok && result.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
+            if (Platform.OS === "web") {
+                if (!/^web\.[a-f0-9]{64}$/.test(result.token)) throw new Error(i18n.t("accountSync.sessionFailed"));
+                // Check the HttpOnly cookie round trip before accepting a marker.
+                const probe = await apiFetch(pending.server + "/api/account/xcenter/profile", {
+                    headers: { Authorization: "Bearer " + result.token }, signal,
+                });
+                if (!probe.ok) throw new Error(i18n.t("accountSync.sessionFailed"));
+            }
+            if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true);
             return;
         }
         if (response.status !== 202) throw new Error(result.error ?? "Sign-in failed.");
@@ -65,33 +84,42 @@ export async function startXCenterLogin(server: string, save: SaveSession, legac
         window.location.assign(url);
         return;
     }
-    const { pending, url } = await begin(server, legacyToken);
-    const abort = new AbortController();
+    if (Platform.OS !== "android" || androidSignIn) return;
+    androidSignIn = true;
     try {
-        const browser = WebBrowser.openBrowserAsync(url);
-        await Promise.race([
-            pickup(pending, save, abort.signal),
-            browser.then(result => {
-                if (result.type === "cancel" || result.type === "dismiss") abort.abort();
-                // Android reports "opened" immediately, so keep polling.
-                return new Promise<void>(resolve => {
-                    abort.signal.addEventListener("abort", () => resolve(), { once: true });
-                    if (abort.signal.aborted) resolve();
-                });
-            }),
-        ]);
+        const { pending, url } = await begin(server, legacyToken, androidReturn);
+        // Keep only the proof for this short-lived login. Android may reclaim
+        // the application while the system browser is authenticating.
+        await SecureStore.setItemAsync(pendingKey, JSON.stringify(pending));
+        const result = await WebBrowser.openAuthSessionAsync(url, androidReturn);
+        if (result.type === "success" && result.url === androidReturn) await pickup(pending, save);
     } finally {
-        abort.abort();
-        WebBrowser.dismissBrowser();
+        await SecureStore.deleteItemAsync(pendingKey).catch(() => {});
+        androidSignIn = false;
     }
 }
 
-export async function resumeWebLogin(save: SaveSession) {
+export async function resumeLogin(save: SaveSession) {
+    let raw: string | null;
+    if (Platform.OS === "android") {
+        if (androidSignIn) return false;
+        const initialUrl = await Linking.getInitialURL();
+        if (initialUrl !== androidReturn || androidSignIn) return false;
+        androidSignIn = true;
+        try {
+            raw = await SecureStore.getItemAsync(pendingKey);
+            if (!raw) return false;
+            await SecureStore.deleteItemAsync(pendingKey);
+            await pickup(JSON.parse(raw), save);
+            return true;
+        } finally {
+            androidSignIn = false;
+        }
+    }
     if (Platform.OS !== "web" || typeof window === "undefined") return false;
-    const raw = window.sessionStorage.getItem(pendingKey);
+    raw = window.sessionStorage.getItem(pendingKey);
     if (!raw) return false;
     window.sessionStorage.removeItem(pendingKey);
-    const pending = JSON.parse(raw) as Pending;
-    await pickup(pending, save);
+    await pickup(JSON.parse(raw), save);
     return true;
 }

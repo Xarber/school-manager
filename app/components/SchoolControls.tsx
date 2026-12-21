@@ -1,0 +1,145 @@
+import { ComponentProps, ReactNode, useState } from "react";
+import {
+    ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
+} from "react-native";
+import { router, Stack } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeIn, ReduceMotion, useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/constants/useThemes";
+import i18n from "@/constants/i18n";
+import { useAccountData } from "@/data/AccountDataContext";
+
+type Icon = ComponentProps<typeof Ionicons>["name"];
+type Children = { children: ReactNode };
+const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
+
+export function Page({ title, children, managed, wide }: Children & { title: string; managed?: boolean; wide?: boolean }) {
+    const account = useAccountData();
+    const { bottom, left, right } = useSafeAreaInsets();
+    const allowed = account.data.active && account.data.xcenter;
+    return (
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+            contentContainerStyle={{ paddingBottom: bottom + 32, paddingLeft: left, paddingRight: right }}>
+            <Stack.Screen options={{ title }} />
+            <View style={[styles.page, { maxWidth: wide ? 1120 : 740 }]}>
+                {managed && !allowed ? (
+                    account.loading ? <ActivityIndicator /> : (
+                        <Section title={i18n.t("commonActions.signInRequired")} icon="lock-closed-outline">
+                            <Action label={i18n.t("commonActions.signIn")} icon="person-circle-outline"
+                                primary onPress={() => router.push("/welcome/account/login")} />
+                        </Section>
+                    )
+                ) : children}
+            </View>
+        </ScrollView>
+    );
+}
+
+export function Section({ title, icon, children }: Children & { title?: string; icon?: Icon }) {
+    const theme = useTheme();
+    return (
+        <View style={[styles.section, { backgroundColor: theme.card }]}>
+            {!!title && (
+                <View style={styles.row}>
+                    {icon && <Ionicons accessible={false} name={icon} color={theme.text} size={22} />}
+                    <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
+                </View>
+            )}
+            {children}
+        </View>
+    );
+}
+
+export function Row({ children }: Children) {
+    return <View style={styles.row}>{children}</View>;
+}
+
+export function Note({ children, alert, strong }: Children & { alert?: boolean; strong?: boolean }) {
+    const theme = useTheme();
+    return (
+        <Text selectable accessibilityRole={alert ? "alert" : undefined} accessibilityLiveRegion={alert ? "polite" : undefined}
+            style={[styles.body, { color: theme.text, fontWeight: strong ? "600" : "400" }]}>
+            {children}
+        </Text>
+    );
+}
+
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+    const theme = useTheme();
+    return (
+        <View style={styles.field}>
+            <Text style={{ color: theme.text, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+            <TextInput accessibilityLabel={label} placeholderTextColor={theme.type === "dark" ? "#b9c3d6" : "#596376"}
+                style={[styles.input, {
+                    color: theme.text, backgroundColor: theme.background, borderColor: theme.disabled,
+                }, props.multiline && styles.multiline, style]} {...props} />
+        </View>
+    );
+}
+
+type ActionProps = {
+    label: string;
+    onPress: () => void;
+    icon?: Icon;
+    primary?: boolean;
+    danger?: boolean;
+    disabled?: boolean;
+    selected?: boolean;
+    busy?: boolean;
+};
+
+export function Action({ label, onPress, icon, primary, danger, disabled, selected, busy }: ActionProps) {
+    const theme = useTheme();
+    const reduced = useReducedMotion();
+    const accent = theme.type === "dark" ? "#a5cbff" : "#124f9d";
+    const warning = theme.type === "dark" ? "#ffb9b1" : "#98262a";
+    const foreground = disabled ? theme.text : primary ? "#fff" : danger ? warning : selected ? accent : theme.text;
+    const backgroundColor = primary && !disabled ? (danger ? "#a42c32" : "#135bb6") : theme.card;
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={label}
+            accessibilityState={{ disabled: disabled || busy, busy, selected }}
+            disabled={disabled || busy} onPress={onPress} pressRetentionOffset={10}
+            style={({ pressed }) => [styles.action, {
+                backgroundColor, borderColor: selected ? accent : "transparent",
+                opacity: pressed ? 0.75 : disabled ? 0.62 : 1,
+                transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
+            }]}>
+            {busy ? <ActivityIndicator size="small" color={foreground} /> : icon && (
+                <Ionicons accessible={false} name={icon} size={20} color={foreground} />
+            )}
+            <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
+        </Pressable>
+    );
+}
+
+export function ConfirmAction({ prompt, ...props }: ActionProps & { prompt: string }) {
+    const [confirm, setConfirm] = useState(false);
+    if (!confirm) return <Action {...props} onPress={() => setConfirm(true)} />;
+    return (
+        <Animated.View entering={enter} style={styles.confirm}>
+            <Note strong>{prompt}</Note>
+            <Row>
+                <Action label={i18n.t("commonActions.cancel")} onPress={() => setConfirm(false)} />
+                <Action {...props} primary onPress={() => { setConfirm(false); props.onPress(); }} />
+            </Row>
+        </Animated.View>
+    );
+}
+
+const styles = StyleSheet.create({
+    page: { width: "100%", alignSelf: "center", padding: 16, gap: 16 },
+    section: { padding: 16, gap: 12, borderRadius: 16 },
+    row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
+    title: { flexShrink: 1, fontSize: 19, fontWeight: "600", letterSpacing: -0.3 },
+    body: { fontSize: 16, lineHeight: 23, flexShrink: 1 },
+    field: { gap: 6, minWidth: 0 },
+    input: { minHeight: 48, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 10, fontSize: 16, borderWidth: 1 },
+    multiline: { minHeight: 96, textAlignVertical: "top" },
+    action: {
+        minHeight: 48, minWidth: 48, maxWidth: "100%", paddingVertical: 10, paddingHorizontal: 14, gap: 8,
+        flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderRadius: 12,
+    },
+    actionText: { flexShrink: 1, textAlign: "center", fontSize: 16, fontWeight: "600" },
+    confirm: { gap: 10, width: "100%" },
+});

@@ -1,21 +1,25 @@
 import { devMode } from "./devMode";
 
-let dbpathstmp = {
-    development: "",
-    release: "",
-    allDevPaths: ["http://127.0.0.1:3000", "http://localhost:3000", "http://100.94.102.4:3000", "http://172.20.10.13:3000", "http://192.168.1.19:3000", "http://10.100.16.148:3000", "http://192.168.1.106:3000", "http://10.100.22.66:3000", "http://172.31.44.31:3000", "http://192.168.0.165:3000", "http://10.250.20.88:3000"],
-    allReleasePaths: ["https://schoolmanager-api.xcenter.it"],
-    use: "",
-    useArray: [] as string[]
-};
-
-if (devMode) {
-    dbpathstmp.use = dbpathstmp.allDevPaths[0];
-    dbpathstmp.useArray = dbpathstmp.allDevPaths;
-}
-else {
-    dbpathstmp.use = dbpathstmp.allReleasePaths[0];
-    dbpathstmp.useArray = dbpathstmp.allReleasePaths;
+// One configured deployment at a time. Never race untrusted LAN addresses
+// with the production API or forward a product session to a different host.
+export function serverOrigin(value: string, local = false) {
+    try {
+        const url = new URL(value.trim());
+        const loopback = ["localhost", "127.0.0.1", "[::1]", "10.0.2.2"].includes(url.hostname);
+        if (url.protocol !== "https:" && !(local && loopback && url.protocol === "http:")) return "";
+        if (url.username || url.password || url.search || url.hash || url.pathname !== "/") return "";
+        return url.origin;
+    } catch {
+        return "";
+    }
 }
 
-export const dbpaths = {...dbpathstmp};
+export const defaultServer = serverOrigin(process.env.EXPO_PUBLIC_API_URL
+    ?? (devMode ? "http://127.0.0.1:3000" : "https://schoolmanager-api.xcenter.it"), devMode);
+export const dbpaths = { use: defaultServer };
+
+export function selectServer(value: string) {
+    const origin = serverOrigin(value, devMode);
+    if (!origin) throw new Error("Choose a valid HTTPS server.");
+    dbpaths.use = origin;
+}

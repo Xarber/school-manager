@@ -49,6 +49,7 @@ async function updateComunication({action, classid, title, content, date, time, 
                 requiresConfirmation,
                 confirmationType
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({title: i18n.t("modal.comunication.create.success.title"), message: i18n.t("modal.comunication.create.success.description"), actions: [
                     {
                         title: i18n.t("modal.comunication.create.success.confirm"),
@@ -60,7 +61,7 @@ async function updateComunication({action, classid, title, content, date, time, 
                 ]});
                 setLoading(false);
             }).catch(err => {
-                alert.show({title: i18n.t("modal.comunication.create.error.title"), message: err});
+                alert.show({title: i18n.t("modal.comunication.create.error.title"), message: err.message});
                 setLoading(false);
             })
             break;

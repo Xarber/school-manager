@@ -1,9 +1,19 @@
-# Architecture (overhaul baseline)
+# School Manager architecture
 
-The Expo Router screens live in `app/app`: home, registry, calendar, AI, profile, welcome and modal routes. Common controls live in `app/components`, shared styles/themes and network/app-lock providers in `app/constants`. `app/data/datamanager.ts` contains the shared models, local cache and API operations; context providers consume these routines. `app/data/sync.ts` has a background-task scaffold but no completed sync algorithm. The private data and remote records need account-isolated storage.
+## Client
 
-The Express app uses a MongoDB/Mongoose data model and route groups in `server/db`: account/user/session, classes, subjects, lessons, homework, communications, materials, scheduled items, grades, invitations, upload and debug. The previous account design uses email OTP, passkey verification, a signed product JWT and session persistence. Shared class data has member references to internal UserInfo IDs. Preserve these stable associations in migration. School and additional data models exist but functionality is not established by the model alone.
+Expo Router loads the shared providers from `app/app/_layout.tsx`. The index route manages first use. Home, registry, calendar, study, profile and their supporting routes live under `app/app/(tabs)`. Modal forms use the same contexts as their destination pages. `app/components` provides dashboard controls, the official account overview and reusable forms. The platform and appearance contexts live under `app/constants`.
 
-The target X-Center architecture keeps a confidential web registration in the API, binds identity to issuer and subject, stores user-owned records under the user's app container, and stores shared records and files under the app's verified service database. The transition requires explicit legacy account ownership verification and reconciliation before any source data is removed. See [the integration plan](XCENTER_ID.md).
+The app adopts a single deployment from `app/data/db.ts`. API requests pass through `app/utils/apiFetch.ts`. Web credentials consist of an HttpOnly cookie and a tab marker. Native sessions are in SecureStore. Only the default server may adopt a pre-overhaul session. See [X-Center ID](XCENTER_ID.md) for proof binding, legacy migration and the private data boundary.
 
-GitHub workflows under `.github/workflows` currently run builds on several existing branches. Existing release behavior is preserved pending explicit migration approval.
+`app/data/datamanager.ts` defines the record shapes and keys. Shared contexts read the selected class. `linkedRecords.tsx` gathers only the references of the current owner. An offline class has a separate local ID and never enters a remote roster. Guest data survives login and logout. On signed-in devices the owner and server select the cache namespace. A server rejection for lost membership removes the downloaded copy. See [sync](SYNC.md) for drafts and recovery.
+
+## Service
+
+`server/index.js` constructs the Express application and configures origin checks, request identifiers, health probes and routes. The optional MongoDB connection retains earlier account proofs and supplies records for a restartable import. Managed sessions resolve through `db/providerSessions.js` and the official server SDK. Provider credentials and service keys remain server-side.
+
+`db/principals.js` separates the immutable login identity from mutable profile fields. `db/records.js` provides versioned record operations. Authorization uses the current roster, teacher assignments or school membership at request time. Private data resides in the authenticated user's container. Shared classes, membership, exchanges and collaborative data use private service records. The API returns purpose-specific views. [API](API.md) describes the route groups.
+
+## Delivery
+
+The established GitHub workflows build on the existing release and development branches. The overhaul integrates through testing. Building, publishing and deploying are independent steps. The UADS queue records their evidence and prerequisites.

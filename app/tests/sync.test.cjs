@@ -1,0 +1,112 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const load = require("./load.cjs");
+
+const account = { origin: "https://school.test", userid: "student", xcenter: true, active: true, token: "secret" };
+const peer = { ...account, userid: "teacher" };
+const path = "/api/classes";
+const live = async () => account;
+const fixture = () => {
+    const storage = new Map();
+    const api = load("data/outbox.ts", storage);
+    const key = api.cacheKeyFor("class:123", account);
+    return { api, storage, key };
+};
+
+test("a draft survives a restart and never contains authentication credentials", async () => {
+    const { api, key, storage } = fixture();
+    await api.enqueue(account, key, path, { token: "secret", settings: { access_token: "secret", name: "A" } }, 8);
+    assert.ok(!JSON.stringify([...storage]).includes("secret"));
+    const next = load("data/outbox.ts", storage);
+    const [edit] = await next.pendingChanges(account);
+    assert.equal(edit.body.settings.name, "A");
+    assert.equal(edit.revision, 8);
+    assert.equal((await next.pendingChanges(peer)).length, 0);
+    assert.equal((await next.pendingChanges({ ...account, origin: "https://other.test" })).length, 0);
+    await assert.rejects(api.enqueue(account, key, "/api/invitation", {}, 4));
+    await assert.rejects(api.enqueue(account, key, path, {}, -1));
+    await assert.rejects(api.enqueue(peer, key, path, {}, 5));
+    const old = [{ keys: { token: "old-token" }, data: { title: "Keep my draft" } }];
+    storage.set("previous", JSON.stringify(old));
+    await api.protectLegacyQueue("previous");
+    assert.deepEqual(JSON.parse(storage.get("previous")), [{ keys: {}, data: { title: "Keep my draft" } }]);
+});
+
+test("reconnect uploads only the latest local edit with its initial base revision", async () => {
+    const { api, key, storage } = fixture();
+    await Promise.all(["A", "B"].map(name => api.enqueue(account, key, path, { name }, 2)));
+    let sent = 0;
+    const send = async (edit, token) => {
+        sent++;
+        assert.equal(edit.body.name, "B");
+        assert.equal(edit.revision, 2);
+        assert.equal(token, account.token);
+        return { status: 200, revision: 3, data: { name: "B" } };
+    };
+    await api.flush(account, { current: async () => peer, send });
+    assert.equal(sent, 0);
+    await Promise.all([api.flush(account, { current: live, send }), api.flush(account, { current: live, send })]);
+    assert.equal(sent, 1);
+    assert.equal((await api.pendingChanges(account)).length, 0);
+    assert.deepEqual(JSON.parse(storage.get(key)), { name: "B", _revision: 3 });
+});
+
+test("a response never discards a later edit or an edit from an interrupted session", async () => {
+    const { api, key } = fixture();
+    await api.enqueue(account, key, path, { name: "A" }, 5);
+    await api.flush(account, { current: live, send: async () => {
+        await api.enqueue(account, key, path, { name: "B" }, 5);
+        return { status: 200, revision: 6 };
+    } });
+    const [pending] = await api.pendingChanges(account);
+    assert.equal(pending.body.name, "B");
+    assert.equal(pending.revision, 6);
+    let loggedIn = true;
+    await api.flush(account, { current: async () => loggedIn ? account : peer, send: async () => {
+        loggedIn = false;
+        return { status: 200, revision: 7 };
+    } });
+    assert.equal((await api.pendingChanges(account))[0].id, pending.id);
+});
+
+test("retry uncertain uploads, hold conflicts for review, clear inaccessible cache entries", async () => {
+    const { api, key, storage } = fixture();
+    await api.enqueue(account, key, path, { name: "Local" }, 1);
+    storage.set(key, "private");
+    const run = status => api.flush(account, { current: live, send: async () => ({ status }) });
+    for (const status of [401, 408, 429, 503]) {
+        await run(status);
+        assert.equal((await api.pendingChanges(account))[0].issue, undefined);
+    }
+    await run(412);
+    const [conflict] = await api.pendingChanges(account);
+    assert.equal(conflict.issue, "conflict");
+    await api.flush(account, { current: live, send: assert.fail });
+    await api.resolveChange(account, conflict.id, { _revision: 2 }, true);
+    assert.equal((await api.pendingChanges(account))[0].revision, 2);
+    await run(403);
+    const [denied] = await api.pendingChanges(account);
+    assert.equal(denied.issue, "access");
+    assert.equal(storage.has(key), false);
+    await assert.rejects(api.resolveChange(account, denied.id, {}, true));
+    await api.resolveChange(account, denied.id, {}, false);
+    assert.equal((await api.pendingChanges(account)).length, 0);
+});
+
+test("paused categories do not upload, cache cleaning preserves guest work, drafts and other owners", async () => {
+    const { api, storage } = fixture();
+    const prefix = "@app";
+    const draft = api.cacheKeyFor(prefix + ":userData", account);
+    const personal = api.cacheKeyFor(prefix + ":personal:1", account);
+    const removable = api.cacheKeyFor(prefix + ":classData:1", account);
+    const retained = [draft, personal, api.cacheKeyFor(prefix + ":classData:1", peer), prefix + ":classData:oflclsid",
+        "schoolmanager.introduction.completed", "ideas"];
+    for (const id of [...retained, removable]) storage.set(id, "preserve");
+    await api.enqueue(account, draft, "/api/account", { settings: {} }, 4);
+    await api.enqueue(account, personal, "/api/personal", { category: "planner" }, 1);
+    await api.flush(account, { current: live, send: assert.fail, settings: { settings: false, planner: false, study: true } });
+    await api.clearCachedRecords(account, prefix);
+    assert.ok(!storage.has(removable));
+    assert.ok(retained.every(key => storage.has(key)));
+    assert.equal((await api.pendingChanges(account)).length, 2);
+});

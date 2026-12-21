@@ -32,6 +32,7 @@ async function updateClass({action, name, description, setLoading, create, alert
                 name,
                 description
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({title: i18n.t("modal.class.create.success.title"), message: i18n.t("modal.class.create.success.description"), actions: [
                     {
                         title: i18n.t("modal.class.create.success.confirm"),
@@ -44,9 +45,8 @@ async function updateClass({action, name, description, setLoading, create, alert
                 ]});
 
             }).catch(err => {
-                alert.show({title: i18n.t("modal.class.create.error.title"), message: err});
-            })
-            setLoading(false);
+                alert.show({title: i18n.t("modal.class.create.error.title"), message: err.message});
+            }).finally(() => setLoading(false));
             break;
         default:
             setLoading(false);

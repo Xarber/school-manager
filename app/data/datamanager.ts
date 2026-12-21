@@ -1,10 +1,14 @@
+import { cacheKeyFor, enqueue, pendingChanges, type Fields } from "./outbox";
+import { refreshData, syncNow, watchRefresh } from "./sync";
+import { randomUUID } from "expo-crypto";
+import { apiFetch } from "@/utils/apiFetch";
 import { createLocalClassItem, isLocalClassKey, localClassId, watchLocalClass } from "@/data/localClass";
-import { readAccount, writeAccount } from "@/utils/accountStorage";
+import { readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from "expo-constants";
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { devMode } from './devMode';
 
@@ -26,20 +30,6 @@ const defaultIndexData = {
 };
 export type IndexData = typeof defaultIndexData;
 
-const defaultOutboxData = [{
-    keys: {
-        app: "" as string,
-        db: "" as string,
-        method: "" as "GET" | "POST",
-        token: "" as string,
-        body: undefined as Object | undefined
-    },
-    data: {} as any,
-    addedAt: "" as string | undefined,
-    editedAt: 0 as number
-}];
-export type OutboxData = typeof defaultOutboxData;
-
 const defaultAccountData = {
     _id: "" as string,
     userid: "" as string,
@@ -47,6 +37,8 @@ const defaultAccountData = {
     userDebug: "" as string | DebugData, // _id rel
     token: "" as string,
     xcenter: false as boolean,
+    persistent: false as boolean,
+    origin: "" as string,
     pushToken: null as string | null,
     locked: false as boolean,
     active: false as boolean,
@@ -77,7 +69,8 @@ const defaultUserInfo = {
     surname: '' as string,
     parentemail: [] as string[],
     email: '' as string,
-    role: 'student' as 'student' | 'teacher',
+    username: '' as string,
+    role: 'student' as 'student' | 'teacher' | 'admin',
     addedAt: '' as string,
     editedAt: 0 as number
 };
@@ -105,7 +98,7 @@ const defaultUserData = {
     userid: "" as string,
     name: "User" as string,
     birthday: "" as string,
-    userInfo: "" as string | UserInfo, // _id rel
+    userInfo: defaultUserInfo as string | UserInfo, // _id rel
     settings: defaultUserSettings as UserSettings,
     classes: [] as string[] | ClassData[], // _id rel
     grades: [] as string[] | GradeData[], // _id rel
@@ -410,316 +403,259 @@ const defaultSessionData = {
 };
 export type SessionData = typeof defaultSessionData;
 
-function scopedCacheKey(appkey: string | null, dbkey: string | null, account: any): string | null {
-    if (!appkey || !dbkey || isLocalClassKey(appkey)) return appkey;
-    if (account.xcenter && account.userid && account.active) return appkey + ":owner:" + account.userid;
-    if (!account.active && account.xcenter) return appkey + ":guest";
-    return appkey;
+function scopedCacheKey(key: string | null, db: string | null, account: StoredAccount) {
+    if (!key || !db || isLocalClassKey(key)) return key;
+    if (account.active && !account.userid && !account.username) return null;
+    return cacheKeyFor(key, account);
 }
 
-export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: Object = {}) {
-    const [data, setData]: any = useState(defaultValue);
+async function post(path: string, token: string, body: object) {
+    const response = await apiFetch(path, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+            "Accept-Language": i18n.locale,
+        },
+        body: JSON.stringify(body),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+        throw Object.assign(new Error(result.error || response.statusText || "Request failed"), { status: response.status });
+    }
+    return result;
+}
+
+// Never put a populated roster, profile, or unrelated settings in a queued
+// edit. Only send fields owned by the update operation.
+function updatePayload(db: string, body: object, value: Fields) {
+    if (db === "/api/account") return { settings: value.settings, completedhomework: value.completedhomework };
+    if (db === "/api/classes") return { ...body, name: value.name, notes: value.notes, schedule: value.schedule };
+    return { ...body, ...value };
+}
+
+export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: object = {}) {
+    const [state, setState] = useState({ key: appkey, value: defaultValue });
+    const data = state.key === appkey ? state.value : defaultValue;
+    const setData = (value: any) => setState({ key: appkey, value });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
+    const generation = useRef(0);
+    const accountKey = DataManager.accountData.app;
+    const isAccount = appkey === accountKey;
+    const local = isLocalClassKey(appkey);
+    const identity = useRef<string | null>(null);
 
-    const load = async () => {
-        const storedAccount = await readAccount(DataManager.accountData.app);
-        const userToken = storedAccount.token;
-        let loadDebug = {
-            mode: "pending",
-            operation: "load",
-            key: [dbkey, appkey],
-            body
-        }
+    const load = async (quiet = false) => {
+        const run = ++generation.current;
+        if (quiet !== true) setLoading(true);
+        let cached;
+        let key: string | null = null;
+        const show = (value: any) => {
+            if (generation.current === run) setData(value);
+            return value;
+        };
         try {
-            setLoading(true);
-            const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
-            const localstored = appkey === DataManager.accountData.app
-                ? JSON.stringify(storedAccount)
-                : (cacheKey ? await AsyncStorage.getItem(cacheKey) : null);
-            let isOfflineId = isLocalClassKey(appkey);
-            if (dbkey != null && !!userToken && network.serverReachable && !isOfflineId) {
-                loadDebug.mode = "database";
-                const stored = await fetch(network.serverPath + dbkey + DataManager.db.get, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + userToken,
-                        'Accept-Language': i18n.locale
-                    },
-                    body: JSON.stringify(body)
-                })
-                .then(async response => {
-                    const responseData = await response.json().catch(() => ({}));
-                    if (response.ok && responseData.success) return responseData;
-                    else throw Object.assign(new Error(responseData.error || response.statusText), { status: response.status });
-                });
-                if (cacheKey) await AsyncStorage.setItem(cacheKey, JSON.stringify(stored.data));
-                setData(stored.data);
-                return stored.data;
-            } else {
-                loadDebug.mode = "local";
-                let outputData = localstored ? (JSON.parse(localstored) as any) : { ...defaultValue, _loaded: false };
-                setData(outputData);
-                return outputData;
+            const account = await readAccount(accountKey);
+            if (generation.current !== run) return;
+            identity.current = account.token;
+            setError(null);
+            if (isAccount) return show({ ...defaultValue, ...account });
+            key = scopedCacheKey(appkey, dbkey, account);
+            cached = key ? await AsyncStorage.getItem(key) : null;
+            if (!cached && !account.active && (appkey === DataManager.userData.app || appkey === DataManager.debugData.app)) {
+                const older = await AsyncStorage.getItem(appkey);
+                const candidate = older && JSON.parse(older);
+                if (candidate && !candidate._id && !candidate.userid && !candidate.classes?.length) cached = older;
             }
-        } catch (err) {
-            console.error(err);
-            loadDebug.mode = "failed";
-            setError(err instanceof Error ? err.message : 'Load failed');
-            const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
-            const status = (err as { status?: number }).status;
-            const canUseCache = status === undefined || status >= 500;
-            const cached = canUseCache && cacheKey && appkey !== DataManager.accountData.app
-                ? await AsyncStorage.getItem(cacheKey) : null;
-            if (!canUseCache && cacheKey) await AsyncStorage.removeItem(cacheKey);
-            const outputData = cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false };
-            setData(outputData);
-            return outputData;
+            if (dbkey && account.token && network.serverPath && account.origin === network.serverPath && !local) {
+                const stored = await post(network.serverPath + dbkey + "/get", account.token, body);
+                if (generation.current !== run) return;
+                const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
+                if (pending && pending.issue !== "access") {
+                    // A remote refresh must not erase the user's unsent draft.
+                    const draft = cached && JSON.parse(cached);
+                    return show(draft || { ...stored.data, ...pending.body, _revision: pending.revision });
+                }
+                if (generation.current !== run) return;
+                if (stored.data?.syncOptions?.settings === false && cached) {
+                    const localUser = JSON.parse(cached);
+                    stored.data.settings = localUser.settings;
+                    stored.data.completedhomework = localUser.completedhomework;
+                }
+                if (key && stored.data !== undefined) await AsyncStorage.setItem(key, JSON.stringify(stored.data));
+                return show(stored.data);
+            }
+            if (!cached && !account.active && appkey === DataManager.userData.app) {
+                await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
+                return show({ ...defaultUserData, settings: { ...defaultUserSettings, activeClassId: localClassId } });
+            }
+            return show(cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false });
+        } catch (cause) {
+            if (generation.current !== run) return;
+            setError(cause instanceof Error ? cause.message : "Load failed");
+            const status = (cause as { status?: number }).status;
+            if (key && (status === 403 || status === 404)) await AsyncStorage.removeItem(key);
+            if ((!status || status >= 500) && cached) {
+                try { return show(JSON.parse(cached)); } catch { /* Leave corrupt data recoverable. */ }
+            }
+            return show({ ...defaultValue, _loaded: false });
         } finally {
-            //console.log(loadDebug);
-            setLoading(false);
+            if (generation.current === run) setLoading(false);
         }
     };
 
-    const save = async (newValue: Object) => {
-        const storedAccount = await readAccount(DataManager.accountData.app);
-        const userToken = storedAccount.token;
-        (newValue as any).editedAt = Date.now();
-        let loadDebug = {
-            mode: "pending",
-            operation: "save",
-            key: [dbkey, appkey],
-            body
-        }
+    const save = async (newValue: any): Promise<any> => {
+        const run = ++generation.current;
         try {
-            let updated = { data: newValue };
-            let isOfflineId = isLocalClassKey(appkey);
-            if (dbkey != null && !!userToken && network.serverReachable && !isOfflineId) {
-                loadDebug.mode = "database";
-                const response = await fetch(network.serverPath + dbkey + DataManager.db.update, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + userToken,
-                        'Accept-Language': i18n.locale
-                    },
-                    body: JSON.stringify({...body, ...newValue})
-                })
-                .then(async response => {
-                    let responseData = await response.json() as any;
-                    if (response.ok) return responseData;
-                    else throw new Error(responseData.error || response.statusText);
-                });
-                if (!response.success) throw new Error(response.error || response.message || 'Save failed');
-            } else if (dbkey != null && !!userToken && !isOfflineId) {
-                // Save operation to outbox
-                loadDebug.mode = "outbox";
-                let outbox = JSON.parse((await AsyncStorage.getItem(DataManager.outbox.app)) ?? "[]");
-                let outboxData = {
-                    keys: {
-                        app: appkey,
-                        db: dbkey,
-                        method: "POST",
-                        token: userToken,
-                        body: body
-                    },
-                    data: { data: newValue },
-                    addedAt: new Date().toISOString(),
-                    editedAt: Date.now()
-                } as OutboxData[0];
-                outbox.push(outboxData);
-                await AsyncStorage.setItem(DataManager.outbox.app, JSON.stringify(outbox));
-            } else {
-                loadDebug.mode = "local";
+            const account = await readAccount(accountKey);
+            const key = scopedCacheKey(appkey, dbkey, account);
+            if (!isAccount && !local && identity.current !== account.token) throw new Error("Account changed.");
+            let next: Fields = { ...newValue, editedAt: Date.now(), _loaded: true };
+            if (isAccount) {
+                const saved = await writeAccount(accountKey, next as StoredAccount);
+                if (!saved) throw new Error("Account changed.");
+                return readAccount(accountKey);
+            } else if (dbkey === "/api/account" && account.xcenter && data.syncOptions?.settings === false && key) {
+                await AsyncStorage.setItem(key, JSON.stringify(next));
+            } else if (dbkey && account.token && !local) {
+                const payload = account.xcenter ? updatePayload(dbkey, body, next) : { ...body, ...next };
+                if (account.xcenter && key && Number.isSafeInteger(data?._revision)) {
+                    // Persist first, including on a connected device. The same mutation
+                    // identifier survives lost responses and process restarts.
+                    await enqueue(account, key, dbkey, payload, data._revision);
+                    await AsyncStorage.setItem(key, JSON.stringify(next));
+                    if (network.serverPath) {
+                        await syncNow(false).catch(() => {});
+                        const saved = await AsyncStorage.getItem(key);
+                        if (saved) next = JSON.parse(saved);
+                        const queued = (await pendingChanges(account)).find(edit => edit.key === key);
+                        if (queued?.issue) throw new Error("Review unsynced changes in Manage account & data.");
+                    }
+                } else {
+                    if (!network.serverPath) throw new Error("Connect to School Manager to finish this change.");
+                    const result = await post(network.serverPath + dbkey + "/update", account.token,
+                        { ...payload, _mutation: randomUUID() });
+                    if (result.data && !Array.isArray(result.data)) next = { ...next, ...result.data };
+                    if (Number.isSafeInteger(result.revision)) next._revision = result.revision;
+                    if (key) await AsyncStorage.setItem(key, JSON.stringify(next));
+                }
+            } else if (key) {
+                await AsyncStorage.setItem(key, JSON.stringify(next));
             }
-            if (appkey === DataManager.accountData.app) await writeAccount(appkey, updated.data);
-            else {
-                const cacheKey = scopedCacheKey(appkey, dbkey, storedAccount);
-                if (cacheKey) await AsyncStorage.setItem(cacheKey, JSON.stringify(updated.data));
+            if (generation.current === run) {
+                setError(null);
+                setData(next);
             }
-            setData(updated.data);
-            return updated.data;
-        } catch (err) {
-            console.error(err);
-            loadDebug.mode = "failed";
-            setError('Save failed');
-            return data;
+            return next;
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Save failed");
+            return null;
         } finally {
-            //console.log(loadDebug);
+            if (generation.current === run) setLoading(false);
         }
     };
 
     const remove = async () => {
-        try {
-            if (appkey) await AsyncStorage.removeItem(appkey);
-            setData(defaultValue);
-            return true;
-        } catch (err) {
-            setError('Clear failed');
-            return false;
-        }
-    }
+        const account = await readAccount(accountKey);
+        const key = scopedCacheKey(appkey, dbkey, account);
+        if (isAccount) await writeAccount(accountKey, { active: false, token: "" });
+        else if (key) await AsyncStorage.removeItem(key);
+        setData(defaultValue);
+        return true;
+    };
 
-    const clear = async () => {
-        try {
-            await AsyncStorage.clear();
-            setData(defaultValue);
-            return true;
-        } catch (err) {
-            setError('Clear failed');
-            return false;
-        }
-    }
-
+    const reload = useEffectEvent(load);
+    const serialized = JSON.stringify(body);
     useEffect(() => {
-        load();
-    }, [appkey]);
-
-    useEffect(() => {
-        if (!isLocalClassKey(appkey)) return;
-        return watchLocalClass(key => { if (key === appkey) void load(); });
-        // The local key determines the subscription and the local store.
+        void reload();
+        const accountChanged = watchAccount(() => {
+            if (!local) {
+                if (!isAccount) setData(defaultValue);
+                void reload();
+            }
+        });
+        const refreshed = watchRefresh(key => {
+            if (!local && dbkey && (!key || key === appkey || (appkey && key.startsWith(appkey + ":owner:")))) {
+                void reload(true);
+            }
+        });
+        const changed = local ? watchLocalClass(key => {
+            if (key === appkey) void reload(true);
+        }) : undefined;
+        return () => {
+            generation.current++;
+            accountChanged();
+            refreshed();
+            changed?.();
+        };
+        // Caller literals are intentionally compared by their serialized values.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [appkey]);
+    }, [appkey, dbkey, local, serialized]);
 
-    return { data, loading, error, load, save, remove, clear };
+    return { data, loading: loading || state.key !== appkey, error, load, save, remove, clear: remove };
 }
 
-export function DataLoader({ id, keys, body, onLoad }: { id: string, keys: { db: string, app: string, default: any }, body: Object, onLoad: (id: string, data: any) => void }) {
-    const item = useAppDataSync(
-        keys.db,
-        `${keys.app}:${id}`,
-        keys.default,
-        body
-    );
+type LoaderProps = {
+    id: string;
+    keys: { db: string; app: string; default: unknown };
+    body: object;
+    onLoad: (id: string, entry: any) => void;
+    onUnavailable?: (id: string, entry: null) => void;
+};
 
+export function DataLoader({ id, keys, body, onLoad, onUnavailable }: LoaderProps) {
+    const item = useAppDataSync(keys.db, keys.app + ":" + id, keys.default, body);
+    const publish = useEffectEvent(() => {
+        if (item.data?._loaded === false || !item.data) onUnavailable?.(id, null);
+        else onLoad(id, { data: item.data, save: item.save, reload: item.load });
+    });
     useEffect(() => {
-        if (!item.loading && item.data._loaded != false) {
-            onLoad(id, {
-                data: item.data,
-                save: item.save,
-                reload: item.load
-            });
-        }
-    }, [item.loading, item.data, id, onLoad]);
-
-    useEffect(() => {
-        item.load();
-    }, [JSON.stringify(body)]);
-
+        if (!item.loading) publish();
+    }, [item.loading, item.data, id]);
     return null;
 }
 
-export function useDBitem(dbkey: string, defaultData: Object, body: Object = {}) {
-    const [data, setData]: any = useState({ _id: null });
-    const [loading, setLoading] = useState(true);
+export function useDBitem(dbkey: string, defaultData: object, body: object = {}) {
+    const [data, setData] = useState<any>(defaultData);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
 
-    const create = async (itemdata: Object) => {
+    const update = async (operation: "create" | "delete", input: object) => {
         setLoading(true);
-        const storedAccount = await readAccount(DataManager.accountData.app);
-        const userToken = storedAccount.token;
-        let loadDebug = {
-            mode: "pending",
-            operation: "create",
-            key: [dbkey],
-            body
-        }
+        setError(null);
         try {
-            const payload = { ...body, ...itemdata } as { classid?: string; [key: string]: unknown };
-            if (payload.classid === localClassId) {
+            const payload: Fields = { ...body, ...input };
+            if (payload.classid === localClassId && operation === "create") {
                 const kind = dbkey === DataManager.subjectData.db ? "subject"
                     : dbkey === DataManager.lessonData.db ? "lesson"
                     : dbkey === DataManager.homeworkData.db ? "homework" : undefined;
-                if (!kind) throw new Error("This action requires a shared class.");
+                if (!kind) throw new Error(i18n.t("components.saveFailed"));
                 const id = await createLocalClassItem(kind, payload, DataManager);
                 setData(id);
                 return id;
             }
-            if (!!userToken && network.serverReachable) {
-                loadDebug.mode = "database";
-                const response = await fetch(network.serverPath + dbkey + DataManager.db.create, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + userToken,
-                        'Accept-Language': i18n.locale
-                    },
-                    body: JSON.stringify({...body, ...itemdata})
-                })
-                .then(async response => {
-                    let responseData = await response.json() as any;
-                    if (response.ok) return responseData;
-                    else throw new Error(responseData.error || response.statusText);
-                });
-                if (response.success) setData(response.data);
-                else throw new Error(response.error || response.message || 'Create failed');
-                return response.data;
-            } else {
-                loadDebug.mode = "no-token";
-                throw new Error('Create failed: ' + ((!!userToken) ? 'Offline' : 'No token'));
+            const account = await readAccount(DataManager.accountData.app);
+            if (!account.token || !network.serverPath || account.origin !== network.serverPath) {
+                throw new Error(i18n.t("components.saveFailed"));
             }
-        } catch (err) {
-            console.error(err);
-            loadDebug.mode = "failed";
-            setError(err instanceof Error ? err.message : 'Create failed');
-            setData({});
-            return {};
+            const result = await post(network.serverPath + dbkey + DataManager.db[operation], account.token, payload);
+            setData(operation === "delete" ? defaultData : result.data);
+            if (dbkey === DataManager.classData.db) refreshData(DataManager.userData.app);
+            if (payload.classid) refreshData(DataManager.classData.app + ":" + payload.classid);
+            if (payload.subjectid) refreshData(DataManager.subjectData.app + ":" + payload.subjectid);
+            return operation === "delete" ? true : result.data;
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : i18n.t("components.saveFailed"));
+            return null;
         } finally {
-            //console.log(loadDebug);
             setLoading(false);
         }
     };
 
-    const remove = async () => {
-        setLoading(true);
-        const storedAccount = await readAccount(DataManager.accountData.app);
-        const userToken = storedAccount.token;
-        let loadDebug = {
-            mode: "pending",
-            operation: "remove",
-            key: [dbkey],
-            body
-        }
-        try {
-            if (!!userToken && network.serverReachable) {
-                loadDebug.mode = "database";
-                const response = await fetch(network.serverPath + dbkey + DataManager.db.delete, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + userToken,
-                        'Accept-Language': i18n.locale
-                    },
-                    body: JSON.stringify({ ...body, _id: data._id })
-                })
-                .then(async response => {
-                    let responseData = await response.json() as any;
-                    if (response.ok) return responseData;
-                    else throw new Error(responseData.error || response.statusText);
-                });
-                if (response.success) setData({ _id: null });
-                else throw new Error(response.error || response.message || 'Delete failed');
-                return { _id: null };
-            } else {
-                loadDebug.mode = "no-token";
-                throw new Error('Delete failed: ' + ((!!userToken) ? 'Offline' : 'No token'));
-            }
-        } catch (err) {
-            console.error(err);
-            loadDebug.mode = "failed";
-            setError(err instanceof Error ? err.message : 'Delete failed');
-            return false;
-        } finally {
-            //console.log(loadDebug);
-            setLoading(false);
-        }
-    };
-
-    return { data, loading, error, create, remove };
+    return { data, loading, error, create: (input: object) => update("create", input), remove: () => update("delete", { _id: data._id }) };
 }
 
 export async function prepareOfflineData({userInfo, keys}: {userInfo: UserInfo, keys: { db: string, app: string, default: any, offline: string }}) {
@@ -733,7 +669,7 @@ export async function prepareOfflineData({userInfo, keys}: {userInfo: UserInfo, 
                     _id: localClassId,
                     name: i18n.t("profile.class.offlineclass.name"),
                     notes: [i18n.t("profile.class.offlineclass.description")],
-                    teachers: [userInfo]
+                    teachers: [{ ...defaultUserInfo, _id: localClassId, role: "teacher" }]
                 } as ClassData;
                 break;
             default:
@@ -743,8 +679,7 @@ export async function prepareOfflineData({userInfo, keys}: {userInfo: UserInfo, 
     }
 }
 
-console.log(`\n[DATAMANAGER]\nRunning in ${env} mode;\nisProductionBinary: ${isProductionBinary};\nisStoreClient: ${isStoreClient};\nisExpoGo: ${isExpoGo};\nisDevClient: ${isDevClient}\nUsing local DB: ${(devMode) ? "true" : "false"}\n`);
-let dmappkey = `@app${devMode ? ":dev" : ""}`
+const dmappkey = `@app${devMode ? ":dev" : ""}`
 export const DataManager = {
     db: {
         // connect: dbpaths.use, // use useNetworkContext().serverPath
@@ -760,7 +695,7 @@ export const DataManager = {
             // Use Network Context
             /*
                 try {
-                    const res = await fetch(DataManager.db.connect);
+                    const res = await apiFetch(DataManager.db.connect);
                     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                     const data = await res.json();
                     console.log(data);
@@ -780,11 +715,6 @@ export const DataManager = {
     appkey: dmappkey,
     offline: {
         ids: ["oflclsid"]
-    },
-    outbox: {
-        app: `${dmappkey}:outbox`,
-        db: null,
-        default: defaultOutboxData
     },
     index: {
         app: `${dmappkey}:idIndex`,

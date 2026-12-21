@@ -1,129 +1,77 @@
 import { dbpaths } from "@/data/db";
 import * as NetInfo from "@react-native-community/netinfo";
-import { NetInfoStateType } from "@react-native-community/netinfo";
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-type NetworkContextType = {
+type NetworkState = {
     ready: boolean;
     isOnline: boolean | null;
     serverReachable: boolean | null;
     uploadsAllowed: boolean | null;
     serverPath: string | null;
-    type: NetInfoStateType | null;
-    refresh: () => void;
+    type: NetInfo.NetInfoStateType | null;
 };
 
-const NetworkContext = createContext<NetworkContextType | null>(null);
+const initial: NetworkState = {
+    ready: false, isOnline: null, serverReachable: null,
+    uploadsAllowed: null, serverPath: null, type: null,
+};
 
+const NetworkContext = createContext<(NetworkState & { refresh: () => void }) | null>(null);
+
+export async function checkServer(origin: string, signal?: AbortSignal) {
+    if (!origin) return null;
+    const response = await fetch(origin + "/", { signal, redirect: "error", credentials: "omit", cache: "no-store" });
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body.success && typeof body.serverTime === "number" && typeof body.uploadsEnabled === "boolean"
+        ? body : null;
+}
 
 export function NetworkProvider({ children }: { children: React.ReactNode }) {
-    const [ready, setReady] = useState(false);
-    const [isOnline, setIsOnline] = useState<boolean | null>(null);
-    const [serverReachable, setIsServerReachable] = useState<boolean | null>(null);
-    const [serverPath, setServerPath] = useState<string | null>(null);
-    const [uploadsAllowed, setUploadsAllowed] = useState<boolean | null>(null);
-    const [type, setType] = useState<NetInfoStateType | null>(null);
-    const refreshingRef = useRef(false);
+    const [state, setState] = useState(initial);
+    const active = useRef<AbortController | null>(null);
 
-    const findWorkingServer = async () => {
-        const allServerPaths = dbpaths.useArray;
-
-        const checks = allServerPaths.map(path =>
-            fetch(path)
-                .then(async r => {
-                    let json = (await r.json());
-                    let okay = r.ok && json.success;
-                    return (okay ? {path, response: json} : null);
-                })
-                .catch(() => null)
-        );
-
-        const first = await new Promise<{path: string, response: any} | null>(resolve => {
-            let resolved = false;
-
-            const timeout = setTimeout(() => {
-                if (!resolved) {
-                    resolved = true;
-                    resolve(null);
-                }
-            }, 10000); // 10s
-
-            checks.forEach(p => {
-                p.then(result => {
-                    if (!resolved && result) {
-                        resolved = true;
-                        clearTimeout(timeout);
-                        resolve(result);
-                    }
-                });
-            });
-
-            Promise.all(checks).then(() => {
-                if (!resolved) {
-                    resolved = true;
-                    clearTimeout(timeout);
-                    resolve(null);
-                }
-            });
+    const refresh = useCallback(async () => {
+        active.current?.abort();
+        const abort = new AbortController();
+        const origin = dbpaths.use;
+        active.current = abort;
+        const timer = setTimeout(() => abort.abort(), 8000);
+        const network = await NetInfo.fetch().catch(() => null);
+        const server = network?.isConnected === false ? null : await checkServer(origin, abort.signal).catch(() => null);
+        clearTimeout(timer);
+        if (active.current !== abort || origin !== dbpaths.use) return;
+        active.current = null;
+        setState({
+            ready: true, serverReachable: Boolean(server), serverPath: server ? origin : null,
+            uploadsAllowed: Boolean(server?.uploadsEnabled), type: network?.type ?? null,
+            isOnline: Boolean(server || (network?.isInternetReachable ?? network?.isConnected)),
         });
-
-        if (first) {
-            // console.warn("[Network] Server found.", first);
-            if (serverPath != first.path) setServerPath(first.path);
-            if (uploadsAllowed != first.response.uploadsEnabled) setUploadsAllowed(first.response.uploadsEnabled);
-            if (serverReachable != true) setIsServerReachable(true);
-            if (first.response.overrideOnline === true && isOnline != true) setIsOnline(true);
-            return first;
-        }
-
-        // console.warn("[Network] No servers are reachable.");
-        if (serverPath != null) setServerPath(null);
-        if (uploadsAllowed != false) setUploadsAllowed(false);
-        if (serverReachable != false) setIsServerReachable(false);
-        return null;
-    }
-
-    const refresh = async () => {
-        if (refreshingRef.current) return;
-        refreshingRef.current = true;
-
-        try {
-            const state = await NetInfo.fetch();
-            let data = {
-                ...state,
-                isOnline: (state.isInternetReachable || state.isConnected)
-            };
-
-            const server = await findWorkingServer();
-            if (!server?.response?.overrideOnline && isOnline != data.isOnline) setIsOnline(data.isOnline);
-            if (type != data.type) setType(data.type);
-            if (ready != true) setReady(true);
-        } finally {
-            refreshingRef.current = false;
-        }
-    };
-
-    useEffect(()=>{
-        const int = setInterval(refresh, 7000);
-
-        return () => clearInterval(int);
     }, []);
 
-    useEffect(()=>{
-        refresh();
-    }, []);
+    useEffect(() => {
+        const unsubscribe = NetInfo.addEventListener(() => void refresh());
+        const foreground = AppState.addEventListener("change", stage => {
+            if (stage === "active") void refresh();
+        });
+        const timer = setInterval(() => {
+            if (AppState.currentState === "active" && !active.current) void refresh();
+        }, state.serverReachable ? 120_000 : 30_000);
+        return () => {
+            unsubscribe();
+            foreground.remove();
+            clearInterval(timer);
+            active.current?.abort();
+            active.current = null;
+        };
+    }, [refresh, state.serverReachable]);
 
-    return (
-        <NetworkContext.Provider value={{ ready, uploadsAllowed, isOnline, type, serverPath, refresh,
-            serverReachable// : false //* Tweak this to test offline app usage
-        }}>
-            {children}
-        </NetworkContext.Provider>
-    );
+    return <NetworkContext.Provider value={{ ...state, refresh }}>{children}</NetworkContext.Provider>;
 }
 
 export function useNetworkContext() {
-  const ctx = useContext(NetworkContext);
-  if (!ctx) throw new Error("useNetworkContext must be used inside NetworkProvider");
-  return ctx;
+    const ctx = useContext(NetworkContext);
+    if (!ctx) throw new Error("useNetworkContext must be used inside NetworkProvider");
+    return ctx;
 }

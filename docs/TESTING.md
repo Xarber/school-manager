@@ -11,3 +11,9 @@ API 745ec3b and client 6fa703a passed seven Node API tests, two Node tests using
 ## 21 December dependency review
 
 Restored both locked Node installations with npm 11.9 on Node 24.14. Removed unused server authentication packages and unused calendar/scripting dependencies, refreshed compatible dependencies and moved the server mail transport to Nodemailer 10 (Node 20 or newer). A mail message rendered in memory without delivery. The initial production audit reported 20 server and 36 app findings. After remediation, npm audit --omit=dev reported zero server findings and nine moderate app findings in the SVG, glob and Expo fingerprint trees. No forced framework downgrade was applied. Remote mail delivery and native bundling are separate checks.
+
+## 21 December account and synchronization checks
+
+At 7f238a8 the API suite passed 19 tests. The loopback server tests use a substitute issuer and app record containers. The legacy migration fixture uses a temporary MongoDB instance, an intercepted mail delivery and a fresh code. Android redirect restrictions, browser cookies, consent, session rotation and sign-out were exercised at the API boundary.
+
+On the client run `npm test`, `npm run typecheck` and `npx expo install --check` inside app. SDK 58 compatibility, TypeScript and 13 client tests passed in this batch. The Android, iOS storage and web adapters in Node tests are test doubles. These tests cover interrupted sign-in, cancellation, blocked cookies, owner isolation, retry, conflict handling and guest record persistence. They do not establish live OAuth or native operation.

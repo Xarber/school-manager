@@ -1,0 +1,34 @@
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+const { join } = require("node:path");
+const { randomUUID } = require("node:crypto");
+const ts = require("typescript");
+
+// Run the same TypeScript module used on-device with isolated platform APIs.
+function load(file, storage = new Map(), modules = {}, globals = {}) {
+    const source = readFileSync(join(__dirname, "..", file), "utf8");
+    const { outputText } = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
+    });
+    const exports = {};
+    const imports = {
+        "@react-native-async-storage/async-storage": {
+            getItem: async key => storage.get(key) ?? null,
+            setItem: async (key, value) => storage.set(key, value),
+            removeItem: async key => storage.delete(key),
+            getAllKeys: async () => [...storage.keys()],
+            multiRemove: async keys => keys.forEach(key => storage.delete(key)),
+        },
+        "expo-crypto": { randomUUID },
+        ...modules,
+    };
+    runInNewContext(outputText, { exports, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,
+        require: name => {
+            if (!(name in imports)) throw new Error("Missing test adapter for " + name);
+            return imports[name];
+        },
+    }, { filename: file });
+    return exports;
+}
+
+module.exports = load;

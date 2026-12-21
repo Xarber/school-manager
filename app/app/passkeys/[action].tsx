@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import { useEffect, useRef, useState } from 'react';
 import { useNetworkContext } from '@/constants/NetworkContext';
 import { Platform, View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
@@ -55,7 +56,7 @@ export default function PasskeysPage() {
 
   const [step, setStep] = useState<"start" | "run" | "complete">("start");
   const accountData = useAccountData();
-  const canAdd = action !== "add" || accountData.data.active || (Platform.OS === "web" && !!exchangeCode);
+  const canAdd = action !== "add" || (accountData.data.active && !accountData.data.xcenter) || (Platform.OS === "web" && !!exchangeCode);
   const canLogin = action !== "login" || !accountData.data.active || (Platform.OS === "web" && !!exchangeCode);
   const router = useRouter();
   const alertRef = useRef<{ show: (props: AlertProps) => void; hide: () => void} | null>(null);
@@ -75,7 +76,7 @@ export default function PasskeysPage() {
       }
 
       try {
-        const response = await fetch(`${network.serverPath}/api/passkeys/get`, { method: "POST" });
+        const response = await apiFetch(`${network.serverPath}/api/passkeys/get`, { method: "POST" });
         if (!response.ok) return false;
 
         const data: { data?: { available?: boolean } } = await response.json();
@@ -118,7 +119,7 @@ export default function PasskeysPage() {
     if (!exchangeCode && !token) return false; // User not authenticated
 
     // Get passkey options
-    const optionsResponse = await fetch(`${passkeyServerPath}/api/passkeys/add`, {
+    const optionsResponse = await apiFetch(`${passkeyServerPath}/api/passkeys/add`, {
       method: "POST",
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -140,7 +141,7 @@ export default function PasskeysPage() {
 
     // Create the passkey
     const credential = await startRegistration({ optionsJSON: options });
-    const verifyResponse = await fetch(`${passkeyServerPath}/api/passkeys/add`, {
+    const verifyResponse = await apiFetch(`${passkeyServerPath}/api/passkeys/add`, {
       method: "POST",
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -171,7 +172,7 @@ export default function PasskeysPage() {
     if (!passkeyServerPath) return false; // Server not ready
     
     // Get passkey options
-    const optionsResponse = await fetch(`${passkeyServerPath}/api/passkeys/update`, {
+    const optionsResponse = await apiFetch(`${passkeyServerPath}/api/passkeys/update`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -192,7 +193,7 @@ export default function PasskeysPage() {
 
     // Authenticate with the passkey
     const credential = await startAuthentication({ optionsJSON: options });
-    const verifyResponse = await fetch(`${passkeyServerPath}/api/passkeys/update`, {
+    const verifyResponse = await apiFetch(`${passkeyServerPath}/api/passkeys/update`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -235,7 +236,7 @@ export default function PasskeysPage() {
       codeVerifier,
     );
 
-    const startResponse = await fetch(`${network.serverPath}/api/passkeys/exchange/start`, {
+    const startResponse = await apiFetch(`${network.serverPath}/api/passkeys/exchange/start`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -258,7 +259,7 @@ export default function PasskeysPage() {
     const resultCode = new URL(browserResult.url).searchParams.get("exchangeCode");
     if (!resultCode) throw new Error("Missing passkey result code");
 
-    const completeResponse = await fetch(`${network.serverPath}/api/passkeys/exchange/complete`, {
+    const completeResponse = await apiFetch(`${network.serverPath}/api/passkeys/exchange/complete`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -286,13 +287,14 @@ export default function PasskeysPage() {
       if (!result) return;
 
       if (action === "login" && typeof result !== "boolean") {
-        await accountData.save({
+        const saved = await accountData.save({
           ...DataManager.accountData.default,
           active: true,
           username: result.email,
           token: result.token,
         });
 
+        if (!saved) throw new Error(i18n.t("accountSync.sessionFailed"));
         router.replace("/welcome/account/link");
         return;
       }
@@ -306,7 +308,6 @@ export default function PasskeysPage() {
 
       setStep("complete");
     } catch (error) {
-      console.error("Passkey action failed", error);
       const alreadyRegistered = action === "add"
         && error instanceof Error
         && error.name === "InvalidStateError";
@@ -399,7 +400,7 @@ export default function PasskeysPage() {
               style={{flex: 1}}
               edges={["bottom", "left", "right", "top"]}
           >
-              <LoggedInPage alert={{show, hide}} />
+              <LoggedInPage />
               <AlertElement ref={alertRef} />
           </SafeAreaView>
       );
@@ -435,7 +436,7 @@ export default function PasskeysPage() {
                 setLoading(true);
                 try {
                   if (requestedName && requestedName !== registeredPasskey.name) {
-                    const renameResponse = await fetch(`${passkeyServerPath}/api/passkeys/rename`, {
+                    const renameResponse = await apiFetch(`${passkeyServerPath}/api/passkeys/rename`, {
                       method: "POST",
                       headers: {
                         Authorization: `Bearer ${accountData.data.token}`,

@@ -63,3 +63,7 @@ SM-02, SM-03, SM-04, SM-07 and SM-08 remain in progress. Isolated API checks exe
 ### School and family access
 
 2f606dd implements the managed server and offline revision contract. For SM-04–07, SM-10 and SM-13 the server now supports institutional challenges, QR admission, events, document and form access, family approval, teacher requests, feedback and reversible administration. Loopback API regression tests covered expiry, duplication, cross-account isolation, stale revisions, file round trips and revoked access. Mobile, browser, real SMTP and issuer checks remain outstanding. SM-14, SM-16 and the remaining client work continue before the application build gate.
+
+### Account and offline client
+
+SM-02, SM-03, SM-07 and SM-08 now include the account overview, fresh profile and photo, secure browser and native sessions, the explicit legacy proof route, scoped caches and revision-checked replay. 7f238a8 supports the Android return and browser origin checks. a5d5e18 aligns Expo SDK 58 modules. Nineteen API tests and thirteen app tests passed with TypeScript and Expo dependency verification. See TESTING.md for environment limits. Real login, device handoff, provider recovery and user-facing sync conflicts still require runtime evidence. Continue SM-04–07, SM-10 and SM-13 in the app. No release or deployment started.

@@ -1,102 +1,78 @@
-import { AccountOverview, type OverviewProfile } from "@authnjs/expo/account-overview";
-import { useEffect, useState } from "react";
-import { AppState, Platform, Text, View } from "react-native";
+import { AccountOverview } from "@authnjs/expo/account-overview";
+import { useEffect, useEffectEvent, useState } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { useNetworkContext } from "@/constants/NetworkContext";
+import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { DataManager } from "@/data/datamanager";
-import { iosBackendSignIn, resumeWebLogin, startXCenterLogin, xcenterClientId } from "@/utils/xcenterLogin";
-import { useTheme } from "@/constants/useThemes";
+import { endSession } from "@/utils/endSession";
+import { useManagedProfile } from "@/utils/useManagedProfile";
+import { iosBackendSignIn, resumeLogin, startXCenterLogin, xcenterClientId } from "@/utils/xcenterLogin";
+import { useAccountSync } from "./AccountSync";
+import { Action, Note } from "./SchoolControls";
 
 export default function XCenterAccount({ onSignedIn, migrate = false }: { onSignedIn?: () => void; migrate?: boolean }) {
-    const network = useNetworkContext();
+    const { serverPath: server } = useNetworkContext();
     const account = useAccountData();
     const user = useUserData();
-    const theme = useTheme();
-    const token: string = account.data.token;
-    const server = network.serverPath;
-    const legacyToken = migrate && !account.data.xcenter ? token : undefined;
-    const [loadedProfile, setLoadedProfile] = useState<{ token: string; profile: OverviewProfile }>();
-    const profile = account.data.xcenter && token && loadedProfile?.token === token
-        ? loadedProfile.profile
-        : null;
+    const { token, xcenter } = account.data;
+    const legacy = migrate && !xcenter ? token : undefined;
+    const { profile, summary, reauthorize, error, reload } = useManagedProfile();
+    const sync = useAccountSync();
     const [message, setMessage] = useState("");
 
-    const saveSession = async (nextToken: string, userid: string) => {
-        await account.save({ ...DataManager.accountData.default, active: true, xcenter: true, token: nextToken, userid });
+    const saveSession = async (nextToken: string, userid: string, persistent: boolean) => {
+        const saved = await account.save({
+            ...DataManager.accountData.default, active: true, xcenter: true, token: nextToken, userid, persistent,
+        });
+        if (!saved) throw new Error(i18n.t("accountSync.sessionFailed"));
         await user.load();
         onSignedIn?.();
     };
 
-    useEffect(() => {
-        resumeWebLogin(saveSession).catch(error => setMessage(error.message));
-        // Only the returning browser page can redeem this one-use transaction.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    useEffect(() => {
-        if (!server || !token || !account.data.xcenter) return;
-        let current = true;
-        const refresh = async () => {
-            try {
-                const headers = { Authorization: "Bearer " + token };
-                const response = await fetch(server + "/api/account/xcenter/profile", { headers });
-                if (!response.ok) throw new Error("X-Center ID profile unavailable.");
-                const { profile: identity } = await response.json();
-                if (!current) return;
-                if (!identity.preferred_username) throw new Error("X-Center ID username is unavailable.");
-                let photo: OverviewProfile["photo"];
-                if (identity.picture) {
-                    const response = await fetch(server + "/api/account/xcenter/avatar", { headers });
-                    if (response.ok) {
-                        const body = await response.json();
-                        if (typeof body.photo === "string") photo = { uri: body.photo };
-                    }
-                }
-                if (!current) return;
-                setLoadedProfile({ token, profile: {
-                    name: [identity.given_name, identity.family_name].filter(Boolean).join(" ") || identity.name,
-                    username: identity.preferred_username, email: identity.email,
-                    photo,
-                } });
-                setMessage("");
-            } catch (error) {
-                if (current) setMessage(error instanceof Error ? error.message : "Profile unavailable.");
-            }
-        };
-        void refresh();
-        const subscription = AppState.addEventListener("change", state => {
-            if (state === "active") void refresh();
-        });
-        const timer = setInterval(() => { if (AppState.currentState === "active") void refresh(); }, 60_000);
-        return () => { current = false; subscription.remove(); clearInterval(timer); };
-    }, [server, token, account.data.xcenter]);
+    const resume = useEffectEvent(() => {
+        if (onSignedIn) resumeLogin(saveSession).catch(cause => setMessage(cause.message));
+    });
+    useEffect(() => { resume(); }, []);
 
     const signOut = async () => {
-        if (server && token) {
-            const response = await fetch(server + "/api/account/xcenter/logout", {
-                method: "POST", headers: { Authorization: "Bearer " + token },
-            });
-            if (!response.ok) throw new Error("Unable to sign out. Please try again.");
+        try {
+            if (!await endSession(account.data, server)) setMessage(i18n.t("accountSync.revokedLocally"));
+        } catch {
+            setMessage(i18n.t("accountSync.sessionFailed"));
         }
-        await account.save({ ...DataManager.accountData.default, xcenter: true });
-        await user.load();
     };
+
+    if (account.loading) return <ActivityIndicator />;
+    if (migrate && !legacy) return <Note alert>{i18n.t("accountSync.migrationFailed")}</Note>;
+    if (token && xcenter && !profile && !reauthorize) {
+        return error || !server ? (
+            <View style={{ gap: 8 }}>
+                <Note alert>{i18n.t("accountSync.profileFailed")}</Note>
+                <Action label={i18n.t("commonActions.retry")} onPress={reload} />
+                <Action label={i18n.t("welcome.account.logout.continue")} onPress={signOut} />
+            </View>
+        ) : <ActivityIndicator />;
+    }
 
     return (
         <View style={{ gap: 8, marginBottom: 12 }}>
             <AccountOverview
                 clientId={xcenterClientId}
                 profile={profile}
-                iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, legacyToken) : undefined}
+                accountSummary={summary}
+                accountIssue={reauthorize ? "email_reauthorization_required" : null}
+                iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, legacy) : undefined}
                 onSignIn={Platform.OS === "ios" && server ? undefined : async () => {
-                    if (!server) throw new Error("The School Manager API is unavailable.");
-                    await startXCenterLogin(server, saveSession, legacyToken);
+                    if (!server) throw new Error(i18n.t("commonActions.unavailable"));
+                    await startXCenterLogin(server, saveSession, legacy);
                 }}
                 onSignOut={signOut}
-                settings={<Text style={{ color: theme.text }}>Your identity and profile are managed by X-Center ID.</Text>}
+                {...sync}
             />
-            {!!message && <Text accessibilityRole="alert" style={{ color: theme.text }}>{message}</Text>}
+            {error && !reauthorize && <Note alert>{i18n.t("accountSync.profileFailed")}</Note>}
+            {!!message && <Note alert>{message}</Note>}
         </View>
     );
 }

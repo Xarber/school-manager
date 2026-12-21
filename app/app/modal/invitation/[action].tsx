@@ -42,6 +42,7 @@ function updateInvite({action, invitefor, targetid, joinAs, setLoading, create, 
                 targetid: targetid,
                 maxUsage: 1
             }).then(data => {
+                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
                 alert.show({
                     title: i18n.t("modal.invitation.create.alert.title"),
                     message: i18n.t("modal.invitation.create.alert.message"),
@@ -185,7 +186,9 @@ function ReadInvitation() {
     const commonStyle = createStyling.createCommonStyles(theme);
     const modalStyle = createStyling.createModalStyles(theme);
     const params = useLocalSearchParams();
-    const inviteCode = params.invitecode as string;
+    const user = useUserData();
+    const [joining, setJoining] = useState(false);
+    const inviteCode = typeof params.invitecode === "string" ? params.invitecode : "";
     const network = useNetworkContext();
     const canProceed = network.serverReachable === true;
 
@@ -209,13 +212,18 @@ function ReadInvitation() {
                     )
                 }
             </View>
-            <TouchableOpacity disabled={!canProceed || inviteData.loading} onPress={(()=>{
-                inviteData.save({
-                    code: inviteCode
-                }).then(data=>{
+            {!!inviteData.error && <Text accessibilityRole="alert" style={commonStyle.text}>{inviteData.error}</Text>}
+            <TouchableOpacity disabled={!canProceed || inviteData.loading || joining || !inviteData.data.name} onPress={async () => {
+                setJoining(true);
+                try {
+                    const accepted = await inviteData.save({ code: inviteCode });
+                    if (!accepted) return;
+                    await user.load();
                     router.dismissAll();
-                })
-            })} style={[modalStyle.bottomActionButton, !canProceed && {backgroundColor: theme.disabled}]}>
+                } finally {
+                    setJoining(false);
+                }
+            }} style={[modalStyle.bottomActionButton, !canProceed && {backgroundColor: theme.disabled}]}>
                 {inviteData.loading ? <ActivityIndicator size="small" color={theme.text} /> : <Text style={commonStyle.text}>{i18n.t("modal.invitation.read.accept")}</Text>}
             </TouchableOpacity>
         </View>

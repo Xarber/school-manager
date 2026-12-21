@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -43,7 +44,7 @@ function ClassResources() {
     const request = useCallback(async (path: string, data: object | FormData) => {
         if (!network.serverPath || !account.data.token) throw new Error("School Manager is unavailable.");
         const multipart = data instanceof FormData;
-        const response = await fetch(network.serverPath + "/api/resources" + path, {
+        const response = await apiFetch(network.serverPath + "/api/resources" + path, {
             method: "POST",
             headers: { Authorization: "Bearer " + account.data.token, ...(multipart ? {} : { "Content-Type": "application/json" }) },
             body: multipart ? data : JSON.stringify(data),
@@ -118,7 +119,7 @@ function ClassResources() {
             const headers = { Authorization: "Bearer " + account.data.token };
             const name = (resource.name ?? "document").replace(/[^a-zA-Z0-9_.-]/g, "_");
             if (Platform.OS === "web") {
-                const response = await fetch(remote, { headers });
+                const response = await apiFetch(remote, { headers });
                 if (!response.ok) throw new Error("Unable to download file.");
                 const blob = URL.createObjectURL(await response.blob());
                 const link = document.createElement("a");

@@ -21,8 +21,6 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
     const modalStyle = createStyling.createModalStyles(theme);
     const id = comunicationid;
     const [reply, setReply] = useState("");
-    const [accept, setAccept] = useState(false);
-    const [responseSent, setResponseSent] = useState(false);
     const userData = useUserData();
     const network = useNetworkContext();
 
@@ -32,11 +30,11 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
 
     const comunicationReload = useComunicationData().reload;
     const comunicationData = useComunicationData().comunications;
-    const unloadedComunications = useComunicationData().unloadedComunications;
+    const { unloadedComunications, loading } = useComunicationData();
     
     const classData = useClassData();
 
-    if (unloadedComunications.includes(id)) {
+    if (loading && unloadedComunications.includes(id)) {
         return (
             <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
                 <ActivityIndicator size="small" color={theme.text} />
@@ -47,16 +45,13 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
     let comunication = comunicationData.find((e: ComunicationData) => e._id === id);
 
     let userResponse = comunication?.responses ? comunication.responses.find((e: any) => e.user._id === userData.data.userInfo._id) : null;
-    if (!responseSent && userResponse) {
-        setReply(userResponse.message);
-        setAccept(userResponse.state);
-        setResponseSent(true);
-    }
+    const responseSent = Boolean(userResponse);
+    const accept = userResponse?.state;
 
     let canSend = comunication && ((comunication.confirmationType ?? "accept") === "message") ?
         (reply.trim().length > 0) : true;
 
-    if (network.serverReachable === false) canSend = false;
+    if (!network.serverReachable || comunicationResponse.loading) canSend = false;
 
     const isTeacher = classData.data.teachers.find((e: UserInfo) => e._id === userData.data.userInfo._id);
 
@@ -67,6 +62,9 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
     return !!comunication ? (
         <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
             <Stack.Screen options={{ headerTitle: comunication.title }} />
+            {!!comunicationResponse.error && (
+                <Text accessibilityRole="alert" style={commonStyle.text}>{comunicationResponse.error}</Text>
+            )}
             <View style={[commonStyle.dashboardSection, { flex: 1, gap: 20 }]}>
                 <View>
                     <Text style={commonStyle.headerText}>{comunication.title}</Text>
@@ -98,8 +96,8 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
                                             comunicationResponse.create({
                                                 comunicationid: comunication._id,
                                                 state: true
-                                            }).then(() => {
-                                                reload();
+                                            }).then(saved => {
+                                                if (saved) reload();
                                             });
                                         },
                                         enabled: network.serverReachable === true
@@ -115,8 +113,8 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
                                             comunicationResponse.create({
                                                 comunicationid: comunication._id,
                                                 state: false
-                                            }).then(() => {
-                                                reload();
+                                            }).then(saved => {
+                                                if (saved) reload();
                                             });
                                         },
                                         enabled: network.serverReachable === true
@@ -127,14 +125,14 @@ function ComunicationTab({classid, comunicationid}: {classid: string, comunicati
                                 <View style={[modalStyle.cardEdit]}>
                                     <View style={modalStyle.cardEditField}>
                                         <Text style={modalStyle.cardEditFieldText}>{i18n.t("registry.comunications.reply.message")}</Text>
-                                        <TextInput readOnly={(responseSent)} maxLength={300} style={modalStyle.cardEditFieldInput} placeholderTextColor={theme.disabled} placeholder={i18n.t("registry.comunications.reply.messagePlaceholder")} value={reply} onChangeText={text => setReply(text)}/>
+                                        <TextInput readOnly={(responseSent)} maxLength={300} style={modalStyle.cardEditFieldInput} placeholderTextColor={theme.disabled} placeholder={i18n.t("registry.comunications.reply.messagePlaceholder")} value={userResponse?.message ?? reply} onChangeText={text => setReply(text)}/>
                                     </View>
                                     <TouchableOpacity disabled={(!canSend || responseSent)} style={[commonStyle.wideButton, ((!canSend || responseSent) ? { backgroundColor: theme.disabled } : null)]} onPress={() => {
                                         comunicationResponse.create({
                                             comunicationid: comunication._id,
                                             message: reply
-                                        }).then(() => {
-                                            reload();
+                                        }).then(saved => {
+                                            if (saved) reload();
                                         });
                                     }}>
                                         <Text style={commonStyle.buttonText}>{i18n.t("registry.comunications.reply.send")}</Text>
@@ -191,7 +189,7 @@ function AllComunications({classid, userData}: {classid: string, userData: UserD
     const classData = useClassData();
 
     const comunicationData = useComunicationData().comunications;
-    const unloadedComunications = useComunicationData().unloadedComunications;
+    const { unloadedComunications, loading } = useComunicationData();
     const comunicationsReload = useComunicationData().reload;
 
     const safeAreaInsets = useSafeAreaInsets();

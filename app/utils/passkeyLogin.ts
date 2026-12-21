@@ -1,3 +1,4 @@
+import { apiFetch } from "@/utils/apiFetch";
 import * as AuthSession from "expo-auth-session";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
@@ -42,7 +43,7 @@ async function runPasskeyExchange(
     codeVerifier,
   );
 
-  const startResponse = await fetch(
+  const startResponse = await apiFetch(
     `${serverPath}/api/passkeys/exchange/start`,
     {
       method: "POST",
@@ -86,7 +87,7 @@ async function runPasskeyExchange(
     throw new Error("Missing passkey result code");
   }
 
-  const completeResponse = await fetch(
+  const completeResponse = await apiFetch(
     `${serverPath}/api/passkeys/exchange/complete`,
     {
       method: "POST",

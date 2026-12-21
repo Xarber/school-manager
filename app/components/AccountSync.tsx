@@ -1,0 +1,207 @@
+import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
+import type { OverviewSyncOption } from "@authnjs/expo/account-overview";
+import i18n from "@/constants/i18n";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import { useAccountData } from "@/data/AccountDataContext";
+import { useUserData } from "@/data/UserDataContext";
+import { Change, enabledFor, Fields, onQueueChange, pendingChanges, resolveChange, SyncState } from "@/data/outbox";
+import { refreshData, syncNow } from "@/data/sync";
+import { messageFor, useSchoolApi } from "@/utils/useSchoolApi";
+import { Action, ConfirmAction, Note, Row, Section } from "./SchoolControls";
+
+type Session = { tokenId: string; deviceName: string; current: boolean; lastUsedAt: string };
+const categories = ["settings", "planner", "study"] as const;
+const t = (key: string) => i18n.t("accountSync." + key);
+
+function details(data: Fields) {
+    const settings = data.settings as Fields | undefined;
+    const finished = Array.isArray(data.completedhomework) ? data.completedhomework.length : undefined;
+    const values = settings ? [settings.theme, settings.language, finished] :
+        [data.name, data.title, data.description, data.content, data.date, data.time, data.dueDate, data.progress];
+    return values.filter(value => typeof value === "number" || (typeof value === "string" && value))
+        .join(" · ") || (data.editedAt ? new Date(Number(data.editedAt)).toLocaleString() : "—");
+}
+
+function ChangeReview({ change, disabled }: { change: Change; disabled: boolean }) {
+    const { data: account } = useAccountData();
+    const api = useSchoolApi();
+    const [remote, setRemote] = useState<Fields>();
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
+
+    const review = async () => {
+        setBusy(true);
+        setError("");
+        try {
+            // Read only the identity of this item. Never send local content
+            // to a read endpoint before the user chooses a version.
+            const reference = Object.fromEntries(Object.entries(change.body).filter(([key]) =>
+                ["id", "category", "classid", "subjectid", "lessonid", "homeworkid", "comunicationid"].includes(key)));
+            const { data } = await api<{ data: Fields }>(change.path.slice(5) + "/get", reference);
+            setRemote(data);
+        } catch (cause) {
+            setError(messageFor(cause));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const finish = async (keepLocal: boolean) => {
+        setBusy(true);
+        try {
+            await resolveChange(account, change.id, remote || {}, keepLocal);
+            if (keepLocal) await syncNow(false);
+            refreshData(change.key);
+        } catch (cause) {
+            setError(messageFor(cause));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <View style={{ gap: 8 }}>
+            <Note strong>{change.issue ? t(change.issue) : disabled ? t("paused") : new Date(change.changedAt).toLocaleString()}</Note>
+            <Note>{t("mine")}</Note>
+            <Note>{details(change.body)}</Note>
+            {!!error && <Note alert>{error}</Note>}
+            {change.issue === "conflict" && !remote && (
+                <Action label={t("review")} icon="git-compare-outline" busy={busy} disabled={disabled} onPress={review} />
+            )}
+            {remote && (
+                <>
+                    <Note>{t("remote")}</Note>
+                    <Note>{details(remote)}</Note>
+                    <ConfirmAction label={t("localChoice")} prompt={t("replace")} disabled={disabled || busy} onPress={() => finish(true)} />
+                    <ConfirmAction label={t("remoteChoice")} prompt={t("replace")} disabled={busy} onPress={() => finish(false)} />
+                </>
+            )}
+            {change.issue && !remote && (
+                <ConfirmAction label={t("discard")} prompt={t("discardWarning")} danger disabled={busy} onPress={() => finish(false)} />
+            )}
+        </View>
+    );
+}
+
+function AccountTools({ settings }: { settings?: SyncState }) {
+    const { data: account } = useAccountData();
+    const api = useSchoolApi();
+    const [pending, setPending] = useState<Change[]>([]);
+    const [sessions, setSessions] = useState<Session[]>();
+    const [message, setMessage] = useState("");
+    const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        let alive = true;
+        const read = () => {
+            pendingChanges(account).then(items => { if (alive) setPending(items); })
+                .catch(() => { if (alive) setMessage(i18n.t("commonActions.error")); });
+        };
+        read();
+        const unsubscribe = onQueueChange(read);
+        return () => { alive = false; unsubscribe(); };
+    }, [account]);
+
+    const run = async (task: () => Promise<void>) => {
+        setBusy(true);
+        setMessage("");
+        try {
+            await task();
+        } catch (error) {
+            setMessage(messageFor(error));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const devices = async () => setSessions((await api<{ data: Session[] }>("account/sessions")).data);
+    const revoke = (sessionId: string) => run(async () => {
+        const { revoked } = await api<{ revoked: boolean }>("account/sessions/revoke", { sessionId });
+        if (!revoked) setMessage(t("revokedLocally"));
+        await devices();
+    });
+
+    return (
+        <>
+            <Note>{t("scope")}</Note>
+            <Section icon="sync-outline" title={pending.length ? t("pending") + " · " + pending.length : t("inSync")}>
+                <Row>
+                    <Action label={t("sync")} busy={busy} icon="refresh-outline" onPress={() => run(() => syncNow())} />
+                    <Action label={t("devices")} disabled={busy} icon="phone-portrait-outline" onPress={() => run(devices)} />
+                </Row>
+                {!!message && <Note alert>{message}</Note>}
+                {pending.map(item => (
+                    <ChangeReview key={item.id} change={item} disabled={!settings || !enabledFor(item, settings.data)} />
+                ))}
+            </Section>
+            {sessions?.map(session => (
+                <Section key={session.tokenId} title={session.deviceName} icon="hardware-chip-outline">
+                    <Note>{new Date(session.lastUsedAt).toLocaleString()}</Note>
+                    {session.current ? <Note strong>{t("thisDevice")}</Note> : (
+                        <ConfirmAction label={t("revoke")} prompt={t("revokeConfirm")} disabled={busy}
+                            danger onPress={() => revoke(session.tokenId)} />
+                    )}
+                </Section>
+            ))}
+        </>
+    );
+}
+
+export function useAccountSync() {
+    const api = useSchoolApi();
+    const { data: account } = useAccountData();
+    const { data: user } = useUserData();
+    const { serverPath } = useNetworkContext();
+    const [state, setState] = useState<SyncState>();
+    const [busy, setBusy] = useState(false);
+    const [message, setMessage] = useState("");
+
+    const load = useCallback(async (signal?: AbortSignal) => {
+        if (!serverPath || !account.xcenter) return;
+        try {
+            const next = await api<SyncState>("account/sync", null, signal);
+            if (!signal?.aborted) setState(next);
+        } catch (error) {
+            if (!signal?.aborted) setMessage(messageFor(error));
+        }
+    }, [api, account.xcenter, serverPath]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        void load(controller.signal);
+        return () => controller.abort();
+    }, [load]);
+
+    const syncOptions: OverviewSyncOption[] = categories.map(id => ({
+        id, label: t(id), description: t(id + "Info"),
+        enabled: Boolean((state?.data ?? user.syncOptions)?.[id]),
+        disabled: !state || !serverPath || busy,
+        onChange: async enabled => {
+            if (!state || busy) return;
+            setBusy(true);
+            setMessage("");
+            try {
+                const next = await api<SyncState>("account/sync", {
+                    data: { ...state.data, [id]: enabled }, revision: state.revision,
+                });
+                setState(next);
+                await syncNow();
+            } catch (error) {
+                setMessage(messageFor(error));
+                await load();
+            } finally {
+                setBusy(false);
+            }
+        },
+    }));
+    return {
+        syncOptions,
+        settings: (
+            <View style={{ gap: 12 }}>
+                {!!message && <Note alert>{message}</Note>}
+                <AccountTools settings={state} />
+            </View>
+        ),
+    };
+}

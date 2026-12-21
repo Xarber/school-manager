@@ -1,5 +1,5 @@
 import { DataManager, useAppDataSync } from "@/data/datamanager";
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext } from "react";
 import { useUserData } from "./UserDataContext";
 
 const ClassDataContext = createContext<any>(null);
@@ -14,10 +14,6 @@ export function ClassDataProvider({ children }: { children: React.ReactNode }) {
         DataManager.classData.default,
         { classid }
     );
-
-    useEffect(() => {
-        classData.load();
-    }, [ classid ]);
 
     return (
         <ClassDataContext.Provider value={classData}>

@@ -1,53 +1,20 @@
-import { ComunicationData, DataLoader, DataManager } from "@/data/datamanager";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext } from "react";
+import { DataManager } from "./datamanager";
+import { recordIds, useLinkedRecords } from "./linkedRecords";
 import { useClassData } from "./ClassContext";
 
 const ComunicationDataContext = createContext<any>(null);
 
 export function ComunicationDataProvider({ children }: { children: React.ReactNode }) {
-    const classData = useClassData();
-    const [comunicationMap, setComunicationMap] = useState(({} as {[key: string]: ComunicationData}));
-    const [comunicationIds, setComunicationIds] = useState<string[]>([]);
-    const [reloadToken, setReloadToken] = useState(0);
-
-    useEffect(()=>{
-        setComunicationIds([...classData.data.comunications]);
-    }, [classData.data]);
-
-    let comunications = (Object.values(comunicationMap) as ComunicationData[])
-    .filter((cmn: ComunicationData) => typeof cmn === "object" && cmn);
-
-    let unloadedComunications = (comunicationIds as string[])
-    .filter((cmn: any) => typeof comunicationMap[cmn] === "undefined");
-
-    const reload = () => {
-        setComunicationMap({});
-        setReloadToken(prev => prev + 1);
-    }
+    const current = useClassData().data;
+    const ids = recordIds(current.comunications);
+    const { map, records, missing, loading, loaders, reload } = useLinkedRecords(DataManager.comunicationData, "comunicationid", ids);
 
     return (
-        <ComunicationDataContext.Provider value={{comunications, comunicationMap, unloadedComunications, reload, loading: unloadedComunications.length > 0}}>
-            {comunicationIds.map((id: string) => {
-                return (
-                    <DataLoader
-                        key={`${id}-${reloadToken}`}
-                        id={id}
-                        keys={DataManager.comunicationData}
-                        body={{ comunicationid: id }}
-                        onLoad={(id, comunicationdata) =>
-                            setComunicationMap(prev => {
-                                if (prev[id]?._id === comunicationdata.data?._id) {
-                                    return prev;
-                                }
-                                return {
-                                    ...prev,
-                                    [id]: comunicationdata.data
-                                };
-                            })
-                        }
-                    />
-                )
-            })}
+        <ComunicationDataContext.Provider value={{
+            comunications: records, comunicationMap: map, unloadedComunications: missing, reload, loading,
+        }}>
+            {loaders}
             {children}
         </ComunicationDataContext.Provider>
     );
