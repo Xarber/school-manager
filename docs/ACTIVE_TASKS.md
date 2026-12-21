@@ -15,7 +15,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-08 | Offline sync and local guest class | In Progress | Offline subjects, lessons and homework creation implemented. Versioned replay tested with substitutes. Verify guest and managed runtime flows. |
 | SM-09 | Personal homework and exams, grades and goal calculations | In Progress | Private account data, local/offline operation |
 | SM-10 | Teacher requests and parent accounts | In Progress | Explicit approval and safe role boundaries |
-| SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | Queued | Existing AI implementation and on-device runtime review |
+| SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | In Progress | Existing AI implementation and on-device runtime review |
 | SM-12 | Calendar integration, push, home-screen quick actions | Queued | Existing native integrations; actual device validation |
 | SM-13 | Schools, events, school documents/modules, administration, attendance | In Progress | School verification, staff authorization, privacy |
 | SM-14 | Custom server hosting and trust | Queued | Tauri, deployment and trust boundary |
@@ -87,3 +87,7 @@ Register and family work is in fedf9c5. SM-07 now supports roster management, ca
 ### Private planner and agenda
 
 7a0fc01 was integrated into local and remote testing. SM-08, SM-09, SM-11 and SM-18 include private planning, offline edits, day and subject filters, scheduled booking time, a first-subject entry and an interactive dashboard. Thirty-three client tests and TypeScript passed. A settings draft previously hid a newly loaded profile and roster. It now applies only its editable fields. Remaining work includes the search and study interface, local model and document tools, platform integrations, presentation and runtime validation. No application build has been started.
+
+### Document text
+
+SM-06 and SM-11 now expose verified PDF text only to current class or school members. A single-page PDF fixture caught a cleanup incompatibility with unpdf 3.1.0. Correcting it restored extraction. Integrity, denial, stale revisions, deleted records and invalid PDFs are covered. Next connect local study, practice PDF creation and search. No issuer or device sessions were used.

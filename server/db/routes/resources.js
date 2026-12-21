@@ -5,6 +5,8 @@ const { Readable } = require('node:stream');
 const { membership } = require('../classAccess');
 const { schoolAccess } = require('../schoolAccess');
 const { requireValue, text, endpoint, create, get, replace } = require('../records');
+const { limit: rateLimit } = require('../middleware/limits');
+const { documentText } = require('../pdfText');
 const router = express.Router();
 const limit = Math.min(Math.max(Number(process.env.UPLOAD_LIMIT) || 10, 1), 25) * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: limit } });
@@ -99,6 +101,13 @@ router.post('/file', upload.single('file'), endpoint(async req => {
         }
     }
     return { id };
+}));
+
+router.post('/text', rateLimit(6, 60_000, req => req.provider?.principal?.id || req.ip), endpoint(async req => {
+    const collection = await scope(req, req.body);
+    const resource = await get(req.provider.service, collection, req.body.id);
+    requireValue(resource.revision === req.body.revision, 409);
+    return documentText(await fileStore(req), resource, limit);
 }));
 
 const download = endpoint(async (req, res) => {

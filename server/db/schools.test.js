@@ -71,6 +71,25 @@ test('school events, documents, forms and feed require membership independent of
     await student.request('schools/events', { schoolId }, 403);
 });
 
+// A single plain text page with a genuine cross-reference table.
+function worksheet() {
+    const content = 'BT /F1 14 Tf 50 170 Td (A test about minerals.) Tj ET';
+    const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ];
+    let pdf = '%PDF-1.4\n';
+    let index = 'xref\n0 6\n0000000000 65535 f \n';
+    for (const [i, object] of objects.entries()) {
+        index += String(pdf.length).padStart(10, '0') + ' 00000 n \n';
+        pdf += (i + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    }
+    return pdf + index + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF';
+}
+
 test('class document round trip, content check, read permissions and stale deletion', async t => {
     const { classroom, service, base, add } = await fixture(t);
     const { teacher, alice, classid } = await classroom();
@@ -92,7 +111,7 @@ test('class document round trip, content check, read permissions and stale delet
         body.append('file', new Blob([content], { type: 'application/pdf' }), 'sample.pdf');
         return fetch(base + '/api/resources/file', { method: 'POST', headers: { 'X-Test-Account': subject }, body });
     };
-    const pdf = '%PDF-1.7\nSynthetic fixture';
+    const pdf = worksheet();
     assert.equal((await upload(alice.subject, pdf)).status, 403);
     assert.equal((await upload(teacher.subject, 'script')).status, 400);
     const saved = await upload(teacher.subject, pdf);
@@ -102,7 +121,18 @@ test('class document round trip, content check, read permissions and stale delet
     const download = subject => fetch(path, { headers: { 'X-Test-Account': subject } });
     assert.equal((await download(outsider.subject)).status, 403);
     assert.equal(await (await download(alice.subject)).text(), pdf);
+    const params = { classid, id, revision: 1 };
+    await outsider.request('resources/text', params, 403);
+    await alice.request('resources/text', { ...params, revision: 2 }, 409);
+    const result = await alice.request('resources/text', params);
+    assert.equal(result.text, 'A test about minerals.');
+    assert.equal(result.truncated, false);
+    bytes[20] ^= 1;
+    await alice.request('resources/text', params, 409);
     await teacher.request('resources/delete', { classid, id, revision: 0 }, 409);
     await teacher.request('resources/delete', { classid, id, revision: 1 });
     assert.equal(bytes, null);
+    await alice.request('resources/text', params, 404);
+    const bad = await (await upload(teacher.subject, '%PDF-1.7 invalid')).json();
+    await alice.request('resources/text', { ...params, id: bad.id }, 422);
 });
