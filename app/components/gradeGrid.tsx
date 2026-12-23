@@ -2,72 +2,48 @@ import i18n from "@/constants/i18n";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { Text, View } from "react-native";
-import CircularProgress from 'react-native-circular-progress-indicator';
 
 type Grade = {
     title: string;
     grade: string | number;
-}
+};
+
 type GradeGridProps = {
     title?: string;
     maxItems?: number;
     maxValue: number;
     items: Grade[];
-}
+};
 
-export default function GradeGrid(props: GradeGridProps) {
+// Some older registers store letters. Keep the original label and only
+// express progress when the register supplies a numeric grade and scale.
+export default function GradeGrid({ title, items, maxValue, maxItems }: GradeGridProps) {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
-
-    const colorMap: { [key: string]: string } = {
-        "49%": "red",
-        "59%": "orange",
-        "65%": "yellow",
-        "79%": "green",
-        "89%": "lightgreen",
-        "100%": "dodgerblue",
-    };
-
+    const grades = maxItems ? items.slice(0, maxItems) : items;
     return (
         <View style={commonStyle.dashboardSection}>
-            {props.title && <Text style={commonStyle.dashboardSectionTitle}>{props.title}</Text>}
+            {title && <Text style={commonStyle.dashboardSectionTitle}>{title}</Text>}
             <View style={commonStyle.dashboardSectionContainer}>
-                <Text style={props.items.length === 0 ? commonStyle.text : { display: "none" }}>{i18n.t("components.gradeGrid.empty.text")}</Text>
-                {props.items.map((item, index) => {
-                    let colorIndex = "100%";
-                    if (typeof item.grade === "number") {
-                        const percentage = (item.grade / props.maxValue) * 100;
-                        for (const key in colorMap) {
-                            colorIndex = key;
-                            if (percentage <= parseInt(key)) {
-                                break;
-                            }
-                        }
-                    }
+                {!grades.length && <Text style={commonStyle.text}>{i18n.t("components.gradeGrid.empty.text")}</Text>}
+                {grades.map(({ title, grade }, index) => {
+                    const scaled = typeof grade === "number" && Number.isFinite(grade) && maxValue > 0;
                     return (
-                        index < (props.maxItems ?? props.items.length) &&
-                        <View key={index} style={{ alignItems: "center", justifyContent: "space-between", ...commonStyle.dashboardSectionItem}}>
-                            <Text style={commonStyle.actionMenuItem}>{item.title}</Text>
-                            <CircularProgress
-                                value={(typeof item.grade === "number") ? item.grade : props.maxValue}
-                                maxValue={props.maxValue}
-
-                                radius={20}
-                                activeStrokeWidth={5}
-                                inActiveStrokeWidth={7}
-
-                                activeStrokeColor={((typeof item.grade === "number") ? colorMap[colorIndex] : theme.action) ?? theme.action}
-                                progressValueColor={theme.text}
-                                title={typeof item.grade === "string" ? item.grade.substring(0, 1) : ``}
-                                progressValueStyle={typeof item.grade === "string" ? {display: "none"} : {}}
-                                titleStyle={typeof item.grade === "string" ? {fontSize: 18, margin: 0, fontWeight: 500, color: theme.text} : {}}
-
-                                progressValueFontSize={13}
-                            />
+                        <View key={index} style={[commonStyle.dashboardSectionItem, { gap: 12, alignItems: "center" }]}>
+                            <View style={{ flex: 1, gap: 8 }}>
+                                <Text style={commonStyle.actionMenuItem}>{title}</Text>
+                                {scaled && (
+                                    <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.card }}>
+                                        <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.primary,
+                                            width: `${Math.min(100, Math.max(0, grade / maxValue * 100))}%` }} />
+                                    </View>
+                                )}
+                            </View>
+                            <Text style={commonStyle.text}>{scaled ? grade + " / " + maxValue : grade}</Text>
                         </View>
-                    )
+                    );
                 })}
             </View>
         </View>
-    )
+    );
 }

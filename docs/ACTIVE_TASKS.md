@@ -176,3 +176,7 @@ d71c6ad implements the optional server proof and operator API. The client now ve
 ### SM-20, onboarding and screenshot capture
 
 4883cdc added Ideas. The new isolated capture screen, first-visit policy and responsive tour have seven passing source tests. The release check rejected the missing platform evidence as expected. Run browser capture after the application build gate, obtain device-specific archives from actual targets, and review the images. Keep the labelled preview for unavailable platforms. Dependency compatibility now calls for eleven SDK 58 patches before runtime validation.
+
+### SM-16 and SM-19, dependency compatibility
+
+After 50353cd the SDK 58.1.5 dependency graph passes the official compatibility check and the npm audit reported zero findings. The Node 24 property-list and file-pattern regression checks passed. Validate the Expo aliases with the actual export after implementation. No native picker test has been claimed.
