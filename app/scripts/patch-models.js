@@ -1,21 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // These native adapters run with the student's private text. Keep the
 // upstream package intact in the lockfile and patch only the installed copy.
-const { readFileSync, writeFileSync } = require("node:fs");
-const { join } = require("node:path");
-const { createHash } = require("node:crypto");
-
-function apply(file, original, reviewed, change) {
-    const path = join(__dirname, "../node_modules", file);
-    const digest = source => createHash("sha256").update(source).digest("hex");
-    const source = readFileSync(path, "utf8");
-    if (digest(source) === reviewed) return;
-    if (digest(source) !== original) throw new Error("Review native model adapter changes in " + file);
-    const next = change(source);
-    if (digest(next) !== reviewed) throw new Error("Check native model adapter replacements in " + file);
-    if (process.argv.includes("--check")) throw new Error("Missing model privacy fix in " + file);
-    writeFileSync(path, next);
-}
+const apply = require("./native-source");
 
 apply("react-native-apple-llm/ios/AppleLLMModule.swift",
     "820631a2be7f48997db96a0b5e4ffcb360453b93ad48b9eea9a56826214e990c",

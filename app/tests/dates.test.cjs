@@ -49,7 +49,14 @@ test("rescheduling replaces only the original hour without mutating its parent",
 test("Android picker handles rapid taps, late callbacks, cancellation and unavailable activities", () => {
     const dialogs = [];
     const dismissed = [];
-    const AppState = { currentState: "active" };
+    const listeners = new Set();
+    const AppState = {
+        currentState: "active",
+        addEventListener: (_, listener) => {
+            listeners.add(listener);
+            return { remove: () => listeners.delete(listener) };
+        },
+    };
     const DateTimePickerAndroid = {
         open: props => dialogs.push(props), dismiss: async mode => dismissed.push(mode),
     };
@@ -83,6 +90,18 @@ test("Android picker handles rapid taps, late callbacks, cancellation and unavai
     dialogs[3].onValueChange({}, undefined);
     open();
     dialogs[4].onValueChange({}, new Date());
+    open();
+    assert.equal(listeners.size, 1);
+    AppState.currentState = "background";
+    for (const listener of listeners) listener(AppState.currentState);
+    assert.deepEqual(dismissed, ["date", "date"]);
+    AppState.currentState = "active";
+    open();
+    dialogs[5].onValueChange({}, new Date());
+    dialogs[5].onDismiss();
+    assert.equal(listeners.size, 1);
+    dialogs[6].onDismiss();
+    assert.equal(listeners.size, 0);
     DateTimePickerAndroid.open = () => { throw new Error("No activity"); };
     open();
     assert.equal(picked.length, 1);
