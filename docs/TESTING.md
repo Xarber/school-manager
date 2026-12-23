@@ -51,3 +51,7 @@ All 34 API tests passed including the isolated Mongo migration. The five push te
 ### 2026-12-23 device integration
 
 All 45 client tests and the five updated notification API tests passed. The four calendar, shortcut and service worker tests passed under Europe/Rome, America/Los_Angeles and Pacific/Auckland. Tested booked vs unconfirmed exams, school periods, a DST boundary, Unicode line folding, injected newlines, both manifest shortcut lists and the register-only notification destination. TypeScript, focused lint and Expo public configuration evaluation passed. Real OS editors, launcher menus, background behavior, push services and native permissions require runtime evidence.
+
+### 2026-12-23 device lock
+
+Three new device-lock policy tests passed with controlled authentication and secure storage. Checked migration of enabled state, settings refresh, missing credentials, cancellation, reauthentication to disable, malformed secure state and web exclusion. Type checking and targeted lint passed. Physical biometric or PIN prompts, modal coverage and resume still need native testing.

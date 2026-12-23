@@ -1984,5 +1984,13 @@
         "denied": "Accesso al calendario negato. Puoi esportare un file.",
         "saved": "Evento salvato nel calendario.",
         "error": "Impossibile aprire l’evento del calendario."
+    },
+    "lock": {
+        "cancelled": "Autenticazione non completata. Riprova.",
+        "required": "Attiva un codice di sblocco o la biometria nelle impostazioni del dispositivo, poi riprova.",
+        "readError": "Impossibile leggere l’impostazione di blocco. Sblocca il dispositivo e riprova.",
+        "explanation": "Usa lo sblocco del dispositivo quando apri School Manager. L’impostazione protegge questa installazione, incluso il lavoro offline.",
+        "native": "Il blocco dell’app è disponibile su Android, iPhone e iPad.",
+        "background": "Blocca quando esco dall’app"
     }
 }

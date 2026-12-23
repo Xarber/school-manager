@@ -1,103 +1,106 @@
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { AppState, Modal, Platform, View } from "react-native";
+import { SplashScreen } from "expo-router";
 import AppLockScreen from "@/components/appLockScreen";
 import { useUserData } from "@/data/UserDataContext";
-import * as LocalAuthentication from 'expo-local-authentication';
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { AppState, View } from "react-native";
-import i18n from './i18n';
+import { changeDeviceLock, DeviceLock, off, readDeviceLock, verifyDeviceOwner } from "@/utils/deviceLock";
+import i18n from "./i18n";
 
-type AppLockContextType = {
-    firstUnlock: boolean;
-    setFirstUnlock: React.Dispatch<React.SetStateAction<boolean>>;
+type AppLock = {
+    settings: DeviceLock;
     isAuthenticated: boolean;
-    setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
-    authenticate: () => Promise<any>;
-    lock: () => void;
+    change: (next: DeviceLock) => Promise<boolean>;
 };
 
-const AppLockContext = createContext<AppLockContextType | null>(null);
+const AppLockContext = createContext<AppLock | null>(null);
 
-export function AppLockProvider({ children }: { children: React.ReactNode }) {
-    const [isAuthenticated, setIsAuthenticated] = useState(true);
-    const [firstUnlock, setFirstUnlock] = useState(false);
-    const userData = useUserData();
-    const isAppLockPersistOn = userData.data.settings?.appLockPersist ?? false;
+export function AppLockProvider({ children }: { children: ReactNode }) {
+    const user = useUserData();
+    const [settings, setSettings] = useState<DeviceLock | null>(Platform.OS === "web" ? off : null);
+    const [unlocked, setUnlocked] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [readError, setReadError] = useState(false);
+    const [error, setError] = useState("");
+    const [attempt, setAttempt] = useState(0);
+    const verifying = useRef(false);
+    const enabled = user.data.settings?.appLock === true;
+    const background = user.data.settings?.appLockPersist === true;
+    const visible = !!settings && (!settings.enabled || unlocked);
 
+    useEffect(() => {
+        if (settings || user.loading || readError) return;
+        let active = true;
+        void readDeviceLock({ enabled, background }).then(value => {
+            if (active) setSettings(value);
+        }).catch(() => {
+            if (active) setReadError(true);
+        });
+        return () => { active = false; };
+    }, [settings, user.loading, enabled, background, readError]);
+
+    useEffect(() => {
+        if (!settings?.enabled || !settings.background) return;
+        const listener = AppState.addEventListener("change", state => {
+            if (state === "background") setUnlocked(false);
+        });
+        return () => listener.remove();
+    }, [settings]);
+
+    const change = async (value: DeviceLock) => {
+        if (!visible || verifying.current) return false;
+        verifying.current = true;
+        try {
+            const saved = await changeDeviceLock(value);
+            if (!saved) return false;
+            setSettings(saved);
+            setUnlocked(saved.enabled);
+            return true;
+        } finally {
+            verifying.current = false;
+        }
+    };
     const authenticate = async () => {
-        const hasHardware = await LocalAuthentication.hasHardwareAsync();
-        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-        if (!hasHardware || !isEnrolled) {
-            setIsAuthenticated(true); // fallback
-            setFirstUnlock(true);
+        if (readError) {
+            setReadError(false);
+            setAttempt(attempt + 1);
             return;
         }
-
-        const result = await LocalAuthentication.authenticateAsync({
-            promptMessage: i18n.t("components.applock.unlock"),
-            fallbackLabel: i18n.t("components.applock.fallback"),
-            disableDeviceFallback: false
-        });
-
-        if (result.success === true && !firstUnlock) setFirstUnlock(true);
-        setIsAuthenticated(result.success);
+        if (verifying.current) return;
+        verifying.current = true;
+        setBusy(true);
+        setError("");
+        try {
+            if (await verifyDeviceOwner()) setUnlocked(true);
+            else setError(i18n.t("lock.cancelled"));
+        } catch {
+            setError(i18n.t("lock.required"));
+        } finally {
+            verifying.current = false;
+            setBusy(false);
+        }
     };
 
-    const lock = () => {
-        setIsAuthenticated(false);
-    };
-
-    useEffect(() => {
-        // authenticate(); // Auto start authentication process
-    }, []);
-
-    // 👉 re-auth quando app torna foreground
-    useEffect(() => {
-        let sub = null;
-        if (userData.data.settings?.appLock) 
-        sub = AppState.addEventListener("change", (state) => {
-            if (state === "active") {
-                // if (!isAuthenticated) authenticate();
-            } else if (state === "background") {
-                // opzionale: blocca sempre quando esci
-                if (isAppLockPersistOn) lock();
-            }
-        });
-
-        return sub ? () => sub.remove() : () => {};
-    }, [isAuthenticated, isAppLockPersistOn, userData.data.settings?.appLock]);
-
+    // The router stays mounted so restoring the device does not lose drafts.
+    // The native modal covers direct links, shortcuts and nested screens too.
     return (
-        <AppLockContext.Provider value={{ firstUnlock, setFirstUnlock, isAuthenticated, setIsAuthenticated, authenticate, lock }}>
-            <View style={{ flex: 1 }}>
-                <View
-                    style={{ flex: 1, opacity: isAuthenticated ? 1 : 0 }}
-                    pointerEvents={isAuthenticated ? "auto" : "none"}
-                >
-                    {children}
-                </View>
-
-                {!isAuthenticated && (
-                    <View
-                        style={{
-                            position: "absolute",
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            zIndex: 9998,
-                        }}
-                    >
-                        <AppLockScreen authenticate={authenticate} isAuthenticated={isAuthenticated} />
-                    </View>
-                )}
+        <AppLockContext.Provider value={{ settings: settings ?? off, isAuthenticated: visible, change }}>
+            <View style={{ flex: 1, opacity: visible ? 1 : 0 }} pointerEvents={visible ? "auto" : "none"}
+                accessibilityElementsHidden={!visible} importantForAccessibility={visible ? "auto" : "no-hide-descendants"}>
+                {children}
             </View>
+            {!visible && (settings || readError) && (
+                <Modal visible animationType="none" onRequestClose={() => {}}
+                    onShow={() => { void SplashScreen.hideAsync().catch(() => {}); }}>
+                    <AppLockScreen key={attempt} authenticate={authenticate} busy={busy}
+                        retry={readError} error={readError ? i18n.t("lock.readError") : error} />
+                </Modal>
+            )}
         </AppLockContext.Provider>
     );
 }
 
-// 👉 hook
 export function useAppLockContext() {
-  const ctx = useContext(AppLockContext);
-  if (!ctx) throw new Error("useAppLockContext must be used inside AppLockProvider");
-  return ctx;
+    const context = useContext(AppLockContext);
+    if (!context) throw new Error("AppLockProvider is required");
+    return context;
 }

@@ -4,7 +4,6 @@ import { Platform } from "react-native";
 import { SplashScreen, useLocalSearchParams, useRouter } from "expo-router";
 import Introduction from "@/components/Introduction";
 import WebLanding from "@/components/WebLanding";
-import { useAppLockContext } from "@/constants/AuthContext";
 import { useDebugData } from "@/data/DebugDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { useAccountData } from "@/data/AccountDataContext";
@@ -21,7 +20,6 @@ export default function AppEntry() {
     const user = useUserData();
     const account = useAccountData();
     const debug = useDebugData();
-    const { setIsAuthenticated, firstUnlock } = useAppLockContext();
     const [preferences, setPreferences] = useState<{ entered: boolean; introduced: boolean }>();
     const showLanding = Platform.OS === "web" && tour !== "1" && (landing === "1" || !preferences?.entered);
     const showTour = tour === "1" || (!preferences?.introduced && debug.data.firstLaunch !== true);
@@ -37,10 +35,9 @@ export default function AppEntry() {
         if (!ready) return;
         void SplashScreen.hideAsync().catch(() => {});
         if (!showLanding && !showTour) {
-            if (user.data.settings?.appLock && !firstUnlock) setIsAuthenticated(false);
             router.replace("/(tabs)/home");
         }
-    }, [firstUnlock, ready, router, setIsAuthenticated, showLanding, showTour, user.data.settings?.appLock]);
+    }, [ready, router, showLanding, showTour]);
 
     const open = async () => {
         await AsyncStorage.setItem(enteredKey, "yes").catch(() => {});

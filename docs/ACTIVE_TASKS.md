@@ -146,3 +146,5 @@ Study changes in 43c84e6 are verified on origin/testing. Server source now suppo
 ### Device features
 
 44f44be contains the server worker. SM-12 and SM-21 client integration covers launcher shortcuts, explicit calendar copies, opt-in Web Push and Expo settings, tap routing, and rejecting stale renewal after opt-out. Tests and outstanding device evidence are in TESTING.md. Opening shortcuts raised a separate lock concern. The prior guard ran only on the entry route and treated unavailable biometrics as success. Correct this before returning to migration and authentication verification. No application builds or real notifications.
+
+Device integration reached origin/testing at 9f57933. SM-02 and SM-12 lock follow-up covers root and deep-linked routes, checks the OS result before unlocking and requires device authorization to change the setting. Three policy tests passed. Continue the official login handoff review, protected grants and migration inventory.

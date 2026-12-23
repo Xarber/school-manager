@@ -1988,5 +1988,13 @@
         "denied": "Calendar access was declined. You can export a file instead.",
         "saved": "Event saved to your calendar.",
         "error": "Couldn’t open the calendar event."
+    },
+    "lock": {
+        "cancelled": "Authentication didn’t finish. Try again.",
+        "required": "Enable a device passcode or supported biometrics in system settings, then try again.",
+        "readError": "Can’t read the app lock setting. Unlock your device and retry.",
+        "explanation": "Use your device’s unlock method when opening School Manager. This setting protects this installation, including offline work.",
+        "native": "App Lock is available on Android, iPhone and iPad.",
+        "background": "Lock when I leave the app"
     }
 }

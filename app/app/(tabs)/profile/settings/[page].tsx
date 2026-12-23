@@ -12,6 +12,7 @@ import createStyling, { defaultScreenSizes } from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
 import type { PasskeyData, SessionData } from "@/data/datamanager";
+import LockSettings from "@/components/LockSettings";
 import NotificationSettings from "@/components/NotificationSettings";
 import { useUserData } from "@/data/UserDataContext";
 import { addPasskey } from "@/utils/passkeyLogin";
@@ -20,7 +21,7 @@ import { clearCachedRecords } from "@/data/outbox";
 import { DataManager } from "@/data/datamanager";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Switch, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { RadioButton } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -44,7 +45,7 @@ export default function SettingsPage() {
         case "notifications":
             return <NotificationSettings />;
         case "applock":
-            return <View style={[commonStyle.dashboardSection, {flex: 1}]}><AppLockTab /></View>;
+            return <LockSettings />;
         default: 
             return <AllSettingsTab />
     }
@@ -522,80 +523,6 @@ function SecurityTab() {
     )
 }
 
-function AppLockTab() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-
-    const accountData = useAccountData();
-    const userData = useUserData();
-    const alert = useAlert();
-    const [loading, setLoading] = useState(false);
-    const [persistLoading, setPersistLoading] = useState(false);
-    const [restartRequired, setRestartRequired] = useState(false);
-
-    const appLockEnabled = userData.data.settings?.appLock ?? false;
-    const appLockPersist = userData.data.settings?.appLockPersist ?? false;
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    return (
-        <>
-            <Stack.Screen options={{headerTitle: i18n.t("profile.settings.applock.stack.title")}} />
-            <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, {justifyContent: "center", gap: 5, alignItems: "center", height: "100%"}]}>
-                    <Ionicons name="lock-closed" size={50} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{i18n.t("profile.settings.applock.header.title")}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("profile.settings.applock.header.description")}</Text>
-                </View>}
-                <View style={optimizationStyle.item}>
-                    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-                        <View style={commonStyle.dashboardSection}>
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.settings.applock.header.text")}</Text>
-                            <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between"}]}>
-                                <Text style={modalStyle.cardEditFieldText}>{i18n.t("profile.settings.applock.switch")}</Text>
-                                {loading ? <ActivityIndicator size="small" color={theme.text} /> : (
-                                    <Switch value={appLockEnabled} onValueChange={(value)=>{
-                                        setLoading(true);
-                                        userData.save({...userData.data, settings: {...userData.data.settings, appLock: value}}).finally(()=>{setLoading(false)});
-                                    }}/>
-                                )}
-                            </View>
-                            {
-                                appLockEnabled && (
-                                    <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between"}]}>
-                                        <Text style={modalStyle.cardEditFieldText}>{i18n.t("profile.settings.applock.persistswitch")}</Text>
-                                        {persistLoading ? <ActivityIndicator size="small" color={theme.text} /> : (
-                                            <Switch value={appLockPersist} onValueChange={(value)=>{
-                                                setPersistLoading(true);
-                                                //setRestartRequired(true);
-                                                userData.save({...userData.data, settings: {...userData.data.settings, appLockPersist: value}}).finally(()=>{setPersistLoading(false)});
-                                            }}/>
-                                        )}
-                                    </View>
-                                )
-                            }
-                            <Text style={[commonStyle.card, commonStyle.text]}>{i18n.t("profile.settings.applock.description")}</Text>
-                            {restartRequired && (
-                                <View style={modalStyle.cardWarn}>
-                                    <View style={modalStyle.cardWarnIcon}>
-                                        <Ionicons name="warning-outline" size={30} color={theme.text} />
-                                    </View>
-                                    <Text style={modalStyle.cardWarnText}>{i18n.t("profile.settings.restartrequired")}</Text>
-                                </View>
-                            )}
-                        </View>
-                    </ScrollView>
-                </View>
-            </View>
-        </>
-    )
-}
-
 function AppearanceTab() {
     const theme = useTheme();
     const commonStyle = createStyling.createCommonStyles(theme);
@@ -703,9 +630,9 @@ function AllSettingsTab() {
                             (accountData.data.active && !accountData.data.xcenter && { title: i18n.t("profile.settings.general.security.title"), description: i18n.t("profile.settings.general.security.description"), onPress: () => {
                                 router.push("/profile/settings/security");
                             } }),
-                            { title: i18n.t("profile.settings.general.applock.title"), description: i18n.t("profile.settings.general.applock.description"), onPress: () => {
+                            (Platform.OS !== "web" && { title: i18n.t("profile.settings.general.applock.title"), description: i18n.t("profile.settings.general.applock.description"), onPress: () => {
                                 router.push("/profile/settings/applock");
-                            } },
+                            } }),
                             { title: i18n.t("profile.settings.general.appearance.title"), description: i18n.t("profile.settings.general.appearance.description"), onPress: () => {
                                 router.push("/profile/settings/appearance");
                             } },
