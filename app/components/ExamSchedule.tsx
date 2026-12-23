@@ -1,13 +1,18 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useClock } from "@/utils/useClock";
-import DateField from "./DateField";
+import { useFocusEffect } from "expo-router";
+import { AppState } from "react-native";
+import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
+import { Disclosure, OptionLine } from "./OptionList";
+import { Priority, StudentChoices } from "./PriorityRoster";
+import { validCampaign } from "@/data/examSlots";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { useRoster } from "@/data/useRegister";
 import { Member, memberLabel } from "@/data/register";
-import { assignSeat, capacity, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
-import { DataManager } from "@/data/datamanager";
+import { assignSeat, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
+import { DataManager, LessonData } from "@/data/datamanager";
 import { refreshData } from "@/data/sync";
 
 const t = (key: string) => i18n.t("examSchedule." + key);
@@ -16,32 +21,36 @@ const root = "classes/scheduled/";
 
 type Props = { schedule: Schedule; disabled: boolean; save: (value: Schedule) => void };
 
-function NewSlot({ schedule, disabled, save, now }: Props & { now: number }) {
-    const [date, setDate] = useState(() => {
-        const next = new Date();
-        next.setMinutes(0, 0, 0);
-        next.setHours(next.getHours() + 1);
-        return next;
-    });
-    const [limit, setLimit] = useState("");
-    const seats = capacity(limit);
-    const duplicate = schedule.dates.some(slot => Date.parse(slot.day) === date.getTime());
-    const invalid = seats === null || date.getTime() <= now;
-    const add = () => {
-        if (duplicate || invalid) return;
-        const slot = { day: date.toISOString(), availability: seats, students: [] };
-        const dates = [...schedule.dates, slot].sort((a, b) => Date.parse(a.day) - Date.parse(b.day));
-        save({ ...schedule, dates });
-    };
+const b = (key: string) => i18n.t("booking." + key);
+
+function NewSlots({ schedule, disabled, save, subjectid }: Props & { subjectid: string }) {
+    const selection = useSlotSelection(subjectid, schedule.dates);
     return (
-        <Section title={t("add")} icon="calendar-outline">
-            <DateField label={t("date")} value={date} onChange={setDate} />
-            <Field label={t("capacity")} value={limit} keyboardType="number-pad" maxLength={3}
-                onChangeText={setLimit} placeholder={t("unlimited")} editable={!disabled} />
-            {invalid ? <Note alert>{t("invalid")}</Note> : duplicate && <Note>{t("duplicate")}</Note>}
-            <Action label={t("add")} icon="add-circle-outline" primary onPress={add}
-                disabled={disabled || duplicate || invalid || schedule.dates.length >= 150} />
-        </Section>
+        <>
+            <SlotSelection value={selection} />
+            <Action label={i18n.t("booking.slotCount", { count: selection.chosen.length })} primary
+                onPress={() => save({ ...schedule, dates: selection.dates })} disabled={disabled || !selection.valid} />
+        </>
+    );
+}
+
+function Rules({ schedule, disabled, save, students, exclusive }: Props & { students: Member[]; exclusive?: boolean }) {
+    const [campaign, setCampaign] = useState(schedule.campaign || null);
+    const [exclude, setExclude] = useState(schedule.exclude);
+    const assigned = new Set(schedule.dates.flatMap(slot => slot.students));
+    const valid = validCampaign(campaign, schedule.dates);
+    return (
+        <>
+            <BookingWindow value={campaign} change={setCampaign} exclusive={exclusive} />
+            {!valid && <Note alert>{b("badWindow")}</Note>}
+            <Disclosure title={b("exclude")} icon="person-remove-outline">
+                <Note>{b("excludeHint")}</Note>
+                <StudentChoices students={students.filter(person => !assigned.has(person._id))}
+                    value={exclude} change={setExclude} disabled={disabled} />
+            </Disclosure>
+            <Action label={i18n.t("commonActions.save")} primary disabled={disabled || !valid}
+                onPress={() => save({ ...schedule, campaign, exclude })} />
+        </>
     );
 }
 
@@ -98,33 +107,91 @@ function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Sl
     );
 }
 
-type ExamProps = { lessonid: string; audience?: string[] };
+function seats(slot: Slot) {
+    return t("seats") + " · " + slot.students.length + " / " + (slot.availability < 0 ? t("unlimited") : slot.availability);
+}
 
-export default function ExamSchedule({ lessonid, audience }: ExamProps) {
+function ChooseSlot({ schedule, self, disabled, now, book }: {
+    schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void;
+}) {
+    const [selected, select] = useState("");
+    const current = schedule.dates.find(slot => slot.students.includes(self));
+    const available = schedule.dates.filter(slot => Date.parse(slot.day) > now && slot !== current);
+    const closed = schedule.allowed === false || schedule.lock || schedule.exclude.includes(self)
+        || Boolean(current && Date.parse(current.day) <= now);
+    const chosen = available.find(slot => slot.day === selected && remainingSeats(slot) > 0);
+    return (
+        <>
+            {current && <Note strong>{t("booked")} · {when(current.day)}</Note>}
+            {closed ? (
+                <Note>{schedule.next && !schedule.exclude.includes(self)
+                    ? i18n.t("booking.waiting", { date: when(new Date(schedule.next).toISOString()) })
+                    : t("locked")}</Note>
+            ) : (
+                <>
+                    {!!available.length && <Note>{b("pick")}</Note>}
+                    {available.map(slot => (
+                        <OptionLine key={slot.day} title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
+                            checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
+                            onPress={() => select(slot.day)} />
+                    ))}
+                    {chosen && (
+                        <Action label={i18n.t("booking.confirmTime", { date: when(chosen.day) })}
+                            primary icon="checkmark" disabled={disabled} onPress={() => book(chosen.day)} />
+                    )}
+                    {current && <ConfirmAction label={t("cancel")} prompt={t("cancelPrompt")} disabled={disabled}
+                        onPress={() => book(null)} danger icon="close-circle-outline" />}
+                </>
+            )}
+        </>
+    );
+}
+
+type ExamProps = { lesson: LessonData; subjectid: string };
+
+export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
     const now = useClock();
-    const { self, teacher, students } = useRoster();
+    const lessonid = lesson._id;
+    const { self, teacher, students, classid } = useRoster();
     const query = useSchoolQuery<{ data: Schedule }>(root + "get", { lessonid });
+    const priority = useSchoolQuery<Priority>("classes/priority/get", { classid }, teacher && !!lesson.priorityOnly);
     const { run, request, busy, error, clear } = useSchoolAction();
     const schedule = query.data?.data;
-    const eligible = students.filter(person => !audience?.length || audience.includes(person._id));
-    const current = schedule?.dates.find(slot => slot.students.includes(self));
-    const closed = schedule?.lock || schedule?.exclude.includes(self) || (current && Date.parse(current.day) <= now);
+    const eligible = students.filter(person => lesson.priorityOnly ? priority.data?.students.includes(person._id)
+        : !lesson.audience?.length || lesson.audience.includes(person._id));
     const disabled = busy || query.loading;
+    const refresh = query.reload;
+    const deadline = schedule?.next;
 
-    const change = (route: "add" | "update", fields: object) => run(async () => {
-        await request(root + route, { lessonid, ...fields });
+    // Check early opening while the student is waiting, and again at the
+    // actual deadline. The server independently decides every booking.
+    useFocusEffect(useCallback(() => {
+        if (!deadline || teacher || busy) return;
+        const timer = setInterval(() => {
+            if (AppState.currentState === "active") refresh();
+        }, 30_000);
+        const delay = Math.min(1_800_000, Math.max(1000, deadline - Date.now() + 200));
+        const wake = setTimeout(() => {
+            if (AppState.currentState === "active") refresh();
+        }, delay);
+        const listener = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
+        return () => { clearInterval(timer); clearTimeout(wake); listener.remove(); };
+    }, [deadline, teacher, busy, refresh]));
+
+    const change = (route: string, fields: object) => run(async () => {
+        await request(route, { lessonid, ...fields });
         refreshData(DataManager.lessonScheduleData.app + ":" + lessonid);
         refreshData(DataManager.lessonData.app + ":" + lessonid);
-        query.reload();
+        refresh();
     }, cause => {
-        query.reload();
+        refresh();
         if (cause.status === 409) return t("conflict");
         if (cause.status === 403) return t("locked");
         return undefined;
     });
-    const save = (next: Schedule) => change("add", next);
-    const book = (day: string | null) => change("update", { day, previousDay: current?.day });
-
+    const save = (next: Schedule) => change(root + "add", next);
+    const current = schedule?.dates.find(slot => slot.students.includes(self));
+    const book = (day: string | null) => change(root + "update", { day, previousDay: current?.day });
     return (
         <>
             <Section title={t("title")} icon="calendar-outline">
@@ -132,40 +199,51 @@ export default function ExamSchedule({ lessonid, audience }: ExamProps) {
                 {!!error && <Note alert>{error}</Note>}
                 {schedule && (
                     <>
-                        <Note>{t(closed ? "locked" : teacher ? "teacherOpen" : "open")}</Note>
                         {!schedule.dates.length && <Note>{t("empty")}</Note>}
-                        {teacher && !!audience?.length && <Note>{i18n.t("examSchedule.limited", { count: eligible.length })}</Note>}
-                        <Row>
-                            <Action label={i18n.t("commonActions.refresh")} disabled={disabled} icon="refresh-outline"
-                                onPress={() => { clear(); query.reload(); }} />
-                            {teacher && <Action label={t(schedule.lock ? "unlock" : "lock")} disabled={disabled}
-                                icon={schedule.lock ? "lock-open-outline" : "lock-closed-outline"}
-                                onPress={() => save({ ...schedule, lock: !schedule.lock })} />}
-                        </Row>
+                        {!teacher ? (
+                            <ChooseSlot key={schedule._revision} {...{ schedule, disabled, self, now, book }} />
+                        ) : (
+                            <>
+                                <QueryStatus query={priority} />
+                                {!!schedule.phase && <Note strong>{b("phase." + schedule.phase)}</Note>}
+                                {schedule.total !== undefined && <Note>{i18n.t("booking.progress", {
+                                    count: schedule.total - (schedule.awaiting || 0), total: schedule.total,
+                                })}</Note>}
+                                <Disclosure title={b("manage")} icon="options-outline">
+                                    <Disclosure title={t("add")} icon="calendar-outline" initial={!schedule.dates.length}>
+                                        <NewSlots key={schedule._revision} {...{ schedule, disabled, save, subjectid }} />
+                                    </Disclosure>
+                                    <Disclosure title={b("window")} icon="time-outline">
+                                        <Rules key={schedule._revision} {...{ schedule, disabled, save }}
+                                            students={eligible} exclusive={lesson.priorityOnly} />
+                                    </Disclosure>
+                                    <ConfirmAction label={t(schedule.lock ? "unlock" : "lock")} disabled={disabled}
+                                        prompt={b(schedule.lock ? "resume" : "pause")}
+                                        icon={schedule.lock ? "lock-open-outline" : "lock-closed-outline"}
+                                        onPress={() => save({ ...schedule, lock: !schedule.lock })} />
+                                    <ConfirmAction label={b(lesson.hidden ? "show" : "hide")} disabled={disabled}
+                                        prompt={b(lesson.hidden ? "showPrompt" : "hidePrompt")}
+                                        icon={lesson.hidden ? "eye-outline" : "eye-off-outline"}
+                                        onPress={() => change("classes/lessons/update", {
+                                            _revision: lesson._revision, hidden: !lesson.hidden,
+                                        })} />
+                                </Disclosure>
+                            </>
+                        )}
                     </>
                 )}
+                <Action label={i18n.t("commonActions.refresh")} disabled={disabled} icon="refresh-outline"
+                    onPress={() => { clear(); refresh(); priority.reload(); }} />
             </Section>
-            {schedule?.dates.map(slot => {
-                const mine = current?.day === slot.day;
-                return (
-                    <Section key={slot.day} title={when(slot.day)} icon={mine ? "checkmark-circle" : "time-outline"}>
-                        <Note>{t("seats")} · {slot.students.length} / {slot.availability < 0 ? t("unlimited") : slot.availability}</Note>
-                        {mine && <Note strong>{t("booked")}</Note>}
-                        {teacher ? (
+            {teacher && schedule && schedule.dates.length > 0 && (
+                <Section title={b("details")} icon="people-outline">
+                    {schedule.dates.map(slot => (
+                        <Disclosure key={slot.day} title={when(slot.day)} detail={seats(slot)}>
                             <Roster schedule={schedule} save={save} disabled={disabled} slot={slot} students={eligible} />
-                        ) : !closed && Date.parse(slot.day) > now && (
-                            mine ? <ConfirmAction label={t("cancel")} prompt={t("cancelPrompt")} disabled={disabled}
-                                onPress={() => book(null)} danger icon="close-circle-outline" />
-                                : remainingSeats(slot) > 0 ? (
-                                    <ConfirmAction label={t(current ? "move" : "book")} icon="calendar-outline"
-                                        prompt={current ? i18n.t("examSchedule.moveFrom", { date: when(current.day) }) : t("bookPrompt")}
-                                        onPress={() => book(slot.day)} disabled={disabled} primary />
-                                ) : <Note>{t("full")}</Note>
-                        )}
-                    </Section>
-                );
-            })}
-            {teacher && schedule && <NewSlot now={now} schedule={schedule} disabled={disabled} save={save} />}
+                        </Disclosure>
+                    ))}
+                </Section>
+            )}
         </>
     );
 }

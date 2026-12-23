@@ -31,7 +31,7 @@ function LessonDetails({ id }: { id: string }) {
                         {!!lesson.description && <Note>{lesson.description}</Note>}
                     </Section>
                     {lesson.isExam && lesson.scheduled && (
-                        <ExamSchedule key={lesson._id} lessonid={lesson._id} audience={lesson.audience} />
+                        <ExamSchedule key={lesson._id} lesson={lesson} subjectid={item.subjectid} />
                     )}
                 </>
             ) : !agenda.loading && <Note>{i18n.t("examSchedule.lessonUnavailable")}</Note>}

@@ -44,7 +44,7 @@ export default function RegistryList({ kind }: { kind: "homework" | "lessons" })
     }
     const subject = agenda.subjects.find(entry => entry._id === filters.filter.subjectid);
     const add = () => {
-        const params = { action: "create", classid: agenda.classid };
+        const params = { action: "create", classid: agenda.classid, subjectid: subject?._id };
         if (homework) router.push({ pathname: "/modal/homework/[action]", params });
         else router.push({ pathname: "/modal/lesson/[action]", params });
     };

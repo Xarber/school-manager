@@ -2,6 +2,8 @@ const express = require('express');
 const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present } = require('../../classAccess');
+const { validateSlots } = require('./bookings');
+const { advance } = require('../../bookingPolicy');
 const { memberName } = require('../../principals');
 const { readPrivate } = require('../../privateData');
 const {
@@ -236,6 +238,20 @@ for (const [kind, definition] of Object.entries(definitions)) {
         if (subjectid) requireValue(root.data.subjects.includes(subjectid), 403);
         const data = fieldsFor(kind, req.body, root.data, req.user.userinfo_id);
         const _id = objectId();
+        // Publish the subject link last. No student can reach half of a
+        // new booking if preparing the dates fails.
+        if (kind === 'lessons' && req.body.booking != null) {
+            requireValue(data.scheduled);
+            const schedule = validateSlots(req.body.booking, data, root.data.students, root.data.priorityStudents);
+            requireValue(schedule.dates.length && schedule.dates.every(slot => Date.parse(slot.day) > Date.now()));
+            const opening = schedule.campaign && Date.parse(schedule.campaign.opensAt);
+            requireValue(opening == null || schedule.dates.some(slot => Date.parse(slot.day) > opening));
+            data.schedule = objectId();
+            const record = advance({
+                ...schedule, _id: data.schedule, classid: root.id, coordinator: req.user.userinfo_id, ...dates(),
+            }, data, root.data);
+            await create(service, 'schedules', _id, record);
+        }
         await create(service, kind, _id, {
             _id, ...data, classid: root.id, subjectid: subjectid || null, material: [], ...dates(),
             ...(kind === 'subjects' ? { homework: [], lessons: [] } : {}),

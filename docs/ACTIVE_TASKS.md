@@ -130,3 +130,7 @@ Applicable controls include UADS-SEC-021 and 043, DATA-012 and 020, UI-017, 018 
 ### SM-21 server controls
 
 Reused the schedule and assignment records after reviewing the reference README, CampaignService and campaign tests. Priority access, general opening, manual lock, hiding, exclusions, teacher-only rosters, assignment restrictions and grade checks are in source. All 28 API tests passed, including an early release after a booking, cancellation, timeout, hidden items, roster edits and redaction. An initial response-shape regression was corrected by putting the cache policy on the response envelope. Client timetable setup, reminders and device checks follow. No deployment.
+
+### Timetable and classroom editor
+
+fa57473 contains the server controls. SM-07, SM-21 and SM-22 now include a shared assignment editor, teacher priority roster, subject timetable suggestions, campaign controls, private booking, exclusions and expandable management. See TESTING.md for the time-zone and request checks. The user authorized cleaning regenerable development caches. Removed about 103 MiB of older Node and Metro cache files. Disk availability is still fluctuating under 500 MiB. No dependencies or source files were removed. The external Xcode installation became accessible after the drive mounted. Continue with SM-11, SM-12, and the remaining UI and verification queue. Build gate stays closed.

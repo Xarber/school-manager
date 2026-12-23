@@ -133,3 +133,24 @@ test('time boundaries, excluded students, viewers, locks and priority-only visib
     const except = { ...schedule, exclude: ['a', 'c'] };
     assert.equal(advance(except, lesson, group, 10000).generalAt, 10000);
 });
+
+test('creating a scheduled lesson publishes the validated slots together', async t => {
+    const { teacher, classid, subjectid, alice, bob } = await roster(t);
+    const campaign = { opensAt: new Date(Date.now() - 10_000).toISOString() };
+    const booking = { dates, exclude: [], lock: false, campaign };
+    const fields = { classid, subjectid, ...lesson };
+    const add = 'classes/lessons/add';
+    await teacher.request(add, { ...fields, booking: { ...booking, dates: [] } }, 400);
+    await teacher.request(add, { ...fields, booking: { ...booking, dates: [...dates, ...dates] } }, 400);
+    await teacher.request(add, { ...fields, booking: { ...booking, campaign: { opensAt: day } } }, 400);
+    assert.deepEqual((await teacher.request('classes/subjects/get', { subjectid })).data.lessons, []);
+    const { data: lessonid } = await teacher.request(add, { ...fields, booking });
+    const details = (await alice.request('classes/lessons/get', { lessonid })).data;
+    const schedule = (await alice.request('classes/scheduled/get', { lessonid })).data;
+    assert.equal(details.schedule, schedule._id);
+    assert.equal(schedule.allowed, true);
+    assert.deepEqual(schedule.dates, dates);
+    await bob.request('classes/scheduled/update', { lessonid, day }, 403);
+    await alice.request('classes/scheduled/update', { lessonid, day });
+    await bob.request('classes/scheduled/update', { lessonid, day });
+});

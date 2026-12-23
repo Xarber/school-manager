@@ -215,7 +215,7 @@ const defaultLessonData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type LessonData = typeof defaultLessonData;
+export type LessonData = typeof defaultLessonData & { priorityOnly?: boolean; hidden?: boolean; _revision?: number };
 
 export type LessonScheduleDateData = {
     day: Date;

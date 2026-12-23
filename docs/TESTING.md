@@ -35,3 +35,7 @@ The app suite tests mixed scales, excluded marks, zero, Italian decimal input, o
 ### Planner and agenda
 
 Private store tests cover account and host separation, guest restart, paused categories, malformed entries, deletion markers and stale responses. The queue tests check provider profile freshness while preferences have local edits. Agenda tests cover mixed subject references, a booked time, New Year across local days, diacritics and guest completion. The four agenda tests ran with the host zone and with America/Los_Angeles and Pacific/Auckland.
+
+### 2026-12-23 scheduled exams
+
+The local Node suite for the managed API passed 28 tests on the first batch. All five booking policy tests passed after adding creation with initial dates. The client passed TypeScript and targeted ESLint. The three timetable tests passed under Europe/Rome, America/Los_Angeles and Pacific/Auckland after correcting the Monday fixture. They check repeated local times across changes in UTC offset, multiple periods, missing subjects, deduplication, preserving existing seats, expired periods and invalid opening windows. No connected Android device was available. UI, accessibility and push delivery remain unverified.

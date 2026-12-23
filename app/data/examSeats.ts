@@ -1,5 +1,24 @@
 export type Slot = { day: string; availability: number; students: (string | 1)[] };
-export type Schedule = { _revision: number; dates: Slot[]; lock: boolean; exclude: string[] };
+export type Campaign = {
+    opensAt: string;
+    priorityWindowMinutes: number;
+    preNoticeMinutes: number;
+    priorityReminderMinutes: number;
+    regularReminderMinutes: number;
+    notifyCoordinator: boolean;
+};
+export type Schedule = {
+    _revision: number;
+    dates: Slot[];
+    lock: boolean;
+    exclude: string[];
+    campaign?: Campaign | null;
+    allowed?: boolean;
+    phase?: "hidden" | "locked" | "scheduled" | "priority" | "complete" | "general";
+    next?: number;
+    total?: number;
+    awaiting?: number;
+};
 
 export function capacity(input: string) {
     if (!input.trim()) return -1;

@@ -1,4 +1,5 @@
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import PriorityRoster from "@/components/PriorityRoster";
 import ActionButtons from "@/components/actionButtons";
 import DashboardItem, { getTextColor } from "@/components/dashboardItem";
 import i18n from "@/constants/i18n";
@@ -229,6 +230,12 @@ function Class(props: { classId: string }) {
                                 router.push({ pathname: `/profile/class/${classId}` as any, params: { page: "subjects" }}, {withAnchor: true});
                             }} />
                         </View>
+                        {accountData.data.xcenter && classId !== DataManager.classData.offline
+                            && recordIds(classData.data.teachers).includes(userData.data.userInfo?._id) && (
+                            <View style={commonStyle.card}>
+                                <PriorityRoster classid={classId} students={classData.data.students} />
+                            </View>
+                        )}
                         {/* CLASS USERS */}
                         <View style={{gap: 10}}>
                             {/* CLASS TEACHERS */}

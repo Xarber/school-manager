@@ -17,3 +17,11 @@ The iPhone tour reuses docs/screenshots/single/ip16p_homework.png from the repos
 ## Android picker verification
 
 Lesson and homework subject selectors now use regular rows on Android. The common date/time wrapper validates the input, blocks overlapping dialogs and handles dismissal or asynchronous native errors. Reproduce on a connected Android build by opening and dismissing both dialogs, rapidly tapping their triggers, selecting a subject, and creating a lesson or homework. No Android device was available for that verification.
+
+## Scheduled oral exams and restricted work
+
+Class teachers can open the class in Profile and expand Priority students to maintain the private class list. They can also edit it while creating an exam. The same audience field on homework, ordinary lessons and exams offers the whole class, current priority roster or a manual selection. An offline class has no shared student roster.
+
+Choose a subject and an oral exam with booking in the lesson editor. The first four weeks of the school timetable supply candidate dates at the start of each matching period, including multiple periods per day. Adjust the inclusive dates, review selections and set a per-slot capacity. Missing periods allow a manual date. Times use the teacher's device-local school day and are saved as UTC instants. The preview excludes duplicates and past slots. Confirm the school time zone on the device before publishing. Changing the timetable never rewrites reservations. Use Manage bookings in an existing exam to add future periods.
+
+Booking rules are collapsed by default. Opening starts immediately by default, with a three-hour head start for priority students when present. Teachers can change the timing or turn off timed booking. An exclusive assignment never opens to the wider class. Choosing a time and confirming it moves a student's existing seat atomically. Teachers can pause or hide a scheduled exam, adjust exclusions and assign seats inside individual rows. Notification preferences are stored with the booking rules. Delivery requires the separate notification service.
