@@ -1,0 +1,79 @@
+[
+    {
+        "version": "1.0.5",
+        "tag": "v1.0.5",
+        "date": "2026-08-19",
+        "channel": "stable",
+        "commit": "8b87564d7db6c3c5a48d1a01cb817d3bd9462c99",
+        "tagCommit": "36e8d39a9fbe5604452c7bd574b31bd107acea87",
+        "highlights": [
+            "passkeys",
+            "sessions",
+            "fixes"
+        ],
+        "details": [
+            "passkeys",
+            "sessions",
+            "scrolling",
+            "themes",
+            "altstore"
+        ]
+    },
+    {
+        "version": "1.0.5-dev",
+        "tag": "v1.0.5-dev",
+        "date": "2026-07-21",
+        "channel": "development",
+        "commit": "b92291cd00814a66b72300e543b7cf3c21d8d6ca",
+        "tagCommit": "222944b7560624fc1568837a2630fb3723c22d42",
+        "highlights": [
+            "devNavigation",
+            "devWeb"
+        ],
+        "details": [
+            "devNavigation",
+            "devWeb",
+            "devSessions"
+        ]
+    },
+    {
+        "version": "1.0.4-dev",
+        "tag": "v1.0.4-dev",
+        "date": "2026-07-18",
+        "channel": "development",
+        "commit": "d1322243ea44e37b8fb272c23992c956b12b2a46",
+        "tagCommit": "08301e668415837e5a30594dc3f537d31df5d692",
+        "highlights": [
+            "devBuilds"
+        ],
+        "details": [
+            "devBuilds"
+        ]
+    },
+    {
+        "version": "1.0.3-dev",
+        "tag": "devbuild-1.0.3",
+        "date": "2026-07-02",
+        "channel": "development",
+        "tagCommit": "ea1961edb717731daf059ccbc022c27818ccbad6",
+        "highlights": [
+            "devClient"
+        ],
+        "details": [
+            "devClient"
+        ]
+    },
+    {
+        "version": "1.0.0-dev",
+        "tag": "devbuild",
+        "date": "2026-04-05",
+        "channel": "development",
+        "tagCommit": "0a0e1dce5b1027e29d4ac69bf386a21e8dcf91cd",
+        "highlights": [
+            "devInitial"
+        ],
+        "details": [
+            "devInitial"
+        ]
+    }
+]

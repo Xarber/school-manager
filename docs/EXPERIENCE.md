@@ -35,3 +35,11 @@ The Expo 58 system form in `expo-calendar/legacy` avoids enumerating calendars. 
 Hold the installed icon to reach personal homework, calendar, study sessions or local search where supported. The manifest and native shortcut identifiers share the destinations tested in `app/tests/activities.test.cjs`. Native actions wait until startup and login flows have finished. Notification taps only open the register. A payload cannot supply an arbitrary navigation destination.
 
 **Settings → Class reminders** describes generic notifications. Consent is optional per signed-in session. Permission is requested only on activation. Web Push requires HTTPS, a working service worker, compatible browser, server VAPID configuration and, on iOS, Home Screen installation. Native alerts require a configured native build and Expo/APNs or FCM delivery credentials. See API.md for the server flag and secret names. The client never prints registration tokens or adds them to the shared profile.
+
+## Developer Options
+
+Tap the Settings version three times in quick succession to reveal Developer Options. Leaving Profile or keeping the app inactive for 30 seconds closes all developer pages, including direct routes. This is a local discovery mechanism. Operator changes require the separate server controls described in [HOSTING.md](HOSTING.md).
+
+The diagnostic export contains the build, generic platform and connectivity information, pending and conflict counts, and up to 50 API event summaries since activation. The client records only allowlisted categories, timestamps, HTTP status, action and elapsed time. It discards these events on closing the developer session. Full URLs, account details, record bodies, tokens, exception strings and query parameters are excluded.
+
+The developer changelog shows commit titles and descriptions or a short module list, with copyable identifiers. Search and paging prevent long histories from filling the initial view. Technical routes check the same temporary state as the Settings entry.

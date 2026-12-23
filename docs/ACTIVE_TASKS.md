@@ -18,7 +18,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | Implemented | 43c84e6. Search and worksheet tests passed. Test rendering and available on-device models separately. |
 | SM-12 | Calendar integration, push, home-screen quick actions | Implemented | 44f44be and 9f57933. Check opt-in notifications, shortcuts and native calendars on devices with configured services. |
 | SM-13 | Schools, events, school documents/modules, administration, attendance | Implemented | 8a7d566 and fedf9c5. Verify client role boundaries and live membership setup. |
-| SM-14 | Custom server hosting and trust | In Progress | Complete signed server discovery, desktop controls and isolated switching. The local Rust launcher reports no installed toolchains. |
+| SM-14 | Custom server hosting and trust | Implemented | d71c6ad and 7095065. Signer, verifier, switching and role tests passed. Verify the Tauri app and a separate deployment. Local Rust has no toolchain. |
 | SM-15 | Feedback/ideas, optimization, themes/icons and animations | In Progress | Existing design, lint and features |
 | SM-16 | UADS infrastructure and release readiness | In Progress | Registry, schema and validator in source. Structural validation passed for 52 sections. CI and functional gates remain. |
 | SM-17 | Final validation and integration | Queued | All implementation/independent preparation before build; preserve established channels |
@@ -164,3 +164,7 @@ For SM-14 use each installation's independent X-Center registration and service 
 ### SM-14, independent hosting
 
 d71c6ad implements the optional server proof and operator API. The client now verifies proof and callback ownership before sending credentials, binds a server switch to a signed-out state and guards desktop sign-in separately. The API and client adapter tests passed. No operator credentials were generated. No development server or deployment was changed. Finish wiring the developer entry and verify desktop UI when a Rust build is available. See HOSTING.md and TESTING.md.
+
+### SM-15, SM-20, developer access
+
+7095065 covers the client and desktop server controls. Developer Options now provide access to the server list, redacted diagnostic summaries and a searchable technical history. The four focused developer tests passed for triple taps, tab and inactivity expiry, redaction and ancestor selection. The generated developer archive matched Git with all five published app entries. Browser and native route validation remains. Continue with offline Ideas, screenshot tooling, the remaining visual review and release flows.

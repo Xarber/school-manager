@@ -1,4 +1,8 @@
+import { isDesktop } from "@/utils/desktop";
 import { apiFetch } from "@/utils/apiFetch";
+import DeveloperGate from "@/components/DeveloperGate";
+import DeveloperOptions, { DeveloperEntry } from "@/components/DeveloperOptions";
+import ServerSwitcher from "@/components/ServerSwitcher";
 import DeveloperReleaseNotes from "@/components/DeveloperReleaseNotes";
 import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
@@ -34,7 +38,13 @@ export default function SettingsPage() {
 
     if (action?.startsWith("changelog-")) return <ChangelogScreen version={action.slice("changelog-".length)} />;
 
+    if (action?.startsWith("technical-")) {
+        return <DeveloperGate><DeveloperReleaseNotes version={action.slice("technical-".length)} /></DeveloperGate>;
+    }
     switch (action) {
+        case "developer": return <DeveloperGate><DeveloperOptions /></DeveloperGate>;
+        case "servers": return <DeveloperGate><ServerSwitcher /></DeveloperGate>;
+        case "technical": return <DeveloperGate><DeveloperReleaseNotes /></DeveloperGate>;
         case "changelog": return <ChangelogScreen />;
         case "appearance": 
             return <View style={[commonStyle.dashboardSection, {flex: 1}]}><AppearanceTab /></View>;
@@ -621,7 +631,7 @@ function AllSettingsTab() {
                         <DashboardItem title={i18n.t("introduction.settings")} items={[
                             { title: i18n.t("introduction.replay"), onPress: () => router.push({ pathname: "/", params: { tour: "1" } }) },
                             { title: i18n.t("releaseNotes.history"), onPress: () => router.push("/profile/settings/changelog") },
-                            ...(Platform.OS === "web" ? [{ title: i18n.t("introduction.landing.return"), onPress: () => router.push({ pathname: "/", params: { landing: "1" } }) }] : []),
+                            ...(Platform.OS === "web" && !isDesktop ? [{ title: i18n.t("introduction.landing.return"), onPress: () => router.push({ pathname: "/", params: { landing: "1" } }) }] : []),
                         ]} />
                         <DashboardItem title={i18n.t("profile.settings.general.title")} items={[
                             { title: i18n.t("profile.settings.general.profile.title"), description: i18n.t("profile.settings.general.profile.description"), onPress: () => {
@@ -665,7 +675,7 @@ function AllSettingsTab() {
                                 }),
                             }]} />
                         )}
-                        <DeveloperReleaseNotes />
+                        <DeveloperEntry />
                     </ScrollView>
                 </View>
             </View>
