@@ -28,6 +28,8 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-21 | Timetable-based scheduled exams and DSA priority | Implemented | fa57473 and 7d6f2b4. Timetable slots, phase changes, conditional booking and permissions tested. Check the browser, native and reminder surfaces. |
 | SM-22 | Keep views clean and focused throughout the overhaul | In Progress | Applies across all UI work. Review existing and new views on mobile and desktop. |
 | SM-23 | Add clear, confirmed delete actions for classes, subjects, lessons and related records | Queued | Next queued feature. Inventory existing archive/remove APIs and references. Add discoverable delete controls with clear consequences, prevent orphaned records or lost exam bookings, distinguish leaving a shared class from deleting it, and cover teacher, student, offline-owner and school-admin permissions. Then document and verify. |
+| SM-24 | Restore and verify special theme behavior | Queued | Preserve Rainbow as a hidden admin-assigned theme forced for its one designated user, with no user toggle-off. Preserve hidden admin-assigned Red accent with user-controlled exit. Match app icon to active theme. Preserve the Exams easter-egg corner only within theme selection and its developer-menu action. Confirm who the special Rainbow user is from existing project configuration rather than guessing. |
+| SM-25 | Fix broken web sidebar | Queued | Reproduce in the web build at desktop and narrower responsive widths. Inspect recent web navigation/tab changes. Repair interactions, layout and routing, retaining the native tab layout. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. No production changes or credential rotation authorized.
 
@@ -246,3 +248,10 @@ The version 2 schema, all 53 section mappings and 49 scoped controls passed stru
 ## Added to queue · Delete actions
 
 Appended **SM-23** at the end of the current queue. The request covers classes, subjects and lessons and preserves related data and permission boundaries. Implementation is deferred until the user resumes work. No source changes were made for this item.
+
+
+## Added to queue · Special themes and web sidebar
+
+**SM-24** records the Rainbow, Exams and Red accent behaviors from the user. Rainbow applies only to its designated admin-selected user and cannot be exited by that user. Red is hidden, assigned by an admin and can be exited. Exams keeps its corner-triggered developer menu exclusively on the theme-selection screen. Theme selection must also update the app icon.
+
+**SM-25** records the broken web sidebar. Reproduce and correct its layout or interaction after the earlier deletion work. Both items await an explicit resume request.
