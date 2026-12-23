@@ -3,81 +3,78 @@ name: Update AltSource
 on:
   release:
     types: [published]
-
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: school-manager-altsource
+  cancel-in-progress: false
 
 jobs:
   update-source:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'release' && !github.event.release.prerelease &&
+       !github.event.release.draft && startsWith(github.event.release.tag_name, 'v'))
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          ref: master
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install requests
-
-      - name: Update AltSource
-        id: update_source
+      - name: Validate stable device package and preserve version history
+        id: source
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-          # Empty for manual dispatch.
-          # update_json.py will then find the latest
-          # published non-prerelease release.
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-
         run: |
-          python .github/update_json.py
+          python .github/test_source.py
+          python .github/update_json.py --write
 
-      - name: Update permanent AltSource release
-        uses: softprops/action-gh-release@v2
+      - name: Check existing asset before overwriting it
+        id: live
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view 0.0 --json tagName --jq .tagName | grep -Fx 0.0
+          gh release download 0.0 --pattern apps.json --output "$RUNNER_TEMP/previous-apps.json"
+          GITHUB_TOKEN="$GH_TOKEN" python .github/update_json.py --previous "$RUNNER_TEMP/previous-apps.json"
+          if ! cmp --silent .github/apps.json "$RUNNER_TEMP/previous-apps.json"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Retain previous source for rollback
+        if: steps.live.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: "0.0"
-          name: "AltSource"
-          body: |
-            This release contains the current School Manager AltSource.
+          name: previous-altsource-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/previous-apps.json
 
-            It is automatically updated whenever a new School Manager release is published.
-          files: |
-            .github/apps.json
-          overwrite_files: true
+      - name: Update the existing AltSource release
+        if: steps.live.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload 0.0 .github/apps.json --clobber
+
+      - name: Verify the published version and URL
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/update_json.py --verify
 
-      - name: Commit updated source
-        if: steps.update_source.outputs.changes == 'true'
+      - name: Record verified source
+        if: steps.source.outputs.changes == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add .github/apps.json
-
-          git commit \
-            -m "chore: update AltSource"
-
-          git push
-
-      - name: Summary
-        run: |
-          if [ "${{ steps.update_source.outputs.changes }}" = "true" ]; then
-            echo "## AltSource Updated" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "The School Manager AltSource was updated." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "## AltSource Already Up To Date" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "No changes were necessary." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          git commit -m "chore(distribution): synchronize the stable AltSource"
+          git push origin HEAD:master

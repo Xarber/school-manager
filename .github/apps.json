@@ -11,7 +11,7 @@
       "name": "School Manager",
       "bundleIdentifier": "com.xarber.schoolmanager",
       "developerName": "Xarber",
-      "version": "0.0.0",
+      "version": "1.0.5",
       "localizedDescription": "School Manager for iOS.",
       "tintColor": "#5d36c9",
       "screenshots": [
@@ -19,7 +19,36 @@
         "https://raw.githubusercontent.com/Xarber/school-manager/master/docs/screenshots/single/communications.PNG",
         "https://raw.githubusercontent.com/Xarber/school-manager/master/docs/screenshots/single/homework.PNG",
         "https://raw.githubusercontent.com/Xarber/school-manager/master/docs/screenshots/single/profile.PNG"
-      ]
+      ],
+      "versionDate": "2026-08-19T22:35:50Z",
+      "versionDescription": "Passkey sign-in\nSign in with a passkey and give saved passkeys recognizable names.\n\nDevice sessions\nReview signed-in devices and revoke sessions you no longer use.\n\nWeb scrolling\nScroll lesson and class lists more reliably on the web.\n\nCustom themes\nCustom themes apply correctly when selected.\n\nAltStore source\nThe iOS download source is available through AltDirect.",
+      "size": 36565197,
+      "downloadURL": "https://github.com/Xarber/school-manager/releases/download/v1.0.5/school-manager-v1.0.5-ios.ipa",
+      "iconURL": "https://raw.githubusercontent.com/Xarber/school-manager/master/app/assets/icons/icon-default/icon-default-light.png",
+      "versions": [
+        {
+          "version": "1.0.5",
+          "date": "2026-08-19T22:35:50Z",
+          "size": 36565197,
+          "downloadURL": "https://github.com/Xarber/school-manager/releases/download/v1.0.5/school-manager-v1.0.5-ios.ipa",
+          "localizedDescription": "Passkey sign-in\nSign in with a passkey and give saved passkeys recognizable names.\n\nDevice sessions\nReview signed-in devices and revoke sessions you no longer use.\n\nWeb scrolling\nScroll lesson and class lists more reliably on the web.\n\nCustom themes\nCustom themes apply correctly when selected.\n\nAltStore source\nThe iOS download source is available through AltDirect.",
+          "buildVersion": "1",
+          "minOSVersion": "16.4",
+          "sha256": "7f4e15e1074d5497967df45dbae55542eda94b849ee377778dbc8be5dbd4c075"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCalendarsFullAccessUsageDescription": "Allow SchoolManager to access your calendars",
+          "NSCalendarsUsageDescription": "Allow SchoolManager to access your calendars",
+          "NSCameraUsageDescription": "Allow SchoolManager to access your camera",
+          "NSFaceIDUsageDescription": "Allow SchoolManager to use Face ID",
+          "NSMicrophoneUsageDescription": "Allow SchoolManager to access your microphone",
+          "NSRemindersFullAccessUsageDescription": "Allow SchoolManager to access your reminders",
+          "NSRemindersUsageDescription": "Allow SchoolManager to access your reminders"
+        }
+      }
     }
   ]
 }

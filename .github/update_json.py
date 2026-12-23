@@ -1,279 +1,194 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Regenerate the stable AltSource from a published, digest-checked device IPA."""
+
+import argparse
+import copy
+import hashlib
+import io
 import json
 import os
-import sys
+import plistlib
+import re
+import urllib.request
+import zipfile
 from pathlib import Path
 
-import requests
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / ".github/apps.json"
+APP = ROOT / "app"
+REPO = "Xarber/school-manager"
+API = f"https://api.github.com/repos/{REPO}"
+BUNDLE = "com.xarber.schoolmanager"
+TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
+MAX_IPA = 512 * 1024 * 1024
 
 
-REPO = os.environ["GITHUB_REPOSITORY"]
-TOKEN = os.environ["GITHUB_TOKEN"]
-
-# When triggered by a release event, use that release.
-# When manually dispatched, use the latest published release.
-EVENT_RELEASE_TAG = os.environ.get("RELEASE_TAG", "").strip()
-
-SOURCE_PATH = Path(".github/apps.json")
-
-API = "https://api.github.com"
-
-headers = {
-    "Authorization": f"Bearer {TOKEN}",
-    "Accept": "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-}
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def github_api(path):
-    response = requests.get(
-        f"{API}{path}",
-        headers=headers,
-    )
-
-    response.raise_for_status()
-    return response.json()
-
-
-def get_release(tag):
-    return github_api(
-        f"/repos/{REPO}/releases/tags/{tag}"
-    )
+def fetch(url, limit):
+    headers = {"User-Agent": "school-manager-source"}
+    if url.startswith(API + "/"):
+        headers["Accept"] = "application/vnd.github+json"
+        token = os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = "Bearer " + token
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=45) as response:
+        payload = response.read(limit + 1)
+    if len(payload) > limit:
+        raise ValueError("Unexpected response size")
+    return payload
 
 
-def get_latest_release():
-    releases = github_api(
-        f"/repos/{REPO}/releases?per_page=100"
-    )
-
-    # GitHub returns releases newest-first, but explicitly ignore:
-    # - drafts
-    # - prereleases
-    # - the permanent 0.0 AltSource release
-    for release in releases:
-        if release.get("draft"):
-            continue
-
-        if release.get("prerelease"):
-            continue
-
-        if release.get("tag_name") == "0.0":
-            continue
-
-        return release
-
-    print("ERROR: No published School Manager release found.")
-    sys.exit(1)
-
-
-# ------------------------------------------------------------
-# Determine which release we are updating to
-# ------------------------------------------------------------
-
-if EVENT_RELEASE_TAG:
-    release = get_release(EVENT_RELEASE_TAG)
-else:
-    release = get_latest_release()
-
-release_tag = release["tag_name"]
-
-print(f"Using release: {release_tag}")
-
-
-# ------------------------------------------------------------
-# Read existing source
-# ------------------------------------------------------------
-
-with SOURCE_PATH.open("r", encoding="utf-8") as f:
-    source = json.load(f)
-
-
-# ------------------------------------------------------------
-# Find IPA
-# ------------------------------------------------------------
-
-ipa_asset = next(
-    (
-        asset
-        for asset in release.get("assets", [])
-        if asset["name"].endswith(".ipa")
-    ),
-    None,
-)
-
-if ipa_asset is None:
-    print(
-        f"ERROR: No IPA asset found in release {release_tag}."
-    )
-    sys.exit(1)
-
-
-ipa_url = ipa_asset["browser_download_url"]
-ipa_size = ipa_asset["size"]
-
-
-# ------------------------------------------------------------
-# Release metadata
-# ------------------------------------------------------------
-
-version = release_tag.removeprefix("v")
-
-published_at = release.get("published_at")
-
-if not published_at:
-    print(
-        f"ERROR: Release {release_tag} has no published_at date."
-    )
-    sys.exit(1)
-
-
-# ------------------------------------------------------------
-# App metadata
-# ------------------------------------------------------------
-
-bundle_identifier = "com.xarber.schoolmanager"
-
-icon_url = (
-    "https://raw.githubusercontent.com/"
-    f"{REPO}/master/"
-    "app/assets/icons/icon-default/icon-default-light.png"
-)
-screenshots_directory = Path("docs/screenshots/single")
-screenshots_url_prefix = (
-    "https://raw.githubusercontent.com/"
-    f"{REPO}/master/docs/screenshots/single"
-)
-
-
-def screenshot_urls():
-    image_extensions = {".png", ".jpg", ".jpeg", ".webp"}
-
-    return [
-        f"{screenshots_url_prefix}/{screenshot.name}"
-        for screenshot in sorted(
-            screenshots_directory.iterdir(),
-            key=lambda path: path.name.lower(),
-        )
-        if screenshot.is_file()
-        and screenshot.suffix.lower() in image_extensions
-        and not screenshot.name.lower().startswith("ip16p_")
+def stable_release(releases, tag=""):
+    # Never point the stable source at a preview, mutable metadata tag or
+    # a delayed event for an earlier release.
+    candidates = [
+        item for item in releases
+        if not item["draft"] and not item["prerelease"] and item.get("published_at")
+        and TAG.fullmatch(item["tag_name"])
     ]
+    if not candidates:
+        raise ValueError("No published stable release")
+    newest = max(candidates, key=lambda item: tuple(map(int, item["tag_name"][1:].split("."))))
+    if tag and tag != newest["tag_name"]:
+        raise ValueError("Only the latest stable application can update this source")
+    return newest
 
 
-# ------------------------------------------------------------
-# Find School Manager in source
-# ------------------------------------------------------------
+def device_asset(release):
+    version = release["tag_name"]
+    assets = [
+        item for item in release["assets"]
+        if item.get("state") == "uploaded" and item["name"].endswith(".ipa")
+        and not re.search("simulator|macos", item["name"], re.I)
+    ]
+    if len(assets) != 1:
+        raise ValueError("Expected one iOS device IPA")
+    asset = assets[0]
+    name = asset["name"]
+    url = f"https://github.com/{REPO}/releases/download/{version}/{name}"
+    if not re.fullmatch(r"[a-zA-Z0-9._-]+", name) or url != asset.get("browser_download_url"):
+        raise ValueError("Unexpected download destination")
+    if not 0 < asset["size"] <= MAX_IPA or not re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or ""):
+        raise ValueError("Missing or invalid asset integrity metadata")
+    return asset
 
-apps = source.setdefault("apps", [])
 
-app = next(
-    (
-        item
-        for item in apps
-        if item.get("bundleIdentifier") == bundle_identifier
-    ),
-    None,
-)
+def inspect_device(payload, asset, version):
+    digest = hashlib.sha256(payload).hexdigest()
+    if len(payload) != asset["size"] or "sha256:" + digest != asset["digest"]:
+        raise ValueError("IPA size or SHA-256 mismatch")
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        plists = [item for item in archive.infolist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", item.filename)]
+        if len(plists) != 1 or plists[0].file_size > 1_000_000:
+            raise ValueError("Unexpected application layout")
+        info = plistlib.loads(archive.read(plists[0]))
+        if info.get("CFBundleIdentifier") != BUNDLE or info.get("CFBundleShortVersionString") != version:
+            raise ValueError("IPA identity does not match the release")
+        if info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
+            raise ValueError("Expected a physical-device app")
+        # A new extension or a signed variant needs its own entitlement
+        # inventory before it may be added to the unsigned distribution.
+        for name in archive.namelist():
+            if ".appex/" in name or re.fullmatch(r"Payload/[^/]+\.app/(embedded\.mobileprovision|_CodeSignature/CodeResources)", name):
+                raise ValueError("Review extensions or signature and entitlements before publication")
+        minimum = info["MinimumOSVersion"]
+        if not re.fullmatch(r"\d+(\.\d+){0,2}", minimum):
+            raise ValueError("Invalid minimum iOS version")
+        privacy = {key: value for key, value in info.items() if "UsageDescription" in key}
+        if any(not isinstance(value, str) or not value.strip() for value in privacy.values()):
+            raise ValueError("Empty permission description")
+    return {
+        "buildVersion": str(info["CFBundleVersion"]), "minOSVersion": minimum, "sha256": digest,
+    }, {"entitlements": [], "privacy": privacy}
 
 
-if app is None:
-    app = {
-        "name": "School Manager",
-        "bundleIdentifier": bundle_identifier,
-        "developerName": "Xarber",
+def release_notes(version):
+    records = [read(APP / "data/releaseDraft.json"), *read(APP / "data/publishedReleases.json")]
+    record = next((entry for entry in records if entry["version"] == version), None)
+    if not record or not record["details"]:
+        raise ValueError("Missing reviewed release notes")
+    notes = read(APP / "locales/en.json")["releaseNotes"]
+    return "\n\n".join(notes[key]["title"] + "\n" + notes[key]["description"] for key in record["details"])
+
+
+def screens(version, tag):
+    images = read(APP / "assets/images/screenshots.json")["captures"]
+    base = f"https://raw.githubusercontent.com/{REPO}/{tag}/app/assets/images/"
+    return [base + item["file"] for item in images if item["device"] == "iphone" and item["locale"] == "en"
+            and item["theme"] == "light" and item["version"] == version]
+
+
+def regenerate(previous, release, asset, package, permissions):
+    source = copy.deepcopy(previous)
+    app = next(item for item in source["apps"] if item["bundleIdentifier"] == BUNDLE)
+    tag = release["tag_name"]
+    version = tag[1:]
+    description = release_notes(version)
+    entry = {
+        "version": version, "date": release["published_at"], "size": asset["size"],
+        "downloadURL": asset["browser_download_url"], "localizedDescription": description, **package,
     }
-
-    apps.append(app)
-
-
-# ------------------------------------------------------------
-# Static app metadata
-# ------------------------------------------------------------
-
-app["name"] = "School Manager"
-app["bundleIdentifier"] = bundle_identifier
-app["developerName"] = "Xarber"
-app["subtitle"] = "Manage your school life."
-app["localizedDescription"] = "School Manager for iOS."
-app["iconURL"] = icon_url
-app["tintColor"] = "#5d36c9"
-app["screenshots"] = screenshot_urls()
-
-
-# ------------------------------------------------------------
-# Version history
-# ------------------------------------------------------------
-
-versions = app.setdefault("versions", [])
+    history = [item for item in app.get("versions", []) if item["version"] != version]
+    if any(not TAG.fullmatch("v" + row["version"]) for row in history):
+        raise ValueError("Review non-stable history before updating the source")
+    history.sort(key=lambda item: tuple(map(int, item["version"].split("."))), reverse=True)
+    if history and tuple(map(int, history[0]["version"].split("."))) > tuple(map(int, version.split("."))):
+        raise ValueError("Refusing to downgrade the source")
+    app.update({
+        "version": version, "versionDate": entry["date"], "versionDescription": description,
+        "size": entry["size"], "downloadURL": entry["downloadURL"], "iconURL": source["iconURL"],
+        "versions": [entry, *history], "appPermissions": permissions,
+    })
+    captures = screens(version, tag)
+    if captures:
+        app["screenshots"] = captures
+    elif read(APP / "data/releaseDraft.json")["version"] == version:
+        raise ValueError("Missing reviewed iPhone captures for the new version")
+    # Keep independently published news and version history intact.
+    return source
 
 
-new_version = {
-    "version": version,
-    "date": published_at,
-    "size": ipa_size,
-    "downloadURL": ipa_url,
-    "localizedDescription": release.get(
-        "body",
-        "School Manager release."
-    ),
-}
+def preserve_versions(live, proposed):
+    def versions(source):
+        return {(app["bundleIdentifier"], version["version"]) for app in source["apps"]
+                for version in app.get("versions", [])}
+
+    if live.get("identifier") != proposed["identifier"] or not versions(live).issubset(versions(proposed)):
+        raise ValueError("Reconcile the published version history before replacing it")
 
 
-# Replace an existing entry for the same version,
-# otherwise add a new version.
-existing_index = next(
-    (
-        index
-        for index, item in enumerate(versions)
-        if item.get("version") == version
-    ),
-    None,
-)
-
-if existing_index is not None:
-    versions[existing_index] = new_version
-else:
-    versions.append(new_version)
-
-
-# Sort newest → oldest.
-# GitHub's release version isn't necessarily semver-safe,
-# so use the published date.
-versions.sort(
-    key=lambda item: item.get("date", ""),
-    reverse=True,
-)
-
-
-# ------------------------------------------------------------
-# Write only when something actually changed
-# ------------------------------------------------------------
-
-new_contents = (
-    json.dumps(
-        source,
-        indent=2,
-        ensure_ascii=False,
-    )
-    + "\n"
-)
-
-old_contents = SOURCE_PATH.read_text(
-    encoding="utf-8"
-)
-
-if new_contents == old_contents:
-    print("No changes detected.")
-    print("changes=false")
-    sys.exit(0)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true", help="Update the checked-out source after validation")
+    parser.add_argument("--previous", type=Path, help="Reject a proposed source that drops live releases")
+    parser.add_argument("--verify", action="store_true", help="Compare the public source to the local result")
+    args = parser.parse_args()
+    releases = json.loads(fetch(API + "/releases?per_page=100", 8_000_000))
+    release = stable_release(releases, os.environ.get("RELEASE_TAG", ""))
+    asset = device_asset(release)
+    contents = fetch(asset["browser_download_url"], asset["size"])
+    package, permissions = inspect_device(contents, asset, release["tag_name"][1:])
+    previous = read(SOURCE)
+    updated = regenerate(previous, release, asset, package, permissions)
+    if args.previous:
+        preserve_versions(read(args.previous), updated)
+    changed = previous != updated
+    if args.write and changed:
+        SOURCE.write_text(json.dumps(updated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.verify:
+        url = f"https://github.com/{REPO}/releases/download/0.0/apps.json"
+        if json.loads(fetch(url, 4_000_000)) != updated:
+            raise ValueError("The live AltSource does not match the validated metadata")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print("changes=" + str(changed).lower(), file=output)
+    print(f"Checked {release['tag_name']}, iOS {package['minOSVersion']}, build {package['buildVersion']}, "
+          f"{len(permissions['privacy'])} permission descriptions, changed={changed}")
 
 
-SOURCE_PATH.write_text(
-    new_contents,
-    encoding="utf-8",
-)
-
-print(f"Updated AltSource to {version}")
-print(f"IPA: {ipa_url}")
-print(f"Size: {ipa_size} bytes")
-print(f"Date: {published_at}")
-print("changes=true")
+if __name__ == "__main__":
+    main()
