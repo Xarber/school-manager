@@ -2078,7 +2078,10 @@
         "availableDate": "Prossimo turno",
         "waitingForYou": "Scegli un turno",
         "chooseFirst": "Salva almeno uno studente con priorità prima di assegnare questa attività.",
-        "pendingChanges": "Salva prima le modifiche alla lista delle priorità."
+        "pendingChanges": "Salva prima le modifiche alla lista delle priorità.",
+        "usualTimes": "Usa un orario di un altro giorno",
+        "repeat": "Aggiungi anche ad altri giorni",
+        "chooseTime": "Scegli dall’orario scolastico"
     },
     "study": {
         "search": "Cerca tra le tue attività",

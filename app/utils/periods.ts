@@ -49,3 +49,33 @@ export function amendWeek(week: WeekSchedule[], day: WeekSchedule["day"], next: 
     const updated = { day, hours, addedAt: current?.addedAt ?? new Date().toISOString(), editedAt: Date.now() };
     return { schedule: current ? week.map(entry => entry.day === day ? updated : entry) : [...week, updated] };
 }
+
+// Validate the whole selection before saving. One overlap must not leave
+// Monday updated while Thursday is still showing an older timetable.
+export function addPeriods(week: WeekSchedule[], days: WeekSchedule["day"][], period: ScheduleHour) {
+    let schedule = week;
+    if (!days.length) return { error: "invalidDate" };
+    for (const day of new Set(days)) {
+        const next = amendWeek(schedule, day, period);
+        if (!next.schedule) return { error: next.error, conflict: day };
+        schedule = next.schedule;
+    }
+    return { schedule };
+}
+
+// Offer times already in use on another day. Legacy seconds are not
+// meaningful for school periods, and may vary between stored entries.
+export function familiarTimes(week: WeekSchedule[], day: WeekSchedule["day"]) {
+    const busy = week.find(entry => entry.day === day)?.hours ?? [];
+    const choices = new Map<string, Original>();
+    for (const { hours } of week) {
+        for (const period of hours) {
+            const startTime = period.startTime.slice(0, 5);
+            const endTime = period.endTime.slice(0, 5);
+            if (startTime >= endTime || busy.some(slot =>
+                startTime < slot.endTime.slice(0, 5) && endTime > slot.startTime.slice(0, 5))) continue;
+            choices.set(startTime + "-" + endTime, { startTime, endTime });
+        }
+    }
+    return [...choices.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
+}

@@ -79,3 +79,9 @@ Teacher announcements open from Registry → Noticeboard. Creating a notice requ
 Only `app/app/index.tsx` owns the root. Expo Router drops the tab group from public URLs, so a second index directly under that group would compete with first-visit routing. The tab destinations start at `/home`, `/calendar`, `/registry`, `/profile` and `/ai`. An unknown route has a localized way back to Home. A directly opened editor can cancel even when there is no previous history entry.
 
 One background sits under the navigation tree. Each tab uses the shared `SchoolStack` with reduced-motion support. Editors and account screens use opaque sheets for legibility. Native tab materials are confined to navigation controls.
+
+## Reusing school times
+
+The period editor offers available times from another day of the same timetable. Choose additional weekdays under **Also add to other days** to save one period to several days at once. A conflict names the day and stops the entire change before storage. Editing or removing an existing period only affects that occurrence in the weekly pattern.
+
+An ordinary lesson, exam or homework starts with the next matching subject period over four weeks. Open the date row to choose any of the suggested periods or enter a custom time. A manually selected date survives a subject change. Without matching hours the editor shows the usual date and time fields. Booked exams still start with all matching periods and a separate review of which to offer.

@@ -5,7 +5,7 @@ import { useNetworkContext } from "@/constants/NetworkContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import { useRoster } from "@/data/useRegister";
 import { DataManager, SubjectData, useDBitem } from "@/data/datamanager";
-import { Campaign } from "@/data/examSeats";
+import { Campaign, slotTime } from "@/data/examSeats";
 import { defaultCampaign, validCampaign } from "@/data/examSlots";
 import { Action, Field, Note, Page, Section } from "./SchoolControls";
 import { Choice, Disclosure } from "./OptionList";
@@ -29,7 +29,13 @@ function Editor({ homework, classid, subject, initial }: {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [chosen, setChosen] = useState(subject || "");
-    const [date, setDate] = useState(() => new Date());
+    const [fallback] = useState(() => {
+        const date = new Date();
+        date.setSeconds(0, 0);
+        return date;
+    });
+    const [manualDate, setManualDate] = useState<Date>();
+    const [period, setPeriod] = useState("");
     const [mode, setMode] = useState<Mode>(initial);
     const [recipient, setRecipient] = useState<Audience>("everyone");
     const [selected, setSelected] = useState<string[]>([]);
@@ -37,7 +43,11 @@ function Editor({ homework, classid, subject, initial }: {
     const submitting = useRef(false);
     const current = subjects.find(item => item._id === chosen) || (subjects.length === 1 ? subjects[0] : undefined);
     const subjectid = current?._id || "";
-    const slots = useSlotSelection(subjectid);
+    const slots = useSlotSelection(subjectid, [], mode === "scheduled");
+    // A selected date stays fixed while the user is typing. A manually
+    // entered deadline also survives a subject change.
+    const suggested = slots.options.includes(period) ? period : slots.options[0];
+    const date = manualDate || (suggested ? new Date(suggested) : fallback);
     const scheduled = mode === "scheduled";
     const priorityOnly = recipient === "priorityOnly";
     const showPriority = !local && (scheduled || priorityOnly);
@@ -80,14 +90,29 @@ function Editor({ homework, classid, subject, initial }: {
                 {subjects.length ? (
                     <Choice title={i18n.t("commonActions.chooseSubject")} value={subjectid}
                         options={subjects.map(item => ({ title: item.name, value: item._id }))}
-                        change={setChosen} icon="library-outline" />
+                        change={id => { setChosen(id); setPeriod(""); }} icon="library-outline" />
                 ) : <SubjectChoices selected={[]} choose={setChosen} classid={classid} />}
                 {!homework && (
                     <Choice<Mode> title={t("type")} icon="school-outline" value={mode} change={setMode}
                         options={(local ? ["lesson", "exam"] as const : ["lesson", "exam", "scheduled"] as const)
                             .map(value => ({ value, title: t(value) }))} />
                 )}
-                {!scheduled && <DateField label={i18n.t(prefix + "datetime.title")} value={date} onChange={setDate} />}
+                {!scheduled && !!slots.options.length && (
+                    <Choice title={t("chooseTime")} icon="calendar-outline"
+                        value={manualDate ? "manual" : suggested}
+                        options={[
+                            ...slots.options.map(value => ({ value, title: slotTime(value, i18n.locale) })),
+                            { value: "manual", title: t("custom") },
+                        ]}
+                        change={value => {
+                            if (value === "manual") setManualDate(date);
+                            else { setPeriod(value); setManualDate(undefined); }
+                        }} />
+                )}
+                {!scheduled && (manualDate || !slots.options.length) && (
+                    <DateField label={slots.options.length ? undefined : i18n.t(prefix + "datetime.title")}
+                        value={date} onChange={setManualDate} />
+                )}
                 <Field label={i18n.t("commonActions.description")} multiline maxLength={8000}
                     value={description} onChangeText={setDescription} />
                 {!local && (

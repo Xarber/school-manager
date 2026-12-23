@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import DateField from "@/components/DateField";
 import { Action, ConfirmAction, Note, Page, Section } from "@/components/SchoolControls";
 import SubjectChoices from "@/components/SubjectChoices";
+import { Disclosure, OptionLine } from "@/components/OptionList";
 import Timeline from "@/components/timeline";
 import i18n from "@/constants/i18n";
 import { useClassData } from "@/data/ClassContext";
@@ -11,7 +12,7 @@ import type { ScheduleHour, WeekSchedule } from "@/data/datamanager";
 import { recordIds } from "@/data/linkedRecords";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import { useRoster } from "@/data/useRegister";
-import { amendWeek, nextPeriod, samePeriod } from "@/utils/periods";
+import { addPeriods, amendWeek, familiarTimes, nextPeriod, samePeriod } from "@/utils/periods";
 import { atTime, timeKey } from "@/utils/schoolDates";
 
 type Period = Pick<ScheduleHour, "startTime" | "endTime">;
@@ -22,7 +23,10 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const week: WeekSchedule[] = cls.data.schedule;
     const hours = week.find(entry => entry.day === day)?.hours ?? [];
     const existing = hours.find(hour => samePeriod(hour, original));
-    const [initial] = useState(() => original || nextPeriod(hours));
+    const available = original ? [] : familiarTimes(week, day);
+    const [initial] = useState(() => original || available[0] || nextPeriod(hours));
+    const [repeat, setRepeat] = useState<WeekSchedule["day"][]>([]);
+    const dayNames = i18n.t("components.calendar.localeconfig.dayNames") as unknown as string[];
     const [baseline] = useState(() => JSON.stringify(existing));
     const submitting = useRef(false);
     const [subjects, setSubjects] = useState(() => recordIds(existing?.subjects ?? []));
@@ -31,7 +35,7 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const [end, setEnd] = useState(() => atTime(new Date(2024, 0, 15), initial.endTime.slice(0, 5))!);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const name = i18n.t("components.calendar.localeconfig.dayNames")[day];
+    const name = dayNames[day];
     const mode = original ? "edit" : "create";
 
     if (!name || !start || !end || (original && !existing)) return <Note alert>{i18n.t("components.periodChanged")}</Note>;
@@ -40,8 +44,12 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const save = async (remove = false) => {
         if (submitting.current) return;
         if (JSON.stringify(existing) !== baseline) return setError(i18n.t("components.periodChanged"));
-        const result = amendWeek(week, day, remove ? null : period, original);
-        if (!result.schedule) return setError(i18n.t("components." + result.error));
+        const result = original ? amendWeek(week, day, remove ? null : period, original)
+            : addPeriods(week, [day, ...repeat], period);
+        if (!result.schedule) {
+            const conflict = "conflict" in result && typeof result.conflict === "number" ? dayNames[result.conflict] : "";
+            return setError((conflict ? conflict + " · " : "") + i18n.t("components." + result.error));
+        }
         submitting.current = true;
         setLoading(true);
         try {
@@ -58,10 +66,36 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
         <Page title={i18n.t("modal.schedule." + mode + ".stack.title")}>
             <Section icon="time-outline" title={name}>
                 {preview.length > 0 && <Timeline periods={[{ ...period, items: preview }]} />}
+                {available.length > 0 && (
+                    <Disclosure title={i18n.t("booking.usualTimes")} icon="time-outline">
+                        {available.map(slot => (
+                            <OptionLine key={slot.startTime + slot.endTime} title={slot.startTime + " – " + slot.endTime}
+                                checked={timeKey(start) === slot.startTime && timeKey(end) === slot.endTime} radio
+                                onPress={() => {
+                                    setError("");
+                                    setStart(atTime(start, slot.startTime) || start);
+                                    setEnd(atTime(end, slot.endTime) || end);
+                                }} />
+                        ))}
+                    </Disclosure>
+                )}
                 <DateField mode="time" label={i18n.t("modal.schedule.create.datetime.startTitle")} value={start}
                     onChange={date => { setError(""); setStart(date); }} />
                 <DateField mode="time" label={i18n.t("modal.schedule.create.datetime.endTitle")} value={end}
                     onChange={date => { setError(""); setEnd(date); }} />
+                {!original && (
+                    <Disclosure title={i18n.t("booking.repeat")} icon="repeat-outline"
+                        detail={repeat.map(value => dayNames[value]).join(", ")}>
+                        {([1, 2, 3, 4, 5, 6, 0] as const).filter(value => value !== day).map(value => (
+                            <OptionLine key={value} title={dayNames[value]} checked={repeat.includes(value)}
+                                onPress={() => {
+                                    setError("");
+                                    setRepeat(current => current.includes(value)
+                                        ? current.filter(item => item !== value) : [...current, value]);
+                                }} />
+                        ))}
+                    </Disclosure>
+                )}
             </Section>
             <Section icon="book-outline" title={i18n.t("modal.schedule.create.subjects.title")}>
                 <SubjectChoices multiple selected={subjects} classid={cls.data._id}

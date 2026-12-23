@@ -12,7 +12,7 @@ import DateField from "./DateField";
 const t = (key: string) => i18n.t("booking." + key);
 const when = (day: string) => slotTime(day, i18n.locale);
 
-export function useSlotSelection(subjectid: string, existing: Slot[] = []) {
+export function useSlotSelection(subjectid: string, existing: Slot[] = [], booking = true) {
     const { data: group } = useClassData();
     const [start, setStart] = useState(() => new Date());
     const [end, setEnd] = useState(() => addDays(new Date(), 27));
@@ -27,7 +27,11 @@ export function useSlotSelection(subjectid: string, existing: Slot[] = []) {
     });
     const now = useClock();
     const seats = capacity(limit);
-    const options = timetableSlots(group.schedule, subjectid, start, end, existing, now);
+    // Normal assignments use the first period as a suggested date. Only
+    // booking options should disappear mid-edit when a period begins.
+    const [opened] = useState(() => new Date());
+    const options = booking ? timetableSlots(group.schedule, subjectid, start, end, existing, now)
+        : timetableSlots(group.schedule, subjectid, opened, addDays(opened, 27), [], opened.getTime());
     const duplicate = existing.some(slot => Date.parse(slot.day) === date.getTime());
     const chosen = manual ? [date.toISOString()] : options.filter(day => !omit.includes(day));
     const rangeError = dayKey(start) > dayKey(end) || dayKey(end) > dayKey(addDays(start, 90));

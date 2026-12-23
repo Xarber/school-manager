@@ -2082,7 +2082,10 @@
         "availableDate": "Next option",
         "waitingForYou": "Choose an exam time",
         "chooseFirst": "Save at least one priority student before assigning this activity.",
-        "pendingChanges": "Save changes to the priority list first."
+        "pendingChanges": "Save changes to the priority list first.",
+        "usualTimes": "Reuse a period from another day",
+        "repeat": "Also add to other days",
+        "chooseTime": "Choose from the timetable"
     },
     "study": {
         "search": "Search your schoolwork",

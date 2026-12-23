@@ -122,3 +122,21 @@ test("weekly edits accept adjacent older hours, protect ambiguous records and su
     assert.deepEqual(nextPeriod([]), suggested);
     assert.equal(nextPeriod([{ startTime: "21:45", endTime: "23:55" }]).startTime, "00:00");
 });
+
+test("repeat a timetable period on selected days only, rejecting the entire change on a single overlap", () => {
+    const { addPeriods, familiarTimes } = load("utils/periods.ts");
+    const hour = { startTime: "08:00", endTime: "09:00", subjects: ["art"] };
+    const week = [
+        { day: 1, hours: [{ ...hour, startTime: "08:00:00", endTime: "09:00:00" }] },
+        { day: 3, hours: [hour, { ...hour, startTime: "09:00", endTime: "10:00" }] },
+    ];
+    assert.deepEqual(Array.from(familiarTimes(week, 1), item => item.startTime), ["09:00"]);
+    assert.deepEqual(Array.from(familiarTimes(week, 4), item => item.startTime), ["08:00", "09:00"]);
+    assert.equal(addPeriods(week, [], hour).error, "invalidDate");
+    assert.equal(addPeriods(week, [2, 0, 3], hour).conflict, 3);
+    assert.equal(addPeriods(week, [2, 1], hour).schedule, undefined);
+    const result = addPeriods(week, [2, 4, 2, 0], hour);
+    assert.deepEqual(Array.from(result.schedule, entry => entry.day), [1, 3, 2, 4, 0]);
+    assert.equal(week.length, 2);
+    assert.equal(result.schedule[1], week[1]);
+});
