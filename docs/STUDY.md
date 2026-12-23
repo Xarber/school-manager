@@ -20,3 +20,9 @@ The journal uses the existing private study sync category. The offline class sta
 ## Verification
 
 Run `node --test tests/study.test.cjs` from app. This covers account and class isolation, a damaged record, restricted items, source selection, exercise levels, real multi-page PDF generation and browser capability handling with a substitute model. Live model output, device file import and native sharing depend on a compatible target.
+
+## Model bridge maintenance
+
+Apple Foundation Models uses react-native-apple-llm 1.0.16 only on supported Apple systems. Android uses expo-llm-mediapipe 0.6.0 with tasks-genai 0.10.22. The app excludes the unused MediaPipe iOS pods and Apple Android dependency using Expo autolinking. Run `node_modules/.bin/expo-modules-autolinking resolve --platform apple --json` and the Android equivalent to verify that distinction. Use `react-native-config --platform ios --json` with the same executable to check the Apple module.
+
+The installed bridges previewed prompts or printed responses. The postinstall step in `scripts/patch-models.js` removes these statements, prevents unrequested iOS streaming and fixes an unchecked error cast. Only copies matching the reviewed upstream hashes can be patched. The script accepts an already patched installation and fails on other source changes. Review both bridges before changing package versions. The matching test uses `--check` and will fail for installs that skipped scripts. The iOS wrapper serializes native sessions and clears the conversation on success, error or cancellation.

@@ -8,7 +8,7 @@
   "author": "Xarber <xarber@xcenter.it>",
   "scheme": "school-manager",
   "scripts": {
-    "postinstall": "patch-package",
+    "postinstall": "patch-package && node scripts/patch-models.js",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
@@ -25,6 +25,12 @@
     "typecheck": "tsc --noEmit",
     "screenshots": "node scripts/ci/screenshots.js",
     "capture:web": "node scripts/ci/capture-web.js"
+  },
+  "expo": {
+    "autolinking": {
+      "ios": { "exclude": ["expo-llm-mediapipe"] },
+      "android": { "exclude": ["react-native-apple-llm"] }
+    }
   },
   "web": {
     "bundler": "metro"
@@ -70,7 +76,7 @@
     "expo-image": "~58.0.19",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.18",
-    "expo-llm-mediapipe": "^0.6.0",
+    "expo-llm-mediapipe": "0.6.0",
     "expo-local-authentication": "~58.0.3",
     "expo-localization": "~58.0.5",
     "expo-notifications": "~58.1.12",
@@ -95,7 +101,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-apple-llm": "^1.0.16",
+    "react-native-apple-llm": "1.0.16",
     "react-native-calendars": "^1.1314.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-pager-view": "9.0.7",

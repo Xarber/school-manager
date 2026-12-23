@@ -65,9 +65,7 @@ export const localModel: LocalModel = {
         const handle = await bridge.createModel(path, 2048, 32, 0.4, 17);
         try {
             check(signal);
-            // The library previews a short prefix in native diagnostics.
-            const prefix = "School Manager local tutoring instructions.\n";
-            const result = await bridge.generateResponse(handle, 1, prefix + instructions + "\n" + prompt);
+            const result = await bridge.generateResponse(handle, 1, instructions + "\n" + prompt);
             check(signal);
             return result;
         } finally {
