@@ -38,13 +38,11 @@ function NativeTabsLayout() {
           <NativeTabs.Trigger.Label>{i18n.t("root.tabs.profile.label")}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf="person" md="person" />
         </NativeTabs.Trigger>
-        {/*
-          <NativeTabs.Trigger name="ai">
-            <NativeTabs.Trigger.Label>{i18n.t("root.tabs.ai.label")}</NativeTabs.Trigger.Label>
-            <NativeTabs.Trigger.Icon sf="cpu" drawable="smart_toy" />
-          </NativeTabs.Trigger>
-        */}
-        </NativeTabs>
+        <NativeTabs.Trigger name="ai">
+          <NativeTabs.Trigger.Label>{i18n.t("root.tabs.ai.label")}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+        </NativeTabs.Trigger>
+      </NativeTabs>
     </SafeAreaView>
   );
 }
@@ -71,12 +69,9 @@ function StandardTabsLayout() {
         <Tabs.Screen name="profile" options={{ title: i18n.t("root.tabs.profile.label"), tabBarIcon: ({ color, size }) => (
           <Feather name="user" size={size} color={typeof color === "string" ? color : theme.text} />
         ), }} />
-        <Tabs.Screen name="ai" options={{ href: null }} />
-        {/*
-          <Tabs.Screen name="ai" options={{ title: i18n.t("root.tabs.ai.label"), href: null, tabBarIcon: ({ color, size }) => (
-            <Feather name="cpu" size={size} color={color} />
-          ), }} />
-        */}
+        <Tabs.Screen name="ai" options={{ title: i18n.t("root.tabs.ai.label"), tabBarIcon: ({ color, size }) => (
+          <Feather name="search" size={size} color={typeof color === "string" ? color : theme.text} />
+        ), }} />
         <Tabs.Screen name="index" options={{ href: null }} />
       </Tabs>
   )

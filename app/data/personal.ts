@@ -53,7 +53,7 @@ export function validEntry(value: unknown): value is PersonalEntry {
         && (item.target === undefined || (item.target >= 0 && item.target <= 10000 && Number.isFinite(item.target)));
 }
 
-export function deviceOnly(account: StoredAccount, item: PersonalEntry) {
+export function deviceOnly(account: StoredAccount, item: Pick<PersonalEntry, "classid" | "subjectid">) {
     return !account.active || !account.xcenter || item.classid === localClassId || item.subjectid.startsWith(localClassId + "-");
 }
 

@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { Platform } from "react-native";
+import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
+import { Choice, Disclosure, OptionLine } from "./OptionList";
+import { openPlan } from "./PersonalEditor";
+import i18n from "@/constants/i18n";
+import { useLanguage } from "@/constants/LanguageContext";
+import { useUserData } from "@/data/UserDataContext";
+import { useAccountData } from "@/data/AccountDataContext";
+import { usePersonal } from "@/data/PersonalContext";
+import { deviceOnly, newEntry } from "@/data/personal";
+import { highlights, Level, levels, studyPrompt, StudyTool, worksheet } from "@/data/study";
+import { useStudyModel } from "@/utils/useStudyModel";
+
+type Tool = Exclude<StudyTool, "keywords">;
+type Source = { classid: string; subjectid?: string; title: string; notes: string };
+type Result = { title: string; content: string; tool: Tool; generated: boolean; saved?: string };
+type Engine = ReturnType<typeof useStudyModel>;
+const t = (key: string) => i18n.t("study." + key);
+
+export function ModelOptions({ model }: { model: Engine }) {
+    const [checksum, setChecksum] = useState("");
+    return (
+        <Disclosure title={t("about")} icon="information-circle-outline">
+            <Note>{t("privacy")}</Note>
+            <Note>{t(model.state === "ready" ? "limit" : "unavailable")}</Note>
+            {Platform.OS === "android" && model.state === "missing" && (
+                <>
+                    <Note>{t("android")}</Note>
+                    <Field label="SHA-256" value={checksum} maxLength={64} autoCapitalize="none" autoCorrect={false}
+                        onChangeText={setChecksum} editable={!model.busy} />
+                    <Action label={t("import")} icon="document-attach-outline"
+                        disabled={!/^[a-f0-9]{64}$/i.test(checksum)} busy={model.busy} onPress={() => model.install(checksum)} />
+                </>
+            )}
+            {Platform.OS === "android" && model.state === "ready" && (
+                <ConfirmAction label={t("remove")} prompt={t("removePrompt")} danger
+                    icon="trash-outline" disabled={model.busy} onPress={model.remove} />
+            )}
+        </Disclosure>
+    );
+}
+
+function StudyResult({ result, update, source, working, setWorking }: {
+    result: Result; update: (next: Result) => void; source: Source;
+    working?: string; setWorking: (value?: string) => void;
+}) {
+    const { data: account } = useAccountData();
+    const { data: user } = useUserData();
+    const store = usePersonal();
+    const [error, setError] = useState("");
+    const local = deviceOnly(account, { classid: source.classid, subjectid: source.subjectid || "" });
+
+    const save = async () => {
+        if (working || result.saved || !result.content.trim()) return;
+        setWorking("save");
+        setError("");
+        try {
+            const item = newEntry(result.tool === "exercise" ? "exercise" : "summary", source.classid, source.subjectid);
+            await store.save({ ...item, title: result.title, description: result.content });
+            update({ ...result, saved: item.id });
+        } catch {
+            setError(i18n.t("commonActions.saveFailed"));
+        } finally {
+            setWorking();
+        }
+    };
+    const download = async () => {
+        if (working) return;
+        setWorking("pdf");
+        setError("");
+        try {
+            const { printStudy } = await import("@/utils/printStudy");
+            await printStudy(t(result.tool), result.title, result.content);
+        } catch {
+            setError(t("failed"));
+        } finally {
+            setWorking();
+        }
+    };
+    const provenance = result.generated ? "generated" : result.tool === "exercise" ? "template" : "fromSource";
+    return (
+        <Section title={result.title} icon="reader-outline">
+            <Note>{t(provenance)}</Note>
+            <Field label={t(result.tool)} value={result.content} multiline maxLength={20000}
+                editable={!working && !result.saved} style={{ maxHeight: 420, minHeight: 180 }}
+                onChangeText={content => update({ ...result, content })} />
+            {result.saved ? (
+                <OptionLine title={t("saved")} icon="checkmark-circle-outline"
+                    onPress={() => openPlan({ id: result.saved })} />
+            ) : <Note>{i18n.t("planner." + (local ? "local" : user.syncOptions?.study === false ? "paused" : "private"))}</Note>}
+            {!!error && <Note alert>{error}</Note>}
+            <Row>
+                {!result.saved && <Action label={t("save")} icon="bookmark-outline" primary busy={working === "save"}
+                    disabled={!!working || !result.content.trim() || store.loading || store.unavailable} onPress={save} />}
+                <Action label={t("download")} icon="download-outline" busy={working === "pdf"}
+                    disabled={!!working || !result.content.trim()} onPress={download} />
+            </Row>
+        </Section>
+    );
+}
+
+export default function StudyEditor({ source }: { source: Source }) {
+    const { locale } = useLanguage();
+    const language = locale === "it" ? "it" : "en";
+    const [title, setTitle] = useState(source.title.slice(0, 120));
+    const [notes, setNotes] = useState(source.notes.slice(0, 20000));
+    const [level, setLevel] = useState<Level>("guided");
+    const [tool, setTool] = useState<Tool>(source.notes.trim() ? "summary" : "exercise");
+    const [useModel, setUseModel] = useState(false);
+    const [result, setResult] = useState<Result>();
+    const [working, setWorking] = useState<string>();
+    const model = useStudyModel();
+    const ready = model.state === "ready";
+    const tools: Tool[] = ready && useModel ? ["summary", "exercise", "related"] : ["summary", "exercise"];
+    const activity = tools.includes(tool) ? tool : "summary";
+    const disabled = !!working || !title.trim() || (activity === "summary" && !notes.trim());
+
+    const generate = () => {
+        const name = title.trim();
+        if (disabled || model.busy) return;
+        if (ready && useModel) {
+            void model.generate(studyPrompt(language, activity, level, name, notes),
+                content => setResult({ title: name, content, tool: activity, generated: true }));
+            return;
+        }
+        const content = activity === "exercise" ? worksheet(language, name, notes, level) : highlights(name, notes);
+        setResult({ title: name, content, tool: activity, generated: false });
+    };
+    const action = { label: t("generate"), icon: "create-outline" as const, disabled, onPress: generate, primary: true };
+    return (
+        <>
+            <Section icon="pencil-outline" title={t("start")}>
+                <Field label={t("topic")} value={title} onChangeText={setTitle} editable={!model.busy} maxLength={120} />
+                <Field label={t("source")} value={notes} placeholder={t("sourceHint")} multiline
+                    style={{ maxHeight: 250 }} editable={!model.busy} maxLength={20000} onChangeText={setNotes} />
+                {ready && <OptionLine title={t("engine")} icon="hardware-chip-outline" checked={useModel}
+                    disabled={model.busy} onPress={() => setUseModel(!useModel)} />}
+                <Choice value={activity} title={t("tool")} icon="book-outline" disabled={model.busy} change={setTool}
+                    options={tools.map(value => ({ value, title: t(value) }))} />
+                {activity === "exercise" && <Choice value={level} title={t("level")} icon="bar-chart-outline"
+                    disabled={model.busy} change={setLevel} options={levels.map(value => ({ value, title: t(value) }))} />}
+                <ModelOptions model={model} />
+                {model.failed && <Note alert>{t("modelFailed")}</Note>}
+                {model.busy ? (
+                    <Action label={i18n.t("commonActions.cancel")} onPress={model.cancel} icon="stop-circle-outline" />
+                ) : result && !result.saved ? (
+                    <ConfirmAction {...action} prompt={t("replace")} />
+                ) : <Action {...action} />}
+            </Section>
+            {result && <StudyResult result={result} update={setResult} source={source}
+                working={model.busy ? "generate" : working} setWorking={setWorking} />}
+        </>
+    );
+}

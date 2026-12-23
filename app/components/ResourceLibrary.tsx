@@ -10,6 +10,8 @@ import { apiFetch } from "@/utils/apiFetch";
 import { ApiError } from "@/utils/useSchoolApi";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { digestBytes, exportFile, linkAddress } from "@/utils/files";
+import { Disclosure } from "./OptionList";
+import StudyEditor from "./StudyEditor";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 
 type Scope = { classid: string; schoolId?: never } | { schoolId: string; classid?: never };
@@ -107,6 +109,31 @@ function Editor({ scope, maxBytes, done, cancel }: {
     );
 }
 
+type Extracted = { text: string; truncated: boolean };
+
+function StudyDocument({ scope, item }: { scope: Scope; item: Resource }) {
+    const { run, busy, error, request } = useSchoolAction();
+    const [extracted, setExtracted] = useState<Extracted>();
+    const extract = () => run(async () => {
+        const result = await request<Extracted>("resources/text", { ...scope, id: item.id, revision: item.revision });
+        setExtracted(result);
+    }, cause => cause.status === 422 ? i18n.t("study.noText") : undefined);
+    if (!extracted) {
+        return (
+            <>
+                <Action label={i18n.t("study.fromPdf")} icon="reader-outline" busy={busy} onPress={extract} />
+                {!!error && <Note alert>{error}</Note>}
+            </>
+        );
+    }
+    return (
+        <>
+            {extracted.truncated && <Note alert>{i18n.t("study.truncated")}</Note>}
+            <StudyEditor source={{ classid: scope.classid || "", title: item.title, notes: extracted.text }} />
+        </>
+    );
+}
+
 export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit: boolean }) {
     const account = useAccountData().data;
     const { serverPath } = useNetworkContext();
@@ -172,17 +199,19 @@ export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit
                 {first.data && !visible.length && <Note>{items.length ? i18n.t("commonActions.noResults") : t("empty")}</Note>}
             </Section>
             {visible.map(item => (
-                <Section key={item.id} icon={item.type === "link" ? "link-outline" : "document-outline"} title={item.title}>
-                    {!!school && <Note strong>{t(item.category || "document")}</Note>}
-                    {!!item.description && <Note>{item.description}</Note>}
-                    {item.type === "link" && <Note>{linkAddress(item.url || "")?.host || t("failed")}</Note>}
-                    {!!item.size && <Note>{Math.ceil(item.size / 1024)} KB</Note>}
-                    <Row>
-                        <Action label={item.type === "file" ? t("download") : t("open")} disabled={busy}
-                            icon={item.type === "file" ? "download-outline" : "open-outline"} onPress={() => open(item)} />
-                        {canEdit && <ConfirmAction label={i18n.t("commonActions.remove")} danger prompt={t("remove")}
-                            onPress={() => remove(item)} icon="trash-outline" disabled={busy} />}
-                    </Row>
+                <Section key={item.id + ":" + item.revision}>
+                    <Disclosure title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
+                        detail={[school && t(item.category || "document"), item.type === "link" && linkAddress(item.url || "")?.host,
+                            item.size && Math.ceil(item.size / 1024) + " KB"].filter(Boolean).join(" · ")}>
+                        {!!item.description && <Note>{item.description}</Note>}
+                        <Row>
+                            <Action label={item.type === "file" ? t("download") : t("open")} disabled={busy}
+                                icon={item.type === "file" ? "download-outline" : "open-outline"} onPress={() => open(item)} />
+                            {canEdit && <ConfirmAction label={i18n.t("commonActions.remove")} danger prompt={t("remove")}
+                                onPress={() => remove(item)} icon="trash-outline" disabled={busy} />}
+                        </Row>
+                        {item.mimetype === "application/pdf" && <StudyDocument scope={scope} item={item} />}
+                    </Disclosure>
                 </Section>
             ))}
             {!!cursor && <Action label={t("more")} onPress={loadMore} busy={busy} />}

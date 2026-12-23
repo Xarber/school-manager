@@ -1,0 +1,22 @@
+# Search and private study
+
+The Search tab works without a connection. Enter a subject, title, phrase or date. The result list also matches text with accents omitted. Choose a record to review it, open the original when the current class supports that action or expand the study tools. The empty search screen has two more destinations, **Study a topic** and **Your study journal**. In the register, expand a PDF in Resources and choose **Study this PDF** to start with its text.
+
+## What is searchable
+
+`app/data/search.ts` follows the signed-in user's class references, rechecks cached membership and reads linked subject, announcement, material, lesson, homework, exam and personal register entries. It also reads the device's offline class and private planner and study store. The index lives in memory and is recreated on focus or relevant changes. Invalid JSON, unmatched IDs, hidden records, priority-only and named audiences are skipped. Classroom access changes require a refresh to reach an offline device. Protected resources, conversations, staff reports and restricted work are deliberately absent from persistent search. A result link carries a key and resolves again against the current owner. The service never receives search strings.
+
+## Study and exercise generation
+
+`app/data/study.ts` extracts high-scoring passages in document order and supplies graduated exercises in Italian and English without a model. The first guided exercise includes a gap from the notes when possible. A separate opt-in generation action uses an available on-device model. Suggestions are searched against real records. Only the topic and selected text go to the model, with the input capped at 3,000 characters for long notes. Model output is editable, advisory plain text, never an executable command or an automatically followed link. Check its accuracy before using it. Blank and failed generations are never saved.
+
+- Web uses a ready browser LanguageModel. No implicit download.
+- iOS uses the system Foundation Models capability when available. Hardware, OS, locale and system settings affect availability.
+- Android accepts a compatible MediaPipe .task supplied by the device owner. Validate the publisher and enter the publisher's SHA-256. A digest checks that the chosen file matches that value. It cannot establish trust in a publisher. Import checks available space, copies to a temporary file and verifies that file before moving it into the app cache. The user can remove this copy. Memory limits and incompatible binaries can prevent inference. Native operations release their model after completion. Cancelling discards late results.
+- No hosted inference fallback. The PDF extraction endpoint in `server/db/pdfText.js` needs a connection, current resource access, a matching revision and verified file bytes. Extraction is bounded to 40 pages or 20,000 characters. Scanned images require selectable text from another source. Extracted material stays in view state until the user saves their work.
+
+The journal uses the existing private study sync category. The offline class stays on the device. Only explicit saves create a private record. The journal counts completed sessions and minutes with known durations. Review topics group marks by subject and normalized title and sort the measured percentage of the maximum from lowest to highest. Missing scales are excluded. This ranking does not diagnose ability. The PDF exporter embeds a local font and rejects unsupported characters instead of silently omitting them.
+
+## Verification
+
+Run `node --test tests/study.test.cjs` from app. This covers account and class isolation, a damaged record, restricted items, source selection, exercise levels, real multi-page PDF generation and browser capability handling with a substitute model. Live model output, device file import and native sharing depend on a compatible target.

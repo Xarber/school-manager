@@ -39,3 +39,7 @@ Private store tests cover account and host separation, guest restart, paused cat
 ### 2026-12-23 scheduled exams
 
 The local Node suite for the managed API passed 28 tests on the first batch. All five booking policy tests passed after adding creation with initial dates. The client passed TypeScript and targeted ESLint. The three timetable tests passed under Europe/Rome, America/Los_Angeles and Pacific/Auckland after correcting the Monday fixture. They check repeated local times across changes in UTC offset, multiple periods, missing subjects, deduplication, preserving existing seats, expired periods and invalid opening windows. No connected Android device was available. UI, accessibility and push delivery remain unverified.
+
+### 2026-12-23 study and search
+
+The app type check, ESLint on changed app routes, study modules, resources and search tests, and all 41 client tests passed on the Mac. A missing Node test global and unnecessary hook dependency were corrected before rerunning. The PDF test saves and parses a real document in memory with the bundled Noto Sans font. Model calls use controlled doubles. No application build, native inference or release is implied.

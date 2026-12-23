@@ -1,17 +1,65 @@
-import LabsScreen from '@/components/LabsScreen';
-import createStyling from '@/constants/styling';
-import { useTheme } from '@/constants/useThemes';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Href, router, useLocalSearchParams } from "expo-router";
+import { Action, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
+import { Disclosure } from "@/components/OptionList";
+import { openPlan } from "@/components/PersonalEditor";
+import StudyEditor from "@/components/StudyEditor";
+import { useUserData } from "@/data/UserDataContext";
+import { useSearch } from "@/data/useSearch";
+import type { Source } from "@/data/search";
+import i18n from "@/constants/i18n";
 
-export default function ChatScreen() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const params = useLocalSearchParams();
-    const chatId = params.id as string;
-    const router = useRouter();
-    // You can use chatId to fetch chat data or perform other actions related to this specific chat
+const t = (key: string) => i18n.t("study." + key);
 
+function original(source: Source, active: string) {
+    if (source.personal) return () => openPlan({ id: source.id });
+    if (active !== source.classid) return;
+    const routes: Partial<Record<Source["kind"], Href>> = {
+        exam: { pathname: "/registry/lessons/[id]", params: { id: source.id } },
+        lesson: { pathname: "/registry/lessons/[id]", params: { id: source.id } },
+        homework: { pathname: "/registry/homework", params: { id: source.id } },
+        announcement: { pathname: "/registry/comunications/[id]", params: { id: source.id } },
+        attendance: "/registry/attendance", grade: "/registry/grades",
+        resource: { pathname: "/registry/resources/[id]", params: { id: active } },
+        class: { pathname: "/profile/class/[id]", params: { id: active } },
+    };
+    const href = routes[source.kind];
+    return href ? () => router.push(href) : undefined;
+}
+
+function RecordPage({ id, active }: { id: string; active: string }) {
+    const index = useSearch();
+    const source = index.rows.find(item => item.key === id);
+    if (index.loading || index.failed) {
+        return <QueryStatus query={{ ...index, error: index.failed ? i18n.t("commonActions.unavailable") : undefined }} />;
+    }
+    if (!source) return <Note alert>{t("missing")}</Note>;
+    const open = original(source, active);
     return (
-        <LabsScreen />
+        <>
+            <Section title={source.title} icon="document-text-outline">
+                <Note>{[t("kind." + source.kind), source.group, source.subject, source.date?.slice(0, 10)].filter(Boolean).join(" · ")}</Note>
+                {!!source.notes && <Note>{source.notes}</Note>}
+                {open && <Action label={t("sourceRecord")} icon="open-outline" onPress={open} />}
+            </Section>
+            {source.kind !== "attendance" && (
+                <Section>
+                    <Disclosure title={t("open")} icon="school-outline">
+                        <StudyEditor key={source.key} source={source} />
+                    </Disclosure>
+                </Section>
+            )}
+        </>
+    );
+}
+
+export default function Study() {
+    const { id } = useLocalSearchParams<{ id: string }>();
+    const { data } = useUserData();
+    const active: string = data.settings.activeClassId || "";
+    return (
+        <Page title={t("workspace")}>
+            {id === "new" ? <StudyEditor source={{ classid: active, title: "", notes: "" }} />
+                : <RecordPage key={id} id={id} active={active} />}
+        </Page>
     );
 }

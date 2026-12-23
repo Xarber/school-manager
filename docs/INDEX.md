@@ -13,3 +13,9 @@ The existing application entry points are `app/app/_layout.tsx`, `app/app/index.
 The context baseline is in progress; the queue tracks outstanding verification.
 
 - [API and permission boundaries](API.md)
+- [Private study, search and worksheets](STUDY.md)
+- [Data synchronization and conflicts](SYNC.md)
+- [Testing and observed results](TESTING.md)
+- [Security and trust boundaries](SECURITY.md)
+- [Release procedure](RELEASES.md)
+- [Requirements and verification](UADS_REQUIREMENTS.md)

@@ -8,7 +8,7 @@ export const levels = ["guided", "practice", "challenge"] as const;
 export type Level = typeof levels[number];
 
 const stop = new Set(("this that with from into will your their which they have about been were what when where there these than " +
-    "sono sono come della nella delle dello degli anche alla agli dalle sulla possono altro questo questa loro essere stato tutti").split(" "));
+    "sono come della nella delle dello degli anche alla agli dalle sulla possono altro questo questa loro essere stato tutti").split(" "));
 
 export function termsIn(text: string) {
     const words = normalizeText(text).match(/[\p{L}\d]{4,}/gu) || [];
