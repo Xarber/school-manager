@@ -1,0 +1,30 @@
+{
+    "version": "1.1.0",
+    "identity": "1.1.0",
+    "highlights": ["plan", "book", "identity"],
+    "details": [
+        "plan", "book", "identity", "local", "teachers", "classroom", "progress",
+        "parents", "school", "talk", "library", "study", "calendar", "personalize",
+        "privacy", "navigation", "host", "feedback"
+    ],
+    "references": {
+        "plan": ["f0ea92f"],
+        "book": ["fa57473", "7d6f2b4"],
+        "identity": ["e6acc12", "19074c7", "2ea1154"],
+        "local": ["c3537dc", "f70356a"],
+        "teachers": ["8a7d566", "fedf9c5"],
+        "classroom": ["11165a8", "f70356a"],
+        "progress": ["fedf9c5"],
+        "parents": ["8a7d566", "fedf9c5"],
+        "school": ["8a7d566", "ed741eb"],
+        "talk": ["ed741eb"],
+        "library": ["ed741eb", "ffe60e9"],
+        "study": ["43c84e6"],
+        "calendar": ["9f57933", "44f44be"],
+        "personalize": ["1a9c7d4"],
+        "privacy": ["437becc", "e6acc12"],
+        "navigation": ["f70356a", "50353cd"],
+        "host": ["7095065"],
+        "feedback": ["fedf9c5"]
+    }
+}

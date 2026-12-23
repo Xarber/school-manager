@@ -7,7 +7,9 @@ export type Channel = "development" | "alpha" | "beta" | "stable";
 
 export const buildInfo = {
     version: config?.version || "",
-    number: nativeBuildVersion || extra?.number || null,
+    number: (Constants.appOwnership !== "expo" && nativeBuildVersion) || extra?.number || null,
+    identity: (extra?.noteIdentity || config?.version || "") as string,
+    delivery: (extra?.delivery || null) as string | null,
     channel: (extra?.channel || "development") as Channel,
     variant: extra?.variant || "development",
     revision: extra?.revision as string | null,

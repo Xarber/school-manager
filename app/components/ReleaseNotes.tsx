@@ -1,98 +1,144 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { AppState, Image, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/constants/useThemes";
-import createStyling from "@/constants/styling";
+import { useAppLockContext } from "@/constants/AuthContext";
 import i18n from "@/constants/i18n";
-import { acknowledgeRelease, appVersion, releaseAcknowledged, releaseHistory } from "@/data/releaseHistory";
+import { useAccountData } from "@/data/AccountDataContext";
+import { useUserData } from "@/data/UserDataContext";
+import { useDebugData } from "@/data/DebugDataContext";
+import { acknowledgeRelease, pendingAnnouncement, releaseHistory } from "@/data/releaseHistory";
+import { Announcement, mayAnnounce, Release } from "@/data/releasePolicy";
+import icons from "@/data/releaseIcons.json";
+import icon from "@/assets/icons/icon-default/icon-default-light.png";
+import { Action, Note, Page, Section } from "./SchoolControls";
+import { OptionLine } from "./OptionList";
+import { useDeveloper } from "./DeveloperGate";
+import { useAlertVisible } from "./alert/AlertContext";
 
-type Release = (typeof releaseHistory)[number];
+const t = (key: string) => i18n.t("releaseNotes." + key);
+export const showRelease = (identity: string) => router.push({
+    pathname: "/profile/settings/[page]", params: { page: "changelog-" + identity },
+});
 
-function Highlights({ release }: { release: Release }) {
+export function NoteRow({ change }: { change: string }) {
     const theme = useTheme();
-    const style = createStyling.createCommonStyles(theme);
-    return release.highlights.map(row => (
-        <View key={row.key} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-            <Ionicons name={row.icon} color={theme.text} size={22} />
-            <View style={{ flex: 1, gap: 4 }}>
-                <Text style={style.headerText}>{i18n.t("releaseNotes." + row.key + ".title")}</Text>
-                <Text style={style.text}>{i18n.t("releaseNotes." + row.key + ".description")}</Text>
+    const name = icons[change as keyof typeof icons] as keyof typeof Ionicons.glyphMap;
+    if (!name) return null;
+    return (
+        <View style={styles.row}>
+            <Ionicons accessible={false} name={name} color={theme.link} size={23} />
+            <View style={styles.label}>
+                <Note strong>{t(change + ".title")}</Note>
+                <Note>{t(change + ".description")}</Note>
             </View>
         </View>
-    ));
+    );
+}
+
+function releaseLabel(release: Release) {
+    const status = release.unpublished ? t("preview") : t(release.channel);
+    return [status, release.date].filter(Boolean).join(" · ");
 }
 
 export function ChangelogScreen({ version }: { version?: string }) {
-    const theme = useTheme();
-    const style = createStyling.createCommonStyles(theme);
-    const router = useRouter();
-    const entries = version ? releaseHistory.filter(release => release.version === version) : releaseHistory;
+    const developer = useDeveloper();
+    const entries = version ? releaseHistory.filter(release => release.identity === version) : releaseHistory;
     return (
-        <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
-            <Stack.Screen options={{ title: i18n.t("releaseNotes.history") }} />
+        <Page title={t("history")}>
             {entries.map(release => (
-                <View key={release.version} style={[style.card, { gap: 14, padding: 18 }]}>
-                    <Text accessibilityRole="header" style={style.headerText}>School Manager {release.version}</Text>
-                    <Text style={style.text}>{release.date} · {i18n.t("releaseNotes.stable")}</Text>
-                    {version ? release.details.map(key => (
-                        <View key={key} style={{ gap: 4 }}>
-                            <Text style={style.headerText}>{i18n.t("releaseNotes." + key + ".title")}</Text>
-                            <Text style={style.text}>{i18n.t("releaseNotes." + key + ".description")}</Text>
-                        </View>
-                    )) : <>
-                        <Highlights release={release} />
-                        <Pressable accessibilityRole="link" style={style.button} onPress={() => router.push("/profile/settings/changelog-" + release.version as `/profile/settings/${string}`)}>
-                            <Text style={style.buttonText}>{i18n.t("releaseNotes.full")}</Text>
-                        </Pressable>
-                    </>}
-                </View>
+                <Section key={release.identity} title={"School Manager " + release.version} icon="newspaper-outline">
+                    <Note>{releaseLabel(release)}</Note>
+                    {release.reconstructed && <Note>{t("reconstructed")}</Note>}
+                    {(version ? release.details : release.highlights.slice(0, 3)).map(key => (
+                        <NoteRow key={key} change={key} />
+                    ))}
+                    {version ? (
+                        <>
+                            <OptionLine icon="albums-outline" title={t("allVersions")}
+                                onPress={() => router.push("/profile/settings/changelog")} />
+                            {developer && <OptionLine title={i18n.t("developer.technical")} icon="git-branch-outline"
+                                onPress={() => router.push({ pathname: "/profile/settings/[page]",
+                                    params: { page: "technical-" + release.identity } })} />}
+                        </>
+                    ) : <OptionLine title={t("full")} icon="reader-outline" onPress={() => showRelease(release.identity)} />}
+                </Section>
             ))}
-            {!entries.length && <Text style={style.text}>{i18n.t("releaseNotes.empty")}</Text>}
-        </ScrollView>
+            {!entries.length && <Note>{t("empty")}</Note>}
+        </Page>
     );
 }
 
 export function WhatsNew() {
-    const pathname = usePathname();
-    const router = useRouter();
+    const path = usePathname();
     const theme = useTheme();
-    const style = createStyling.createCommonStyles(theme);
-    const [show, setShow] = useState(false);
-    const release = releaseHistory.find(entry => entry.version === appVersion);
+    const insets = useSafeAreaInsets();
+    const reduced = useReducedMotion();
+    const account = useAccountData();
+    const user = useUserData();
+    const debug = useDebugData();
+    const { isAuthenticated } = useAppLockContext();
+    const alertVisible = useAlertVisible();
+    const [active, setActive] = useState(AppState.currentState === "active");
+    const [pending, setPending] = useState<Announcement | null>(null);
+    const ready = active && !account.loading && !user.loading && !debug.loading;
+    const safe = mayAnnounce(path, ready, isAuthenticated, alertVisible);
+    const existing = debug.data.firstLaunch === true;
 
     useEffect(() => {
-        if (!release || pathname !== "/home") return;
-        let active = true;
-        releaseAcknowledged(release.version)
-            .then(acknowledged => { if (active && !acknowledged) setShow(true); })
-            .catch(() => {});
-        return () => { active = false; };
-    }, [pathname, release]);
+        const subscription = AppState.addEventListener("change", stage => setActive(stage === "active"));
+        return () => subscription.remove();
+    }, []);
 
-    if (!release) return null;
+    useEffect(() => {
+        if (!safe) return;
+        let current = true;
+        const timer = setTimeout(() => {
+            void pendingAnnouncement(existing).then(result => { if (current) setPending(result); });
+        }, 400);
+        return () => { current = false; clearTimeout(timer); };
+    }, [safe, existing]);
+
+    if (!safe || !pending) return null;
+    const { release, skipped } = pending;
     const dismiss = () => {
-        setShow(false);
+        setPending(null);
         void acknowledgeRelease().catch(() => {});
     };
     return (
-        <Modal visible={show && pathname === "/home"} transparent animationType="none" onRequestClose={dismiss}>
-            <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0008", padding: 20 }}>
-                <ScrollView style={[style.card, { alignSelf: "center", width: "100%", maxWidth: 480, maxHeight: "90%" }]}
-                    contentContainerStyle={{ gap: 16, padding: 18 }} accessibilityViewIsModal>
-                    <Text accessibilityRole="header" style={style.headerText}>{i18n.t("releaseNotes.whatsNew")} · {release.version}</Text>
-                    <Highlights release={release} />
-                    <Pressable accessibilityRole="button" onPress={dismiss} style={style.button}>
-                        <Text style={style.buttonText}>{i18n.t("introduction.finish")}</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="link" onPress={() => {
-                        dismiss();
-                        router.push("/profile/settings/changelog-" + release.version as `/profile/settings/${string}`);
-                    }} style={{ padding: 10 }}>
-                        <Text style={style.text}>{i18n.t("releaseNotes.full")}</Text>
-                    </Pressable>
-                </ScrollView>
+        <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={dismiss}>
+            <View style={[styles.backdrop, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+                <View accessibilityViewIsModal onAccessibilityEscape={dismiss}
+                    style={[styles.panel, { backgroundColor: theme.opaqueCard }]}>
+                    <ScrollView contentContainerStyle={styles.content}>
+                        <View style={styles.row}>
+                            <Image accessible={false} source={icon} style={styles.icon} />
+                            <View style={styles.label}>
+                                <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{t("whatsNew")}</Text>
+                                <Note>{release.version} · {releaseLabel(release)}</Note>
+                            </View>
+                        </View>
+                        {skipped && <Note>{t("skipped")}</Note>}
+                        {release.highlights.map(key => <NoteRow key={key} change={key} />)}
+                        <Action label={t("dismiss")} primary onPress={dismiss} />
+                        <OptionLine title={t("full")} icon="reader-outline"
+                            onPress={() => { dismiss(); showRelease(release.identity); }} />
+                    </ScrollView>
+                </View>
             </View>
         </Modal>
     );
 }
+
+const styles = StyleSheet.create({
+    row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+    label: { flex: 1, gap: 4 },
+    backdrop: { flex: 1, justifyContent: "center", backgroundColor: "#0008", paddingHorizontal: 20 },
+    panel: { alignSelf: "center", borderRadius: 22, overflow: "hidden", width: "100%", maxWidth: 480, maxHeight: "100%" },
+    title: { fontWeight: "700", fontSize: 24 },
+    icon: { width: 48, height: 48, borderRadius: 12 },
+    content: { gap: 16, padding: 20 },
+});

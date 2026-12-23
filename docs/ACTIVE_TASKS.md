@@ -188,3 +188,7 @@ After 50353cd the SDK 58.1.5 dependency graph passes the official compatibility 
 ### SM-18, SM-19 and SM-22, class navigation and noticeboard
 
 1a9c7d4, 1f7fb5a and 0b5a72d established appearance preferences, removed unused update helpers and preserved old welcome links. 11165a8 validates timetable updates and limits reply collection. A compact shared Add menu, class directory, responsive side navigation, Settings lists, offline timetable editing and the noticeboard now use the same controls. The 13 API checks in managed.test.js and nine focused client checks passed. Type checking passed. One unused install-prompt result remains to address in SM-20. Check actual responsive layouts, guest navigation and accessibility in the web export under §8, then exercise the native dialog and system controls on available targets.
+
+### SM-20, version history and release identities
+
+f70356a reached testing. Prepared 1.1.0 as an unpublished development baseline after checking build numbers in both published packages. Five release-policy tests, TypeScript, focused lint, historical archive verification and release data checks against development and stable ancestors passed. Live GitHub metadata returned v1.0.5 plus older development releases. The AltSource release is 0.0, with its version list pointing to the v1.0.5 IPA and a stale top-level 0.0.0 label. The production Android signer and certificate associations still block a trusted automatic APK update. Prepare the versioned download and PWA paths, then check the app at runtime.

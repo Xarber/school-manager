@@ -13,12 +13,13 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "version": "1.0.5",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icons/icon-monochrome.png",
     "scheme": "schoolmanager",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "buildNumber": "2",
       "supportsTablet": true,
       "icon": "./assets/icons/icon-default/icon-default.icon",
       "bundleIdentifier": "com.xarber.schoolmanager",
@@ -29,6 +30,7 @@
       }
     },
     "android": {
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#7088fa",
         "foregroundImage": "./assets/icons/icon-default/icon-default-light-foreground.png",

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useRef } from "react";
+import React, { createContext, useContext, useMemo, useRef, useState } from "react";
 import { AlertElement } from "./alertElement";
 
 interface Action {
@@ -20,6 +20,9 @@ export interface AlertContextType {
   hide: () => void;
 }
 
+const AlertVisible = createContext(false);
+export const useAlertVisible = () => useContext(AlertVisible);
+
 const AlertContext = createContext<AlertContextType | null>(null);
 
 export const useAlert = () => {
@@ -29,6 +32,7 @@ export const useAlert = () => {
 };
 
 export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
+  const [visible, setVisible] = useState(false);
   const alertRef = useRef<AlertContextType>(null);
   const api = useMemo<AlertContextType>(() => ({
     show: props => alertRef.current?.show(props),
@@ -37,9 +41,8 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AlertContext.Provider value={api}>
-      {children}
-
-      <AlertElement ref={alertRef} />
+      <AlertVisible.Provider value={visible}>{children}</AlertVisible.Provider>
+      <AlertElement ref={alertRef} onVisibility={setVisible} />
     </AlertContext.Provider>
   );
 };

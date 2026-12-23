@@ -8,19 +8,20 @@ import i18n from "@/constants/i18n";
 import type { AlertContextType, AlertProps } from "./AlertContext";
 import { Action } from "../SchoolControls";
 
-export const AlertElement = forwardRef<AlertContextType>(function AlertElementView(_, ref) {
+export const AlertElement = forwardRef<AlertContextType, { onVisibility?: (visible: boolean) => void }>(function AlertElementView({ onVisibility }, ref) {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const reduceMotion = useReducedMotion();
     const [alert, setAlert] = useState<AlertProps>();
-    const hide = () => setAlert(undefined);
+    const hide = () => { setAlert(undefined); onVisibility?.(false); };
     useImperativeHandle(ref, () => ({
         show: props => {
             Keyboard.dismiss();
+            onVisibility?.(true);
             setAlert(props);
         },
         hide,
-    }), []);
+    }));
 
     if (!alert) return null;
     const dismissable = alert.dismissable ?? !alert.actions?.length;

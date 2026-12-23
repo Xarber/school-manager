@@ -35,7 +35,7 @@ function IdeaDetails({ item }: { item: Idea }) {
                 ))}
             </Disclosure>
             {release && <Action label={t("viewRelease")} icon="book-outline" onPress={() =>
-                router.push({ pathname: "/profile/settings/[page]", params: { page: "changelog-" + release.version } })} />}
+                router.push({ pathname: "/profile/settings/[page]", params: { page: "changelog-" + release.identity } })} />}
         </>
     );
 }

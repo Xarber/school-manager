@@ -97,7 +97,113 @@
         "altstore": {
             "title": "AltStore source",
             "description": "The iOS download source is available through AltDirect."
-        }
+        },
+        "plan": {
+            "title": "Plan your day",
+            "description": "See lessons, homework and exams together, then add a private deadline of your own."
+        },
+        "book": {
+            "title": "Oral exam bookings",
+            "description": "Choose a slot from the subject timetable, with early access and reserved sessions where needed."
+        },
+        "identity": {
+            "title": "Your X-Center ID",
+            "description": "Bring your School Manager classes with you by verifying your existing account when you sign in."
+        },
+        "local": {
+            "title": "An offline class",
+            "description": "Add subjects, set up a timetable and track schoolwork on this device without signing in."
+        },
+        "teachers": {
+            "title": "Team teaching",
+            "description": "Request teacher access, teach several classes and share a subject with colleagues."
+        },
+        "classroom": {
+            "title": "Notices and assignments",
+            "description": "Ask for a private reply to a notice or share a lesson or assignment with selected students."
+        },
+        "progress": {
+            "title": "Grades and attendance",
+            "description": "Review attendance and find the next grade or pair of grades you need to reach a target."
+        },
+        "parents": {
+            "title": "Family access",
+            "description": "Approve a family member’s access to grades and attendance for selected classes and revoke it at any time."
+        },
+        "school": {
+            "title": "Your school",
+            "description": "Verify your school email and scan a one-minute code to join school events and access forms."
+        },
+        "talk": {
+            "title": "Class and school chats",
+            "description": "Join a class or school conversation, or import your X-Center ID friends for direct messages."
+        },
+        "library": {
+            "title": "Shared resources",
+            "description": "Open class links and, when file sharing is enabled, exchange documents and use PDF text in study sessions."
+        },
+        "study": {
+            "title": "A place to study",
+            "description": "Search saved material, build a practice sheet, record study time and try local writing tools on supported devices."
+        },
+        "calendar": {
+            "title": "Calendar and reminders",
+            "description": "Save an event to your calendar, choose class reminders and jump to daily tasks from the app icon on supported devices."
+        },
+        "personalize": {
+            "title": "Make it yours",
+            "description": "Choose a light or dark theme, change the accent color and select an app icon where supported."
+        },
+        "privacy": {
+            "title": "Control your data",
+            "description": "Review pending edits, choose what to sync and protect the mobile app with your device lock."
+        },
+        "navigation": {
+            "title": "A clearer workspace",
+            "description": "Use the sidebar on larger screens, search long lists and find creation tools in a single menu."
+        },
+        "host": {
+            "title": "Independent schools",
+            "description": "Authorized operators can review the school server and pause enrollment, posts or uploads from their account."
+        },
+        "feedback": {
+            "title": "Send a suggestion",
+            "description": "Share a feature request or a problem from your profile."
+        },
+        "devNavigation": {
+            "title": "Class navigation",
+            "description": "The development client updated class invitations and the tabs inside the register."
+        },
+        "devWeb": {
+            "title": "Opening the web app",
+            "description": "The web app addressed blank screens while loading routes."
+        },
+        "devSessions": {
+            "title": "Account sessions",
+            "description": "This preview included changes to sign-in and device sessions."
+        },
+        "devBuilds": {
+            "title": "Development downloads",
+            "description": "This development release updated how test packages were prepared."
+        },
+        "devClient": {
+            "title": "Mobile preview",
+            "description": "This development client updated the mobile runtime used for testing."
+        },
+        "devInitial": {
+            "title": "Early development build",
+            "description": "This archived build records an earlier version of the school planner."
+        },
+        "beta": "Beta",
+        "alpha": "Alpha",
+        "development": "Development",
+        "preview": "In development · Unreleased",
+        "unpublished": "Unreleased",
+        "reconstructed": "Reconstructed from the published development history.",
+        "skipped": "Includes changes from earlier versions.",
+        "dismiss": "Got it",
+        "allVersions": "All versions",
+        "current": "Installed version"
     },
     "languages": {
         "en": "English",

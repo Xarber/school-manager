@@ -1,3 +1,4 @@
+const draft = require("./data/releaseDraft.json");
 const { currentNotes } = require("./scripts/ci/release-history");
 const { execFileSync } = require("node:child_process");
 
@@ -19,17 +20,25 @@ module.exports = ({ config }) => {
     if (!["stable", "beta", "alpha", "development"].includes(channel)) throw new Error("Unknown School Manager channel.");
     const variant = process.env.APP_VARIANT || "direct";
     if (!["direct", "store", "development"].includes(variant)) throw new Error("Unknown School Manager variant.");
+    const number = Number(process.env.BUILD_NUMBER || config.android.versionCode);
+    if (!Number.isSafeInteger(number) || number < config.android.versionCode || number > 2100000000) {
+        throw new Error("Invalid School Manager build number.");
+    }
+    const delivery = process.env.DELIVERY_ID;
+    if (delivery && !/^[a-zA-Z0-9._-]{1,120}$/.test(delivery)) throw new Error("Invalid delivery identifier.");
     const commit = revision();
     const notes = currentNotes(commit, channel);
     return {
         ...config,
+        ios: { ...config.ios, buildNumber: String(number) },
+        android: { ...config.android, versionCode: number },
         extra: {
             ...config.extra,
             ...(notes && { technicalNotes: notes }),
             build: {
                 ...(commit && { revision: commit }), channel, variant,
                 date: new Date(process.env.BUILD_DATE || Date.now()).toISOString(),
-                ...(/^\d+$/.test(process.env.BUILD_NUMBER || "") && { number: process.env.BUILD_NUMBER }),
+                number: String(number), noteIdentity: draft.identity, ...(delivery && { delivery }),
             },
         },
     };

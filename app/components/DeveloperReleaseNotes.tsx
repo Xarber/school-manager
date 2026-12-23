@@ -10,6 +10,7 @@ import { CopyText } from "./ServerSwitcher";
 const t = (key: string) => i18n.t("developer." + key);
 type Range = {
     version: string;
+    identity?: string;
     commit: string;
     from?: string | null;
     tagCommit?: string;
@@ -51,17 +52,18 @@ export default function DeveloperReleaseNotes({ version }: { version?: string })
     const current = Constants.expoConfig?.extra?.technicalNotes;
     const ranges: Range[] = [...archive];
     if (current?.commit === buildInfo.revision && Array.isArray(current?.entries) && current.entries.length) {
-        ranges.unshift({ ...current, version: t("unpublished") + " · " + buildInfo.version });
+        ranges.unshift({ ...current, identity: buildInfo.identity, version: buildInfo.channel === "development"
+            ? t("unpublished") + " · " + buildInfo.version : buildInfo.version });
     }
-    const first = ranges.find(item => item.version === version) || ranges[0];
-    const [selected, setSelected] = useState(first?.version);
-    const record = ranges.find(item => item.version === selected);
+    const first = version ? ranges.find(item => (item.identity || item.version) === version) : ranges[0];
+    const [selected, setSelected] = useState(first?.identity || first?.version || "");
+    const record = ranges.find(item => (item.identity || item.version) === selected);
 
     return (
         <Page title={t("technical")}>
             <Section>
                 <Choice value={selected} title={t("build")} options={ranges.map(item => ({
-                    title: item.version, value: item.version,
+                    title: item.version, value: item.identity || item.version,
                 }))} change={setSelected} />
             </Section>
             {record ? <RangeNotes key={record.version} record={record} /> : <Note>{t("empty")}</Note>}

@@ -97,7 +97,113 @@
         "altstore": {
             "title": "Fonte AltStore",
             "description": "La fonte per scaricare l’app iOS è disponibile tramite AltDirect."
-        }
+        },
+        "plan": {
+            "title": "Organizza la giornata",
+            "description": "Consulta lezioni, compiti e verifiche in un solo posto e aggiungi le tue scadenze personali."
+        },
+        "book": {
+            "title": "Interrogazioni programmate",
+            "description": "Scegli una data dall’orario della materia, con accesso anticipato e turni riservati quando servono."
+        },
+        "identity": {
+            "title": "Il tuo X-Center ID",
+            "description": "Accedi e verifica il vecchio account di School Manager per mantenere le tue classi."
+        },
+        "local": {
+            "title": "Una classe offline",
+            "description": "Aggiungi materie, definisci l’orario e gestisci i compiti sul dispositivo anche senza accedere."
+        },
+        "teachers": {
+            "title": "Più docenti per materia",
+            "description": "Richiedi l’accesso docente, insegna in più classi e condividi le materie con altri docenti."
+        },
+        "classroom": {
+            "title": "Avvisi e consegne",
+            "description": "Richiedi una risposta privata a un avviso o assegna lezioni e compiti solo ad alcuni studenti."
+        },
+        "progress": {
+            "title": "Voti e presenze",
+            "description": "Controlla le presenze e calcola il voto o la coppia di voti che ti serve per raggiungere la media desiderata."
+        },
+        "parents": {
+            "title": "Accesso famiglia",
+            "description": "Autorizza un familiare a vedere voti e presenze delle classi che scegli e revoca l’accesso in qualsiasi momento."
+        },
+        "school": {
+            "title": "La tua scuola",
+            "description": "Verifica l’email istituzionale e scansiona il codice valido un minuto per accedere a eventi e moduli."
+        },
+        "talk": {
+            "title": "Chat di classe e di istituto",
+            "description": "Scrivi nelle chat di classe o di istituto oppure importa gli amici da X-Center ID per i messaggi privati."
+        },
+        "library": {
+            "title": "Materiali condivisi",
+            "description": "Apri i collegamenti della classe e, se il caricamento è attivo, condividi documenti e usa il testo dei PDF per studiare."
+        },
+        "study": {
+            "title": "Spazio studio",
+            "description": "Cerca tra i materiali salvati, crea schede di esercizi, registra il tempo di studio e prova gli strumenti locali sui dispositivi compatibili."
+        },
+        "calendar": {
+            "title": "Calendario e promemoria",
+            "description": "Salva un evento nel calendario, scegli i promemoria di classe e usa le azioni rapide dell’icona sui dispositivi compatibili."
+        },
+        "personalize": {
+            "title": "Personalizza l’app",
+            "description": "Scegli un tema chiaro o scuro, cambia il colore principale e seleziona un’icona dove disponibile."
+        },
+        "privacy": {
+            "title": "Gestisci i tuoi dati",
+            "description": "Controlla le modifiche in attesa, scegli cosa sincronizzare e proteggi l’app con il blocco del dispositivo."
+        },
+        "navigation": {
+            "title": "Navigazione più semplice",
+            "description": "Usa la barra laterale sugli schermi grandi, cerca negli elenchi e crea nuovi contenuti da un unico menu."
+        },
+        "host": {
+            "title": "Istituti indipendenti",
+            "description": "Gli operatori autorizzati possono controllare il server e sospendere iscrizioni, pubblicazioni e caricamenti dal proprio account."
+        },
+        "feedback": {
+            "title": "Invia un suggerimento",
+            "description": "Proponi una funzione o segnala un problema dal tuo profilo."
+        },
+        "devNavigation": {
+            "title": "Navigazione tra le classi",
+            "description": "La versione di sviluppo ha aggiornato gli inviti di classe e le schede del registro."
+        },
+        "devWeb": {
+            "title": "Apertura dell’app web",
+            "description": "Sono state corrette schermate vuote durante il caricamento delle pagine web."
+        },
+        "devSessions": {
+            "title": "Sessioni dell’account",
+            "description": "Questa anteprima comprendeva modifiche all’accesso e alle sessioni dei dispositivi."
+        },
+        "devBuilds": {
+            "title": "Download di sviluppo",
+            "description": "Questa versione ha aggiornato la preparazione dei pacchetti di prova."
+        },
+        "devClient": {
+            "title": "Anteprima mobile",
+            "description": "Questa versione ha aggiornato l’ambiente usato per le prove sui dispositivi mobili."
+        },
+        "devInitial": {
+            "title": "Prima versione di sviluppo",
+            "description": "Questa versione archiviata documenta una fase iniziale dell’agenda scolastica."
+        },
+        "beta": "Beta",
+        "alpha": "Alfa",
+        "development": "Sviluppo",
+        "preview": "In sviluppo · Non pubblicata",
+        "unpublished": "Non pubblicata",
+        "reconstructed": "Ricostruita dalla cronologia delle versioni di sviluppo pubblicate.",
+        "skipped": "Include anche le novità delle versioni precedenti.",
+        "dismiss": "Ho capito",
+        "allVersions": "Tutte le versioni",
+        "current": "Versione installata"
     },
     "languages": {
         "en": "Inglese",
