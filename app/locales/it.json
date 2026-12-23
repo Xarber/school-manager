@@ -735,6 +735,9 @@
                 "error": {
                     "title": "Errore"
                 }
+            },
+            "stack": {
+                "title": "Orario scolastico"
             }
         },
         "homework": {
@@ -2460,5 +2463,10 @@
             "play": "Google Play gestirà l’aggiornamento. Salva le modifiche prima di continuare.",
             "appStore": "Continua nell’App Store per installare questa versione."
         }
+    },
+    "navigation": {
+        "unavailable": "Pagina non disponibile",
+        "missing": "Il link potrebbe essere incompleto o non più valido.",
+        "returnHome": "Vai alla Home"
     }
 }

@@ -9,7 +9,7 @@ import { AppLockProvider } from "@/constants/AuthContext";
 import { LanguageProvider } from "@/constants/LanguageContext";
 import { NetworkProvider, useNetworkContext } from "@/constants/NetworkContext";
 import { ThemeProvider as ContextThemeProvider } from "@/constants/ThemeContext";
-import { createNavigationTheme } from "@/constants/colors";
+import { createNavigationTheme, hasGradientBackground } from "@/constants/colors";
 import i18n from "@/constants/i18n";
 import { useTheme } from "@/constants/useThemes";
 import { AccountDataProvider, useAccountData } from "@/data/AccountDataContext";
@@ -27,12 +27,12 @@ import { DataManager } from "@/data/datamanager";
 import { clearAccountCache, ensureBackgroundSyncRegistered, startForegroundSync } from "@/data/sync";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 import { ThemeProvider } from "expo-router/react-navigation";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 function InvalidTokenHandler() {
   const accountData = useAccountData();
@@ -140,35 +140,41 @@ function SessionRenewal() {
 function AppLayout() {
   const theme = useTheme();
   const navTheme = createNavigationTheme(theme);
+  const reduceMotion = useReducedMotion();
 
   return (
-    <LinearGradient
-      colors={theme.appThemeGradient.colors}
-      start={theme.appThemeGradient.start}
-      end={theme.appThemeGradient.end}
-      style={{ flex: 1, opacity: theme.appThemeGradient.opacity ?? 1 }}
-    >
-      <BlurView style={{ flex: 1 }} intensity={60} tint={theme.type}>
-        <ThemeProvider value={navTheme}>
-          <AppLockProvider>
-            <HtmlHead
-              manifest={i18n.t("components.rootlayout.manifest")}
-              title={i18n.t("components.rootlayout.title")}
-              description={i18n.t("components.rootlayout.description")}
-              site_name={i18n.t("components.rootlayout.sitename")}
-              icon={i18n.t("components.rootlayout.icon")}
-              image={i18n.t("components.rootlayout.banner")}
-            />
-            <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
-            <DeveloperLifecycle />
-            <SyncBootstrap />
-            <DeviceShortcuts />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
-            <UpdateChecks />
-          </AppLockProvider>
-        </ThemeProvider>
-      </BlurView>
-    </LinearGradient>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      {hasGradientBackground(theme) && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={theme.appThemeGradient.colors}
+          start={theme.appThemeGradient.start}
+          end={theme.appThemeGradient.end}
+          style={[StyleSheet.absoluteFill, { opacity: theme.appThemeGradient.opacity ?? 1 }]}
+        />
+      )}
+      <ThemeProvider value={navTheme}>
+        <AppLockProvider>
+          <HtmlHead
+            manifest={i18n.t("components.rootlayout.manifest")}
+            title={i18n.t("components.rootlayout.title")}
+            description={i18n.t("components.rootlayout.description")}
+            site_name={i18n.t("components.rootlayout.sitename")}
+            icon={i18n.t("components.rootlayout.icon")}
+            image={i18n.t("components.rootlayout.banner")}
+          />
+          <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
+          <DeveloperLifecycle />
+          <SyncBootstrap />
+          <DeviceShortcuts />
+          <Stack screenOptions={{
+            headerShown: false, contentStyle: { backgroundColor: "transparent" },
+            ...(reduceMotion && { animation: "none" as const }),
+          }} />
+          <UpdateChecks />
+        </AppLockProvider>
+      </ThemeProvider>
+    </View>
   );
 }
 

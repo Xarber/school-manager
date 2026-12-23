@@ -73,3 +73,9 @@ Profile shows the current identity and a searchable class directory. Open a clas
 Wide web layouts move navigation into a side column. On smaller screens the same destinations remain in bottom tabs. Timetable navigation supports swiping between days on phones and a week summary next to the selected day at larger widths. Select a period to edit it or add a new one. The editor suggests the next free hour, checks class identity, and leaves the original record unchanged if the interval changed during editing.
 
 Teacher announcements open from Registry → Noticeboard. Creating a notice requires a title, message and active class. Choose whether to request a written reply or a decision. A student must explicitly send a response. The board keeps a searchable summary for offline reading. Opening replies performs a fresh permission check. Long option lists use search and an accessible selection row. Collapsing a study form preserves the current draft while the screen remains open.
+
+## Routing and layout
+
+Only `app/app/index.tsx` owns the root. Expo Router drops the tab group from public URLs, so a second index directly under that group would compete with first-visit routing. The tab destinations start at `/home`, `/calendar`, `/registry`, `/profile` and `/ai`. An unknown route has a localized way back to Home. A directly opened editor can cancel even when there is no previous history entry.
+
+One background sits under the navigation tree. Each tab uses the shared `SchoolStack` with reduced-motion support. Editors and account screens use opaque sheets for legibility. Native tab materials are confined to navigation controls.

@@ -66,7 +66,6 @@ export default function MainTabs() {
                     ),
                 }} />
             ))}
-            <Tabs.Screen name="index" options={{ href: null }} />
         </Tabs>
     );
 }

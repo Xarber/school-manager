@@ -739,6 +739,9 @@
                 "error": {
                     "title": "Error"
                 }
+            },
+            "stack": {
+                "title": "Timetable"
             }
         },
         "homework": {
@@ -2464,5 +2467,10 @@
             "play": "Google Play will manage the update. Save your work before continuing.",
             "appStore": "Continue in the App Store to install this version."
         }
+    },
+    "navigation": {
+        "unavailable": "This page is unavailable",
+        "missing": "The link may be incomplete or out of date.",
+        "returnHome": "Go to Home"
     }
 }
