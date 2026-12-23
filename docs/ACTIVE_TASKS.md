@@ -214,3 +214,7 @@ The clean-checkout fix at 9666a64 passed all three jobs in [run 51365462474](htt
 ## SM-21 and SM-22 · Booking revisions and discovery
 
 The three source jobs at 1cd54ad passed in [run 51367368903](https://github.com/Xarber/school-manager/actions/runs/51367368903). Reproduced the hidden-exam edit failure and invalid opening on the API. c4eff30 keeps reservations and enforces the same opening rules on edit. All 52 API tests and server lint passed. Added group filters, an explicit manual-time option, capacity changes, priority draft handling and separate teacher and student calendars. Ten targeted browser-independent app tests, TypeScript and lint passed. The role-specific browser pass remains.
+
+### SM-21 · Agenda regression and repeatable dates
+
+[Run 51368655066](https://github.com/Xarber/school-manager/actions/runs/51368655066) passed server and source checks but failed the app suite. Reproduced the old expectation that an unbooked student would see the original lesson date despite an available period. The agenda test now uses two distinct local slots and a fixed clock, verifies the open seat and retains the original date assertion when no timetable exists. Nine focused checks passed in each of UTC, Europe/Rome and America/Los_Angeles. The full run is pending.

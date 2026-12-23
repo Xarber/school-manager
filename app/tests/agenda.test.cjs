@@ -10,23 +10,33 @@ const { assembleAgenda, periodsOn, filterActivities, normalizeText } = load("dat
 const subjects = [{ _id: "math", name: "Matematica", lessons: ["exam"], homework: [{ _id: "hw" }] }];
 
 test("a booked exam, homework and a personal reminder use the right day and subject without changing source records", () => {
+    const now = new Date(2030, 0, 1, 8).getTime();
+    const available = new Date(2030, 0, 15, 10, 30);
     const appointment = new Date(2030, 0, 15, 11);
     const homework = [{ _id: "hw", title: "Angles", dueDate: "2030-01-15 09:00" }, { _id: "broken", dueDate: "bad" }];
     const lesson = { _id: "exam", title: "Test", scheduled: true, isExam: true, date: "2030-01-01", time: "09:00" };
-    const schedules = { exam: { dates: [
-        { day: "2030-01-15T10:00:00Z", students: [1] }, { day: appointment.toISOString(), students: ["me"] },
+    const schedules = { exam: { allowed: true, dates: [
+        { day: available.toISOString(), availability: 2, students: ["other"] },
+        { day: appointment.toISOString(), availability: 1, students: ["me"] },
     ] } };
     const entry = { id: "p", classid: "one", subjectid: "math", title: "Review", date: new Date(2030, 0, 15, 10).toISOString(),
         category: "planner", kind: "homework", completed: false };
     const source = { member: "me", classid: "one", subjects, homework, completed: ["hw"], lessons: [lesson], schedules,
         personal: [entry, { ...entry, classid: "two" }, { ...entry, removed: true }, { ...entry, kind: "exercise" }] };
-    const agenda = assembleAgenda(source);
+    const agenda = assembleAgenda(source, now);
     assert.deepEqual(Array.from(agenda, row => row.id), ["hw", "p", "exam"]);
     assert.ok(agenda.every(item => item.subject === "Matematica"));
     assert.equal(agenda[0].completed, true);
     assert.equal(agenda[2].booked, true);
     assert.equal(agenda[2].date.getTime(), appointment.getTime());
-    assert.equal(assembleAgenda({ ...source, member: "other" })[0].date.getDate(), 1);
+    // With no reservation, use the next available period. The original
+    // lesson date is only a fallback for lessons without a timetable.
+    const empty = { ...source, member: "new" };
+    const choice = assembleAgenda(empty, now).find(row => row.id === "exam");
+    assert.equal(choice.date.getTime(), available.getTime());
+    assert.equal(choice.booked, false);
+    assert.equal(choice.openSeat, true);
+    assert.equal(assembleAgenda({ ...empty, schedules: {} }, now)[0].date.getDate(), 1);
     assert.equal(lesson.date, "2030-01-01");
     assert.equal(assembleAgenda({ ...source, homework: [{ ...homework[0], completed: false }] })[0].completed, false);
 });
