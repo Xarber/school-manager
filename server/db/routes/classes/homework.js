@@ -1,11 +1,9 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Homework } = require("../../models/Homework");
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
-const { idGenerate } = require('../../idgenerator');
 
 const router = express.Router();
 
@@ -72,9 +70,8 @@ router.post(paths.dbGet, async (req, res) => {
     }));
 
     return res.json({ success: true, data: result });
-  } catch (error) {
-    console.error('Get homework error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_homework"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_homework") });
   }
 });
 
@@ -125,9 +122,8 @@ router.post(paths.dbCreate, async (req, res) => {
     await subjectInfo.save();
 
     res.json({ success: true, data: newHomework._id });
-  } catch (error) {
-    console.error('Create homework error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.create_homework"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.create_homework") });
   }
 });
 
@@ -160,9 +156,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await Homework.deleteOne({ _id: homeworkid });
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Delete homework error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_homework"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_homework") });
   }
 });
 
@@ -197,9 +192,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await homework.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update homework error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_homework"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_homework") });
   }
 });
 

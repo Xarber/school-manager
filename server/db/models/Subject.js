@@ -1,5 +1,4 @@
 const { Schema, model, models } = require("mongoose");
-const { WeekScheduleSchema } = require("./ScheduleHour");
 
 const SubjectSchema = new Schema({
     name: {type: String, required: true, maxlength: [30, "Name cannot exceed 30 characters"]},

@@ -1,12 +1,10 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
 const { Lesson } = require('../../models/Lesson');
 const { canViewLesson } = require('../../examAudience');
-const { idGenerate } = require('../../idgenerator');
 
 const router = express.Router();
 
@@ -39,9 +37,8 @@ router.post(paths.dbGet, async (req, res) => {
             subject.lessons = subject.lessons.filter(id => visible.has(String(id)));
         }
         res.json({ success: true, data: subject });
-    } catch (error) {
-        console.error('Get subject error:', error);
-        res.status(500).json({ error: req.t("errors.request_responses.fail.get_subject"), dbError: error });
+    } catch {
+        res.status(500).json({ error: req.t("errors.request_responses.fail.get_subject") });
     }
 });
 
@@ -82,9 +79,8 @@ router.post(paths.dbCreate, async (req, res) => {
         await classInfo.save();
 
         res.json({ success: true, data: newSubject._id });
-    } catch (error) {
-        console.error('Create subject error:', error);
-        res.status(500).json({ error: req.t("errors.request_responses.fail.create_subject"), dbError: error });
+    } catch {
+        res.status(500).json({ error: req.t("errors.request_responses.fail.create_subject") });
     }
 });
 
@@ -113,9 +109,8 @@ router.post(paths.dbDelete, async (req, res) => {
         await Subject.deleteOne({ _id: subjectid });
 
         res.json({ success: true });
-    } catch (error) {
-        console.error('Delete subject error:', error);
-        res.status(500).json({ error: req.t("errors.request_responses.fail.delete_subject"), dbError: error });
+    } catch {
+        res.status(500).json({ error: req.t("errors.request_responses.fail.delete_subject") });
     }
 });
 
@@ -153,9 +148,8 @@ router.post(paths.dbUpdate, async (req, res) => {
         await subject.save();
 
         res.json({ success: true, data: subject });
-    } catch (error) {
-        console.error('Update subject error:', error);
-        res.status(500).json({ error: req.t("errors.request_responses.fail.update_subject"), dbError: error });
+    } catch {
+        res.status(500).json({ error: req.t("errors.request_responses.fail.update_subject") });
     }
 });
 

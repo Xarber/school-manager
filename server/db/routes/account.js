@@ -1,6 +1,5 @@
 const { deliverToken } = require('../webSession');
 const express = require('express');
-const mongoose = require("mongoose");
 const { UserInfo, UserData } = require('../models/User');
 const { Account } = require('../models/Account');
 const { Session } = require('../models/Session');
@@ -31,8 +30,7 @@ router.post(paths.dbGet, async (req, res) => {
       return res.json({ success: true, data: result });
     }
     res.json({ success: true, data: userData });
-  } catch (error) {
-    console.error('Get user error:', error);
+  } catch {
     res.status(500).json({ error: req.t("errors.request_responses.fail.get_user") });
   }
 });
@@ -95,8 +93,7 @@ router.post(paths.dbUpdate, async (req, res) => {
     await userInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update user error:', error);
+  } catch {
     res.status(500).json({ error: req.t("errors.request_responses.fail.update_user") });
   }
 });
@@ -126,8 +123,7 @@ router.post('/sessions/current/metadata', async (req, res) => {
 
     if (!session) return res.status(404).json({ error: 'Session not found' });
     return res.json({ success: true, appVersion: session.appVersion });
-  } catch (error) {
-    console.error('Update session metadata error:', error);
+  } catch {
     return res.status(500).json({ error: req.t('errors.generic') });
   }
 });
@@ -145,8 +141,7 @@ router.post('/sessions/current/renew', async (req, res) => {
     await req.session.save();
 
     return res.json({ success: true, token: deliverToken(req, res, token, expiresAt), expiresAt, appVersion: req.session.appVersion });
-  } catch (error) {
-    console.error('Renew session error:', error);
+  } catch {
     return res.status(500).json({ error: req.t('errors.generic') });
   }
 });
@@ -178,8 +173,7 @@ router.post('/sessions', async (req, res) => {
         current: session.tokenId === req.user.session_id,
       })),
     });
-  } catch (error) {
-    console.error('List sessions error:', error);
+  } catch {
     return res.status(500).json({ error: req.t('errors.generic') });
   }
 });
@@ -204,8 +198,7 @@ router.post('/sessions/revoke', async (req, res) => {
     if (!session) return res.status(404).json({ error: 'Session not found' });
 
     return res.json({ success: true, current: session.tokenId === req.user.session_id });
-  } catch (error) {
-    console.error('Revoke session error:', error);
+  } catch {
     return res.status(500).json({ error: req.t('errors.generic') });
   }
 });
@@ -228,8 +221,7 @@ router.post(paths.accountRegisterForPushNotifications, async (req, res) => {
         }
 
         res.json({ success: true });
-    } catch (error) {
-        console.error('Register push token error:', error);
+    } catch {
         res.status(500).json({ error: req.t("errors.request_responses.fail.register_push_token") });
     }
 });
@@ -250,8 +242,7 @@ router.post(paths.accountUnregisterForPushNotifications, async (req, res) => {
         await account.save();
 
         res.json({ success: true });
-    } catch (error) {
-        console.error('Unregister push token error:', error);
+    } catch {
         res.status(500).json({ error: req.t("errors.request_responses.fail.unregister_push_token") });
     }
 });

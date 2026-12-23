@@ -1,10 +1,9 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { UserInfo, UserData } = require('../../models/User');
 const { Class } = require('../../models/Class');
 const paths = require('../paths.js');
-const { idGenerate } = require('../../idgenerator');
 
+const { memberFields } = require('../../legacyMigration');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -25,13 +24,11 @@ router.post(paths.dbGet, async (req, res) => {
         && !classInfo.teachers.some(t => t.equals(userInfo._id))
     ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
 
-    let populate = ["teachers", "students"];
-    await Class.populate(classInfo, populate);
+    await Class.populate(classInfo, { path: "teachers students", select: memberFields });
 
     res.json({ success: true, data: classInfo });
-  } catch (error) {
-    console.error('Get class error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_class"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_class") });
   }
 });
 
@@ -58,7 +55,6 @@ router.post(paths.dbCreate, async (req, res) => {
 
     // Create new class (replace with actual Class model)
     const newClass = new Class({
-      //classid: `class_${idGenerate()}`,
       name,
       teachers: [userInfo._id], // Assuming user is the teacher creating the class
       students: [],
@@ -84,9 +80,8 @@ router.post(paths.dbCreate, async (req, res) => {
     await userData.save();
 
     res.json({ success: true, data: newClass._id });
-  } catch (error) {
-    console.error('Create class error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.create_class"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.create_class") });
   }
 });
 
@@ -108,9 +103,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await Class.deleteOne({ _id: classid });
 
     res.json({ success: true });    
-  } catch (error) {
-    console.error('Delete class error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_class"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_class") });
   }
 });
 
@@ -138,9 +132,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await classInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update class error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_class"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_class") });
   }
 });
 

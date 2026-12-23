@@ -1,4 +1,4 @@
-const { Schema, model, models } = require("mongoose");
+const { Schema, model } = require("mongoose");
 
 const verificationSchema = new Schema({
   email: { type: String, required: true, unique: true },

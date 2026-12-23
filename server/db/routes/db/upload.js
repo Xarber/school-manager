@@ -83,9 +83,8 @@ router.post(paths.dbGet, async (req, res) => {
     res.setHeader('Content-Type', fileData.mimetype);
     res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName(fileData.name)}"`);
     fs.createReadStream(filePath).on('error', error => res.destroy(error)).pipe(res);
-  } catch (error) {
-    console.error('File download error:', error);
-    res.status(500).json({ error: req.t('errors.request_responses.fail.get_file'), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t('errors.request_responses.fail.get_file') });
   }
 });
 
@@ -119,9 +118,8 @@ router.post(paths.dbCreate, upload.single('file'), async (req, res) => {
     }
 
     return res.json({ success: true, data: doc._id });
-  } catch (error) {
-    console.error('File upload error:', error);
-    return res.status(500).json({ error: req.t('errors.request_responses.fail.create_file'), dbError: error });
+  } catch {
+    return res.status(500).json({ error: req.t('errors.request_responses.fail.create_file') });
   }
 });
 
@@ -149,9 +147,8 @@ router.post(paths.dbDelete, async (req, res) => {
     ]);
 
     return res.json({ success: true });
-  } catch (error) {
-    console.error('Delete file error:', error);
-    return res.status(500).json({ error: req.t('errors.request_responses.fail.delete_file'), dbError: error });
+  } catch {
+    return res.status(500).json({ error: req.t('errors.request_responses.fail.delete_file') });
   }
 });
 

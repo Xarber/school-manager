@@ -64,7 +64,7 @@ async function getAuthenticatorName(aaguid) {
             aaguidCatalog = catalog;
             aaguidCatalogExpiresAt = Date.now() + AAGUID_CATALOG_TTL;
         } catch (error) {
-            console.warn("[PASSKEYS] Could not refresh AAGUID catalog", error.message);
+            console.warn("[PASSKEYS] Could not refresh AAGUID catalog.");
         } finally {
             clearTimeout(timeout);
         }

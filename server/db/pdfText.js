@@ -22,7 +22,7 @@ async function extract(bytes) {
             const content = await page.getTextContent();
             for (const item of content.items) {
                 if (!('str' in item)) continue;
-                text += item.str.replace(/[\u0000-\u001f]/g, ' ') + (item.hasEOL ? '\n' : ' ');
+                text += item.str.replace(/\p{Cc}/gu, ' ') + (item.hasEOL ? '\n' : ' ');
                 if (text.length > maxCharacters) break;
             }
             text += '\n';

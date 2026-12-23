@@ -1,6 +1,5 @@
 const express = require('express');
-const mongoose = require("mongoose");
-const { UserInfo, UserData } = require('../models/User');
+const { UserInfo } = require('../models/User');
 const { Debug } = require('../models/Debug');
 const paths = require('./paths.js');
 
@@ -18,9 +17,8 @@ router.post(paths.dbGet, async (req, res) => {
     if (!debugData) return res.status(404).json({ error: req.t("errors.debug_not_found") });
 
     res.json({ success: true, data: debugData });
-  } catch (error) {
-    console.error('Get debug data error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_debug_data"), dbError: error});
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_debug_data")});
   }
 });
 
@@ -89,9 +87,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await debugData.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update debug data error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_debug_data"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_debug_data") });
   }
 });
 

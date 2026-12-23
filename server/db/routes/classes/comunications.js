@@ -1,12 +1,16 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Comunication } = require("../../models/Comunication");
 const { Class } = require("../../models/Class");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
 const { idGenerate } = require('../../idgenerator');
 const { ComunicationResponse } = require('../../models/ComunicationResponse.js');
 
+const { memberFields } = require('../../legacyMigration');
+const participants = [
+  { path: "sender", select: memberFields },
+  { path: "responses", populate: { path: "user", select: memberFields } },
+];
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -19,7 +23,7 @@ router.post(paths.dbGet, async (req, res) => {
     const userInfo = await UserInfo.findOne({ _id: user.userinfo_id });;
     if (!userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
     
-    let classInfo, comunicationData;
+    let classInfo;
 
     switch (true) {
       case !!comunicationid:
@@ -28,7 +32,7 @@ router.post(paths.dbGet, async (req, res) => {
       case !!classid:
         classInfo = await Class.findOne({ _id: classid }).populate({
           path: 'comunications',
-          populate: ["sender", {path: "responses", populate: ["user"]}]
+          populate: participants
         }).lean();
         break;
     }
@@ -41,12 +45,9 @@ router.post(paths.dbGet, async (req, res) => {
     const isUserTeacher = classInfo.teachers.some(t => t.equals(user.userinfo_id));
 
     if (comunicationid) {
-      const comunication = await Comunication.findOne({ _id: comunicationid }).populate([
-        "sender",
-        {path: "responses", populate: ["user"]}
-      ]).lean();
+      const comunication = await Comunication.findOne({ _id: comunicationid }).populate(participants).lean();
       if (!isUserTeacher) {
-        const filteredResponses = comunication.responses.filter(r => r.user._id.equals(user.userinfo_id));
+        const filteredResponses = comunication.responses.filter(r => r.user?._id.equals(user.userinfo_id));
         comunication.responses = filteredResponses;
       }
       return res.json({ success: true, data: comunication });
@@ -54,16 +55,15 @@ router.post(paths.dbGet, async (req, res) => {
 
     if (!isUserTeacher) {
       classInfo.comunications = classInfo.comunications.map(c => {
-        const filteredResponses = c.responses.filter(r => r.user._id.equals(user.userinfo_id));
+        const filteredResponses = c.responses.filter(r => r.user?._id.equals(user.userinfo_id));
         c.responses = filteredResponses;
         return c;
       }).filter(Boolean);
     }
 
     res.json({ success: true, data: classInfo.comunications });
-  } catch (error) {
-    console.error('Get comunications error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_comunications"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_comunications") });
   }
 });
 
@@ -107,9 +107,8 @@ router.post(paths.dbCreate, async (req, res) => {
     await classInfo.save();
 
     res.json({ success: true, data: newComunication._id });
-  } catch (error) {
-    console.error('Create comunication error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.create_comunication"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.create_comunication") });
   }
 });
 
@@ -135,9 +134,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await classInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Delete comunication error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_comunication"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_comunication") });
   }
 });
 
@@ -174,9 +172,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await comunicationInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update comunication error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_comunication"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_comunication") });
   }
 });
 
@@ -221,7 +218,7 @@ router.post('/responses' + paths.dbCreate, async (req, res) => {
       addedAt: new Date().toISOString(),
       editedAt: Date.now(),
     });
-    newResponse.save();
+    await newResponse.save();
 
     comunicationInfo.responses ??= [];
     comunicationInfo.responses.push(newResponse._id);
@@ -229,9 +226,8 @@ router.post('/responses' + paths.dbCreate, async (req, res) => {
     await comunicationInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Reply to comunication error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.reply_comunication"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.reply_comunication") });
   }
 });
 

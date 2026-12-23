@@ -1,4 +1,4 @@
-const { Schema, model, models } = require("mongoose");
+const { Schema, model } = require("mongoose");
 
 const invitationSchema = new Schema({
     code: { type: String, required: true, unique: true },

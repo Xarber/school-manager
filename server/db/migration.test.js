@@ -177,7 +177,7 @@ test('email reauthorization pauses protected reads and can recover only for the 
     assert.equal(await status(), 'active');
 
     const original = client.userInfo;
-    client.userInfo = async () => { throw { status: 403, body: { error_description: required } }; };
+    client.userInfo = async () => { throw Object.assign(new Error('Consent required'), { status: 403, body: { error_description: required } }); };
     assert.equal((await call('account/xcenter/profile', null, 403, headers)).code, 'REAUTHORIZE');
     client.userInfo = original;
     log.statusError = new Error('Temporary service failure');
@@ -224,6 +224,22 @@ test('legacy OTP proves ownership, migrates once and keeps class, member and ass
     const legacy = await call('auth/verify', { email, code });
     await call('auth/verify', { email, code }, 400);
     const proof = { Authorization: 'Bearer ' + legacy.token };
+    const roster = (await call('classes/get', { classid: group.id }, 200, proof)).data;
+    assert.equal(roster.students[0]._id, info.id);
+    assert.equal(roster.students[0].name, 'Previous');
+    assert.equal(roster.students[0].email, undefined);
+    const member = (await call('users/get', { classid: group.id, userid: info.id }, 200, proof)).data;
+    assert.deepEqual(Object.keys(member).sort(), ['_id', 'name', 'role', 'surname']);
+    await call('classes/get', { classid: 'not-an-object-id' }, 400, proof);
+    await call('classes/get', { classid: [group.id] }, 400, proof);
+    const fault = t.mock.method(Class, 'findOne', () => {
+        throw Object.assign(new Error('Source unavailable'), { detail: 'private-value' });
+    });
+    const failure = await call('classes/get', { classid: group.id }, 500, proof);
+    fault.mock.restore();
+    assert.equal(failure.dbError, undefined);
+    assert.doesNotMatch(JSON.stringify(failure), /Source unavailable|private-value|example\.test/);
+
     const pickup = await begin(proof, true);
     await call('account/callback?code=sample&state=' + pickup.id, null);
     const session = await call('account/xcenter/pickup', pickup);

@@ -29,6 +29,7 @@ const paths = require('./db/routes/paths.js');
 
 const auth = require("./db/middleware/auth");
 const authEnforce = require("./db/middleware/authenforce.js");
+const { validLegacyRead } = require('./db/legacyMigration');
 const debugTest = require("./db/middleware/test");
 const locales = require("./db/middleware/locales.js");
 
@@ -69,7 +70,7 @@ async function connectDB() {
             }
         });
         mongoDBuri = mongod.getUri();
-        console.warn("[DB] Using local database:", mongoDBuri);
+        console.warn("[DB] Using the local development database.");
     }
 
     if (!mongoDBuri) return;
@@ -82,11 +83,15 @@ async function connectDB() {
 async function disconnectDB() {
     try {
         await mongoose.disconnect();
-    } catch(e) {}
+    } catch {
+        console.warn("The legacy database did not close cleanly.");
+    }
 
     if (useLocalDB) try {
         await mongod.stop();
-    } catch(e) {}
+    } catch {
+        console.warn("The legacy database did not close cleanly.");
+    }
 }
 
 function createApp({ authenticate = auth, hosting = configuredServer(), identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
@@ -159,6 +164,8 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
 
     app.use('/api', (req, res, next) => req.provider ? managedRoutes(req, res, next) : next());
     app.use((req, res, next) => {
+        if (req.path.endsWith('/get') && /^\/api\/(?:classes|users|upload)\//.test(req.path) &&
+            !validLegacyRead(req.body)) return res.status(400).json({ error: req.t('errors.bad_request') });
         if (req.user.parent && !req.path.endsWith('/get')) return res.sendStatus(403);
         if (process.env.XCENTER_DATABASE_KEY && !req.path.endsWith('/get') &&
             !req.path.startsWith('/api/account/sessions')) {

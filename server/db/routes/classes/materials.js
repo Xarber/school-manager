@@ -1,9 +1,8 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Material } = require("../../models/Material");
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
 const { idGenerate } = require('../../idgenerator');
 
@@ -13,9 +12,8 @@ router.post(paths.dbGet, async (req, res) => {
   try {
     //TODO
     return res.status(400).json({ error: req.t("errors.not_implemented") });
-  } catch (error) {
-    console.error('Get materials error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_materials"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_materials") });
   }
 });
 
@@ -70,9 +68,8 @@ router.post(paths.dbCreate, async (req, res) => {
     await classInfo.save();
 
     res.json({ success: true, data: newMaterial._id });
-  } catch (error) {
-    console.error('Create material error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.create_material"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.create_material") });
   }
 });
 
@@ -106,9 +103,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await Material.deleteOne({ _id: materialid });
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Delete material error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_material"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_material") });
   }
 });
 
@@ -143,9 +139,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await material.save();
 
     res.json({ success: true, data: material });
-  } catch (error) {
-    console.error('Update material error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_material"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_material") });
   }
 });
 

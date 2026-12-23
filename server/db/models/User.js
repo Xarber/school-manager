@@ -1,5 +1,4 @@
 const { Schema, model, models } = require("mongoose");
-const { type } = require("node:os");
 
 const UserInfoSchema = new Schema({
     userid: {type: String, required: true, unique: true},

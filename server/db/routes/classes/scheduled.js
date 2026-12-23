@@ -1,12 +1,10 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Lesson } = require("../../models/Lesson");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
 const paths = require('../paths.js');
 const { canViewLesson } = require('../../examAudience');
-const { idGenerate } = require('../../idgenerator');
 const { ScheduledLesson } = require('../../models/Scheduled.js');
 
 const router = express.Router();
@@ -59,9 +57,8 @@ router.post(paths.dbGet, async (req, res) => {
 
       return res.json({ success: true, data });
     }
-  } catch (error) {
-    console.error('Get schedule error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_schedule"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_schedule") });
   }
 });
 
@@ -156,9 +153,8 @@ router.post(paths.dbCreate, async (req, res) => {
     let response = { success: true };
     if (created) response.data = scheduleData._id;
     return res.json(response);
-  } catch (error) {
-    console.error('Update schedule error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_schedule"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_schedule") });
   }
 });
 
@@ -195,9 +191,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await scheduleData.save();
 
     return res.json({ success: true });
-  } catch (error) {
-    console.error('Delete schedule error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_schedule"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_schedule") });
   }
 });
 
@@ -259,9 +254,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await scheduleData.save();
 
     return res.json({ success: true });
-  } catch (error) {
-    console.error('Update schedule error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_schedule"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_schedule") });
   }
 });
 

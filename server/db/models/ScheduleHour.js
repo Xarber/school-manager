@@ -1,4 +1,4 @@
-const { Schema, model, models } = require("mongoose");
+const { Schema } = require("mongoose");
 
 const ScheduleHourSchema = new Schema({
     subjects: [{type: Schema.Types.ObjectId, ref: 'Subject'}],

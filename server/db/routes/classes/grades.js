@@ -1,12 +1,9 @@
 const express = require('express');
-const mongoose = require("mongoose");
 const { Grade } = require("../../models/Grade");
 const { Subject } = require("../../models/Subject");
 const { Class } = require("../../models/Class");
-const { UserInfo, UserData } = require('../../models/User');
+const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
-const { idGenerate } = require('../../idgenerator');
-const { describe } = require('node:test');
 
 const router = express.Router();
 
@@ -46,10 +43,11 @@ router.post(paths.dbGet, async (req, res) => {
         classInfo = await Class.findOne({ _id: classid });
         if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
         break;
-      case !!userid:
+      case !!userid: {
         if (userid != user.userinfo_id) return res.status(400).json({ error: req.t("errors.classid_required") });
         const grades = await Grade.find({ user: targetUserInfo._id }).lean();
         return res.json({ success: true, data: grades });
+      }
     }
 
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
@@ -73,9 +71,8 @@ router.post(paths.dbGet, async (req, res) => {
     const grades = await Grade.find(searchInfo).lean();
 
     res.json({ success: true, data: grades });
-  } catch (error) {
-    console.error('Get grades error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.get_grades"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.get_grades") });
   }
 });
 
@@ -142,9 +139,8 @@ router.post(paths.dbCreate, async (req, res) => {
     await newGrade.save();
 
     res.json({ success: true, data: newGrade._id });
-  } catch (error) {
-    console.error('Create grade error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.create_grade"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.create_grade") });
   }
 });
 
@@ -177,9 +173,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await Grade.deleteOne({ _id: gradeid });
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Delete grades error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_grade"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.delete_grade") });
   }
 });
 
@@ -219,9 +214,8 @@ router.post(paths.dbUpdate, async (req, res) => {
     await gradeInfo.save();
 
     res.json({ success: true });
-  } catch (error) {
-    console.error('Update grades error:', error);
-    res.status(500).json({ error: req.t("errors.request_responses.fail.update_grade"), dbError: error });
+  } catch {
+    res.status(500).json({ error: req.t("errors.request_responses.fail.update_grade") });
   }
 });
 
