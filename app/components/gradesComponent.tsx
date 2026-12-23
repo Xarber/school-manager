@@ -25,13 +25,13 @@ export default function UserGrades(props: UserGradesProps) {
 
     return (
         <View style={commonStyle.dashboardSection}>
-            <Pressable onPress={props.expand} style={{display: "flex", flexDirection: "row", alignItems: "center", marginBottom: 10}}>
+            <Pressable accessibilityRole={props.expand ? "button" : undefined} onPress={props.expand} style={{minHeight: 48, display: "flex", flexDirection: "row", alignItems: "center", marginBottom: 10}}>
                 <View>
                     <Text style={commonStyle.dashboardSectionTitle}>{props.title ?? i18n.t("components.gradesComponent.title")}</Text>
-                    {props.expand && <Text style={{...commonStyle.text, fontSize: 14, color: theme.primary}}>{i18n.t("components.gradesComponent.seeAll.text")}</Text>}
+                    {props.expand && <Text style={{...commonStyle.text, fontSize: 14, color: theme.link}}>{i18n.t("components.gradesComponent.seeAll.text")}</Text>}
                 </View>
                 {props.expand && (
-                    <MaterialIcons name="arrow-forward-ios" size={16} color={theme.primary} style={{ marginLeft: "auto" }} />
+                    <MaterialIcons name="arrow-forward-ios" size={16} color={theme.link} style={{ marginLeft: "auto" }} />
                 )}
             </Pressable>
             <View style={commonStyle.userGrades}>

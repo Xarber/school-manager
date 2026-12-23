@@ -18,7 +18,9 @@ const t = (key: string) => i18n.t("booking." + key);
 type Mode = "lesson" | "exam" | "scheduled";
 type Audience = "everyone" | "priorityOnly" | "selected";
 
-function Editor({ homework, classid, subject }: { homework: boolean; classid: string; subject?: string }) {
+function Editor({ homework, classid, subject, initial }: {
+    homework: boolean; classid: string; subject?: string; initial: Mode;
+}) {
     const { teacher, local, students, name } = useRoster();
     const { subjects }: { subjects: SubjectData[] } = useSubjectData();
     const network = useNetworkContext();
@@ -28,7 +30,7 @@ function Editor({ homework, classid, subject }: { homework: boolean; classid: st
     const [description, setDescription] = useState("");
     const [chosen, setChosen] = useState(subject || "");
     const [date, setDate] = useState(() => new Date());
-    const [mode, setMode] = useState<Mode>("lesson");
+    const [mode, setMode] = useState<Mode>(initial);
     const [recipient, setRecipient] = useState<Audience>("everyone");
     const [selected, setSelected] = useState<string[]>([]);
     const [campaign, setCampaign] = useState<Campaign | null>(() => defaultCampaign(new Date()));
@@ -113,13 +115,14 @@ function Editor({ homework, classid, subject }: { homework: boolean; classid: st
 }
 
 export default function AssignmentEditor({ homework = false }: { homework?: boolean }) {
-    const { classid, subjectid } = useLocalSearchParams<{ classid: string; subjectid?: string }>();
+    const { classid, subjectid, mode } = useLocalSearchParams<{ classid: string; subjectid?: string; mode?: string }>();
     const roster = useRoster();
+    const initial = !homework && (mode === "exam" || mode === "scheduled" && roster.teacher) ? mode : "lesson";
     return (
         <Page title={i18n.t(homework ? "modal.homework.create.stack.title" : "modal.lesson.create.stack.title")}>
             {roster.loading ? <Note>{i18n.t("commonActions.loading")}</Note>
                 : classid && classid === roster.classid && (roster.teacher || roster.local)
-                    ? <Editor homework={homework} classid={classid} subject={subjectid} />
+                    ? <Editor homework={homework} classid={classid} subject={subjectid} initial={initial} />
                     : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>
     );

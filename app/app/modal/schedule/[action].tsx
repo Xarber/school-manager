@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import DateField from "@/components/DateField";
@@ -10,7 +10,8 @@ import { useClassData } from "@/data/ClassContext";
 import type { ScheduleHour, WeekSchedule } from "@/data/datamanager";
 import { recordIds } from "@/data/linkedRecords";
 import { useSubjectData } from "@/data/SubjectMapContext";
-import { amendWeek, samePeriod } from "@/utils/periods";
+import { useRoster } from "@/data/useRegister";
+import { amendWeek, nextPeriod, samePeriod } from "@/utils/periods";
 import { atTime, timeKey } from "@/utils/schoolDates";
 
 type Period = Pick<ScheduleHour, "startTime" | "endTime">;
@@ -19,11 +20,15 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const cls = useClassData();
     const { subjectMap } = useSubjectData();
     const week: WeekSchedule[] = cls.data.schedule;
-    const existing = week.find(entry => entry.day === day)?.hours.find(hour => samePeriod(hour, original));
+    const hours = week.find(entry => entry.day === day)?.hours ?? [];
+    const existing = hours.find(hour => samePeriod(hour, original));
+    const [initial] = useState(() => original || nextPeriod(hours));
+    const [baseline] = useState(() => JSON.stringify(existing));
+    const submitting = useRef(false);
     const [subjects, setSubjects] = useState(() => recordIds(existing?.subjects ?? []));
     // A weekly time is independent of today's possible daylight saving transition.
-    const [start, setStart] = useState(() => atTime(new Date(2024, 0, 15), original?.startTime || "09:00")!);
-    const [end, setEnd] = useState(() => atTime(new Date(2024, 0, 15), original?.endTime || "10:00")!);
+    const [start, setStart] = useState(() => atTime(new Date(2024, 0, 15), initial.startTime.slice(0, 5))!);
+    const [end, setEnd] = useState(() => atTime(new Date(2024, 0, 15), initial.endTime.slice(0, 5))!);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const name = i18n.t("components.calendar.localeconfig.dayNames")[day];
@@ -33,14 +38,21 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const period = { startTime: timeKey(start), endTime: timeKey(end), subjects };
     const preview = subjects.map(id => ({ title: subjectMap[id]?.data?.name || subjectMap[id]?.name })).filter(item => item.title);
     const save = async (remove = false) => {
-        if (loading) return;
+        if (submitting.current) return;
+        if (JSON.stringify(existing) !== baseline) return setError(i18n.t("components.periodChanged"));
         const result = amendWeek(week, day, remove ? null : period, original);
         if (!result.schedule) return setError(i18n.t("components." + result.error));
+        submitting.current = true;
         setLoading(true);
-        const saved = await cls.save({ ...cls.data, schedule: result.schedule });
-        setLoading(false);
-        if (!saved) setError(i18n.t("commonActions.saveFailed"));
-        else router.back();
+        try {
+            const saved = await cls.save({ ...cls.data, schedule: result.schedule });
+            if (!saved) setError(i18n.t("commonActions.saveFailed"));
+            else if (router.canGoBack()) router.back();
+            else router.replace("/registry/schedule");
+        } finally {
+            submitting.current = false;
+            setLoading(false);
+        }
     };
     return (
         <Page title={i18n.t("modal.schedule." + mode + ".stack.title")}>
@@ -52,7 +64,7 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
                     onChange={date => { setError(""); setEnd(date); }} />
             </Section>
             <Section icon="book-outline" title={i18n.t("modal.schedule.create.subjects.title")}>
-                <SubjectChoices selected={subjects} classid={cls.data._id}
+                <SubjectChoices multiple selected={subjects} classid={cls.data._id}
                     choose={id => setSubjects(current => current.includes(id)
                         ? current.filter(item => item !== id) : [...current, id])} />
             </Section>
@@ -66,13 +78,15 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
 }
 
 export default function ScheduleModal() {
-    const params = useLocalSearchParams<{ action: string; day: string; startTime?: string; endTime?: string }>();
+    const params = useLocalSearchParams<{ action: string; day: string; classid?: string; startTime?: string; endTime?: string }>();
     const cls = useClassData();
+    const roster = useRoster();
     const day = Number(params.day) as WeekSchedule["day"];
     if (cls.loading) return <ActivityIndicator />;
     const original = params.action === "edit" && params.startTime && params.endTime
         ? { startTime: params.startTime, endTime: params.endTime } : undefined;
-    if (!Number.isInteger(day) || day < 0 || day > 6 || (params.action === "edit" && !original)) {
+    if ((!roster.teacher && !roster.local) || (params.classid && params.classid !== roster.classid)
+        || !/^[0-6]$/.test(params.day) || (params.action !== "create" && !original)) {
         return <Note alert>{i18n.t("components.periodChanged")}</Note>;
     }
     return <EditSchedule day={day} original={original} key={cls.data._id} />;

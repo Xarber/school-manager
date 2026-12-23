@@ -43,7 +43,7 @@ function RecordPage({ id, active }: { id: string; active: string }) {
             </Section>
             {source.kind !== "attendance" && (
                 <Section>
-                    <Disclosure title={t("open")} icon="school-outline">
+                    <Disclosure keepDraft title={t("open")} icon="school-outline">
                         <StudyEditor key={source.key} source={source} />
                     </Disclosure>
                 </Section>

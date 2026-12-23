@@ -454,13 +454,21 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (isAccount) return show({ ...defaultValue, ...account });
             key = scopedCacheKey(appkey, dbkey, account);
             cached = key ? await AsyncStorage.getItem(key) : null;
+            // A direct link can open the local class before Profile has mounted.
+            if (!cached && local && key === DataManager.classData.app + ":" + localClassId) {
+                await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
+                cached = await AsyncStorage.getItem(key);
+            }
             if (!cached && !account.active && (appkey === DataManager.userData.app || appkey === DataManager.debugData.app)) {
                 const older = await AsyncStorage.getItem(appkey);
                 const candidate = older && JSON.parse(older);
                 if (candidate && !candidate._id && !candidate.userid && !candidate.classes?.length) cached = older;
             }
             if (dbkey && account.token && network.serverPath && account.origin === network.serverPath && !local) {
-                const stored = await post(network.serverPath + dbkey + "/get", account.token, body);
+                const summary = dbkey === DataManager.comunicationData.db;
+                const stored = await post(network.serverPath + dbkey + "/get", account.token,
+                    summary ? { ...body, summary: true } : body);
+                if (summary && stored.data) stored.data = { ...stored.data, responses: [] };
                 if (generation.current !== run) return;
                 // A restricted lesson or class roster must be authorized again
                 // on the next launch. Drop any earlier public copy as well.

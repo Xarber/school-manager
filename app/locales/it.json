@@ -738,7 +738,7 @@
             },
             "create": {
                 "stack": {
-                    "title": "Crea una comunicazione"
+                    "title": "Pubblica un avviso"
                 },
                 "success": {
                     "title": "Fatto!",
@@ -789,7 +789,11 @@
                 "merge": {
                     "text": "\"{{comunicationName}}\" verrà aggiunta alla classe {{className}}"
                 },
-                "confirm": "Crea"
+                "confirm": "Crea",
+                "reply": "Richiedi una risposta",
+                "none": "Nessuna risposta",
+                "accept": "Accetta o rifiuta",
+                "message": "Risposta scritta"
             }
         },
         "invitation": {
@@ -1050,7 +1054,10 @@
                 "reject": "Rifiuta",
                 "message": "Inserisci una risposta",
                 "messagePlaceholder": "La tua risposta",
-                "send": "Invia"
+                "send": "Invia",
+                "choose": "Scegli una risposta",
+                "failed": "Impossibile inviare la risposta. Controlla la connessione e riprova.",
+                "once": "Solo i docenti della classe possono leggere la tua risposta. Puoi inviarla una sola volta."
             },
             "responses": {
                 "title": "Risposte",
@@ -1171,7 +1178,7 @@
             },
             "offlineclass": {
                 "name": "Classe Offline",
-                "description": "Questa è la classe offline, puoi usarla senza internet e senza un account. Non puoi sincronizzarla con altri dispositivi o invitare persone."
+                "description": "Materie, orario e compiti restano su questo dispositivo. Non serve un account."
             },
             "header": {
                 "title": "Le tue classi",
@@ -1223,7 +1230,16 @@
                         "text": "Nessuno studente"
                     }
                 }
-            }
+            },
+            "manage": "Gestisci o unisciti a una classe",
+            "joinClass": "Unisciti a una classe",
+            "newClass": "Crea una classe",
+            "people": "Membri della classe",
+            "switchFirst": "Attiva questa classe per visualizzare o modificare l’orario.",
+            "subjectCount": "%{count} materie",
+            "singleSubject": "1 materia",
+            "noSubjects": "Non ci sono ancora materie.",
+            "unavailable": "Non è stato possibile caricare la classe. Verifica la connessione o l’iscrizione."
         },
         "settings": {
             "restartrequired": "È richiesto il riavvio dell'app per applicare le modifiche.",
@@ -1460,7 +1476,8 @@
             "joindate": "Data di iscrizione",
             "classes": "Numero di classi",
             "local": "Il tuo nome su questo dispositivo"
-        }
+        },
+        "more": "Famiglia, accesso e feedback"
     },
     "commonActions": {
         "save": "Salva",
@@ -1856,7 +1873,10 @@
         "create": "Attività della classe",
         "connect": "Classi condivise",
         "connectHint": "Accedi con X-Center ID e unisciti a una classe per vedere voti, presenze, conversazioni e materiali condivisi.",
-        "shared": "Servizi della classe"
+        "shared": "Servizi della classe",
+        "addWork": "Aggiungi lezione, compito o verifica",
+        "addExam": "Aggiungi verifica",
+        "addPersonal": "Aggiungi al mio diario"
     },
     "booking": {
         "priority": "Studenti con priorità",

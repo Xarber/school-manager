@@ -1,3 +1,4 @@
+import { OptionsList } from "@/components/OptionList";
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -68,13 +69,8 @@ function SubjectForm({ group, self, initial, save }: Props) {
             {!local && (
                 <Section title={i18n.t("register.teachers")} icon="people-outline">
                     <Note>{i18n.t("register.teacherHelp")}</Note>
-                    <Row>
-                        {teachers.map(teacher => (
-                            <Action key={teacher._id} label={memberLabel(teacher)} selected={assigned.includes(teacher._id)}
-                                icon={assigned.includes(teacher._id) ? "checkbox-outline" : "square-outline"}
-                                onPress={() => choose(teacher._id)} disabled={busy} />
-                        ))}
-                    </Row>
+                    <OptionsList selected={assigned} change={choose} disabled={busy}
+                        options={teachers.map(teacher => ({ value: teacher._id, title: memberLabel(teacher) }))} />
                 </Section>
             )}
             {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}

@@ -61,3 +61,13 @@ The accent and tint follow the same offline and private preference synchronizati
 Old welcome links open the current tour, X-Center ID entry, local profile or notification settings. Bookmarked grade and material forms lead to the register and class library, where the normal role checks apply. The shared-class form accepts an optional description of up to 500 characters. A student opening a saved class creation link is offered the teacher request page. Enrollment and class creation stay separate.
 
 Global alerts use a native modal, a scrollable panel and a short fade respecting Reduced Motion. An explicit choice remains required for confirmations. Informational dialogs can be dismissed from the backdrop, through the system back action or the visible Close button. A foreground action can show another alert without having it dismissed by the previous handler.
+
+## Finding your class and its work
+
+Home and Registry share one Add menu. For a class with no subjects the first action is Add subject. A managed teacher can start a booked oral exam from the menu. A student can add personal homework and exams. Local classes support timetable periods, subjects, homework, lessons and ordinary exams. A shared seat reservation needs a roster on the server.
+
+Profile shows the current identity and a searchable class directory. Open a class to switch to it, manage subjects or, as a teacher, manage invitations and priority eligibility. Member lists are collapsed. Settings groups account controls, preferences and the introduction. Existing School Manager users can start migration there or from the login screen. Legacy security management remains available only during an active legacy session.
+
+Wide web layouts move navigation into a side column. On smaller screens the same destinations remain in bottom tabs. Timetable navigation supports swiping between days on phones and a week summary next to the selected day at larger widths. Select a period to edit it or add a new one. The editor suggests the next free hour, checks class identity, and leaves the original record unchanged if the interval changed during editing.
+
+Teacher announcements open from Registry → Noticeboard. Creating a notice requires a title, message and active class. Choose whether to request a written reply or a decision. A student must explicitly send a response. The board keeps a searchable summary for offline reading. Opening replies performs a fresh permission check. Long option lists use search and an accessible selection row. Collapsing a study form preserves the current draft while the screen remains open.

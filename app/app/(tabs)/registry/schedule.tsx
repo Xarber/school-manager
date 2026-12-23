@@ -1,164 +1,114 @@
-import ActionButtons from '@/components/actionButtons';
-import Timeline from '@/components/timeline';
-import i18n from '@/constants/i18n';
-import { localClassId } from '@/data/localClass';
-import createStyling, { defaultScreenSizes } from '@/constants/styling';
-import { useTheme } from '@/constants/useThemes';
-import { useClassData } from '@/data/ClassContext';
-import { ScheduleHour, SubjectData, UserInfo, WeekSchedule } from '@/data/datamanager';
-import { useSubjectData } from '@/data/SubjectMapContext';
-import { useUserData } from '@/data/UserDataContext';
-import { Ionicons } from '@expo/vector-icons';
-import { TabView, TabBar } from 'react-native-tab-view';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from "react";
+import { ActivityIndicator, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
+import { router, Stack } from "expo-router";
+import { TabView, TabBar } from "react-native-tab-view";
+import { useReducedMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import i18n from "@/constants/i18n";
+import { useTheme } from "@/constants/useThemes";
+import { useRoster } from "@/data/useRegister";
+import { useClassData } from "@/data/ClassContext";
+import { useSubjectData } from "@/data/SubjectMapContext";
+import type { WeekSchedule } from "@/data/datamanager";
+import { recordIds } from "@/data/linkedRecords";
+import { OptionLine } from "@/components/OptionList";
+import { Note, Section } from "@/components/SchoolControls";
+import Timeline from "@/components/timeline";
+
+const weekdays = [1, 2, 3, 4, 5, 6, 0] as const;
+type Day = typeof weekdays[number];
+
+function ScheduleDay({ day, name }: { day: Day; name: string }) {
+    const group = useClassData();
+    const subjects = useSubjectData();
+    const { teacher, local, classid } = useRoster();
+    const insets = useSafeAreaInsets();
+    const [refreshing, setRefreshing] = useState(false);
+    const reload = async () => {
+        setRefreshing(true);
+        try {
+            await group.load(true);
+            subjects.reload();
+        } finally {
+            setRefreshing(false);
+        }
+    };
+    const week: WeekSchedule[] = group.data.schedule;
+    const hours = week.find(entry => entry.day === day)?.hours ?? [];
+    const periods = hours.map(hour => ({
+        ...hour, items: recordIds(hour.subjects).map(id => ({
+            title: subjects.subjectMap[id]?.name || i18n.t("components.unloaded.subject.title"),
+        })),
+    })).sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+    return (
+        <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}
+            contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom }}>
+            <View style={{ width: "100%", maxWidth: 740, alignSelf: "center" }}>
+                <Section title={name} icon="time-outline">
+                    {!periods.length && <Note>{i18n.t("registry.schedule.noperiods")}</Note>}
+                    <Timeline periods={periods} edit={teacher || local ? {
+                        addPeriod: () => router.push({ pathname: "/modal/schedule/[action]",
+                            params: { day, action: "create", classid } }),
+                        addItem: ({ startTime, endTime }) => router.push({ pathname: "/modal/schedule/[action]",
+                            params: { day, action: "edit", classid, startTime, endTime } }),
+                    } : undefined} />
+                </Section>
+            </View>
+        </ScrollView>
+    );
+}
 
 export default function ScheduleTab() {
     const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    const [refreshing, setRefreshing] = useState(false);
-    const userData = useUserData();
-    const classData = useClassData();
-
-    const reload = async () => {
-        setRefreshing(true);
-        await Promise.all([classData.load()]);
-        setRefreshing(false);
-    };
-
-    const [tabIndex, setTabIndex] = useState(() => (new Date().getDay() + 6) % 7);
-
-    const dayNames = i18n.t('components.calendar.localeconfig.dayNames') as string[];
-    const dayNamesShort = i18n.t('components.calendar.localeconfig.dayNamesShort') as string[];
-
-    const tabRoutes = [1, 2, 3, 4, 5, 6, 0].map((day) => ({
-        key: String(day),
-        title: dayNamesShort[day].slice(0, 1),
-        accessibilityLabel: dayNames[day],
-    }));
-
-    if ((classData.loading || userData.loading) && !refreshing) return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-            <ActivityIndicator size="small" color={theme.text} />
-        </View>
-    )
+    const { width, fontScale } = useWindowDimensions();
+    const reduced = useReducedMotion();
+    const { left, right, bottom } = useSafeAreaInsets();
+    const roster = useRoster();
+    const { data: group } = useClassData();
+    const [index, setIndex] = useState(() => (new Date().getDay() + 6) % 7);
+    const names = i18n.t("components.calendar.localeconfig.dayNames") as string[];
+    const short = i18n.t("components.calendar.localeconfig.dayNamesShort") as string[];
+    const routes = weekdays.map(day => ({ key: String(day), day, title: short[day], accessibilityLabel: names[day] }));
+    const minWidth = Math.max(56, fontScale * 54);
 
     return (
-        <>
-            <View style={[optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[commonStyle.dashboardSection, optimizationStyle.item, { justifyContent: "center", gap: 5, alignItems: "center", height: "100%" }]}>
-                    <Ionicons name="school" size={40} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{classData.data.name}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("registry.schedule.header.description")}</Text>
-                </View>}
-                <View style={[optimizationStyle.item]}>
-                    <TabView
-                        navigationState={{ index: tabIndex, routes: tabRoutes }}
-                        onIndexChange={setTabIndex}
-                        initialLayout={{ width }}
-                        lazy
-                        renderScene={({ route }) => (
-                            <ScheduleDay day={Number(route.key)} refreshing={refreshing} reload={reload} />
-                        )}
-                        renderTabBar={(props) => (
-                            <TabBar
-                                {...props}
-                                scrollEnabled={false}
-                                activeColor={theme.text}
-                                inactiveColor={theme.text}
-                                indicatorStyle={{ backgroundColor: theme.primary }}
-                                style={{ backgroundColor: theme.background }}
-                                tabStyle={{ paddingHorizontal: 0 }}
-                            />
-                        )}
-                    />
-                </View>
-            </View>
-        </>
-    )
-}
-
-function ScheduleDay({day, refreshing, reload}: {day: number, refreshing: boolean, reload: ()=>void }) {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const [mode, setMode] = useState<"read" | "write">("read");
-
-    const userData = useUserData();
-    const classData = useClassData();
-    const subjects = useSubjectData().subjects;
-    const canEdit = classData.data._id === localClassId || classData.data.teachers.some(
-        (teacher: UserInfo | string) => (typeof teacher === "string" ? teacher : teacher._id) === userData.data.userInfo._id,
-    );
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const addPeriod = () => {
-        router.push({pathname: `/modal/schedule/create` as any, params: {day}});
-    };
-
-    const addItem = ({startTime, endTime}: {startTime: string, endTime: string}) => {
-        router.push({pathname: `/modal/schedule/edit` as any, params: {day, startTime, endTime}});
-    }
-
-    let dayPeriods = classData.data.schedule.find((e: WeekSchedule)=> {
-        return e.day === day;
-    })?.hours ?? [];
-
-    const periods = dayPeriods.map((e: ScheduleHour) => {
-        return {
-            ...e,
-            items: e.subjects.map((e: any) => {
-                if (!subjects.find((s: SubjectData)=>s._id === e)) return null;
-                let sub = subjects.find((s: SubjectData)=>s._id === e);
-                return {
-                    title: sub.name,
-                }
-            }).filter((e: any) => e !== null)
-        }
-    })
-
-    return (
-        <>
-            <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={[{ paddingBottom: bottomInset + 70 }, (periods.length === 0 && { flex: 1 })]} refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={reload} />
-            }>
-                <View style={{ padding: 20, paddingBottom: 0 }}>
-                    <Text style={commonStyle.headerText}>{i18n.t("components.calendar.localeconfig.dayNames")[day]}</Text>
-                </View>
-                <Timeline edit={{ editing: canEdit && mode === "write", addItem, addPeriod }} periods={periods} />
-                {periods.length === 0 && (
-                    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, gap: 10 }}>
-                        <Ionicons name="albums-outline" size={40} color={theme.text} />
-                        <Text style={commonStyle.text}>{i18n.t("registry.schedule.noperiods")}</Text>
+        <View style={{ flex: 1, paddingLeft: left, paddingRight: right }}>
+            <Stack.Screen options={{ title: i18n.t("registry.schedule.title") }} />
+            {roster.loading ? <ActivityIndicator /> : !roster.classid ? (
+                <Section>
+                    <OptionLine icon="school-outline" title={i18n.t("commonActions.chooseClass")}
+                        onPress={() => router.push("/profile/class/all")} />
+                </Section>
+            ) : width >= 920 ? (
+                <View style={{ flex: 1, flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 1120 }}>
+                    <ScrollView style={{ maxWidth: "38%" }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 32 }}>
+                        <Section icon="school-outline" title={roster.name}>
+                            {weekdays.map((day, position) => {
+                                const hours = (group.schedule as WeekSchedule[]).find(entry => entry.day === day)?.hours ?? [];
+                                const span = hours.map(period => period.startTime.slice(0, 5)).sort();
+                                const latest = hours.map(period => period.endTime.slice(0, 5)).sort().at(-1);
+                                return <OptionLine title={names[day]} key={day} radio checked={position === index}
+                                    detail={span.length ? span[0] + " – " + latest : undefined}
+                                    onPress={() => setIndex(position)} />;
+                            })}
+                        </Section>
+                    </ScrollView>
+                    <View style={{ flex: 1 }}>
+                        <ScheduleDay key={index} day={weekdays[index]} name={names[weekdays[index]]} />
                     </View>
-                )}
-            </ScrollView>
-            <ActionButtons items={[
-                {
-                    title: i18n.t("profile.data.actions.edit.title"),
-                    iconName: "pencil-sharp",
-                    onPress: () => {
-                        setMode("write");
-                    },
-                    display: canEdit && mode === "read",
-                    enabled: canEdit
-                },
-                {
-                    title: i18n.t("profile.data.actions.save.title"),
-                    iconName: "checkmark",
-                    onPress: () => {
-                        setMode("read");
-                    },
-                    display: canEdit && mode === "write",
-                    enabled: canEdit
-                },
-            ]} align="right" itemStyles={{ borderRadius: 360 }} />
-        </>
-    )
+                </View>
+            ) : (
+                <TabView navigationState={{ index, routes }} onIndexChange={setIndex} lazy
+                    animationEnabled={!reduced} initialLayout={{ width }}
+                    renderScene={({ route }) => <ScheduleDay day={route.day} name={names[route.day]} />}
+                    renderTabBar={props => (
+                        <TabBar {...props} scrollEnabled={width - left - right < 7 * minWidth}
+                            activeColor={theme.link} inactiveColor={theme.text}
+                            indicatorStyle={{ backgroundColor: theme.link }} style={{ backgroundColor: theme.background }}
+                            tabStyle={{ minWidth, minHeight: 48, paddingHorizontal: 2 }} />
+                    )} />
+            )}
+        </View>
+    );
 }

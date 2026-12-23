@@ -742,7 +742,7 @@
             },
             "create": {
                 "stack": {
-                    "title": "Create a Comunication"
+                    "title": "Post a notice"
                 },
                 "success": {
                     "title": "Success",
@@ -793,7 +793,11 @@
                 "merge": {
                     "text": "\"{{comunicationName}}\" will be added to {{className}}"
                 },
-                "confirm": "Create"
+                "confirm": "Create",
+                "reply": "Ask for a reply",
+                "none": "No reply needed",
+                "accept": "Accept or decline",
+                "message": "Written reply"
             }
         },
         "invitation": {
@@ -1054,7 +1058,10 @@
                 "reject": "Reject",
                 "message": "Insert an answer",
                 "messagePlaceholder": "Your answer",
-                "send": "Send"
+                "send": "Send",
+                "choose": "Choose a response",
+                "failed": "Couldn’t send your reply. Check your connection and try again.",
+                "once": "Only your teachers can read your reply. You can send it once."
             },
             "responses": {
                 "title": "All Responses",
@@ -1175,7 +1182,7 @@
             },
             "offlineclass": {
                 "name": "Offline Class",
-                "description": "This is the offline class. You can use it with no internet and without an account. You can't syncronize it or invite other users."
+                "description": "Your subjects, timetable and assignments stay on this device. No account is needed."
             },
             "header": {
                 "title": "Your Classes",
@@ -1227,7 +1234,16 @@
                         "text": "No students"
                     }
                 }
-            }
+            },
+            "manage": "Manage or join classes",
+            "joinClass": "Join a class",
+            "newClass": "Create a class",
+            "people": "Class members",
+            "switchFirst": "Make this class active to view or change its timetable.",
+            "subjectCount": "%{count} subjects",
+            "singleSubject": "1 subject",
+            "noSubjects": "No subjects yet.",
+            "unavailable": "This class couldn’t be loaded. Check your connection or class membership."
         },
         "settings": {
             "restartrequired": "App restart is required to apply changes.",
@@ -1464,7 +1480,8 @@
             "joindate": "Join Date",
             "classes": "Class Count",
             "local": "Your name on this device"
-        }
+        },
+        "more": "Family, access and feedback"
     },
     "commonActions": {
         "save": "Save",
@@ -1860,7 +1877,10 @@
         "create": "Classwork",
         "connect": "Shared classes",
         "connectHint": "Sign in with X-Center ID and join a class for grades, attendance, conversations and shared materials.",
-        "shared": "Class services"
+        "shared": "Class services",
+        "addWork": "Add a lesson, homework or exam",
+        "addExam": "Add exam",
+        "addPersonal": "Add to my planner"
     },
     "booking": {
         "priority": "Priority students",

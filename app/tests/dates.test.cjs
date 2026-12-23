@@ -88,3 +88,18 @@ test("Android picker handles rapid taps, late callbacks, cancellation and unavai
     assert.equal(picked.length, 1);
     assert.equal(failures, 5);
 });
+
+test("weekly edits accept adjacent older hours, protect ambiguous records and suggest a free hour", () => {
+    const { nextPeriod } = load("utils/periods.ts");
+    const morning = { startTime: "08:00:00", endTime: "09:00:00", subjects: ["art"] };
+    const late = { ...morning, startTime: "10:00", endTime: "11:00" };
+    const periods = [late, morning];
+    const suggested = nextPeriod(periods);
+    assert.deepEqual({ ...suggested }, { startTime: "09:00", endTime: "10:00" });
+    assert.equal(amendWeek([{ day: 2, hours: periods }], 2, { ...suggested, subjects: ["science"] }).schedule[0].hours.length, 3);
+    assert.equal(amendWeek([{ day: 2, hours: [late, late] }], 2, null, late).error, "periodChanged");
+    assert.equal(amendWeek([], 2, { ...late, startTime: "08:61" }).error, "invalidDate");
+    assert.equal(amendWeek([], 2, { ...late, subjects: [] }).error, "invalidDate");
+    assert.deepEqual(nextPeriod([]), suggested);
+    assert.equal(nextPeriod([{ startTime: "21:45", endTime: "23:55" }]).startTime, "00:00");
+});

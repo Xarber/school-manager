@@ -4,7 +4,7 @@ import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agen
 import GradeSummary from "@/components/GradeSummary";
 import { openPlan } from "@/components/PersonalEditor";
 import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
-import { useNetworkContext } from "@/constants/NetworkContext";
+import ClassActions from "@/components/ClassActions";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
@@ -16,18 +16,15 @@ const t = (key: string) => i18n.t("agenda." + key);
 export default function HomeScreen() {
     const theme = useTheme();
     const agenda = useAgenda();
-    const network = useNetworkContext();
     const { width, fontScale } = useWindowDimensions();
     const now = useClock();
     const today = new Date(now);
     const tomorrow = addDays(today, 1);
     const dates = [dayKey(today), dayKey(tomorrow)];
-    const { classid, group, subjects, items } = agenda;
+    const { classid, group, items } = agenda;
     const exams = items.filter(item => item.kind === "exam" && !item.completed && dayKey(item.date) > dates[1]);
     const late = items.filter(item => item.kind === "homework" && !item.completed && item.date.getTime() < now);
     const wide = width / fontScale >= 820;
-    const start = !agenda.loading && !subjects.length && agenda.canEdit;
-    const canCreate = agenda.local || !!network.serverReachable;
 
     return (
         <Page title={i18n.t("root.tabs.home.label")} wide refresh={agenda}>
@@ -46,28 +43,7 @@ export default function HomeScreen() {
                             <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
                         </Row>
                     </View>
-                    {start ? (
-                        <Section title={t("first")} icon="book-outline">
-                            <Note>{t(agenda.local ? "firstHint" : "teacherHint")}</Note>
-                            <Row>
-                                <Action label={t("addSubject")} primary icon="add-circle-outline" disabled={!canCreate}
-                                    onPress={() => router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid } })} />
-                                <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework" })} />
-                            </Row>
-                        </Section>
-                    ) : (
-                        <Row>
-                            {agenda.canEdit && (
-                                <>
-                                    <Action label={t("addLesson")} icon="easel-outline" primary disabled={!canCreate}
-                                        onPress={() => router.push({ pathname: "/modal/lesson/[action]", params: { action: "create", classid } })} />
-                                    <Action label={t("addHomework")} icon="book-outline" disabled={!canCreate}
-                                        onPress={() => router.push({ pathname: "/modal/homework/[action]", params: { action: "create", classid } })} />
-                                </>
-                            )}
-                            <Action label={t("ownExam")} icon="lock-closed-outline" onPress={() => openPlan({ add: "exam" })} />
-                        </Row>
-                    )}
+                    <ClassActions agenda={agenda} />
                     <View style={[styles.columns, wide && styles.wide]}>
                         <View style={[styles.column, wide && styles.half]}>
                             <AgendaDay day={today} agenda={agenda} />

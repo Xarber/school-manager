@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { OptionLine } from "@/components/OptionList";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
 import GradeGoal from "@/components/GradeGoal";
 import GradeEditor from "@/components/GradeEditor";
@@ -22,10 +23,8 @@ function StudentList({ students, select }: { students: Member[]; select: (id: st
         <Section title={t("chooseStudent")} icon="people-outline">
             {students.length > 8 && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
             {!matching.length && <Note>{students.length ? i18n.t("commonActions.noResults") : t("noStudents")}</Note>}
-            <Row>
-                {matching.map(person => <Action key={person._id} label={memberLabel(person)}
-                    icon="person-outline" onPress={() => select(person._id)} />)}
-            </Row>
+            {matching.map(person => <OptionLine key={person._id} title={memberLabel(person)}
+                icon="person-outline" onPress={() => select(person._id)} />)}
         </Section>
     );
 }

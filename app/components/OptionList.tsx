@@ -2,6 +2,8 @@ import { ComponentProps, ReactNode, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import i18n from "@/constants/i18n";
+import { Field, Note } from "./SchoolControls";
 import { useTheme } from "@/constants/useThemes";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
@@ -45,25 +47,60 @@ export function OptionLine({ title, detail, icon, onPress, disabled, checked, ex
 type DisclosureProps = Pick<LineProps, "title" | "detail" | "icon" | "disabled"> & {
     children: ReactNode;
     initial?: boolean;
+    keepDraft?: boolean;
 };
 
-export function Disclosure({ children, initial = false, ...props }: DisclosureProps) {
+export function Disclosure({ children, initial = false, keepDraft = false, ...props }: DisclosureProps) {
     const [open, setOpen] = useState(initial);
+    const [visited, setVisited] = useState(initial);
+    const toggle = () => {
+        setVisited(true);
+        setOpen(!open);
+    };
     return (
         <View>
-            <OptionLine {...props} expanded={open} onPress={() => setOpen(!open)} />
-            {open && <Animated.View entering={enter} style={styles.nested}>{children}</Animated.View>}
+            <OptionLine {...props} expanded={open} onPress={toggle} />
+            {(open || (keepDraft && visited)) && (
+                <Animated.View entering={enter} style={[styles.nested, !open && { display: "none" }]}>
+                    {children}
+                </Animated.View>
+            )}
         </View>
     );
 }
 
-type ChoiceProps<T extends string> = {
-    title: string;
-    icon?: Icon;
-    value: T;
+type Options<T extends string> = {
     options: { value: T; title: string }[];
     change: (value: T) => void;
     disabled?: boolean;
+};
+
+// Use the same search and selection behavior for long rosters and subjects.
+// Reset search on close without losing the selection owned by the editor.
+export function OptionsList<T extends string>({ options, change, disabled, selected, radio }: Options<T> & {
+    selected: T[];
+    radio?: boolean;
+}) {
+    const [query, setQuery] = useState("");
+    const term = query.trim().toLocaleLowerCase();
+    const matches = term ? options.filter(item => item.title.toLocaleLowerCase().includes(term)) : options;
+    return (
+        <View accessibilityRole={radio ? "radiogroup" : undefined}>
+            {(options.length > 7 || !!query) && <Field label={i18n.t("commonActions.search")}
+                value={query} onChangeText={setQuery} autoCorrect={false} />}
+            {!matches.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
+            {matches.map(item => (
+                <OptionLine key={item.value} title={item.title} checked={selected.includes(item.value)} radio={radio}
+                    disabled={disabled} onPress={() => change(item.value)} />
+            ))}
+        </View>
+    );
+}
+
+type ChoiceProps<T extends string> = Options<T> & {
+    title: string;
+    icon?: Icon;
+    value: T;
 };
 
 export function Choice<T extends string>({ title, icon, value, options, change, disabled }: ChoiceProps<T>) {
@@ -74,11 +111,9 @@ export function Choice<T extends string>({ title, icon, value, options, change, 
             <OptionLine title={title} detail={selected?.title} icon={icon} expanded={open}
                 disabled={disabled} onPress={() => setOpen(!open)} />
             {open && (
-                <Animated.View entering={enter} style={styles.nested} accessibilityRole="radiogroup">
-                    {options.map(item => (
-                        <OptionLine key={item.value} title={item.title} checked={value === item.value} radio
-                            disabled={disabled} onPress={() => { change(item.value); setOpen(false); }} />
-                    ))}
+                <Animated.View entering={enter} style={styles.nested}>
+                    <OptionsList options={options} selected={[value]} disabled={disabled} radio
+                        change={next => { change(next); setOpen(false); }} />
                 </Animated.View>
             )}
         </View>

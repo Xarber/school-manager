@@ -184,3 +184,7 @@ After 50353cd the SDK 58.1.5 dependency graph passes the official compatibility 
 ### SM-15, theme and icon settings
 
 6ad4952 is verified on origin/testing. Removed the old render-time preference write, account-specific theme check and hidden theme spinner. The picker now supports every previous scheme and a user-defined color and tint. The optional native launcher selector is separate. Client and server regression tests and source checks passed. Next review the visible desktop layouts and remaining warning sources.
+
+### SM-18, SM-19 and SM-22, class navigation and noticeboard
+
+1a9c7d4, 1f7fb5a and 0b5a72d established appearance preferences, removed unused update helpers and preserved old welcome links. 11165a8 validates timetable updates and limits reply collection. A compact shared Add menu, class directory, responsive side navigation, Settings lists, offline timetable editing and the noticeboard now use the same controls. The 13 API checks in managed.test.js and nine focused client checks passed. Type checking passed. One unused install-prompt result remains to address in SM-20. Check actual responsive layouts, guest navigation and accessibility in the web export under §8, then exercise the native dialog and system controls on available targets.

@@ -1,36 +1,33 @@
-import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import type { SubjectData } from "@/data/datamanager";
-import { Action, Field, Note, Row } from "./SchoolControls";
+import { Action, Note } from "./SchoolControls";
+import { Choice, OptionsList } from "./OptionList";
 
-type Props = { selected: string[]; choose: (id: string) => void; classid?: string };
+type Props = {
+    selected: string[];
+    choose: (id: string) => void;
+    classid?: string;
+    multiple?: boolean;
+};
 
-export default function SubjectChoices({ selected, choose, classid }: Props) {
-    const { subjects, loading } = useSubjectData() as { subjects: SubjectData[]; loading: boolean };
-    const [query, setQuery] = useState("");
-    const available = subjects.filter(subject => subject.name.toLowerCase().includes(query.trim().toLowerCase()));
-    return (
+export default function SubjectChoices({ selected, choose, classid, multiple }: Props) {
+    const { subjects, loading }: { subjects: SubjectData[]; loading: boolean } = useSubjectData();
+    if (!subjects.length) return loading ? <ActivityIndicator /> : (
         <View style={{ gap: 8 }}>
-            {subjects.length > 8 && (
-                <Field label={i18n.t("commonActions.search")} value={query} onChangeText={setQuery} />
-            )}
-            <Row>
-                {available.map(subject => (
-                    <Action key={subject._id} label={subject.name} selected={selected.includes(subject._id)}
-                        icon={selected.includes(subject._id) ? "checkmark-circle" : "book-outline"}
-                        onPress={() => choose(subject._id)} />
-                ))}
-                {!available.length && (loading ? <ActivityIndicator /> : (
-                    <Note>{i18n.t(subjects.length ? "commonActions.noResults" : "components.noSubjects")}</Note>
-                ))}
-            </Row>
-            {!!classid && !subjects.length && !loading && (
+            <Note>{i18n.t("components.noSubjects")}</Note>
+            {!!classid && (
                 <Action label={i18n.t("modal.subject.create.stack.title")} icon="add-circle-outline" primary
                     onPress={() => router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid } })} />
             )}
         </View>
+    );
+
+    const options = subjects.map(subject => ({ value: subject._id, title: subject.name }));
+    return multiple ? <OptionsList options={options} selected={selected} change={choose} /> : (
+        <Choice title={i18n.t("commonActions.chooseSubject")} icon="library-outline"
+            options={options} value={selected[0] || ""} change={choose} />
     );
 }

@@ -1,202 +1,75 @@
+import { useRef, useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import i18n from "@/constants/i18n";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import { DataManager, useDBitem, type ComunicationData } from "@/data/datamanager";
+import { useRoster } from "@/data/useRegister";
+import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
+import { Choice } from "@/components/OptionList";
 import DateField from "@/components/DateField";
-import { useTheme } from '@/constants/useThemes';
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { AlertProps, useAlert } from '@/components/alert/AlertContext';
-import { KeyboardShift } from '@/components/keyboardShift';
-import i18n from '@/constants/i18n';
-import { useNetworkContext } from '@/constants/NetworkContext';
-import createStyling from '@/constants/styling';
-import { useClassData } from '@/data/ClassContext';
-import { DataManager, useDBitem } from '@/data/datamanager';
-import { useUserData } from '@/data/UserDataContext';
-import { BlurView } from 'expo-blur';
-import { Switch } from 'react-native-paper';
-import UrgencyControl from "@expo/ui/community/segmented-control";
+const t = (key: string) => i18n.t("modal.comunication.create." + key);
+type Reply = "none" | "accept" | "message";
 
-interface updateComunicationProps {
-    action: string;
-    classid: string;
-    title: string;
-    content: string;
-    date: string;
-    time: string;
-    urgency: "low" | "medium" | "high";
-    requiresConfirmation: boolean;
-    confirmationType: "accept" | "message";
-    setLoading: (loading: boolean) => void;
-    create: (data: object) => Promise<any>;
-    alert: {
-        show: (props: AlertProps) => void;
-        hide: () => void;
-    }
-}
+function WriteNotice({ classid, name }: { classid: string; name: string }) {
+    const { serverReachable } = useNetworkContext();
+    const [title, setTitle] = useState("");
+    const [content, setContent] = useState("");
+    const [date, setDate] = useState(() => new Date());
+    const [urgency, setUrgency] = useState<ComunicationData["urgency"]>("low");
+    const [response, setResponse] = useState<Reply>("none");
+    const saving = useRef(false);
+    const store = DataManager.comunicationData;
+    const post = useDBitem(store.db, store.default);
+    const valid = title.trim() && content.trim() && serverReachable;
 
-async function updateComunication({action, classid, title, content, date, time, urgency, requiresConfirmation, confirmationType, setLoading, create, alert}: updateComunicationProps) {
-    setLoading(true);
-    switch (action) {
-        case "create":
-            create({
-                classid,
-                title,
-                content,
-                date,
-                time,
-                urgency,
-                requiresConfirmation,
-                confirmationType
-            }).then(data => {
-                if (!data || typeof data !== "string") throw new Error(i18n.t("components.saveFailed"));
-                alert.show({title: i18n.t("modal.comunication.create.success.title"), message: i18n.t("modal.comunication.create.success.description"), actions: [
-                    {
-                        title: i18n.t("modal.comunication.create.success.confirm"),
-                        onPress: () => {
-                            alert.hide();
-                            router.back();
-                        }
-                    }
-                ]});
-                setLoading(false);
-            }).catch(err => {
-                alert.show({title: i18n.t("modal.comunication.create.error.title"), message: err.message});
-                setLoading(false);
-            })
-            break;
-        default:
-            setLoading(false);
-            return {error: "Invalid action"};
-    }
-}
-
-function NewComunication() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const [comunicationName, setComunicationName] = useState("");
-    const [date, setDate] = useState(new Date());
-    const [urgency, setUrgency] = useState("low" as "low" | "medium" | "high");
-    const [requiresConfirmation, setRequiresConfirmation] = useState(false);
-    const [confirmationMessage, setConfirmationMessage] = useState(false);
-    const [comunicationDescription, setComunicationDescription] = useState("");
-    const params = useLocalSearchParams();
-    const classId = params.classid as string;
-    const network = useNetworkContext();
-
-    const [bottomHeight, setBottomHeight] = useState(0);
-
-    const userData = useUserData();
-    const [loading, setLoading] = useState(false);
-
-    const canProceed = network.serverReachable === true && (comunicationName.length > 0) && (comunicationDescription.length > 0);
-
-    const classData = useClassData();
-
-    const comunicationData = useDBitem(DataManager.comunicationData.db, DataManager.comunicationData.default);
-
-    const alert = useAlert();
-
-    let urgencies = [
-        i18n.t("modal.comunication.create.urgency.options.low"),
-        i18n.t("modal.comunication.create.urgency.options.medium"),
-        i18n.t("modal.comunication.create.urgency.options.high"),
-    ];
-    let selectedUrgencyIndex = urgencies.indexOf(i18n.t(`modal.comunication.create.urgency.options.${urgency}`));
+    const save = async () => {
+        if (saving.current || !valid) return;
+        saving.current = true;
+        try {
+            const [day, time] = date.toISOString().split("T");
+            const id = await post.create({
+                classid, title: title.trim(), content: content.trim(), date: day, time, urgency,
+                requiresConfirmation: response !== "none",
+                confirmationType: response === "message" ? "message" : "accept",
+            });
+            if (id) {
+                if (router.canGoBack()) router.back();
+                else router.replace("/registry/comunications/all");
+            }
+        } finally {
+            saving.current = false;
+        }
+    };
 
     return (
         <>
-            <Stack.Screen options={{headerTitle: i18n.t("modal.comunication.create.stack.title")}} />
-            {
-                classData.loading ? <ActivityIndicator size="small" color={theme.text} /> : 
-                <KeyboardShift>
-                    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingBottom: bottomHeight}}>
-                        <View style={[commonStyle.dashboardSection, modalStyle.container, {flex: 1}]}>
-                            <View style={modalStyle.cardDetails}>
-                                <Text style={commonStyle.headerText}>{comunicationName || i18n.t("modal.comunication.create.name.default")}</Text>
-                                <Text style={commonStyle.text}>{comunicationDescription || i18n.t("modal.comunication.create.description.default")}</Text>
-                                <Text style={commonStyle.text}>{i18n.t("modal.comunication.create.datetime.description", {date: date.toLocaleDateString(), time: date.toLocaleTimeString()})}</Text>
-                                {
-                                    userData.loading ? 
-                                    <ActivityIndicator size="small" color={theme.text} /> :
-                                    <Text style={commonStyle.text}>{i18n.t("modal.comunication.create.teacher.text", { teacher: userData.data.name })}</Text>
-                                }
-                                <Text style={[commonStyle.text, {display: "none"}]}>{i18n.t("modal.comunication.create.createdon.text", {createdOn: new Date().toDateString()})}</Text>
-                                <Text style={[commonStyle.text, {display: "none"}]}>{i18n.t("modal.comunication.create.merge.text", {comunicationName: comunicationName || i18n.t("modal.comunication.create.name.default"), className: classData.data.name})}</Text>
-                            </View>
-                            <View style={modalStyle.cardEdit}>
-                                <View style={modalStyle.cardEditField}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.input.name.title")}</Text>
-                                    <TextInput maxLength={50} style={modalStyle.cardEditFieldInput} placeholderTextColor={theme.disabled} placeholder={i18n.t("modal.comunication.create.name.default")} value={comunicationName} onChangeText={text => setComunicationName(text)}/>
-                                </View>
-                                <View style={modalStyle.cardEditField}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.input.description.title")}</Text>
-                                    <TextInput multiline={true} style={modalStyle.cardEditFieldTextArea} placeholderTextColor={theme.disabled} placeholder={i18n.t("modal.comunication.create.description.default")} value={comunicationDescription} onChangeText={text => setComunicationDescription(text)}/>
-                                </View>
-                                <View style={modalStyle.cardEditField}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.datetime.title")}</Text>
-                                    <DateField value={date} onChange={setDate} />
-                                </View>
-                                <View style={modalStyle.cardEditField}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.urgency.title")}</Text>
-                                    <UrgencyControl
-                                        values={urgencies}
-                                        selectedIndex={selectedUrgencyIndex}
-                                        onChange={(v)=>{
-                                            switch (v.nativeEvent.selectedSegmentIndex) {
-                                                case 0:
-                                                    setUrgency("low");
-                                                    break;
-                                                case 1:
-                                                    setUrgency("medium");
-                                                    break;
-                                                case 2:
-                                                    setUrgency("high");
-                                                    break;
-                                            }
-                                        }}
-                                    />
-                                </View>
-                                <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between"}]}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.requiresconfirmation.title")}</Text>
-                                    <Switch value={requiresConfirmation} onValueChange={setRequiresConfirmation} />
-                                </View>
-                                <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between", display: requiresConfirmation ? "flex" : "none"}]}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("modal.comunication.create.confirmationmessage.title")}</Text>
-                                    <Switch value={confirmationMessage} onValueChange={setConfirmationMessage} />
-                                </View>
-                            </View>
-                        </View>
-                    </ScrollView>
-                    <View style={modalStyle.bottomActions} onLayout={e => setBottomHeight(e.nativeEvent.layout.height + 40)}>
-                        <BlurView>
-                            <TouchableOpacity disabled={!canProceed || loading} onPress={()=>updateComunication({
-                                action: "create",
-                                classid: classId,
-                                title: comunicationName,
-                                content: comunicationDescription,
-                                date: date.toISOString().split("T")[0],
-                                time: date.toISOString().split("T")[1],
-                                urgency,
-                                requiresConfirmation,
-                                confirmationType: confirmationMessage ? "message" : "accept",
-                                setLoading,
-                                create: comunicationData.create,
-                                alert
-                            })} style={[modalStyle.bottomActionButton, canProceed ? {} : {backgroundColor: theme.disabled}]}>
-                                {loading 
-                                    ? <ActivityIndicator size="small" color={theme.text} />
-                                    : <Text style={[commonStyle.text, modalStyle.bottomActionButtonText]}>{i18n.t("modal.comunication.create.confirm")}</Text>
-                                }
-                            </TouchableOpacity>
-                        </BlurView>
-                    </View>
-                </KeyboardShift>
-            }
+            <Section icon="megaphone-outline" title={name}>
+                <Field label={t("input.name.title")} value={title} onChangeText={setTitle} maxLength={50} />
+                <Field multiline label={t("input.description.title")} value={content}
+                    onChangeText={setContent} maxLength={8000} />
+                <DateField mode="datetime" label={t("datetime.title")} value={date} onChange={setDate} />
+                <Choice value={urgency} change={setUrgency} title={t("urgency.title")} icon="flag-outline"
+                    options={(["low", "medium", "high"] as const).map(value => ({ value, title: t("urgency.options." + value) }))} />
+                <Choice value={response} change={setResponse} title={t("reply")} icon="chatbubble-outline"
+                    options={(["none", "accept", "message"] as const).map(value => ({ value, title: t(value) }))} />
+            </Section>
+            {!serverReachable && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+            {!!post.error && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
+            <Action label={t("confirm")} icon="send-outline" disabled={!valid} primary busy={post.loading} onPress={save} />
         </>
     );
 }
 
-export default function ComunicationModal() {
-    return <NewComunication />;
+export default function NoticeEditor() {
+    const { classid, action } = useLocalSearchParams<{ classid: string; action: string }>();
+    const roster = useRoster();
+    return (
+        <Page title={t("stack.title")} managed>
+            {roster.loading ? <ActivityIndicator /> : roster.teacher && action === "create" && roster.classid === classid
+                ? <WriteNotice key={classid} classid={classid} name={roster.name} />
+                : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
+        </Page>
+    );
 }

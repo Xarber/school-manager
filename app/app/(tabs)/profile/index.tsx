@@ -1,172 +1,86 @@
-import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
-import DashboardItem from "@/components/dashboardItem";
+import { ActivityIndicator, Image, View } from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
-import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ClassData, DataManager, prepareOfflineData } from "@/data/datamanager";
 import { useUserData } from "@/data/UserDataContext";
-import { BlurView } from "expo-blur";
-import { Href, router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useManagedProfile } from "@/utils/useManagedProfile";
+import { Disclosure, OptionLine } from "@/components/OptionList";
+import { Action, Note, Page, Section } from "@/components/SchoolControls";
+import ClassDirectory, { useClassDirectory } from "@/components/ClassDirectory";
+
+function ProfileSummary() {
+    const theme = useTheme();
+    const { data: account } = useAccountData();
+    const { data: user } = useUserData();
+    const { profile, reauthorize, error } = useManagedProfile();
+    const name = profile?.name || [user.userInfo?.name, user.userInfo?.surname].filter(Boolean).join(" ");
+    return (
+        <Section>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                {profile?.photo ? (
+                    <Image accessible={false} source={profile.photo} style={{ width: 58, height: 58, borderRadius: 29 }} />
+                ) : <Ionicons accessible={false} name="person-circle-outline" color={theme.link} size={52} />}
+                <View style={{ flex: 1, gap: 4 }}>
+                    <Note strong>{name || i18n.t(account.active ? "profile.data.title" : "profile.data.local")}</Note>
+                    {!!profile?.username && <Note>@{profile.username.replace(/^@/, "")}</Note>}
+                </View>
+            </View>
+            {!!error && <Note alert>{i18n.t("accountSync.profileFailed")}</Note>}
+            {!account.active ? (
+                <Action label={i18n.t("commonActions.signIn")} icon="log-in-outline" primary
+                    onPress={() => router.push("/welcome/account/login")} />
+            ) : !account.xcenter ? (
+                <>
+                    <Action label={i18n.t("welcome.account.migration.entry")} primary icon="swap-horizontal-outline"
+                        onPress={() => router.push("/welcome/account/link")} />
+                    <OptionLine title={i18n.t("profile.panel.logout.title")} icon="log-out-outline"
+                        onPress={() => router.push("/welcome/account/logout")} />
+                </>
+            ) : null}
+            <OptionLine icon="person-outline" title={i18n.t("profile.data.title")}
+                onPress={() => router.push("/profile/profiledata")} />
+            <OptionLine icon="settings-outline" title={i18n.t("profile.panel.settings.title")}
+                detail={reauthorize ? i18n.t("accountSync.manage") : undefined}
+                onPress={() => router.push("/profile/settings/all")} />
+        </Section>
+    );
+}
 
 export default function ProfileTab() {
-    const theme = useTheme();
-    const [refreshing, setRefreshing] = useState(false);
-    const HomeScreenStyle = createStyling.createHomeScreenStyles(theme);
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-
-    const userData = useUserData();
-    const accountData = useAccountData();
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const classIds = recordIds(userData.data.classes);
-    const { map: classMap, loaders: classLoaders, reload: reloadClasses } =
-        useLinkedRecords(DataManager.classData, "classid", classIds);
-
-    const classes = (Object.values(classMap) as ClassData[])
-    .filter((cls: ClassData) => typeof cls === "object" && cls)
-    .map((cls: ClassData) => {
-        return ({
-            _id: cls._id,
-            title: cls.name,
-            description: cls.notes.slice(0, 2).join("\n"),
-            badge: (cls._id === userData.data.settings.activeClassId ? {
-                text: i18n.t("profile.class.active.badge.title"),
-                color: "#0A84FF"
-            } : null),
-            onPress: () => {
-                router.push(`/profile/class/${cls._id}`, {withAnchor: true});
-            }
-        })
-    });
-
-    const unloadedClasses = (classIds as string[])
-    .filter((cls: any) => typeof classMap[cls] === "undefined")
-    .map((cls: any) => {
-        return ({
-            _id: cls,
-            title: `${i18n.t("components.unloaded.class.title")}`,
-            description: `${i18n.t("components.unloaded.class.description")}`,
-            badge: null,
-            onPress: () => {}
-        })
-    });
-
-    classes.push({
-        _id: DataManager.classData.offline,
-        title: i18n.t("profile.class.offlineclass.name"),
-        description: i18n.t("profile.class.offlineclass.description"),
-        badge: (DataManager.classData.offline === userData.data.settings.activeClassId ? {
-            text: i18n.t("profile.class.active.badge.title"),
-            color: "#0A84FF"
-        } : null),
-        onPress: () => {
-            router.push(`/profile/class/${DataManager.classData.offline}`, {withAnchor: true});
-        }
-    });
-
-    classes.push(...unloadedClasses);
-
-    const profilePageData = {
-        userdata: userData.data,
-        classes,
-        accountdata: accountData
-    };
-
-    const activeClassIndex = classes.findIndex(cls => cls._id === userData.data.settings.activeClassId);
-
-    if (activeClassIndex > 0) {
-        const [item] = profilePageData.classes.splice(activeClassIndex, 1);
-        profilePageData.classes.unshift(item);
-    }
-
-    const reload = async () => {
-        setRefreshing(true);
-        reloadClasses();
-        await Promise.all([accountData.load(), userData.load()]);
-        setRefreshing(false);
-    };
-
-
-    const isUserLoggedIn = profilePageData.accountdata.data.active;
-
-    useEffect(()=>{
-        void prepareOfflineData({ userInfo: DataManager.userInfo.default, keys: DataManager.classData });
-    }, []);
-    
+    const user = useUserData();
+    const account = useAccountData();
+    const directory = useClassDirectory();
+    const admin = user.data.userInfo?.role === "admin";
     return (
-        <>
-            <Stack.Screen options={{ headerTitle: i18n.t("profile.stack.title") }} />
-            {classLoaders}
-            {
-                ((userData.loading || accountData.loading) && !refreshing) ? (
-                    <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                        <ActivityIndicator size="small" color={theme.text} />
+        <Page title={i18n.t("profile.stack.title")} refresh={directory} wide>
+            {account.loading || (user.loading && !directory.refreshing) ? <ActivityIndicator /> : (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
+                    <View style={{ flexGrow: 1, flexBasis: 360, maxWidth: "100%", gap: 16 }}>
+                        <ProfileSummary />
                     </View>
-                ) : (
-                    <ScrollView style={commonStyle.mainView} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} stickyHeaderIndices={[0]} contentContainerStyle={{ paddingBottom: bottomInset }} refreshControl={
-                        <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                    }>
-                        <BlurView style={[HomeScreenStyle.dashboardSectionHeader, {display: "none"}]}>
-                            <Text style={HomeScreenStyle.welcomeText}>{isUserLoggedIn ? i18n.t("profile.customheader.loggedin.title", {user: profilePageData.userdata.userInfo.name}) : i18n.t("profile.customheader.loggedout.title")}</Text>
-                        </BlurView>
-                        <View style={[HomeScreenStyle.dashboard, optimizationStyle.container]}>
-                            <View style={optimizationStyle.item}>
-                                <DashboardItem title={isUserLoggedIn ? i18n.t("profile.panel.loggedin.title", {user: profilePageData.userdata.userInfo.name}) : i18n.t("profile.panel.loggedout.title")} items={(()=>{
-                                    const items = [
-                                        { title: i18n.t("profile.panel.name.title"), description: profilePageData.userdata.name, onPress: () => {
-                                            router.push("/profile/profiledata", {withAnchor: true});
-                                        }},
-                                        { title: i18n.t("profile.panel.settings.title"), description: i18n.t("profile.panel.settings.description"), onPress: () => {
-                                            router.push("/profile/settings/all", {withAnchor: true});
-                                        }}
-                                    ];
-                                    if (isUserLoggedIn && accountData.data.xcenter) {
-                                        const admin = userData.data.userInfo.role === "admin";
-                                        const destinations = [
-                                            ["school.title", "school.intro", "schools"],
-                                            ["chat.title", "chat.intro", "chat"],
-                                            ["family.title", "family.intro", "family"],
-                                            [admin ? "management.adminTitle" : "management.access", "management.intro", "access"],
-                                            ["management.feedback", "management.feedbackIntro", "feedback"],
-                                        ];
-                                        for (const [title, description, path] of destinations) {
-                                            items.push({
-                                                title: i18n.t(title), description: i18n.t(description),
-                                                onPress: () => router.push(("/profile/" + path) as Href),
-                                            });
-                                        }
-                                    }
-                                    if (!isUserLoggedIn) {
-                                        items.push({ title: i18n.t("profile.panel.login.title"), description: i18n.t("profile.panel.login.description"), onPress: () => {
-                                            router.push("/welcome/account/login");
-                                        }});
-                                    } else if (!accountData.data.xcenter) {
-                                        items.push({ title: i18n.t("welcome.account.migration.entry"), description: i18n.t("welcome.account.migration.linkDescription"), onPress: () => {
-                                            router.push("/welcome/account/link");
-                                        }});
-                                        items.push({ title: i18n.t("profile.panel.logout.title"), description: i18n.t("profile.panel.logout.description"), onPress: () => {
-                                            router.push("/welcome/account/logout");
-                                        }});
-                                    }
-                                    return items;
-                                })()} />
-                            </View>
-                            <View style={optimizationStyle.item}>
-                                <DashboardItem title={i18n.t("profile.class.header.title")} items={(profilePageData.classes.slice(0, 5)) as any} expand={()=>{
-                                    router.push("/profile/class/all", {withAnchor: true});
-                                }}/>
-                            </View>
-                        </View>
-                    </ScrollView>
-                )
-            }
-        </>
+                    <View style={{ flexGrow: 1.4, flexBasis: 400, maxWidth: "100%", gap: 16 }}>
+                        <ClassDirectory directory={directory} />
+                        {account.data.active && account.data.xcenter && (
+                            <Section>
+                                <OptionLine icon="chatbubble-ellipses-outline" title={i18n.t("chat.title")}
+                                    onPress={() => router.push("/profile/chat")} />
+                                <OptionLine icon="business-outline" title={i18n.t("school.title")}
+                                    onPress={() => router.push("/profile/schools")} />
+                                <Disclosure title={i18n.t("profile.more")} icon="ellipsis-horizontal-circle-outline">
+                                    <OptionLine icon="people-outline" title={i18n.t("family.title")}
+                                        onPress={() => router.push("/profile/family")} />
+                                    <OptionLine icon="key-outline" title={i18n.t(admin ? "management.adminTitle" : "management.access")}
+                                        onPress={() => router.push("/profile/access")} />
+                                    <OptionLine icon="bulb-outline" title={i18n.t("management.feedback")}
+                                        onPress={() => router.push("/profile/feedback")} />
+                                </Disclosure>
+                            </Section>
+                        )}
+                    </View>
+                </View>
+            )}
+        </Page>
     );
 }

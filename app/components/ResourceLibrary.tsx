@@ -204,7 +204,7 @@ export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit
             </Section>
             {visible.map(item => (
                 <Section key={item.id + ":" + item.revision}>
-                    <Disclosure title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
+                    <Disclosure keepDraft title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
                         detail={[school && t(item.category || "document"), item.type === "link" && linkAddress(item.url || "")?.host,
                             item.size && Math.ceil(item.size / 1024) + " KB"].filter(Boolean).join(" · ")}>
                         {!!item.description && <Note>{item.description}</Note>}

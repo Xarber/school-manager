@@ -1,398 +1,168 @@
-import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import { useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import ClassDirectory, { useClassDirectory } from "@/components/ClassDirectory";
+import { Disclosure, OptionLine } from "@/components/OptionList";
+import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
 import PriorityRoster from "@/components/PriorityRoster";
-import ActionButtons from "@/components/actionButtons";
-import DashboardItem, { getTextColor } from "@/components/dashboardItem";
-import i18n from "@/constants/i18n";
-import { useNetworkContext } from "@/constants/NetworkContext";
-import createStyling, { defaultScreenSizes } from "@/constants/styling";
-import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ClassData, DataManager, SubjectData, useAppDataSync, UserInfo } from "@/data/datamanager";
+import { ClassData, DataManager, useAppDataSync, UserInfo } from "@/data/datamanager";
+import { localClassId } from "@/data/localClass";
+import { normalizeText } from "@/data/agenda";
+import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import { Member, memberLabel } from "@/data/register";
 import { useUserData } from "@/data/UserDataContext";
-import { Ionicons } from "@expo/vector-icons";
-import { Link, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import i18n from "@/constants/i18n";
 
-function AllClassList() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    const [refreshing, setRefreshing] = useState(false);
-    const router = useRouter();
+const t = (key: string) => i18n.t("profile.class." + key);
+const named = (users: ClassData["teachers"]): Member[] =>
+    users.filter((user): user is UserInfo => typeof user === "object" && !!user?._id);
+
+function AllClasses() {
+    const directory = useClassDirectory();
+    return (
+        <Page title={t("stack.title")} refresh={directory}>
+            <ClassDirectory directory={directory} full />
+        </Page>
+    );
+}
+
+function People({ title, members }: { title: string; members: Member[] }) {
+    const [search, setSearch] = useState("");
+    const matches = members.filter(member => normalizeText(memberLabel(member)).includes(normalizeText(search)));
+    return (
+        <Disclosure title={title} icon="people-outline" detail={String(members.length)}>
+            {members.length > 8 && (
+                <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />
+            )}
+            {matches.map(member => <Note key={member._id}>{memberLabel(member)}</Note>)}
+            {!matches.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
+        </Disclosure>
+    );
+}
+
+type Access = { group: ClassData; local: boolean; teacher: boolean };
+
+function Subjects({ group, local, teacher }: Access) {
+    const { serverReachable } = useNetworkContext();
+    const [search, setSearch] = useState("");
+    const ids = recordIds(group.subjects);
+    const subjects = useLinkedRecords(DataManager.subjectData, "subjectid", ids);
+    const teachers = named(group.teachers);
+    const matches = subjects.records.filter(item => normalizeText(item.name).includes(normalizeText(search)));
+    const edit = (subjectid?: string) => router.push({
+        pathname: "/modal/subject/[action]",
+        params: { action: subjectid ? "edit" : "create", classid: group._id, ...(subjectid && { subjectid }) },
+    });
+    return (
+        <Section title={t("subjects.header.title")} icon="book-outline">
+            {subjects.loaders}
+            {teacher && <Action label={i18n.t("agenda.addSubject")} primary icon="add-circle-outline"
+                disabled={!local && !serverReachable} onPress={() => edit()} />}
+            {ids.length > 7 && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
+            {matches.map(subject => {
+                const assigned = recordIds(subject.teacher);
+                const names = !local && teachers.filter(person => assigned.includes(person._id)).map(memberLabel).join(", ");
+                const detail = names || i18n.t("register.scale") + " · " + subject.maxgrade;
+                return teacher ? (
+                    <OptionLine key={subject._id} title={subject.name} detail={detail}
+                        onPress={() => edit(subject._id)} icon="book-outline" />
+                ) : (
+                    <View key={subject._id} style={{ gap: 4 }}>
+                        <Note strong>{subject.name}</Note>
+                        <Note>{detail}</Note>
+                    </View>
+                );
+            })}
+            {subjects.loading ? <ActivityIndicator /> : subjects.missing.length > 0 ? (
+                <OptionLine icon="refresh-outline" title={i18n.t("components.unloaded.subject.title")}
+                    detail={i18n.t("commonActions.retry")} onPress={subjects.reload} />
+            ) : !matches.length && <Note>{search ? i18n.t("commonActions.noResults") : t("noSubjects")}</Note>}
+        </Section>
+    );
+}
+
+function Details({ group, local, teacher }: Access) {
+    const user = useUserData();
     const network = useNetworkContext();
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const id = group._id;
+    const active = id === user.data.settings?.activeClassId;
+    const count = recordIds(group.subjects).length;
+    const students = named(group.students);
+    const activate = async () => {
+        if (busy) return;
+        setBusy(true);
+        const saved = await user.save({ ...user.data, settings: { ...user.data.settings, activeClassId: id } });
+        setFailed(!saved);
+        setBusy(false);
+    };
+    return (
+        <>
+            <Section title={local ? t("offlineclass.name") : group.name} icon={local ? "phone-portrait-outline" : "school-outline"}>
+                {local ? <Note>{t("offlineclass.description")}</Note> : !!group.notes?.length && (
+                    <Disclosure title={i18n.t("commonActions.description")} icon="information-circle-outline">
+                        <Note>{group.notes.join("\n")}</Note>
+                    </Disclosure>
+                )}
+                {active ? <Note strong>{t("active.title")}</Note> : (
+                    <Action label={t("active.set.title")} icon="checkmark-circle-outline" primary busy={busy} onPress={activate} />
+                )}
+                {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
+                <OptionLine title={t("subjects.header.title")} icon="book-outline"
+                    detail={count === 1 ? t("singleSubject") : i18n.t("profile.class.subjectCount", { count })}
+                    onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id, page: "subjects" } })} />
+                {active && <OptionLine icon="time-outline" title={i18n.t("registry.class.schedule.title")}
+                    onPress={() => router.push("/registry/schedule")} />}
+                {!active && <Note>{t("switchFirst")}</Note>}
+            </Section>
+            {!local && (
+                <Section title={t("people")} icon="people-outline">
+                    {teacher && <OptionLine icon="person-add-outline" title={t("invite.text")} disabled={!network.serverReachable}
+                        onPress={() => router.push({ pathname: "/modal/invitation/[action]",
+                            params: { action: "create", for: "class", targetid: id, name: group.name } })} />}
+                    <People title={t("users.teachers.title")} members={named(group.teachers)} />
+                    <People title={t("users.students.title")} members={students} />
+                    {teacher && <PriorityRoster classid={id} students={students} />}
+                </Section>
+            )}
+        </>
+    );
+}
 
-    const insets = useSafeAreaInsets();
-    const bottomInset = insets.bottom || 20;
-
-    const userData = useUserData();
-    const accountData = useAccountData();
-    
-    const classIds = recordIds(userData.data.classes);
-    const { map: classMap, loaders: classLoaders, reload: reloadClasses } =
-        useLinkedRecords(DataManager.classData, "classid", classIds);
-
+function ClassPage({ id, subjects }: { id: string; subjects: boolean }) {
+    const user = useUserData();
+    const account = useAccountData();
+    const source = useAppDataSync(DataManager.classData.db, DataManager.classData.app + ":" + id,
+        DataManager.classData.default, { classid: id });
+    const [refreshing, setRefreshing] = useState(false);
     const reload = async () => {
         setRefreshing(true);
-        reloadClasses();
-        await Promise.all([userData.load()]);
-        setRefreshing(false);
-    };
-
-    useFocusEffect(
-        useCallback(() => {
-            reload();
-        }, [])
-    );
-
-    let classes = (Object.values(classMap) as ClassData[])
-    .filter((cls: ClassData) => typeof cls === "object" && cls)
-    .map((cls: ClassData) => {
-        return ({
-            _id: cls._id,
-            title: cls.name,
-            description: cls.notes.slice(0, 2).join("\n"),
-            badge: (cls._id === userData.data.settings.activeClassId ? {
-                text: i18n.t("profile.class.active.badge.title"),
-                color: "#0A84FF"
-            } : null),
-            onPress: () => {
-                router.push(`/profile/class/${cls._id}`, {withAnchor: true});
-            }
-        })
-    });
-
-    let unloadedClasses = (classIds as string[])
-    .filter((cls: any) => typeof classMap[cls] === "undefined")
-    .map((cls: any) => {
-        return ({
-            _id: cls,
-            title: `${i18n.t("components.unloaded.class.title")}`,
-            description: `${i18n.t("components.unloaded.class.description")}`,
-            badge: null,
-            onPress: () => {}
-        })
-    });
-
-    classes.push({
-        _id: DataManager.classData.offline,
-        title: i18n.t("profile.class.offlineclass.name"),
-        description: i18n.t("profile.class.offlineclass.description"),
-        badge: (DataManager.classData.offline === userData.data.settings.activeClassId ? {
-            text: i18n.t("profile.class.active.badge.title"),
-            color: "#0A84FF"
-        } : null),
-        onPress: () => {
-            router.push(`/profile/class/${DataManager.classData.offline}`, {withAnchor: true});
+        try {
+            await Promise.all([source.load(true), user.load(true)]);
+        } finally {
+            setRefreshing(false);
         }
-    });
-
-    classes = [...classes, ...unloadedClasses];
-
-    let activeClassIndex = classes.findIndex((cls) => cls._id === userData.data.settings.activeClassId);
-
-    if (activeClassIndex > 0) {
-        const [item] = classes.splice(activeClassIndex, 1);
-        classes.unshift(item);
-    }
-
-    return (
-        <>
-            {classLoaders}
-            {(userData.loading && !refreshing) ? 
-            (
-                <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                    <ActivityIndicator size="small" color={theme.text} />
-                </View>
-            ) : (
-                <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                    {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, { justifyContent: "center", gap: 5, alignItems: "center", height: "100%" }]}>
-                        <Ionicons name="school" size={40} color={theme.text} />
-                        <Text style={commonStyle.headerText}>{i18n.t("profile.class.header.title")}</Text>
-                        <Text style={commonStyle.text}>{i18n.t("profile.class.header.description")}</Text>
-                    </View>}
-                    <View style={optimizationStyle.item}>
-                        <ScrollView style={commonStyle.dashboardSection} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }} refreshControl={
-                            <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                        }>
-                            <DashboardItem title={i18n.t("profile.class.header.title")} items={classes as any} />
-                        </ScrollView>
-                    </View>
-                    <ActionButtons items={[
-                        {
-                            title: i18n.t("profile.class.create.title"),
-                            iconName: "add",
-                            styles: !network.serverReachable ? { backgroundColor: theme.disabled } : null,
-                            enabled: network.serverReachable === true,
-                            buffering: !network.ready,
-                            onPress: () => {
-                                router.push(`/modal/class/create`);
-                            },
-                            display: (userData.data.userInfo.role != "student" && accountData.data.active),
-                        },
-                        {
-                            title: i18n.t("profile.class.join.title"),
-                            iconName: "log-in",
-                            styles: !network.serverReachable ? { backgroundColor: theme.disabled } : null,
-                            enabled: network.serverReachable === true,
-                            buffering: !network.ready,
-                            onPress: () => {
-                                router.push(`/modal/invitation/enter`);
-                            },
-                            display: (accountData.data.active)
-                        }
-                    ]} align="right" itemStyles={{ borderRadius: 360 }} />
-                </View>
-            )}
-        </>
-    );
-}
-
-function Class(props: { classId: string }) {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    const [refreshing, setRefreshing] = useState(false);
-    const router = useRouter();
-    const classId = props.classId;
-    const network = useNetworkContext();
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const userData = useUserData();
-    const accountData = useAccountData();
-    let activeClass = userData.loading === false ? userData.data.settings.activeClassId : 0;
-    let isActiveClass = activeClass === classId;
-
-    const classData = useAppDataSync(DataManager.classData.db, `${DataManager.classData.app}:${classId}`, DataManager.classData.default, {
-        classid: classId
-    });
-
-    const reload = async () => {
-        setRefreshing(true);
-        await Promise.all([userData.load()]);
-        await Promise.all([classData.load()]);
-        setRefreshing(false);
     };
-
-
-    return (userData.loading || classData.loading && !refreshing) ? 
-    (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-            <ActivityIndicator size="small" color={theme.text} />
-        </View>
-    ) : (
-        <View style={[optimizationStyle.container, { flex: 1 }]}>
-            <Stack.Screen options={{ headerTitle: classData.data.name }} />
-            {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, { justifyContent: "center", gap: 5, alignItems: "center", height: "100%" }]}>
-                <Ionicons name="school" size={40} color={theme.text} />
-                <Text style={commonStyle.headerText}>{classData.data.name}</Text>
-                <Text style={commonStyle.text}>{i18n.t("profile.class.header.classdescription")}</Text>
-            </View>}
-            <View style={optimizationStyle.item}>
-                <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }} refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                }>
-                    <View style={commonStyle.dashboardSection}>
-                        {/* CLASS INFO */}
-                        <View style={{...commonStyle.card, gap: 10}}>
-                            <View>
-                                <Text style={commonStyle.headerText}>{classData.data.name}</Text>
-                                <Text style={commonStyle.text}>{classData.data.notes.join("\n")}</Text>
-                            </View>
-                            <View style={{display: "flex", flexDirection: "row", gap: 10}}>
-                                <TouchableOpacity disabled={userData.loading} onPress={() => {
-                                    userData.save({...userData.data, settings: {...userData.data.settings, activeClassId: classId}});
-                                }} style={{...commonStyle.button, flexGrow: 1, backgroundColor: isActiveClass ? "#7d7d7d7d" : theme.primary}}>
-                                    {userData.loading ? <ActivityIndicator size="small" color={theme.text} /> : <Text style={commonStyle.buttonText}>{isActiveClass ? i18n.t("profile.class.active.title") : i18n.t("profile.class.active.set.title")}</Text>}
-                                </TouchableOpacity>
-                                {(accountData.data.active) && classData.data.teachers.some((teacher: UserInfo) => teacher._id === userData.data.userInfo._id) && (network.serverReachable === true) && (
-                                    <Link href={{ pathname: "/modal/invitation/create" as any, params: { for: "class", targetid: classId, name: classData.data.name }}} style={{...commonStyle.button}}>
-                                        {(userData.loading) ? <ActivityIndicator size="small" color={theme.text} /> : (
-                                            <View style={commonStyle.listUserElement}>
-                                                <Ionicons style={[commonStyle.listUserElementIcon, { color: getTextColor(commonStyle.button.backgroundColor) }]} name="person-add" size={30} color={getTextColor(commonStyle.button.backgroundColor)} key="icon" />
-                                                <Text style={[commonStyle.text, commonStyle.listUserElementText, { fontWeight: "normal", color: getTextColor(commonStyle.button.backgroundColor) }]}>{i18n.t("profile.class.invite.text")}</Text>
-                                            </View>
-                                        )}
-                                    </Link>
-                                )}
-                            </View>
-                        </View>
-                        {/* CLASS SUBJECTS */}
-                        <View style={{...commonStyle.card, gap: 10}}>
-                            <DashboardItem title={i18n.t("profile.class.subjects.header.title")} items={[]} collapsed={true} expand={()=>{
-                                router.push({ pathname: `/profile/class/${classId}` as any, params: { page: "subjects" }}, {withAnchor: true});
-                            }} />
-                        </View>
-                        {accountData.data.xcenter && classId !== DataManager.classData.offline
-                            && recordIds(classData.data.teachers).includes(userData.data.userInfo?._id) && (
-                            <View style={commonStyle.card}>
-                                <PriorityRoster classid={classId} students={classData.data.students} />
-                            </View>
-                        )}
-                        {/* CLASS USERS */}
-                        <View style={{gap: 10}}>
-                            {/* CLASS TEACHERS */}
-                            <View style={{...commonStyle.card, gap: 10}}>
-                                <Text style={commonStyle.headerText}>{i18n.t("profile.class.users.teachers.title")}</Text>
-                                <View style={{...commonStyle.card, gap: 10}}>
-                                    {classData.data.teachers.length === 0 && <Text key={"noteachers"} style={commonStyle.text}>{i18n.t("profile.class.users.teachers.noteachers.text")}</Text>}
-                                    {classData.data.teachers.map((teacher: UserInfo) => (
-                                        <View key={typeof teacher === "string" ? teacher : teacher._id} style={commonStyle.listUserElement}>
-                                            <Ionicons style={commonStyle.listUserElementIcon} name="id-card" size={30} color={theme.text} />
-                                            <Text style={{...commonStyle.text, ...commonStyle.listUserElementText}}>{teacher.name} {teacher.surname}</Text>
-                                        </View>
-                                    ))}
-                                </View>
-                            </View>
-                            {/* CLASS STUDENTS */}
-                            <View style={{...commonStyle.card, gap: 10}}>
-                                <Text style={commonStyle.headerText}>{i18n.t("profile.class.users.students.title")}</Text>
-                                <View style={{...commonStyle.card, gap: 10}}>
-                                    {classData.data.students.length === 0 && <Text key={"nostudents"} style={commonStyle.text}>{i18n.t("profile.class.users.students.nostudents.text")}</Text>}
-                                    {classData.data.students.map((student: UserInfo) => (
-                                        <View key={typeof student === "string" ? student : student._id} style={commonStyle.listUserElement}>
-                                            <Ionicons style={commonStyle.listUserElementIcon} name="person" size={30} color={theme.text} />
-                                            <Text style={{...commonStyle.text, ...commonStyle.listUserElementText}}>{student.name} {student.surname}</Text>
-                                        </View>
-                                    ))}
-                                </View>
-                            </View>
-                        </View>
-                    </View>
-                </ScrollView>
-            </View>
-        </View>
-    );
-}
-
-function AllClassSubjects() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    const [refreshing, setRefreshing] = useState(false);
-    const router = useRouter();
-    const params = useLocalSearchParams();
-    const classId = params.id as string;
-    const network = useNetworkContext();
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    const userData = useUserData();
-    const classData = useAppDataSync(DataManager.classData.db, `${DataManager.classData.app}:${classId}`, DataManager.classData.default, {
-        classid: classId
-    });
-    const subjectIds = recordIds(classData.data.subjects);
-    const { map: subjectMap, loaders: subjectLoaders } =
-        useLinkedRecords(DataManager.subjectData, "subjectid", subjectIds);
-
-    let subjects = (Object.values(subjectMap) as SubjectData[])
-    .filter((sbj: SubjectData) => typeof sbj === "object" && sbj);
-
-    let unloadedSubjects = (subjectIds as string[])
-    .filter((sbj: any) => typeof subjectMap[sbj] === "undefined")
-    .map((sbj: any) => {
-        return ({
-            _id: sbj,
-            title: `${i18n.t("components.unloaded.subject.title")}`,
-            description: `${i18n.t("components.unloaded.subject.description")}`,
-            badge: null,
-            onPress: () => {}
-        })
-    });
-
-    const reload = async () => {
-        setRefreshing(true);
-        await Promise.all([userData.load()]);
-        await Promise.all([classData.load()]);
-        setRefreshing(false);
-    };
-
-
-    const canEdit = classId === DataManager.classData.offline
-        || recordIds(classData.data.teachers).includes(userData.data.userInfo?._id);
-    const subjectItems = subjects.map(subject => {
-        const assigned = recordIds(subject.teacher);
-        const names = classData.data.teachers
-            .filter((member: UserInfo) => assigned.includes(member._id))
-            .map((member: UserInfo) => [member.name, member.surname].filter(Boolean).join(" ")).filter(Boolean);
-        return {
-            title: subject.name,
-            description: names.length ? names.join(", ") : i18n.t("register.scale") + " · " + subject.maxgrade,
-            onPress: canEdit ? () => router.push({
-                pathname: "/modal/subject/[action]", params: { action: "edit", classid: classId, subjectid: subject._id },
-            }) : undefined,
-        };
-    });
-    subjectItems.push(...unloadedSubjects);
-
+    const group: ClassData = source.data;
+    const local = id === localClassId;
+    const teacher = local || !!account.data.xcenter && recordIds(group.teachers).includes(user.data.userInfo?._id);
+    const Screen = subjects ? Subjects : Details;
     return (
-        <>
-            {subjectLoaders}
-            {((classData.loading || userData.loading) && !refreshing) ? 
-            (
-                <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-                    <ActivityIndicator size="small" color={theme.text} />
-                </View>
-            ) : (
+        <Page title={t(subjects ? "subjects.header.title" : "stack.stacktitle")} refresh={{ refreshing, reload }}>
+            {source.loading || user.loading ? <ActivityIndicator /> : group._id !== id ? (
                 <>
-                    <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                        <Stack.Screen options={{ headerTitle: i18n.t("profile.class.subjects.all.header.title", {class: ""}).trim() }} />
-                        {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, { justifyContent: "center", gap: 5, alignItems: "center", height: "100%" }]}>
-                            <Ionicons name="school" size={40} color={theme.text} />
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.class.subjects.all.header.title", {class: ""}).trim()}</Text>
-                            <Text style={commonStyle.text}>{i18n.t("profile.class.subjects.all.header.description")}</Text>
-                        </View>}
-                        <View style={optimizationStyle.item}>
-                            <ScrollView style={commonStyle.dashboardSection} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingBottom: bottomInset + 70}} refreshControl={
-                                <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.text} />
-                            }>
-                                <DashboardItem title={i18n.t("profile.class.subjects.all.header.title", {class: classData.data.name})} items={subjectItems} />
-                            </ScrollView>
-                        </View>
-                    </View>
-                    <ActionButtons items={[
-                        {
-                            title: i18n.t("profile.class.subjects.all.create.title"),
-                            iconName: "add",
-                            styles: (!network.serverReachable && classId != DataManager.classData.offline) ? { backgroundColor: theme.disabled } : null,
-                            enabled: (network.serverReachable === true || classId === DataManager.classData.offline),
-                            buffering: !network.ready,
-                            onPress: () => {
-                                router.push({pathname: `/modal/subject/create` as any, params: { classid: classId }}, {withAnchor: true});
-                            },
-                            display: classId === DataManager.classData.offline || classData.data.teachers.some((teacher: UserInfo) => teacher._id === userData.data.userInfo._id),
-                        }
-                    ]} align="right" itemStyles={{ borderRadius: 360 }} />
+                    <Note alert>{t("unavailable")}</Note>
+                    <Action icon="refresh-outline" label={i18n.t("commonActions.retry")} onPress={reload} />
                 </>
-            )}
-        </>
+            ) : <Screen group={group} local={local} teacher={teacher} />}
+        </Page>
     );
 }
 
 export default function ClassTab() {
-    const params = useLocalSearchParams();
-    const classId = params.id as string;
-    const page = params.page as string;
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const router = useRouter();
-
-    if (classId === "all") return <AllClassList />;
-
-    switch (page) {
-        case "subjects":
-            return <AllClassSubjects />;
-        default:
-            return <Class classId={classId} />
-    }
+    const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
+    return id === "all" ? <AllClasses /> : <ClassPage key={id} id={id} subjects={page === "subjects"} />;
 }
