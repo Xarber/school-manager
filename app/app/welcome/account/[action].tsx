@@ -1,3 +1,4 @@
+import { isDesktop } from "@/utils/desktop";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Platform } from "react-native";
@@ -35,7 +36,7 @@ function LoginPage() {
         try {
             let session: { email: string; token: string } | null | undefined;
             if (method === "passkey") {
-                if (Platform.OS === "web") {
+                if (Platform.OS === "web" && !isDesktop) {
                     router.push("/passkeys/login");
                     return;
                 }
@@ -115,8 +116,8 @@ function LoginPage() {
                         onPress={() => submit(word ? "verify" : "send")} />
                     {!!word && <Action label={i18n.t("welcome.account.migration.resend")}
                         icon="refresh-outline" disabled={loading} onPress={() => submit("send")} />}
-                    <Action label={i18n.t("welcome.account.auth.passkey")} icon="key-outline"
-                        disabled={loading || !network.serverPath} onPress={() => submit("passkey")} />
+                    {!isDesktop && <Action label={i18n.t("welcome.account.auth.passkey")} icon="key-outline"
+                        disabled={loading || !network.serverPath} onPress={() => submit("passkey")} />}
                 </>
             )}
         </Section>

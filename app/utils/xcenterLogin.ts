@@ -1,3 +1,4 @@
+import { isDesktop, openDesktopLogin } from "@/utils/desktop";
 import i18n from "@/constants/i18n";
 import { apiFetch } from "@/utils/apiFetch";
 import * as Crypto from "expo-crypto";
@@ -7,17 +8,17 @@ import { dbpaths } from "@/data/db";
 import { Linking, Platform } from "react-native";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 
-export const xcenterClientId = "xid-dae83359-e118-4768-8413-d466538d66a0";
+export const xcenterClientId = () => dbpaths.clientId;
 const returnPath = "/welcome/account/login";
 let androidSignIn = false;
 const pendingKey = "schoolmanager.xcenter.pending";
 
 type Pending = { id: string; verifier: string; server: string; expiresAt: number };
 type Proof = { token: string; purpose: "migrate" | "reauthorize" };
-type SaveSession = (token: string, userid: string, persistent: boolean) => Promise<void>;
+type SaveSession = (token: string, userid: string, persistent: boolean, origin: string) => Promise<void>;
 
 async function begin(server: string, proof?: Proof, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
-    if (!server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
+    if (dbpaths.use !== server || !server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
     const bytes = await Crypto.getRandomBytesAsync(32);
     const verifier = Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
     const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier);
@@ -32,7 +33,13 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to start sign-in.");
     const url = new URL(result.browserUrl);
-    if (url.origin !== "https://id.xcenter.it" || url.username || url.password) throw new Error("Unexpected identity provider.");
+    const matches = (name: string, value: string) =>
+        url.searchParams.getAll(name).length === 1 && url.searchParams.get(name) === value;
+    if (url.origin !== "https://id.xcenter.it" || url.pathname !== "/auth" || url.username || url.password || url.hash
+        || !matches("client_id", dbpaths.clientId) || !matches("redirect_uri", server + "/api/account/callback")
+        || !matches("state", result.id) || !matches("code_challenge_method", "S256")) {
+        throw new Error(i18n.t("accountSync.finishLogin"));
+    }
     return { pending: { id: result.id, verifier, server, expiresAt: Date.now() + 600_000 }, url: url.href };
 }
 
@@ -50,7 +57,7 @@ async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal)
         });
         const result = await response.json();
         if (response.ok && result.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
-            if (Platform.OS === "web") {
+            if (Platform.OS === "web" && !isDesktop) {
                 if (!/^web\.[a-f0-9]{64}$/.test(result.token)) throw new Error(i18n.t("accountSync.sessionFailed"));
                 // Check the HttpOnly cookie round trip before accepting a marker.
                 const probe = await apiFetch(pending.server + "/api/account/xcenter/profile", {
@@ -58,7 +65,7 @@ async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal)
                 });
                 if (!probe.ok) throw new Error(i18n.t("accountSync.sessionFailed"));
             }
-            if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true);
+            if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true, pending.server);
             return;
         }
         if (response.status !== 202) throw new Error(result.error ?? "Sign-in failed.");
@@ -77,8 +84,14 @@ export function iosBackendSignIn(server: string, save: SaveSession, proof?: Proo
     };
 }
 
-export async function startXCenterLogin(server: string, save: SaveSession, proof?: Proof) {
-    if (Platform.OS === "web") {
+export async function startXCenterLogin(server: string, save: SaveSession, proof?: Proof, signal?: AbortSignal) {
+    if (isDesktop) {
+        const { pending, url } = await begin(server, proof);
+        if (signal?.aborted) return;
+        await openDesktopLogin(url);
+        return pickup(pending, save, signal);
+    }
+    if (Platform.OS === "web" && !isDesktop) {
         const returnUrl = window.location.origin + returnPath;
         const { pending, url } = await begin(server, proof, returnUrl);
         window.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
@@ -131,7 +144,7 @@ export async function resumeLogin(save: SaveSession) {
             androidSignIn = false;
         }
     }
-    if (Platform.OS !== "web" || typeof window === "undefined") return false;
+    if (isDesktop || Platform.OS !== "web" || typeof window === "undefined") return false;
     raw = window.sessionStorage.getItem(pendingKey);
     if (!raw) return false;
     window.sessionStorage.removeItem(pendingKey);

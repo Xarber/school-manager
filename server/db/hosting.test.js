@@ -76,3 +76,13 @@ test('operator rights require the explicit subject and administrator role, with 
     await operator.request('hosting/policy', { revision: next.revision, policy: status.policy });
     await teacher.request('invitation/add', invitation);
 });
+
+test('desktop accepts a bearer session without authorizing cookie transport', async t => {
+    const { add } = await fixture(t);
+    const user = await add('tester');
+    for (const origin of ['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost']) {
+        await user.request('management/teacher', null, 200, { Origin: origin });
+        await user.request('management/teacher', null, 403, { Origin: origin, 'X-School-Client': 'web' });
+    }
+    await user.request('management/teacher', null, 403, { Origin: 'https://tauri.localhost.other.test' });
+});

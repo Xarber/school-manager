@@ -1,3 +1,5 @@
+import { DeveloperLifecycle } from "@/components/DeveloperGate";
+import { isDesktop } from "@/utils/desktop";
 import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
 import PwaUpdate from "@/components/PwaUpdate";
 import DeviceShortcuts from "@/components/DeviceShortcuts";
@@ -161,11 +163,12 @@ function AppLayout() {
               image={i18n.t("components.rootlayout.banner")}
             />
             <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
+            <DeveloperLifecycle />
             <SyncBootstrap />
             <DeviceShortcuts />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
-            {pathname !== "/" && <PWAInstallPrompt />}
-            <PwaUpdate />
+            {!isDesktop && pathname !== "/" && <PWAInstallPrompt />}
+            {!isDesktop && <PwaUpdate />}
           </AppLockProvider>
         </ThemeProvider>
       </BlurView>

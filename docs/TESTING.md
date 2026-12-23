@@ -63,3 +63,9 @@ The 37 server tests included a synthetic issuer, isolated HTTP and MongoDB migra
 ### Imports and storage on 23 December
 
 44 server tests passed. Tests exercised the official SDK file transport with an isolated HTTP adapter, interruption at byte 8, resume, independent metadata, mismatched digest, permission loss, lost and changed source files, duplicate imports, four-group legacy invitations and expiring records. The migration test interrupted a write before publishing the root, counted the unfinished import, retried it with the original subject and confirmed retained seats, invitation usage, grade scale, private edits and class membership. The actual old database has not been read or modified. The new invitation formatting test, TypeScript and targeted ESLint passed. See the queue for physical, production and restore gates.
+
+### Server profiles and maintenance, 23 December 2026
+
+The isolated client suite passed 60 tests and the local API suite passed 46 on Node 24.14. Both ran with the real Ed25519 signer and verifier. Tests cover invalid and expired proofs, registration and origin mismatches, blocked credential dispatch, lost installation state, switch versus late login, signed-in refusal, operator permissions, stale edits and restoring service after pauses. The client storage and operating systems were adapters. No deployed key was generated or changed. TypeScript and targeted ESLint passed. Runtime browser, native and desktop handoffs remain separate checks.
+
+Ten sign-in and session tests and three server-hosting checks passed after adding Tauri handoff and memory-only sessions. The packaged browser, Rust navigation hooks, IPC behavior and external-key hardware have not run. The Tauri v2 configuration validated against the official JSON Schema. The Mac has a Cargo launcher with no installed Rust toolchain.

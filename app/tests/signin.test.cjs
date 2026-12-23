@@ -4,7 +4,10 @@ const { createHash, randomBytes } = require("node:crypto");
 const load = require("./load.cjs");
 
 const server = "https://school.test";
-const browserUrl = "https://id.xcenter.it/authorize";
+const browserUrl = "https://id.xcenter.it/auth?" + new URLSearchParams({
+    client_id: "xid-school-test", redirect_uri: server + "/api/account/callback",
+    state: "state-".repeat(5), code_challenge_method: "S256",
+});
 const callback = server + "/welcome/account/login";
 const digest = value => createHash("sha256").update(value).digest("hex");
 
@@ -20,17 +23,21 @@ function client(os, result, values = new Map(), initial = null) {
     const apiFetch = async (url, init) => {
         const body = init.body && JSON.parse(init.body);
         calls.push({ url, headers: init.headers, body });
-        if (url.endsWith("/start")) return Response.json({ success: true, browserUrl, id: "state-".repeat(5) });
+        if (url.endsWith("/start")) return Response.json({ success: true, browserUrl: result?.browserUrl ?? browserUrl, id: "state-".repeat(5) });
         if (body?.checkOnly) return Response.json({ success: true, ready: result?.ready === true });
         if (url.endsWith("/profile")) return result?.probe || Response.json({ success: true });
         return Response.json({ success: true, token: os === "web" ? marker : "device", userid: "one", persistent: true });
     };
     const actions = load("utils/xcenterLogin.ts", new Map(), {
+        "@/utils/desktop": { isDesktop: os === "desktop", openDesktopLogin: async value => {
+            redirects.push(value);
+            result?.onOpen?.();
+        } },
         "@/constants/i18n": { t: key => key },
-        "@/data/db": { dbpaths: { use: server } },
+        "@/data/db": { dbpaths: { use: server, clientId: "xid-school-test" }, verifyDeployment: async () => true },
         "@/utils/apiFetch": { apiFetch },
         "@/utils/deviceInfo": { getSessionMetadataHeaders: () => ({}) },
-        "react-native": { Platform: { OS: os }, Linking: { getInitialURL: () => initial } },
+        "react-native": { Platform: { OS: os === "desktop" ? "web" : os }, Linking: { getInitialURL: () => initial } },
         "expo-crypto": {
             getRandomBytesAsync: randomBytes, CryptoDigestAlgorithm: { SHA256: "SHA256" },
             digestStringAsync: (_, value) => digest(value),
@@ -58,7 +65,7 @@ test("Android handoff cancels without a session and redeems the original verifie
         assert.equal(start.body.migrate, true);
         if (pickup) assert.equal(digest(pickup.body.verifier), start.body.challenge);
     }
-    assert.deepEqual(saved, [["device", "one", true]]);
+    assert.deepEqual(saved, [["device", "one", true, server]]);
 });
 
 test("an approved browser return without an App Link needs explicit confirmation", async () => {
@@ -71,7 +78,7 @@ test("an approved browser return without an App Link needs explicit confirmation
     assert.equal(app.calls[1].body.checkOnly, true);
     await pending.finish();
     assert.equal(app.calls[2].body.verifier, app.calls[1].body.verifier);
-    assert.deepEqual(saved, [["device", "one", true]]);
+    assert.deepEqual(saved, [["device", "one", true, server]]);
 });
 
 test("cold Android start checks the exact return link and consumes the locally stored proof once", async () => {
@@ -93,7 +100,7 @@ test("web sign-in checks the cookie before saving, consumes state once and refus
     assert.deepEqual(app.redirects, [browserUrl]);
     assert.equal(await app.resumeLogin(save), true);
     assert.equal(await app.resumeLogin(save), false);
-    assert.deepEqual(saved, [[app.marker, "one", true]]);
+    assert.deepEqual(saved, [[app.marker, "one", true, server]]);
     const blocked = client("web", { probe: new Response(null, { status: 401 }) }, store);
     await blocked.startXCenterLogin(server, save);
     await assert.rejects(blocked.resumeLogin(save), /sessionFailed/);
@@ -108,7 +115,7 @@ test("browser requests bind the HttpOnly cookie to the tab, reject redirects and
     const requests = [];
     const api = load("utils/apiFetch.ts", new Map(), {
         "react-native": { Platform: { OS: "web" } },
-        "@/data/db": { dbpaths: { use: server } },
+        "@/data/db": { dbpaths: { use: server, clientId: "xid-school-test" }, verifyDeployment: async () => true },
     }, { AbortController, fetch: async (url, init) => {
         requests.push(init);
         return Response.json({ code: "SESSION_EXPIRED" }, { status: 401 });
@@ -128,4 +135,30 @@ test("browser requests bind the HttpOnly cookie to the tab, reject redirects and
     assert.equal(requests[0].credentials, "include");
     assert.equal(requests[0].redirect, "error");
     assert.deepEqual(expired, [marker]);
+});
+
+test("do not open the browser for a different client, return destination or sign-in transaction", async () => {
+    for (const url of [browserUrl.replace("xid-school-test", "xid-other-test"),
+        browserUrl.replace("school.test", "untrusted.test"), browserUrl.replace("state-", "other-"),
+        browserUrl + "&client_id=other", browserUrl.replace("/auth?", "/settings?")]) {
+        const app = client("web", { browserUrl: url });
+        await assert.rejects(app.startXCenterLogin(server, assert.fail), /finishLogin/);
+        assert.equal(app.redirects.length, 0);
+    }
+});
+
+test("desktop hands off to the system browser and keeps its verifier out of browser storage", async () => {
+    const store = new Map();
+    const saved = [];
+    const app = client("desktop", {}, store);
+    await app.startXCenterLogin(server, (...args) => saved.push(args));
+    assert.deepEqual(app.redirects, [browserUrl]);
+    assert.equal(app.calls[0].body.returnUrl, undefined);
+    assert.deepEqual(saved, [["device", "one", true, server]]);
+    assert.equal(store.size, 0);
+    const controller = new AbortController();
+    const cancelled = client("desktop", { onOpen: () => controller.abort() }, store);
+    await cancelled.startXCenterLogin(server, assert.fail, undefined, controller.signal);
+    assert.equal(cancelled.calls.length, 1);
+    assert.equal(await cancelled.resumeLogin(assert.fail), false);
 });

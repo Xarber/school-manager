@@ -4,7 +4,14 @@ const { hash } = require('./xcenter');
 const name = '__Host-schoolmanager';
 const cookie = { httpOnly: true, sameSite: 'none', secure: true, path: '/' };
 
+// Tauri loads packaged content at a local origin. These clients can only
+// present a bearer proof, never a browser session cookie.
+function desktopOrigin(origin) {
+    return ['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost'].includes(origin);
+}
+
 function allowedOrigin(origin) {
+    if (desktopOrigin(origin)) return false;
     const allowed = (process.env.XCENTER_WEB_ORIGINS || 'https://schoolmanager.expo.app')
         .split(',').map(value => value.trim());
     return Boolean(origin && allowed.includes(origin));
@@ -45,4 +52,4 @@ function clearCookie(req, res) {
     if (browserRequest(req)) res.clearCookie(name, cookie);
 }
 
-module.exports = { allowedOrigin, trustedOrigin, browserRequest, receiveToken, deliverToken, clearCookie };
+module.exports = { desktopOrigin, allowedOrigin, trustedOrigin, browserRequest, receiveToken, deliverToken, clearCookie };

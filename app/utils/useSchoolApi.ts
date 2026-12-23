@@ -39,7 +39,8 @@ export function useSchoolApi() {
         const current = await readAccount(DataManager.accountData.app);
         if (current.token !== token || current.origin !== origin || signal?.aborted) throw new Error("Session changed");
         if (!response.ok || !result?.success) {
-            throw new ApiError(result?.error || i18n.t("commonActions.error"), response.status, result?.code);
+            const message = result?.code === "MAINTENANCE" ? i18n.t("hosting.maintenance") : result?.error;
+            throw new ApiError(message || i18n.t("commonActions.error"), response.status, result?.code);
         }
         return result as T;
     }, [token, serverPath, xcenter, origin]);

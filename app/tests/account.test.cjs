@@ -58,3 +58,20 @@ test("secure migration preserves account identity and isolates server overrides"
     dbpaths.use = origin;
     assert.equal((await api.readAccount(key)).userid, "owner");
 });
+
+test("desktop bearer tokens never enter WebView storage and disappear on restart", async () => {
+    const store = new Map();
+    const desktop = () => load("utils/accountStorage.ts", store, {
+        "@/utils/desktop": { isDesktop: true },
+        "react-native": { Platform: { OS: "web" } },
+        "expo-secure-store": {},
+        "@/data/db": { dbpaths: { use: origin }, defaultServer: origin },
+    }, { window: { get localStorage() { assert.fail(); }, get sessionStorage() { assert.fail(); } } });
+    const first = desktop();
+    await first.writeAccount(key, { ...signedIn, token: "device-only" });
+    assert.equal((await first.readAccount(key)).token, "device-only");
+    assert.equal(store.size, 0);
+    assert.equal((await desktop().readAccount(key)).active, false);
+    await first.writeAccount(key, signedOut);
+    assert.equal((await first.readAccount(key)).active, false);
+});

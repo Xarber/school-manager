@@ -29,3 +29,7 @@ The native lock is a local privacy control around the router, including direct r
 ### Credential retention
 
 The service checks expiry on every protected use. With X-Center ID configured, a bounded five-minute pass in `server/db/expiry.js` removes expired login transactions, QR and email challenges, mail quotas, family invitation proofs and product sessions. Multiple batches may be needed. Each removal requires the observed revision so that resending a code or renewing a session wins the race. Permanent owner and membership records, class information and personal containers are outside this worker. Process restarts reset traversal, never authentication deadlines. Repeated `credentials.expire` warnings require checking service permissions and reachability.
+
+### Independent hosts
+
+An attacker offering an alternative URL, replaying an old challenge, or swapping the X-Center registration must not receive the current credentials. TLS and a separately delivered public key bind a fresh challenge to the origin and client. The app rejects unexpected authorization destinations, including duplicate client and callback parameters. Explicit sign-out and serialized account changes separate hosts. Operator allowlisting is independent of gesture access. A malicious authorized operator can still read service records under its own registration. Give codes only to intended users of a trusted deployment. See [server setup and recovery](HOSTING.md).

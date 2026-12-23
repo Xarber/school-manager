@@ -1,5 +1,7 @@
+import { trackRequest } from "@/data/diagnostics";
+import { isDesktop } from "@/utils/desktop";
 import { Platform } from "react-native";
-import { dbpaths } from "@/data/db";
+import { dbpaths, verifyDeployment } from "@/data/db";
 
 type Listener = (token: string) => void;
 const expired = new Set<Listener>();
@@ -16,9 +18,12 @@ export async function apiFetch(url: string, init: RequestInit = {}) {
     if (target.origin !== dbpaths.use || !target.pathname.startsWith("/api/") || target.username || target.password) {
         throw new Error("Unexpected School Manager server.");
     }
+    if (!await verifyDeployment(target.origin) || target.origin !== dbpaths.use) {
+        throw new Error("Unverified School Manager server.");
+    }
     const headers = new Headers(init.headers);
     const token = headers.get("Authorization")?.replace(/^Bearer /, "");
-    if (Platform.OS === "web") {
+    if (Platform.OS === "web" && !isDesktop) {
         headers.set("X-School-Client", "web");
         if (token?.startsWith("web.")) {
             headers.delete("Authorization");
@@ -31,12 +36,17 @@ export async function apiFetch(url: string, init: RequestInit = {}) {
     init.signal?.addEventListener("abort", abort, { once: true });
     const upload = typeof FormData !== "undefined" && init.body instanceof FormData;
     const timer = setTimeout(abort, upload ? 120_000 : 25_000);
+    const record = trackRequest(target, init.method);
     let response: Response;
     try {
         response = await fetch(url, {
-            ...init, headers, signal: timeout.signal, credentials: Platform.OS === "web" ? "include" : "omit",
+            ...init, headers, signal: timeout.signal, credentials: Platform.OS === "web" && !isDesktop ? "include" : "omit",
             redirect: "error", cache: "no-store",
         });
+        record?.(response.status);
+    } catch (error) {
+        record?.(null);
+        throw error;
     } finally {
         clearTimeout(timer);
         init.signal?.removeEventListener("abort", abort);

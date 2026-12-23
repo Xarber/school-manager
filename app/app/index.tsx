@@ -1,3 +1,4 @@
+import { isDesktop } from "@/utils/desktop";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
@@ -21,7 +22,7 @@ export default function AppEntry() {
     const account = useAccountData();
     const debug = useDebugData();
     const [preferences, setPreferences] = useState<{ entered: boolean; introduced: boolean }>();
-    const showLanding = Platform.OS === "web" && tour !== "1" && (landing === "1" || !preferences?.entered);
+    const showLanding = Platform.OS === "web" && !isDesktop && tour !== "1" && (landing === "1" || !preferences?.entered);
     const showTour = tour === "1" || (!preferences?.introduced && debug.data.firstLaunch !== true);
 
     useEffect(() => {

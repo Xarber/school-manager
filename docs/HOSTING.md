@@ -23,3 +23,9 @@ Operators open Profile → Access → Manage this server to inspect the deployme
 ## Recovery and verification
 
 Keep the previous binary, service configuration and protected key available for rollback. Test a replacement in isolation first. Restore the matching profile, registration and key together, then verify liveness, readiness, a fresh code challenge, X-Center sign-in and the operator status screen. Do not merge unrelated school containers or point an existing client registration at a different deployment. Credential and data migration require an independent review.
+
+## Desktop app
+
+The Tauri 2.10.2 shell loads the same React components in a single window. The packaged WebView stays on a local application origin. External HTTPS links are passed to the system browser. The sign-in command accepts the exact X-Center authorization origin and path. The app checks registration, callback and state before opening the browser. Closing the sign-in flow cancels local pickup. A short-lived pending grant on the service expires automatically.
+
+Desktop session tokens remain in memory. Relaunching requires a new sign-in. Web cookies are never authorized from Tauri origins. The desktop legacy migration option uses email verification. System-browser X-Center authentication remains available for provider-managed passkeys and security keys. Desktop startup omits the web landing page, service worker and install prompts. Browser and native device validation are independent.

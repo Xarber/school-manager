@@ -22,6 +22,8 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
             multiRemove: async keys => keys.forEach(key => storage.delete(key)),
         },
         "expo-crypto": { randomUUID },
+        "@/data/diagnostics": { trackRequest: () => undefined },
+        "@/utils/desktop": { isDesktop: false },
         ...modules,
     };
     runInNewContext(outputText, { exports, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,

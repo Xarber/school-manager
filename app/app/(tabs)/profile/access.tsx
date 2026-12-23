@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
+import HostControls from "@/components/HostControls";
 import Administration from "@/components/Administration";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("management." + key);
 type RoleStatus = {
     role: "student" | "teacher" | "admin";
+    operator?: boolean;
     request?: { status: "pending" | "rejected" | "approved"; createdAt: number };
 };
 
@@ -43,6 +45,7 @@ function Access() {
                 <Action label={i18n.t("commonActions.refresh")} onPress={role.reload} disabled={role.loading || busy}
                     icon="refresh-outline" />
             </Section>
+            {current?.operator && <HostControls />}
             {current?.role === "admin" && <Administration />}
         </>
     );

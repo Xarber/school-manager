@@ -6,21 +6,26 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:8081",
-    "beforeDevCommand": "npx expo start --go",
+    "beforeDevCommand": "npx expo start --web",
     "beforeBuildCommand": "npx expo export -p web"
   },
   "app": {
     "windows": [
       {
         "title": "School Manager",
-        "width": 800,
-        "height": 600,
+        "label": "main",
+        "create": false,
+        "width": 1180,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 480,
         "resizable": true,
         "fullscreen": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      "devCsp": "default-src 'self'; connect-src 'self' http://127.0.0.1:3000 ws://localhost:8081 ipc: http://ipc.localhost https:; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; object-src 'none'"
     }
   },
   "bundle": {

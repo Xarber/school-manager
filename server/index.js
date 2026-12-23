@@ -50,7 +50,7 @@ const invitationRoutes = require('./db/routes/invitation');
 const uploadRoutes = require('./db/routes/db/upload');
 const passkeyRoutes = require('./db/routes/passkeys');
 const managedRoutes = require('./db/routes/managed');
-const { allowedOrigin, trustedOrigin } = require('./db/webSession');
+const { desktopOrigin, allowedOrigin, trustedOrigin } = require('./db/webSession');
 const { installAppLinks } = require('./db/appLinks');
 const { configuredServer } = require('./db/serverIdentity');
 const { serverChallenge } = require('./db/routes/hosting');
@@ -117,8 +117,13 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     installAppLinks(app);
     app.get('/.well-known/school-manager', cors({ origin: '*', credentials: false }), limit(100), serverChallenge);
     app.use(i18n.init);
-    app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigin(origin)), credentials: true }));
+    app.use(cors((req, done) => {
+        const origin = req.get('Origin');
+        const desktop = desktopOrigin(origin);
+        done(null, { origin: !origin || desktop || allowedOrigin(origin), credentials: !desktop });
+    }));
     app.use((req, res, next) => {
+        if (desktopOrigin(req.get('Origin')) && req.get('X-School-Client') !== 'web') return next();
         if ((req.get('Origin') || req.get('X-School-Client') === 'web') && !trustedOrigin(req)) {
             return res.status(403).json({ error: 'Unrecognized application origin.' });
         }

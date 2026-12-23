@@ -1,3 +1,4 @@
+import { isDesktop } from "@/utils/desktop";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -31,6 +32,7 @@ function browserStorage(persistent = false) {
     }
 }
 
+let desktopSession: string | null = null;
 const signedOut = { token: "", active: false };
 let mutation: Promise<void> = Promise.resolve();
 
@@ -49,7 +51,11 @@ async function persist(key: string, account: StoredAccount) {
     const { token, userid, username, xcenter, persistent } = account;
     const value = account.active && token
         ? JSON.stringify({ token, userid, username, xcenter, persistent, active: true, origin: dbpaths.use }) : null;
-    if (Platform.OS === "web") {
+    if (isDesktop) {
+        // The Tauri WebView has no platform keychain adapter. Keep the
+        // short-lived product token in memory only, even after consent.
+        desktopSession = value;
+    } else if (Platform.OS === "web") {
         const tab = browserStorage();
         const durable = browserStorage(true);
         const sessionKey = key + ":session";
@@ -76,6 +82,7 @@ async function persist(key: string, account: StoredAccount) {
 }
 
 async function restore(key: string): Promise<StoredAccount> {
+    if (isDesktop) return readStored(desktopSession) || signedOut;
     const web = Platform.OS === "web";
     const sessionKey = key + ":session";
     const tab = browserStorage();
@@ -103,6 +110,18 @@ async function restore(key: string): Promise<StoredAccount> {
 // underway must never pair one user's metadata with a different token.
 export function readAccount(key: string) {
     const result = mutation.then(() => restore(key));
+    mutation = result.then(() => {}, () => {});
+    return result;
+}
+
+// A deployment switch and login completion cannot interleave. A late
+// callback from the previous host still has to pass the origin check.
+export function whileSignedOut(key: string, operation: () => Promise<void>) {
+    const result = mutation.then(async () => {
+        if ((await restore(key)).active) return false;
+        await operation();
+        return true;
+    });
     mutation = result.then(() => {}, () => {});
     return result;
 }

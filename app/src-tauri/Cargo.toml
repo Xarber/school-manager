@@ -3,8 +3,8 @@ name = "school-manager"
 version = "1.0.5"
 description = "Manage your school activities easily, sync with your classmates & teachers."
 authors = ["Xarber <xarber@xcenter.it>"]
-license = ""
-repository = ""
+license = "AGPL-3.0-only"
+repository = "https://github.com/Xarber/school-manager"
 edition = "2021"
 rust-version = "1.77.2"
 

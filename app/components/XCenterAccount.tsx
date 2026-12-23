@@ -1,3 +1,4 @@
+import { isDesktop } from "@/utils/desktop";
 import { AccountOverview } from "@authnjs/expo/account-overview";
 import { useEffect, useEffectEvent, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
@@ -25,6 +26,9 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     const [message, setMessage] = useState("");
     const [pending, setPending] = useState<Awaited<ReturnType<typeof startXCenterLogin>>>();
     const [finishing, setFinishing] = useState(false);
+    const [desktopLogin, setDesktopLogin] = useState<AbortController>();
+
+    useEffect(() => () => desktopLogin?.abort(), [desktopLogin]);
 
     useEffect(() => {
         if (!pending) return;
@@ -32,9 +36,10 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
         return () => clearTimeout(timeout);
     }, [pending]);
 
-    const saveSession = async (nextToken: string, userid: string, persistent: boolean) => {
+    const saveSession = async (nextToken: string, userid: string, persistent: boolean, origin: string) => {
         const saved = await account.save({
             ...DataManager.accountData.default, active: true, xcenter: true, token: nextToken, userid, persistent,
+            origin,
         });
         if (!saved) throw new Error(i18n.t("accountSync.sessionFailed"));
         await user.load();
@@ -88,7 +93,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     return (
         <View style={{ gap: 8, marginBottom: 12 }}>
             <AccountOverview
-                clientId={xcenterClientId}
+                clientId={xcenterClientId()}
                 profile={profile}
                 accountSummary={summary}
                 accountIssue={reauthorize ? "email_reauthorization_required" : null}
@@ -96,11 +101,24 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
                 onSignIn={Platform.OS === "ios" && server ? undefined : async () => {
                     if (!server) throw new Error(i18n.t("commonActions.unavailable"));
                     setMessage("");
-                    setPending(await startXCenterLogin(server, saveSession, proof));
+                    if (!isDesktop) return setPending(await startXCenterLogin(server, saveSession, proof));
+                    const controller = new AbortController();
+                    setDesktopLogin(controller);
+                    try {
+                        await startXCenterLogin(server, saveSession, proof, controller.signal);
+                    } catch (error) {
+                        if (!controller.signal.aborted) throw error;
+                    } finally {
+                        setDesktopLogin(undefined);
+                    }
                 }}
                 onSignOut={signOut}
                 {...(reauthorize ? {} : sync)}
             />
+            {desktopLogin && <>
+                <Note>{i18n.t("accountSync.desktop")}</Note>
+                <Action label={i18n.t("commonActions.cancel")} onPress={() => desktopLogin.abort()} />
+            </>}
             {error && !reauthorize && <Note alert>{i18n.t("accountSync.profileFailed")}</Note>}
             {!!message && <Note alert>{message}</Note>}
         </View>

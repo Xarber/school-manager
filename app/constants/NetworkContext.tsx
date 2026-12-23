@@ -1,4 +1,5 @@
-import { dbpaths } from "@/data/db";
+import { dbpaths, verifyDeployment, watchServer } from "@/data/db";
+import { restoreServer } from "@/data/serverProfiles";
 import * as NetInfo from "@react-native-community/netinfo";
 import { AppState } from "react-native";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -20,7 +21,7 @@ const initial: NetworkState = {
 const NetworkContext = createContext<(NetworkState & { refresh: () => void }) | null>(null);
 
 export async function checkServer(origin: string, signal?: AbortSignal) {
-    if (!origin) return null;
+    if (!origin || !await verifyDeployment(origin, true)) return null;
     const response = await fetch(origin + "/", { signal, redirect: "error", credentials: "omit", cache: "no-store" });
     if (!response.ok) return null;
     const body = await response.json();
@@ -29,6 +30,19 @@ export async function checkServer(origin: string, signal?: AbortSignal) {
 }
 
 export function NetworkProvider({ children }: { children: React.ReactNode }) {
+    const [origin, setOrigin] = useState<string>();
+    useEffect(() => {
+        let active = true;
+        const update = () => { if (active) setOrigin(dbpaths.use); };
+        const unsubscribe = watchServer(update);
+        void restoreServer().then(update);
+        return () => { active = false; unsubscribe(); };
+    }, []);
+    if (origin === undefined) return null;
+    return <Connection key={origin}>{children}</Connection>;
+}
+
+function Connection({ children }: { children: React.ReactNode }) {
     const [state, setState] = useState(initial);
     const active = useRef<AbortController | null>(null);
 

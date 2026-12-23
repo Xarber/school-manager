@@ -5,27 +5,27 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 
 | ID | Work | State | Dependencies / next |
 | --- | --- | --- | --- |
-| SM-01 | Existing project inventory, SDK and registration | In Progress | Registration confirmed by user. Pinned SDK installed. Issuer discovery and service database read/write/revision checks passed. |
-| SM-02 | Primary X-Center ID login, session, migration, AccountOverview, full profile | In Progress | Callback, pickup, AccountOverview and fresh legacy verification/link flow are implemented. Verify isolated migration and profile on web and native. |
-| SM-03 | X-Center service storage, private user container, data migration | In Progress | Database key verified. Service data and private preferences implemented in part. Inventory and reconcile remaining legacy records before cutover. |
-| SM-04 | Friends list and chat/class/school feeds | In Progress | Optional friend import, direct and group conversations in source. Verify consent and live recipient access. |
-| SM-05 | School verification and institutional email | In Progress | Institutional email, single-use QR, events and school management in source. Verify camera and live mail. |
-| SM-06 | Resources/link/file upload | In Progress | Linked and uploaded resources use verified service storage. Device upload/download and legacy file migration remain. |
-| SM-07 | Scheduled exams, restricted recipients (SEN/DSA) | In Progress | Recipient selection and read enforcement implemented, with unit coverage. Verify booking UI and API across roles. |
-| SM-08 | Offline sync and local guest class | In Progress | Offline subjects, lessons and homework creation implemented. Versioned replay tested with substitutes. Verify guest and managed runtime flows. |
-| SM-09 | Personal homework and exams, grades and goal calculations | In Progress | Private account data, local/offline operation |
-| SM-10 | Teacher requests and parent accounts | In Progress | Explicit approval and safe role boundaries |
-| SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | In Progress | Existing AI implementation and on-device runtime review |
-| SM-12 | Calendar integration, push, home-screen quick actions | Queued | Existing native integrations; actual device validation |
-| SM-13 | Schools, events, school documents/modules, administration, attendance | In Progress | School verification, staff authorization, privacy |
-| SM-14 | Custom server hosting and trust | Queued | Tauri, deployment and trust boundary |
+| SM-01 | Existing project inventory, SDK and registration | Implemented | Keep inventory aligned with desktop hosting and release metadata. Pinned issuer and service store probes passed. |
+| SM-02 | Primary X-Center ID login, session, migration, AccountOverview, full profile | Implemented | 326765e and 19074c7. Isolated migration, recovery and browser/device adapters passed. Verify actual sign-in, user consent, FIDO and verified release links. |
+| SM-03 | X-Center service storage, private user container, data migration | Implemented | 2ea1154 and 5cfa555. Interrupted import, account isolation and expiry tests passed. Reconcile a separately authorized source before cutover. |
+| SM-04 | Friends list and chat/class/school feeds | Implemented | ed741eb. Role and friendship changes passed in isolation. Verify the live consent flow and cross-device conversation. |
+| SM-05 | School verification and institutional email | Implemented | 8a7d566 and ed741eb. Email plus QR endpoint checks passed. Live delivery and camera validation remain. |
+| SM-06 | Resources/link/file upload | Implemented | 2ea1154. Interrupted transfer and stored metadata checks passed with the SDK adapter. Verify real device uploads and recovery. |
+| SM-07 | Scheduled exams, restricted recipients (SEN/DSA) | Implemented | See SM-21. Verify actual booking screens and changing eligibility. |
+| SM-08 | Offline sync and local guest class | In Progress | c3537dc and e6acc12. Verify guest setup, offline changes, conflicts and reconnect with the web client. |
+| SM-09 | Personal homework and exams, grades and goal calculations | Implemented | f0ea92f and fedf9c5. Exercise private entries and grade goals in the running client. |
+| SM-10 | Teacher requests and parent accounts | Implemented | fedf9c5. Role and family approval checked in isolation. Client interaction remains. |
+| SM-11 | Search, filters, local LLM and study sessions, exercise PDF and resource summaries | Implemented | 43c84e6. Search and worksheet tests passed. Test rendering and available on-device models separately. |
+| SM-12 | Calendar integration, push, home-screen quick actions | Implemented | 44f44be and 9f57933. Check opt-in notifications, shortcuts and native calendars on devices with configured services. |
+| SM-13 | Schools, events, school documents/modules, administration, attendance | Implemented | 8a7d566 and fedf9c5. Verify client role boundaries and live membership setup. |
+| SM-14 | Custom server hosting and trust | In Progress | Complete signed server discovery, desktop controls and isolated switching. The local Rust launcher reports no installed toolchains. |
 | SM-15 | Feedback/ideas, optimization, themes/icons and animations | In Progress | Existing design, lint and features |
 | SM-16 | UADS infrastructure and release readiness | In Progress | Registry, schema and validator in source. Structural validation passed for 52 sections. CI and functional gates remain. |
 | SM-17 | Final validation and integration | Queued | All implementation/independent preparation before build; preserve established channels |
 | SM-18 | Voter feedback and layout usability | In Progress | Offline entry, creation and README quick start implemented. Verify actual guest flow and review desktop styling and theme discovery. |
 | SM-19 | Android picker crashes | In Progress | Date picker wrapper and Android subject rows implemented. Schedule subject controls replaced. Test on Android. |
 | SM-20 | PWA landing, onboarding and changelogs | In Progress | Root landing, tour and release archive in source. Validate install/offline and add platform screenshot evidence, release tooling and Developer Mode notes. |
-| SM-21 | Timetable-based scheduled exams and DSA priority | In Progress | Normal priority, extends SM-07 and SM-08. Compare the reference project with current booking behavior after the pause. |
+| SM-21 | Timetable-based scheduled exams and DSA priority | Implemented | fa57473 and 7d6f2b4. Timetable slots, phase changes, conditional booking and permissions tested. Check the browser, native and reminder surfaces. |
 | SM-22 | Keep views clean and focused throughout the overhaul | In Progress | Applies across all UI work. Review existing and new views on mobile and desktop. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. No production changes or credential rotation authorized.
@@ -154,3 +154,13 @@ Device integration reached origin/testing at 9f57933. SM-02 and SM-12 lock follo
 437becc covers the native lock. SM-02 now handles an exact HTTPS Android return, same-origin browser reads and explicit in-app confirmation after an approved browser handoff. Five app and five API tests passed, including original account migration. TypeScript and targeted lint passed. The published v1.0.5 APK matched the GitHub SHA-256 digest and identified a debug certificate. Verified production App Links and updating that package in place are blocked on an authorized release signing and data continuity plan. No signing material, runtime service or release changed. The Mac now has over 9 GiB available after the user's cleanup. No additional cache cleanup is necessary.
 
 Next check account recovery and scope changes against the SDK, abandoned login cleanup and safe interrupted imports. Release validation and physical-device tests remain separate.
+
+### SM-02, SM-03, SM-06 and SM-14
+
+19074c7 reached origin/testing. 7c769c7 restored both invitation formats. 5cfa555 and 2ea1154 cover expiring credentials, safe retries, transfer verification and the source inventory script. See TESTING.md for scoped evidence. No live imports, credential changes or mail were attempted. The most recent server suite passed 44 checks.
+
+For SM-14 use each installation's independent X-Center registration and service container. A code shared by the operator pins its HTTPS origin and public server key. Test a fresh challenge before activation and on reconnect. Keep the default server usable, forbid switching active accounts, avoid forwarding cookies or tokens during tests and separate session storage by deployment. Use the existing Tauri shell for server management with independent operator authorization. Desktop runtime checks need an installed Rust toolchain or an authorized remote build. Do not start a build until SM-17.
+
+### SM-14, independent hosting
+
+d71c6ad implements the optional server proof and operator API. The client now verifies proof and callback ownership before sending credentials, binds a server switch to a signed-out state and guards desktop sign-in separately. The API and client adapter tests passed. No operator credentials were generated. No development server or deployment was changed. Finish wiring the developer entry and verify desktop UI when a Rust build is available. See HOSTING.md and TESTING.md.

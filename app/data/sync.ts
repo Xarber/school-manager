@@ -3,6 +3,7 @@ import * as TaskManager from "expo-task-manager";
 import { AppState, Platform } from "react-native";
 import { apiFetch } from "@/utils/apiFetch";
 import { readAccount, watchAccount } from "@/utils/accountStorage";
+import { restoreServer } from "./serverProfiles";
 import { dbpaths } from "./db";
 import { devMode } from "./devMode";
 import { Change, clearCachedRecords, flush, pendingChanges, protectLegacyQueue, SyncState } from "./outbox";
@@ -32,6 +33,7 @@ export async function sendChange(edit: Change, token: string) {
 }
 
 export async function syncNow(refresh = true) {
+    await restoreServer();
     const account = await current();
     if (!account.xcenter || !account.active || account.origin !== dbpaths.use) return;
     const pending = await pendingChanges(account);

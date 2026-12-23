@@ -1,3 +1,4 @@
+import { isDesktop } from "@/utils/desktop";
 import { useEffect } from "react";
 import Head from 'expo-router/head';
 import { Platform } from 'react-native';
@@ -52,16 +53,16 @@ export default function HtmlHead({
     username,
 }: Props) {
     useEffect(() => {
-        if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        if (Platform.OS === "web" && !isDesktop && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
             void navigator.serviceWorker.register("/service-worker.js").catch(() => {});
         }
     }, []);
 
-    if (Platform.OS !== "web") return null;
+    if (Platform.OS !== "web" || isDesktop) return null;
 
     return (
         <Head>
-            {manifest != undefined && <link rel="manifest" href={manifest} />}
+            {manifest !== undefined && <link rel="manifest" href={manifest} />}
 
             <meta property="og:type" content={type} />
             {title && <title>{title}</title>}
