@@ -218,6 +218,15 @@ test('legacy OTP proves ownership, migrates once and keeps class, member and ass
     const { call, begin, service, client, log } = await start(t);
     await assert.rejects(accountFor(service, client, identity), { status: 409 });
     const email = identity.email;
+    const speakeasy = require('speakeasy');
+    const seed = speakeasy.generateSecret({ length: 24 }).base32;
+    await Account.updateOne({ _id: account.id }, { $set: { 'otpbackup.base32': seed } });
+    const passcode = speakeasy.totp({ secret: seed, encoding: 'base32' });
+    const restored = await call('auth/verify', { email, code: passcode });
+    await call('auth/verify', { email, code: passcode }, 400);
+    await call('account/xcenter/start', { challenge: hash(opaque()), migrate: true }, 403,
+        { Authorization: 'Bearer ' + restored.token });
+
     await call('auth/send', { email });
     const code = log.mail[0].text.match(/\b\d{6}\b/)[0];
     assert.notEqual((await Verification.findOne({ email })).code, code);

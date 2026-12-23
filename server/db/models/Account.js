@@ -12,6 +12,7 @@ const AccountSchema = new Schema({
     otpbackup: {
         base32: {type: String, required: false},
         otpauth_url: {type: String, required: false},
+        lastStep: { type: Number, min: 0 },
     },
     addedAt: {type: String, required: true},
     editedAt: {type: Number, required: true},

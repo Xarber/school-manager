@@ -45,3 +45,9 @@ On Android, the direct variant rechecks its installer source, allows only the in
 The non-destructive migration window still allows reading existing classes. Use the same member projection for peers, class lists, class invitations, senders and replies. It contains the member ID, first name, surname and role. A user's own account response remains separate. Object IDs used for legacy records must be scalar IDs. Legacy handler failures return their localized public error. Do not send database exceptions, query input or connection strings in responses or logs. The request correlation ID, operation, status and elapsed time remain available for investigating failures.
 
 The isolated migration test now reads the old roster and a single member before linking, checks the allowed fields, verifies malformed selectors are rejected, injects a database failure, and confirms unsuccessful reads disclose no record or exception details. The same test verifies class IDs and the new account after migration.
+
+### Legacy verification
+
+The email challenge is consumed by a conditional delete. The older authenticator fallback claims the accepted 30-second step in the same account document and refuses replay, including a code accepted with clock skew. That fallback cannot authorize a permanent link. Limit verification attempts by address and by the combination of source IP and address. A family contact cannot use the student's authenticator. The migration test covers replay and the separate ownership proof.
+
+The local `createSecret` helper preserves the existing AUTH_SECRET command. For an empty installation `npm run createSecret -- --jwt` initializes only an absent JWT_SECRET, without printing it. The script refuses to replace environment or file values. Never run this as a rotation procedure. Provider credentials and the Android signing identity are configured separately.

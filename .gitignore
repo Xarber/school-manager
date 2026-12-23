@@ -2,3 +2,16 @@
 */.DS_Store
 binaries
 todo.txt
+# Local configuration, private signing material and service credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.key
+*.pem
+google-services.json
+GoogleService-Info.plist

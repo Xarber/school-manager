@@ -1,39 +1,35 @@
-const speakeasy = require('speakeasy');
-const fs = require('fs');
-const path = require('path');
+// SPDX-License-Identifier: AGPL-3.0-only
+const { constants, openSync, fchmodSync, readFileSync, appendFileSync, closeSync } = require('node:fs');
+const { randomBytes } = require('node:crypto');
+const { join } = require('node:path');
+const { parse } = require('dotenv');
 
-function generate2FA() {
-  const length = Math.floor(Math.random() * 51) + 100;
-
-  const secret = speakeasy.generateSecret({
-    length,
-    name: `App`
-  });
-
-  return secret.base32;
+// Preserve the old helper for existing scripts. --jwt initializes a new
+// installation only. Neither mode replaces or prints a configured secret.
+function initialize(file, key) {
+    if (!['AUTH_SECRET', 'JWT_SECRET'].includes(key) || key in process.env) return false;
+    const fd = openSync(file, constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
+    try {
+        const previous = readFileSync(fd, 'utf8');
+        if (key in parse(previous)) return false;
+        fchmodSync(fd, 0o600);
+        const separator = !previous || previous.endsWith('\n') ? '' : '\n';
+        appendFileSync(fd, separator + key + '=' + randomBytes(48).toString('hex') + '\n');
+        return true;
+    } finally {
+        closeSync(fd);
+    }
 }
 
-function updateEnv(key, value) {
-  const envPath = path.join(__dirname, '..', '.env'); // adjust if needed
-  let env = '';
-
-  if (fs.existsSync(envPath)) {
-    env = fs.readFileSync(envPath, 'utf8');
-  }
-
-  const regex = new RegExp(`^${key}=.*$`, 'm');
-
-  if (regex.test(env)) {
-    env = env.replace(regex, `${key}=${value}`);
-  } else {
-    env += `\n${key}=${value}`;
-  }
-
-  fs.writeFileSync(envPath, env.trim() + '\n');
+if (require.main === module) {
+    try {
+        const key = process.argv[2] === '--jwt' ? 'JWT_SECRET' : 'AUTH_SECRET';
+        const created = initialize(join(__dirname, '..', '.env'), key);
+        console.log(created ? 'Stored a new local secret.' : 'The configured secret was left unchanged.');
+    } catch {
+        console.error('Cannot initialize credentials. Check the local configuration file and its permissions.');
+        process.exitCode = 1;
+    }
 }
 
-const secret = generate2FA();
-
-updateEnv('AUTH_SECRET', secret);
-
-console.log('New AUTH_SECRET saved:', secret);
+module.exports = { initialize };

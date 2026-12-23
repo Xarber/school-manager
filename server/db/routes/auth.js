@@ -2,7 +2,7 @@ const { deliverToken } = require('../webSession');
 const express = require('express');
 const { codeDigest } = require('../mail');
 const crypto = require('crypto');
-const { UserInfo, UserData } = require('../models/User'); // Adjust path
+const { UserInfo, UserData } = require('../models/User');
 const { Account } = require('../models/Account');
 const { Verification } = require('../models/Verification');
 const { Debug } = require('../models/Debug');
@@ -12,13 +12,23 @@ const speakeasy = require('speakeasy');
 const handlebars = require('handlebars');
 const fs = require('fs');
 
-function verify2FA(user, token, window = 1) {
-  return speakeasy.totp.verify({
-    secret: user.base32,
-    encoding: 'base32',
-    token: token,
-    window // tolleranza (±30 sec)
-  });
+// A legacy authenticator can restore read access. Only a fresh owner
+// email or a verified passkey can authorize the permanent account link.
+async function useAuthenticator(account, token) {
+  const secret = account.otpbackup?.base32;
+  if (!secret) return false;
+  const time = Math.floor(Date.now() / 1000);
+  const match = speakeasy.totp.verifyDelta({ secret, encoding: 'base32', token, time, step: 30, window: 1 });
+  if (!match) return false;
+  const step = Math.floor(time / 30) + match.delta;
+
+  // Claim the matched time step atomically, including a code accepted
+  // with clock skew. Two requests cannot both use the same window.
+  const result = await Account.updateOne({
+    _id: account._id, active: true, locked: { $ne: true }, 'otpbackup.base32': secret,
+    $or: [{ 'otpbackup.lastStep': { $exists: false } }, { 'otpbackup.lastStep': { $lt: step } }],
+  }, { $set: { 'otpbackup.lastStep': step } });
+  return result.modifiedCount === 1;
 }
 
 // Middleware to validate JWT token and attach req.user
@@ -121,11 +131,12 @@ router.post(paths.authenticateOtp, async (req, res) => {
     const email = normaliseEmail(req.body.email);
     const code = typeof req.body.code === 'string' ? req.body.code.trim() : null;
     if (!code || !email || !/^\d{6}$/.test(code)) return res.status(400).json({ error: req.t("errors.code_email_required") });
-    if (!limitAttempts('verify', `${req.ip}:${email}`, 10, 15 * 60 * 1000)) {
+    if (!limitAttempts('verify', `${req.ip}:${email}`, 10, 15 * 60 * 1000)
+        || !limitAttempts('verify-email', email, 15, 15 * 60 * 1000)) {
       return res.status(429).json({ error: 'Too many verification attempts. Try again later.' });
     }
 
-    // Check if user exists
+    // Only existing School Manager accounts can use this migration route.
     let isParent = false;
     let userInfo = await UserInfo.findOne({ email: emailQuery(email) });
     if (!userInfo) {
@@ -144,8 +155,7 @@ router.post(paths.authenticateOtp, async (req, res) => {
     const verification = await Verification.findOneAndDelete({
       email, code: codeDigest('legacy', email, code), createdAt: { $gt: new Date(Date.now() - 300_000) },
     });
-    const backupCode = account.otpbackup?.base32 && verify2FA(account.otpbackup, code);
-    if (!verification && !backupCode) {
+    if (!verification && (isParent || !await useAuthenticator(account, code))) {
       return res.status(400).json({ error: req.t("errors.invalid_otp") });
     }
 
