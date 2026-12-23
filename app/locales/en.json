@@ -46,16 +46,16 @@
             "return": "About School Manager"
         },
         "offline": {
-            "title": "Start with your offline class",
-            "description": "Open Profile → Offline class → Subjects to create your first subject. Add lessons and homework from the Registry. This class stays on the device."
+            "title": "Your first subject",
+            "description": "Choose Add subject on Home, then add a lesson or homework. Your offline class stays on this device."
         },
         "calendar": {
-            "title": "See what’s coming up",
-            "description": "The Calendar brings deadlines and exams together. Open a date to see what’s planned."
+            "title": "Plan your week",
+            "description": "Add lesson times to each subject. Pick a day in Calendar to see your timetable, homework and exams together."
         },
         "shared": {
-            "title": "Join a shared class",
-            "description": "Sign in with X-Center ID and use an invitation from your teacher. Teachers manage subjects and publish lessons for the class."
+            "title": "Book an oral exam",
+            "description": "To join a shared class, sign in with X-Center ID and use your teacher’s invitation. Open an exam in the register to choose a time."
         },
         "skip": "Skip",
         "back": "Back",
@@ -2154,5 +2154,59 @@
         "shared": "Only selected changes go to your personal container. This never publishes ideas to GitHub.",
         "viewRelease": "Read release notes",
         "sortTitle": "Title"
+    },
+    "samples": {
+        "title": "Render screenshots",
+        "enable": "Sample data",
+        "enabled": "Sample data is on in the preview only.",
+        "help": "Use a separate, local preview. Bookings, messages and grades here never reach your account.",
+        "preview": "Preview",
+        "capture": "Capture",
+        "captures": "Captured screens",
+        "device": "Device",
+        "theme": "Appearance",
+        "light": "Light",
+        "dark": "Dark",
+        "feature": "Screen",
+        "all": "All screens",
+        "latest": "New this version",
+        "outdated": "Missing or changed",
+        "current": "Selected screen",
+        "scope": "Capture group",
+        "render": "Render",
+        "refresh": "Regenerate",
+        "save": "Export PNG",
+        "zip": "Export archive",
+        "failure": "Couldn’t capture this view. Try again on the current device.",
+        "complete": "This view is current.",
+        "clear": "Clear previews",
+        "progress": "Capturing %{current} of %{total}",
+        "agenda": "Daily agenda",
+        "calendar": "Calendar",
+        "booking": "Scheduled exams",
+        "chat": "Class chat",
+        "grades": "Grades and goals",
+        "study": "Practice sheet",
+        "math": "Mathematics",
+        "literature": "Literature",
+        "physics": "Physics",
+        "topic": "Waves and sound",
+        "exercise": "Exercises 8 to 12",
+        "reading": "The Odyssey",
+        "algebra": "Quadratic equations",
+        "lab": "Measuring frequency",
+        "notes": "Sound travels in waves through a medium. Frequency counts the number of cycles each second. The unit is the hertz.",
+        "first": "Which room are we in for physics tomorrow?",
+        "second": "Lab 2. Bring your notes from Monday.",
+        "third": "Thanks! I’ll bring our tuning forks too.",
+        "fourth": "We can compare the frequencies in pairs.",
+        "reference": "Live sample preview",
+        "webDesktop": "Desktop browser",
+        "webMobile": "Mobile browser",
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "androidPhone": "Android phone",
+        "androidTablet": "Android tablet",
+        "desktop": "Desktop app"
     }
 }

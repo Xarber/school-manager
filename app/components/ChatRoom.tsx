@@ -13,7 +13,7 @@ import { useSchoolAction } from "@/utils/useSchoolQuery";
 const t = (key: string) => i18n.t("chat." + key);
 type Batch = { messages: ChatMessage[]; nextCursor?: string };
 
-function Bubble({ item, remove, busy }: { item: ChatMessage; remove: () => void; busy: boolean }) {
+export function Bubble({ item, remove, busy }: { item: ChatMessage; remove: () => void; busy: boolean }) {
     const theme = useTheme();
     const [expanded, setExpanded] = useState(false);
     const color = item.mine ? "#fff" : theme.text;

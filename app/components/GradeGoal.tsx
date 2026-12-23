@@ -5,10 +5,10 @@ import { formatMark } from "./Results";
 import { Field, Note, Section } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("register." + key);
-type Props = { grades: Grade[]; maximum: number };
+type Props = { grades: Grade[]; maximum: number; initialTarget?: string };
 
-export default function GradeGoal({ grades, maximum }: Props) {
-    const [goal, setGoal] = useState("");
+export default function GradeGoal({ grades, maximum, initialTarget = "" }: Props) {
+    const [goal, setGoal] = useState(initialTarget);
     const [first, setFirst] = useState("");
     const { average, count } = gradeStats(grades);
     const target = parseScore(goal);

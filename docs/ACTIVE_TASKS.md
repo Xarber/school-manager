@@ -172,3 +172,7 @@ d71c6ad implements the optional server proof and operator API. The client now ve
 ### SM-15, Ideas
 
 9616529 and its parent commits reached origin/testing. The project collection had no pending, approved or deferred items. The new Ideas screen provides offline capture and reviewed transfer with optional private user-container copies. Client and server tests passed. Keep the public project collection separate. Next add the isolated sample renderer for SM-20, then complete visual and release work before the build gate.
+
+### SM-20, onboarding and screenshot capture
+
+4883cdc added Ideas. The new isolated capture screen, first-visit policy and responsive tour have seven passing source tests. The release check rejected the missing platform evidence as expected. Run browser capture after the application build gate, obtain device-specific archives from actual targets, and review the images. Keep the labelled preview for unavailable platforms. Dependency compatibility now calls for eleven SDK 58 patches before runtime validation.

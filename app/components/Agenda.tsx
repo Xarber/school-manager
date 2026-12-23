@@ -76,7 +76,7 @@ const icons = {
     session: "timer-outline", goal: "flag-outline",
 } as const;
 
-export function AgendaRow({ item, withDay }: { item: Activity; withDay?: boolean }) {
+export function AgendaRow({ item, withDay, preview }: { item: Activity; withDay?: boolean; preview?: boolean }) {
     const theme = useTheme();
     const meta = [
         item.personal && t("private"), i18n.t("planner." + item.kind), item.subject,
@@ -85,7 +85,7 @@ export function AgendaRow({ item, withDay }: { item: Activity; withDay?: boolean
     ].filter(Boolean).join(" · ");
     const accent = theme.type === "light" ? "#124f9d" : "#b5d5ff";
     return (
-        <Pressable onPress={() => openActivity(item)} accessibilityRole="button"
+        <Pressable disabled={preview} onPress={() => openActivity(item)} accessibilityRole="button"
             style={({ pressed }) => [styles.activity, { opacity: pressed ? 0.65 : 1 }]}>
             <View style={styles.time}>
                 <Ionicons accessible={false} color={accent} name={item.completed ? "checkmark-circle" : icons[item.kind]} size={20} />
@@ -104,7 +104,12 @@ export function AgendaRow({ item, withDay }: { item: Activity; withDay?: boolean
     );
 }
 
-export function PeriodList({ agenda, day }: { agenda: Agenda; day: string }) {
+export type DayAgenda = Pick<Agenda, "items" | "loading" | "incomplete"> & {
+    subjects: Pick<Agenda["subjects"][number], "_id" | "name">[];
+    group: Pick<Agenda["group"], "schedule">;
+};
+
+export function PeriodList({ agenda, day, preview }: { agenda: DayAgenda; day: string; preview?: boolean }) {
     const theme = useTheme();
     const entries = periodsOn(day, agenda.group.schedule, agenda.subjects);
     if (!entries.length) return null;
@@ -116,8 +121,26 @@ export function PeriodList({ agenda, day }: { agenda: Agenda; day: string }) {
                     <Note strong>{period.names.join(" · ") || i18n.t("components.unloaded.subject.title")}</Note>
                 </View>
             ))}
-            <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline" onPress={() => router.push("/registry/schedule")} />
+            {!preview && <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline" onPress={() => router.push("/registry/schedule")} />}
         </View>
+    );
+}
+
+export function AgendaDay({ agenda, day, tomorrow, preview }: {
+    agenda: DayAgenda; day: Date; tomorrow?: boolean; preview?: boolean;
+}) {
+    const date = dayKey(day);
+    const list = agenda.items.filter(item => dayKey(item.date) === date && !item.completed);
+    const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
+    return (
+        <Section title={tomorrow ? i18n.t("home.tomorrow.title") : t("today")} icon={tomorrow ? "calendar-outline" : "sunny-outline"}>
+            <Note>{formatDay(day)}</Note>
+            <PeriodList agenda={agenda} day={date} preview={preview} />
+            {list.slice(0, 6).map(item => <AgendaRow key={item.id} item={item} preview={preview} />)}
+            {!agenda.loading && !agenda.incomplete && !list.length && !periods.length && <Note>{t("clear")}</Note>}
+            {!preview && <Action label={t("viewDay")} icon="calendar-outline"
+                onPress={() => router.push({ pathname: "/calendar", params: { day: date } })} />}
+        </Section>
     );
 }
 

@@ -46,16 +46,16 @@
             "return": "Informazioni su School Manager"
         },
         "offline": {
-            "title": "Inizia dalla classe offline",
-            "description": "Apri Profilo → Classe offline → Materie per creare la prima materia. Aggiungi lezioni e compiti dal Registro. Questa classe rimane sul dispositivo."
+            "title": "La tua prima materia",
+            "description": "Seleziona Aggiungi materia nella Home, poi crea una lezione o un compito. La classe offline resta su questo dispositivo."
         },
         "calendar": {
-            "title": "Controlla i prossimi impegni",
-            "description": "Il Calendario raccoglie scadenze e verifiche. Apri una data per vedere gli impegni."
+            "title": "Organizza la settimana",
+            "description": "Aggiungi le ore di lezione alle materie. Scegli un giorno nel Calendario per vedere l’orario, i compiti e le verifiche."
         },
         "shared": {
-            "title": "Unisciti a una classe condivisa",
-            "description": "Accedi con X-Center ID e usa un invito del docente. I docenti gestiscono le materie e pubblicano lezioni per la classe."
+            "title": "Prenota un’interrogazione",
+            "description": "Per entrare in una classe condivisa, accedi con X-Center ID e usa l’invito del docente. Apri un’interrogazione nel Registro per scegliere l’orario."
         },
         "skip": "Salta",
         "back": "Indietro",
@@ -2150,5 +2150,59 @@
         "shared": "Solo le modifiche scelte vengono inviate al tuo spazio personale. Le idee non vengono pubblicate su GitHub.",
         "viewRelease": "Leggi le novità",
         "sortTitle": "Titolo"
+    },
+    "samples": {
+        "title": "Genera schermate",
+        "enable": "Dati di esempio",
+        "enabled": "I dati di esempio sono attivi solo nell’anteprima.",
+        "help": "Usa un’anteprima locale separata. Prenotazioni, messaggi e voti di esempio non raggiungono il tuo account.",
+        "preview": "Anteprima",
+        "capture": "Acquisisci",
+        "captures": "Schermate acquisite",
+        "device": "Dispositivo",
+        "theme": "Aspetto",
+        "light": "Chiaro",
+        "dark": "Scuro",
+        "feature": "Schermata",
+        "all": "Tutte le schermate",
+        "latest": "Novità di questa versione",
+        "outdated": "Mancanti o modificate",
+        "current": "Schermata selezionata",
+        "scope": "Gruppo di schermate",
+        "render": "Genera",
+        "refresh": "Rigenera",
+        "save": "Esporta PNG",
+        "zip": "Esporta archivio",
+        "failure": "Impossibile acquisire questa vista. Riprova sul dispositivo in uso.",
+        "complete": "La vista è aggiornata.",
+        "clear": "Cancella anteprime",
+        "progress": "Acquisizione %{current} di %{total}",
+        "agenda": "Agenda del giorno",
+        "calendar": "Calendario",
+        "booking": "Interrogazioni programmate",
+        "chat": "Chat di classe",
+        "grades": "Voti e obiettivi",
+        "study": "Scheda di esercizi",
+        "math": "Matematica",
+        "literature": "Letteratura",
+        "physics": "Fisica",
+        "topic": "Onde e suono",
+        "exercise": "Esercizi da 8 a 12",
+        "reading": "Odissea",
+        "algebra": "Equazioni di secondo grado",
+        "lab": "Misurare la frequenza",
+        "notes": "Il suono si propaga attraverso un mezzo sotto forma di onde. La frequenza indica il numero di cicli al secondo. Si misura in hertz.",
+        "first": "In che aula siamo domani per fisica?",
+        "second": "Laboratorio 2. Porta gli appunti di lunedì.",
+        "third": "Grazie! Porto anche i nostri diapason.",
+        "fourth": "Possiamo confrontare le frequenze a coppie.",
+        "reference": "Anteprima dal vivo con dati di esempio",
+        "webDesktop": "Browser desktop",
+        "webMobile": "Browser per smartphone",
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "androidPhone": "Telefono Android",
+        "androidTablet": "Tablet Android",
+        "desktop": "App desktop"
     }
 }

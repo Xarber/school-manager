@@ -13,6 +13,7 @@ import { isDesktop } from "@/utils/desktop";
 import { Action, Note, Page, Section } from "./SchoolControls";
 import { CopyText } from "./ServerSwitcher";
 import { Disclosure, OptionLine } from "./OptionList";
+import { SampleOptions } from "./ScreenshotStudio";
 import { useDeveloper } from "./DeveloperGate";
 
 const t = (key: string) => i18n.t("developer." + key);
@@ -23,7 +24,7 @@ export function DeveloperEntry() {
     const enabled = useDeveloper();
     return (
         <View style={{ padding: 12 }}>
-            <Pressable onPress={developer.tap} accessibilityRole="button"
+            <Pressable testID="school-version" onPress={developer.tap} accessibilityRole="button"
                 style={{ minHeight: 48, justifyContent: "center", alignItems: "center" }}>
                 <Text style={{ color: theme.text, fontSize: 15 }}>{version}</Text>
             </Pressable>
@@ -90,6 +91,7 @@ export default function DeveloperOptions() {
             <Section title={t("tools")} icon="construct-outline">
                 <OptionLine icon="bulb-outline" title={i18n.t("ideas.title")}
                     onPress={() => router.push("/profile/settings/ideas")} />
+                <SampleOptions />
                 <OptionLine icon="server-outline" title={i18n.t("hosting.title")}
                     onPress={() => router.push("/profile/settings/servers")} />
                 <OptionLine icon="git-commit-outline" title={t("technical")}

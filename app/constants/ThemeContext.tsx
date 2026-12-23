@@ -132,6 +132,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
+// Preview a color scheme without changing device appearance or its app icon.
+export function PreviewTheme({ scheme, children }: { scheme: "light" | "dark"; children: React.ReactNode }) {
+    return <ThemeContext.Provider value={scheme}>{children}</ThemeContext.Provider>;
+}
+
 export function useThemeContext() {
     return useContext(ThemeContext);
 }

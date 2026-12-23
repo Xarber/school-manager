@@ -1,0 +1,33 @@
+{
+    "schemaVersion": 1,
+    "features": [
+        "agenda",
+        "calendar",
+        "booking",
+        "chat",
+        "grades",
+        "study"
+    ],
+    "newFeatures": [
+        "agenda",
+        "calendar",
+        "booking",
+        "chat",
+        "grades",
+        "study"
+    ],
+    "devices": [
+        "webDesktop",
+        "webMobile",
+        "iphone",
+        "ipad",
+        "androidPhone",
+        "androidTablet",
+        "desktop"
+    ],
+    "themes": [
+        "light",
+        "dark"
+    ],
+    "captures": []
+}

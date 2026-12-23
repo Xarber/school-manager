@@ -71,7 +71,7 @@ export function assembleAgenda(source: Sources) {
         .sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id));
 }
 
-export function periodsOn(day: string, week: WeekSchedule[], subjects: SubjectData[]) {
+export function periodsOn(day: string, week: WeekSchedule[], subjects: Pick<SubjectData, "_id" | "name">[]) {
     const date = onDay(new Date(2000, 0, 1, 12), day);
     if (!date) return [];
     const periods = week.find(item => item.day === date.getDay())?.hours ?? [];

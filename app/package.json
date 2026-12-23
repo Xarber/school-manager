@@ -20,7 +20,9 @@
     "syncLocales": "node ./scripts/sync-locales.js",
     "build-context": "node ./scripts/ci/build-context.js",
     "test": "node --test tests/*.test.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "screenshots": "node scripts/ci/screenshots.js",
+    "capture:web": "node scripts/ci/capture-web.js"
   },
   "web": {
     "bundler": "metro"
@@ -43,6 +45,7 @@
     "@tauri-apps/api": "2.10.1",
     "@xcenter-id/client": "file:../vendor/xcenter-id-client-0.8.0.tgz",
     "babel-plugin-module-resolver": "^5.0.2",
+    "base64-js": "1.5.1",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.1.0",
     "expo": "~58.1.4",
@@ -85,6 +88,8 @@
     "expo-task-manager": "~58.0.16",
     "expo-updates": "~58.0.24",
     "expo-web-browser": "~58.1.0",
+    "fflate": "0.8.4",
+    "html2canvas-pro": "2.6.9",
     "i18n-js": "^4.5.3",
     "jsonc-parser": "^3.3.1",
     "pdf-lib": "1.17.1",
@@ -105,15 +110,19 @@
     "react-native-swipe-list-view": "^3.2.9",
     "react-native-tab-view": "^4.3.4",
     "react-native-toast-message": "^2.3.3",
+    "react-native-view-shot": "6.1.1",
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.3",
     "zustand": "^5.0.11"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "axe-core": "4.14.1",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
+    "globals": "^14.0.0",
     "patch-package": "^8.0.1",
+    "playwright-core": "1.66.1",
     "typescript": "~6.0.3"
   },
   "private": true

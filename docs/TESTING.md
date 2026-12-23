@@ -73,3 +73,7 @@ Ten sign-in and session tests and three server-hosting checks passed after addin
 ### Offline ideas
 
 Four client tests passed for history, reopening, verification references, invalid files, merge choices, filtering, restart, account isolation and stale editors. A test comparing objects created by two isolated JavaScript contexts initially compared different array prototypes. It now compares the actual persisted JSON after reloading. The independent API test passed for account isolation, stale revisions, removal and invalid implementation status. TypeScript and targeted lint passed. Live device file dialogs and account grants remain unverified.
+
+### Welcome and screenshot tooling
+
+Seven client tests passed for new and existing installations, replay, sample reset, deterministic content, device and theme matching, PNG parsing, capture paths and host isolation. TypeScript and targeted lint passed after using the React Native 0.88 component reference type and declaring the Node environment for repository scripts. The structural screenshot check passed. The release gate correctly rejected all seven missing device groups. A fresh Expo compatibility check reported eleven recommended patch updates in SDK 58. These will be aligned before browser verification. No browser, camera or native screenshots have yet been generated for this revision.

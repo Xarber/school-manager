@@ -6,6 +6,7 @@ type Listener = () => void;
 export function makeDeveloperSession(now = Date.now) {
     const listeners = new Set<Listener>();
     let active = false;
+    let samples = false;
     let count = 0;
     let lastTap = 0;
     let backgroundAt: number | undefined;
@@ -23,6 +24,7 @@ export function makeDeveloperSession(now = Date.now) {
         lastTap = 0;
         if (!active) return;
         active = false;
+        samples = false;
         for (const listener of listeners) listener();
     }
 
@@ -56,6 +58,12 @@ export function makeDeveloperSession(now = Date.now) {
             return () => { listeners.delete(listener); };
         },
         current: () => active,
+        samples: () => active && samples,
+        toggleSamples() {
+            if (!active) return;
+            samples = !samples;
+            for (const listener of listeners) listener();
+        },
         navigate(path: string) {
             if (path !== "/profile" && !path.startsWith("/profile/")) close();
         },

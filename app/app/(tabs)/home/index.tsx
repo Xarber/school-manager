@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { AgendaRow, AgendaStatus, formatDay, PeriodList } from "@/components/Agenda";
+import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
 import { openPlan } from "@/components/PersonalEditor";
 import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
@@ -8,7 +8,6 @@ import { useNetworkContext } from "@/constants/NetworkContext";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
-import { periodsOn } from "@/data/agenda";
 import { addDays, dayKey } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 
@@ -29,22 +28,6 @@ export default function HomeScreen() {
     const wide = width / fontScale >= 820;
     const start = !agenda.loading && !subjects.length && agenda.canEdit;
     const canCreate = agenda.local || !!network.serverReachable;
-
-    const day = (index: number) => {
-        const date = dates[index];
-        const list = items.filter(item => dayKey(item.date) === date && !item.completed);
-        const periods = periodsOn(date, group.schedule, subjects);
-        return (
-            <Section title={index ? i18n.t("home.tomorrow.title") : t("today")} icon={index ? "calendar-outline" : "sunny-outline"}>
-                <Note>{formatDay(index ? tomorrow : today)}</Note>
-                <PeriodList agenda={agenda} day={date} />
-                {list.slice(0, 6).map(item => <AgendaRow key={item.id} item={item} />)}
-                {!agenda.loading && !agenda.incomplete && !list.length && !periods.length && <Note>{t("clear")}</Note>}
-                <Action label={t("viewDay")} icon="calendar-outline"
-                    onPress={() => router.push({ pathname: "/calendar", params: { day: date } })} />
-            </Section>
-        );
-    };
 
     return (
         <Page title={i18n.t("root.tabs.home.label")} wide refresh={agenda}>
@@ -86,8 +69,8 @@ export default function HomeScreen() {
                         </Row>
                     )}
                     <View style={[styles.columns, wide && styles.wide]}>
-                        <View style={styles.column}>
-                            {day(0)}
+                        <View style={[styles.column, wide && styles.half]}>
+                            <AgendaDay day={today} agenda={agenda} />
                             {!!late.length && (
                                 <Section title={t("missed") + " · " + late.length} icon="alarm-outline">
                                     {late.slice(-3).reverse().map(item => <AgendaRow key={item.id} item={item} withDay />)}
@@ -96,8 +79,8 @@ export default function HomeScreen() {
                             )}
                             <GradeSummary />
                         </View>
-                        <View style={styles.column}>
-                            {day(1)}
+                        <View style={[styles.column, wide && styles.half]}>
+                            <AgendaDay day={tomorrow} tomorrow agenda={agenda} />
                             <Section title={i18n.t("home.upcoming.title")} icon="school-outline">
                                 {!agenda.loading && !exams.length && <Note>{t("noExams")}</Note>}
                                 {exams.slice(0, 3).map(item => <AgendaRow key={item.id} item={item} withDay />)}
@@ -117,5 +100,6 @@ const styles = StyleSheet.create({
     heading: { gap: 12, paddingVertical: 6 },
     wide: { flexDirection: "row", alignItems: "flex-start" },
     columns: { gap: 16 },
-    column: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0, gap: 16 },
+    column: { minWidth: 0, gap: 16 },
+    half: { flex: 1 },
 });

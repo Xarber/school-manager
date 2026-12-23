@@ -12,7 +12,13 @@ Settings provides a local release archive and version-specific notes. The curren
 
 ## Screenshot evidence
 
-The iPhone tour reuses docs/screenshots/single/ip16p_homework.png from the repository's existing documented captures. This is a historical iPhone capture. Its capture date, exact source revision and physical versus simulator provenance are not recorded. It illustrates the existing homework list, not the new guest creation UI. Release-candidate iPhone, iPad, Android and web screenshots still need capture under UADS §37. No platform category is represented with an image from another category.
+The three-step tour introduces adding a subject, planning a week and booking an exam. The current locale, appearance, platform and device class determine the matching image. When a capture is missing, a labelled live preview shows the same isolated components. No iPhone image is used to illustrate a different target. The original, unversioned iPhone image remains in the historical documentation only.
+
+In Settings, tap the version three times and open Developer Options → Render screenshots. Enable **Sample data**. This mode is confined to that screen. Turning it off, leaving Profile or expiring the developer session removes the preview. Components render the same agenda, calendar, slot selection, messages, grades or worksheet as normal screens. Their inputs are deterministic fixtures from `app/data/samples.ts` with local sample IDs, no live record lookups, no action handlers and no sync. The preview has no application chrome and does not render real conversations. Choose a theme, screen and capture group. Export one PNG or the archive. Native capture uses the device running the app. A desktop web browser can preview a narrow layout.
+
+In `app`, run `npm run screenshots -- --import <archive.zip>` with an archive from an identified build. The importer validates dimensions, the enumerated filenames, capture method, release, revision and size limits before replacing a target. Review the PNGs. For a local web export, point `SCHOOL_PREVIEW` at a loopback HTTP server, optionally set `CHROME_PATH`, and run `npm run capture:web`. This opens fresh Chromium contexts in English and Italian, light and dark, on mobile and desktop viewports and checks the visible Developer Options revision. It uses no existing browser profile or external endpoints. Browser mobile emulation is web evidence only.
+
+The manifest lives at `app/assets/images/screenshots.json`. Metro loads explicit image references from `app/data/captureIndex.ts`. Check with `npm run screenshots`. The additional `-- --release` flag fails on missing variants, changed rendered dependencies or a mismatched release. An ancestor revision is retained only when the rendered dependencies match. A release still needs a visual comparison of each capture with the actual current feature.
 
 ## Android picker verification
 

@@ -41,6 +41,17 @@ export function ModelOptions({ model }: { model: Engine }) {
     );
 }
 
+export function WorksheetContent({ result, change }: { result: Result; change?: (content: string) => void }) {
+    const provenance = result.generated ? "generated" : result.tool === "exercise" ? "template" : "fromSource";
+    return (
+        <>
+            <Note>{t(provenance)}</Note>
+            <Field label={t(result.tool)} value={result.content} multiline maxLength={20000}
+                editable={!!change} style={{ maxHeight: 420, minHeight: 180 }} onChangeText={change} />
+        </>
+    );
+}
+
 function StudyResult({ result, update, source, working, setWorking }: {
     result: Result; update: (next: Result) => void; source: Source;
     working?: string; setWorking: (value?: string) => void;
@@ -78,13 +89,10 @@ function StudyResult({ result, update, source, working, setWorking }: {
             setWorking();
         }
     };
-    const provenance = result.generated ? "generated" : result.tool === "exercise" ? "template" : "fromSource";
     return (
         <Section title={result.title} icon="reader-outline">
-            <Note>{t(provenance)}</Note>
-            <Field label={t(result.tool)} value={result.content} multiline maxLength={20000}
-                editable={!working && !result.saved} style={{ maxHeight: 420, minHeight: 180 }}
-                onChangeText={content => update({ ...result, content })} />
+            <WorksheetContent result={result}
+                change={!working && !result.saved ? content => update({ ...result, content }) : undefined} />
             {result.saved ? (
                 <OptionLine title={t("saved")} icon="checkmark-circle-outline"
                     onPress={() => openPlan({ id: result.saved })} />

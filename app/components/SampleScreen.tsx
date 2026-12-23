@@ -1,0 +1,74 @@
+import { View } from "react-native";
+import { useTheme } from "@/constants/useThemes";
+import { PreviewTheme } from "@/constants/ThemeContext";
+import i18n from "@/constants/i18n";
+import { SampleFeature, samples } from "@/data/samples";
+import { worksheet } from "@/data/study";
+import { addDays } from "@/utils/schoolDates";
+import { AgendaDay } from "./Agenda";
+import { Bubble } from "./ChatRoom";
+import { ChooseSlot } from "./ExamSchedule";
+import GradeGoal from "./GradeGoal";
+import MonthGrid from "./MonthGrid";
+import { ResultLine } from "./Results";
+import { Section } from "./SchoolControls";
+import { WorksheetContent } from "./StudyEditor";
+
+const t = (key: string) => i18n.t("samples." + key);
+const ignore = () => {};
+
+type Props = {
+    feature: SampleFeature;
+    theme: "light" | "dark";
+    wide: boolean;
+};
+
+// Use the real display components, without their account, query, mutation or
+// navigation hooks. A preview never has access to a real chat or exam ID.
+function Content({ feature, wide }: Omit<Props, "theme">) {
+    const { day, agenda, schedule, messages, grades } = samples(t);
+    const theme = useTheme();
+    const sheet = feature === "study" ? worksheet(i18n.locale === "it" ? "it" : "en", t("topic"), t("notes"), "guided") : "";
+    const columns = wide && ["agenda", "calendar", "grades"].includes(feature);
+    const column = columns ? { flex: 1, minWidth: 0 } : undefined;
+    const today = <AgendaDay agenda={agenda} day={day} preview />;
+
+    return (
+        <View style={{ backgroundColor: theme.background, alignItems: "center", padding: wide ? 28 : 16 }}>
+            <View style={{ width: "100%", maxWidth: columns ? 1080 : 680, gap: 16, alignItems: "stretch",
+                flexDirection: columns ? "row" : "column" }}>
+                {feature === "agenda" && <>
+                    <View style={column}>{today}</View>
+                    {wide && <View style={column}><AgendaDay agenda={agenda} day={addDays(day, 1)} tomorrow preview /></View>}
+                </>}
+                {feature === "calendar" && <>
+                    <View style={column}>
+                        <Section><MonthGrid items={agenda.items} day={day} select={ignore} /></Section>
+                    </View>
+                    {wide && <View style={column}>{today}</View>}
+                </>}
+                {feature === "booking" && <Section title={i18n.t("examSchedule.title")} icon="calendar-outline">
+                    <ChooseSlot schedule={schedule} self="sample:self" disabled={false} now={day.getTime()} book={ignore} />
+                </Section>}
+                {feature === "chat" && <View>
+                    {messages.map(item => <Bubble key={item.id} item={item} remove={ignore} busy={false} />)}
+                </View>}
+                {feature === "grades" && <>
+                    <View style={column}>
+                        <Section title={t("physics")} icon="school-outline">
+                            {grades.map(grade => <ResultLine key={grade._id} result={grade} />)}
+                        </Section>
+                    </View>
+                    <View style={column}><GradeGoal grades={grades} maximum={10} initialTarget="8.5" /></View>
+                </>}
+                {feature === "study" && <Section title={t("topic")} icon="reader-outline">
+                    <WorksheetContent result={{ title: t("topic"), content: sheet, tool: "exercise", generated: false }} />
+                </Section>}
+            </View>
+        </View>
+    );
+}
+
+export default function SampleScreen({ theme, ...props }: Props) {
+    return <PreviewTheme scheme={theme}><Content {...props} /></PreviewTheme>;
+}

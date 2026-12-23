@@ -111,7 +111,7 @@ function seats(slot: Slot) {
     return t("seats") + " · " + slot.students.length + " / " + (slot.availability < 0 ? t("unlimited") : slot.availability);
 }
 
-function ChooseSlot({ schedule, self, disabled, now, book }: {
+export function ChooseSlot({ schedule, self, disabled, now, book }: {
     schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void;
 }) {
     const [selected, select] = useState("");
