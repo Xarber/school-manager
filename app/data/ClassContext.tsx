@@ -9,7 +9,7 @@ export function ClassDataProvider({ children }: { children: React.ReactNode }) {
     const classid = userData.data?.settings?.activeClassId;
 
     const classData = useAppDataSync(
-        classid == "" ? null : DataManager.classData.db,
+        classid ? DataManager.classData.db : null,
         `${DataManager.classData.app}:${classid}`,
         DataManager.classData.default,
         { classid }

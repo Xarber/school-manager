@@ -2,8 +2,8 @@
 import { create } from 'zustand';
 
 interface Store {
-  appData: Object;
-  setAppData: (value: Object) => void;
+  appData: object;
+  setAppData: (value: object) => void;
 }
 
 export const useGlobalStore = create<Store>((set) => ({

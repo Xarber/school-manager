@@ -1,17 +1,7 @@
-module.exports = {
-    uuidGenerate: () => {
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-        })
-    },
-    idGenerate: () => {
-        return `${Date.now().toString(36)}${Math.random().toString(36).substring(2)}`
-    },
-    invitationGenerate: () => {
-        return ('xxxx-xxxx-yxxx'.replace(/[xy]/g, function (c) {
-            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-        })).toUpperCase()
-    }
-}
+import { randomUUID } from "expo-crypto";
+
+// Retained for older local integrations. Only the server can issue an
+// invitation accepted by a shared class.
+export const uuidGenerate = randomUUID;
+export const idGenerate = () => randomUUID().replaceAll("-", "");
+export const invitationGenerate = () => idGenerate().slice(0, 12).toUpperCase().match(/.{4}/g)!.join("-");

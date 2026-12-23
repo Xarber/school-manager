@@ -1,5 +1,5 @@
 import { apiFetch } from "@/utils/apiFetch";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNetworkContext } from '@/constants/NetworkContext';
 import { Platform, View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as AuthSession from 'expo-auth-session';
@@ -20,7 +20,7 @@ import { LoggedInPage } from '../welcome/account/[action]';
 import { getSessionMetadataHeaders } from '@/utils/deviceInfo';
 import { AlertProps } from '@/components/alert/AlertContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AlertElement from '@/components/alert/alertElement';
+import { AlertElement } from '@/components/alert/alertElement';
 
 export default function PasskeysPage() {
   const network = useNetworkContext();
@@ -61,7 +61,6 @@ export default function PasskeysPage() {
   const router = useRouter();
   const alertRef = useRef<{ show: (props: AlertProps) => void; hide: () => void} | null>(null);
   const show = (props: AlertProps) => alertRef.current?.show(props);
-  const hide = () => alertRef.current?.hide();
 
   useEffect(() => {
     let active = true;
@@ -325,6 +324,7 @@ export default function PasskeysPage() {
     }
   }
 
+  const startLogin = useEffectEvent(runStep);
   useEffect(() => {
     if (!autoStart || Platform.OS === "web") return;
     if (autoStartedRef.current) return;
@@ -341,7 +341,7 @@ export default function PasskeysPage() {
 
     const start = requestAnimationFrame(() => {
       autoStartedRef.current = true;
-      void runStep();
+      void startLogin();
     });
     return () => cancelAnimationFrame(start);
   }, [

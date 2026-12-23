@@ -1,12 +1,5 @@
-import LabsScreen from '@/components/LabsScreen';
-import createStyling from '@/constants/styling';
-import { useTheme } from '@/constants/useThemes';
+import { Redirect } from "expo-router";
 
-export default function ClassEdit() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-
-    return (
-        <LabsScreen />
-    );
+export default function MaterialLink() {
+    return <Redirect href="/registry/resources/all" />;
 }

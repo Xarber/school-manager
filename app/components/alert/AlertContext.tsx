@@ -1,9 +1,5 @@
-import i18n from "@/constants/i18n";
-import createStyling from "@/constants/styling";
-import { useTheme } from "@/constants/useThemes";
-import React, { createContext, useContext, useRef, useState } from "react";
-import { Keyboard, Pressable, Text, TouchableOpacity, View } from "react-native";
-import AlertElement from "./alertElement";
+import React, { createContext, useContext, useMemo, useRef } from "react";
+import { AlertElement } from "./alertElement";
 
 interface Action {
   title: string;
@@ -33,15 +29,14 @@ export const useAlert = () => {
 };
 
 export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
-  const alertRef = useRef<{ show: (props: AlertProps) => void; hide: () => void} | null>(null);
+  const alertRef = useRef<AlertContextType>(null);
+  const api = useMemo<AlertContextType>(() => ({
+    show: props => alertRef.current?.show(props),
+    hide: () => alertRef.current?.hide(),
+  }), []);
 
   return (
-    <AlertContext.Provider 
-      value={{
-        show: (props) => alertRef.current?.show(props),
-        hide: () => alertRef.current?.hide()
-      }}
-    >
+    <AlertContext.Provider value={api}>
       {children}
 
       <AlertElement ref={alertRef} />

@@ -3,7 +3,6 @@ import { useTheme } from "@/constants/useThemes";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const unstable_settings = {
   anchor: "index",
@@ -11,7 +10,6 @@ export const unstable_settings = {
 
 export default function HomeLayout() {
     const theme = useTheme();
-    const safeAreaInsets = useSafeAreaInsets();
     return (
         <LinearGradient
             colors={theme.appThemeGradient.colors}

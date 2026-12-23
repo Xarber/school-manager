@@ -500,7 +500,8 @@
                         "title": "Descrizione della classe"
                     }
                 },
-                "confirm": "Crea"
+                "confirm": "Crea",
+                "requiresTeacher": "Per creare una classe condivisa serve l’accesso docente. Puoi comunque aggiungere materie alla classe offline."
             }
         },
         "subject": {

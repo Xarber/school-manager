@@ -504,7 +504,8 @@
                         "title": "Class Description"
                     }
                 },
-                "confirm": "Create"
+                "confirm": "Create",
+                "requiresTeacher": "Teacher access is required to create a shared class. You can still add subjects to your offline class."
             }
         },
         "subject": {

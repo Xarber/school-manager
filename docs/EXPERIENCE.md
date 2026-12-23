@@ -55,3 +55,9 @@ The developer changelog shows commit titles and descriptions or a short module l
 In Settings → Appearance choose System, Light, Dark or one of four gradients. All users can leave or select an existing theme. The accent control accepts a preset or a six-digit RGB color. It adjusts the rendered shades of text links and primary buttons independently for contrast. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. An invalid older theme follows the device without forcing a write.
 
 The accent and tint follow the same offline and private preference synchronization policy as language and theme. Existing clients omitting the new fields leave them in place. Launcher icons are different. On supported standalone builds, changing an icon requests the native OS action on this device only. Choosing a color will no longer change an icon by itself. After an Android alias switch, reopen from the launcher before changing again. If native icon support is missing, the control is absent.
+
+## Previous routes and dialogs
+
+Old welcome links open the current tour, X-Center ID entry, local profile or notification settings. Bookmarked grade and material forms lead to the register and class library, where the normal role checks apply. The shared-class form accepts an optional description of up to 500 characters. A student opening a saved class creation link is offered the teacher request page. Enrollment and class creation stay separate.
+
+Global alerts use a native modal, a scrollable panel and a short fade respecting Reduced Motion. An explicit choice remains required for confirmations. Informational dialogs can be dismissed from the backdrop, through the system back action or the visible Close button. A foreground action can show another alert without having it dismissed by the previous handler.

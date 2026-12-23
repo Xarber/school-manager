@@ -8,7 +8,7 @@ type DashboardItemBadge = {
     text: string;
     color: string;
 }
-type DashboardItem = {
+type DashboardRow = {
     title: string;
     subtitle?: string;
     description?: string;
@@ -18,7 +18,7 @@ type DashboardItem = {
 }
 type DashboardItemProps = {
     title?: string;
-    items: DashboardItem[];
+    items: DashboardRow[];
     maxItems?: number;
     noItemsText?: string;
     hideIfEmpty?: boolean;
@@ -63,10 +63,10 @@ export default function DashboardItem(props: DashboardItemProps) {
             {props.title && <Pressable onPress={props.expand} style={{display: "flex", flexDirection: "row", alignItems: "center"}}>
                 <View>
                     <Text style={commonStyle.dashboardSectionTitle}>{props.title}</Text>
-                    {props.expand && <Text style={{...commonStyle.text, fontSize: 14, color: theme.primary}}>{i18n.t("components.dashboardItem.seeAll.text")}</Text>}
+                    {props.expand && <Text style={{...commonStyle.text, fontSize: 14, color: theme.link}}>{i18n.t("components.dashboardItem.seeAll.text")}</Text>}
                 </View>
                 {props.expand && (
-                    <MaterialIcons name="arrow-forward-ios" size={16} color={theme.primary} style={{ marginLeft: "auto" }} />
+                    <MaterialIcons name="arrow-forward-ios" size={16} color={theme.link} style={{ marginLeft: "auto" }} />
                 )}
             </Pressable>}
             <View style={[commonStyle.dashboardSectionContainer, props.collapsed ? {display: "none"} : null]}>

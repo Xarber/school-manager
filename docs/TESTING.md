@@ -87,3 +87,5 @@ The old grade display was the only caller of the removed chart package. Its text
 ### Theme, icon and language settings
 
 Three client tests and one API test passed for valid schemes, unsupported values, custom swatches including white and black, calculated text and button color contrast, native resource references, stale user preferences, older devices and account boundaries. TypeScript and targeted lint passed. Numerical contrast checks compare the selected colors against reference surfaces. They do not establish end-to-end contrast over blur or actual launcher switching. Device settings and browser review remain.
+
+Sixteen session, local-class and developer regression tests passed after adjusting previous navigation entry points and passkey startup. TypeScript passed. Lint showed no errors and 14 warnings in the class, notice and web installation views, down from four errors and 53 warnings. Generated Expo declarations remain checked by TypeScript. Dialog presentation and navigation require runtime review.

@@ -1,84 +1,70 @@
-import { useTheme } from "@/constants/useThemes";
-import { Keyboard, Pressable, Text, TouchableOpacity, View } from "react-native";
-import createStyling from "@/constants/styling";
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { AlertProps } from "./AlertContext";
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
+import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
-import { addTransparency } from "../actionButtons";
+import type { AlertContextType, AlertProps } from "./AlertContext";
+import { Action } from "../SchoolControls";
 
-export const AlertElement = forwardRef(function AlertElementView(props, ref) {
-    const colors = useTheme();
-    const styles = createStyling.createAlertStyles(colors);
-    const liquidGlass = isLiquidGlassAvailable();
-    
-    const [visible, setVisible] = useState(false);
-    const [alertProps, setAlertProps] = useState<AlertProps | null>(null);
-    
-    const show = (props: AlertProps) => {
-        Keyboard.dismiss();
-        if (props.dismissable === undefined && !props.actions) props.dismissable = true;
-        else if (!!props.actions) props.dismissable = false;
-        setAlertProps(props);
-        setVisible(true);
-    };
-    
-    const hide = () => {
-        setVisible(false);
-    };
-
+export const AlertElement = forwardRef<AlertContextType>(function AlertElementView(_, ref) {
+    const theme = useTheme();
+    const insets = useSafeAreaInsets();
+    const reduceMotion = useReducedMotion();
+    const [alert, setAlert] = useState<AlertProps>();
+    const hide = () => setAlert(undefined);
     useImperativeHandle(ref, () => ({
-        show,
-        hide
-    }));
+        show: props => {
+            Keyboard.dismiss();
+            setAlert(props);
+        },
+        hide,
+    }), []);
 
-    
+    if (!alert) return null;
+    const dismissable = alert.dismissable ?? !alert.actions?.length;
+    const requestClose = () => { if (dismissable) hide(); };
+    const glass = isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
+    const Panel = glass ? GlassView : View;
+    const actions = alert.actions?.length ? alert.actions : [
+        { title: i18n.t("components.alert.close.default.text"), onPress: hide },
+    ];
+
     return (
-        <>
-            {visible && alertProps && (
-                <Pressable style={styles.container} onPress={alertProps.dismissable ? hide : undefined}>
-                    <Pressable style={{ flex: 1, width: "100%", justifyContent: "center", alignItems: "center" }} onPress={(e) => e.stopPropagation()}>
-                        <GlassView style={[styles.alert, liquidGlass && { backgroundColor: "transparent" }]}>
-                            <Text style={styles.alertHeaderText}>{alertProps.title}</Text>
-
-                            <View style={styles.alertContent}>
-                                <Text style={styles.alertText}>{alertProps.message}</Text>
-                                {alertProps.children}
-                            </View>
-
-                            <View style={styles.alertActions}>
-                                {alertProps.actions?.slice(0,2).map((action, i) => {
-                                    let buttonBackground = i === 0 ? colors.primary : colors.secondary;
-                                    return (
-                                        <TouchableOpacity
-                                            key={i}
-                                            style={[styles.alertButton, {backgroundColor: liquidGlass ? addTransparency(buttonBackground, 0.8) : buttonBackground}]}
-                                            onPress={() => {
-                                                action.onPress?.();
-                                                if (!!alertProps.autodismiss) hide();
-                                            }}
-                                        >
-                                            <Text style={styles.alertButtonText}>{action.title}</Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                                {(alertProps.actions ?? []).length === 0 && (
-                                    <TouchableOpacity
-                                        style={[styles.alertButton, { backgroundColor: liquidGlass ? addTransparency(colors.primary, 0.8) : colors.primary }]}
-                                        onPress={() => {
-                                            hide();
-                                        }}
-                                    >
-                                        <Text style={styles.alertButtonText}>{i18n.t("components.alert.close.default.text")}</Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                        </GlassView>
-                    </Pressable>
-                </Pressable>
-            )}
-        </>
+        <Modal transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={requestClose}>
+            <View style={[styles.backdrop, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16,
+                paddingLeft: insets.left + 20, paddingRight: insets.right + 20 }]}>
+                <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={requestClose} />
+                <Panel accessibilityViewIsModal onAccessibilityEscape={requestClose}
+                    {...(glass && { colorScheme: theme.type, glassEffectStyle: "regular" as const })}
+                    style={[styles.panel, !glass && { backgroundColor: theme.opaqueCard }]}>
+                    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+                        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive"
+                            style={[styles.title, { color: theme.text }]}>{alert.title}</Text>
+                        {!!alert.message && <Text style={[styles.body, { color: theme.text }]}>{alert.message}</Text>}
+                        {alert.children}
+                        <View style={styles.actions}>
+                            {actions.map((action, index) => (
+                                <Action key={index} label={action.title} primary={index === 0} onPress={() => {
+                                    // Closing first avoids hiding a second alert opened by a handler.
+                                    if (alert.autodismiss || !action.onPress) hide();
+                                    action.onPress?.();
+                                }} />
+                            ))}
+                        </View>
+                    </ScrollView>
+                </Panel>
+            </View>
+        </Modal>
     );
 });
 
-export default AlertElement;
+const styles = StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.42)", alignItems: "center", justifyContent: "center" },
+    panel: { flexShrink: 1, width: "100%", maxWidth: 440, borderRadius: 22, overflow: "hidden" },
+    content: { padding: 22, gap: 12 },
+    title: { fontSize: 21, fontWeight: "700" },
+    body: { fontSize: 16, lineHeight: 23 },
+    actions: { gap: 8, marginTop: 6 },
+});

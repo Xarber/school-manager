@@ -10,6 +10,7 @@ module.exports = defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    ignores: ['dist/*'],
+    // Expo generates the typed route declarations. TypeScript still checks them.
+    ignores: ['dist/**', '.expo/**'],
   },
 ]);
