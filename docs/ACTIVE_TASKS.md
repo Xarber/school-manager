@@ -218,3 +218,9 @@ The three source jobs at 1cd54ad passed in [run 51367368903](https://github.com/
 ### SM-21 · Agenda regression and repeatable dates
 
 [Run 51368655066](https://github.com/Xarber/school-manager/actions/runs/51368655066) passed server and source checks but failed the app suite. Reproduced the old expectation that an unbooked student would see the original lesson date despite an available period. The agenda test now uses two distinct local slots and a fixed clock, verifies the open seat and retains the original date assertion when no timetable exists. Nine focused checks passed in each of UTC, Europe/Rome and America/Los_Angeles. The full run is pending.
+
+## SM-14, SM-16, SM-19 and SM-22 · Operations and navigation
+
+The picker hardening at 0134915, the agenda correction at b4d43c1 and the shared navigation changes at a33decc reached testing. [Run 51371265998](https://github.com/Xarber/school-manager/actions/runs/51371265998) passed all three source jobs. Local app coverage covered 139 tests, 87.28% of changed lines and 81.48% of changed branches. TypeScript and lint passed. Separate browser and physical picker evidence is still required.
+
+Added bounded operator-only metrics and the operational recovery guide. Five focused service tests and lint passed. Over 20 isolated local samples, p95 was 5.6 ms for liveness and 5.5 ms for the authenticated role response. This includes no production network measurements. A simulated provider outage returned 503 for readiness while liveness stayed available.

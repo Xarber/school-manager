@@ -56,6 +56,10 @@ test('operator rights require the explicit subject and administrator role, with 
     const status = await operator.request('hosting/status', null);
     assert.equal(status.code, app.locals.hosting.code);
     assert.equal(status.revision, 0);
+    assert.equal(status.metrics.active, 1);
+    assert.ok(status.metrics.sampled > 0);
+    assert.deepEqual(Object.keys(status.metrics).sort(),
+        ['active', 'failed', 'interrupted', 'memoryBytes', 'p95Ms', 'sampled']);
     const policy = { pausePublishing: true, pauseEnrollment: false, pauseUploads: true };
     const update = { revision: status.revision, policy };
     await admin.request('hosting/policy', update, 403);

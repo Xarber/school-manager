@@ -18,6 +18,14 @@ type Status = {
     uptime: number;
     uploadsConfigured: boolean;
     legacy: boolean;
+    metrics?: {
+        active: number;
+        sampled: number;
+        failed: number;
+        interrupted: number;
+        p95Ms: number | null;
+        memoryBytes: number;
+    };
 };
 
 function PolicyEditor({ status, reload }: { status: Status; reload: () => void }) {
@@ -59,6 +67,15 @@ function ServerStatus() {
                     {!!data.identity.revision && <Note>{data.identity.revision}</Note>}
                     {data.uploadsConfigured && <Note>{t("uploads")}</Note>}
                     {data.legacy && <Note>{t("legacy")}</Note>}
+                    {data.metrics && <>
+                        <Note>{i18n.t("hosting.process", {
+                            active: data.metrics.active, memory: Math.round(data.metrics.memoryBytes / 1024 / 1024),
+                        })}</Note>
+                        <Note>{i18n.t("hosting.requests", { ...data.metrics })}</Note>
+                        {data.metrics.p95Ms !== null && (
+                            <Note>{i18n.t("hosting.duration", { ms: data.metrics.p95Ms })}</Note>
+                        )}
+                    </>}
                 </Disclosure>
                 <PolicyEditor key={data.revision} status={data} reload={status.reload} />
                 <Action label={i18n.t("commonActions.refresh")} disabled={status.loading}

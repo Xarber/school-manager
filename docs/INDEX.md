@@ -23,3 +23,5 @@ The context baseline is in progress; the queue tracks outstanding verification.
 - [Requirements and verification](UADS_REQUIREMENTS.md)
 
 - [Branding and asset sources](BRANDING.md) covers the editable logo, platform exports and installation badges.
+
+- [Monitoring, incident response, backup and recovery](OPERATIONS.md)

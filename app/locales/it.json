@@ -2227,7 +2227,10 @@
         "uptime": "Attivo da %{minutes} min",
         "legacy": "Migrazione precedente configurata",
         "uploads": "Caricamento file configurato",
-        "maintenance": "Il gestore del server ha sospeso temporaneamente questa operazione."
+        "maintenance": "Il gestore del server ha sospeso temporaneamente questa operazione.",
+        "process": "%{active} in corso · %{memory} MiB in memoria",
+        "requests": "Ultimi 5 minuti, fino a 4096 richieste. Campione %{sampled} · Errori del server %{failed} · Interrotte %{interrupted}",
+        "duration": "Il 95% si è concluso entro %{ms} ms"
     },
     "developer": {
         "title": "Opzioni sviluppatore",

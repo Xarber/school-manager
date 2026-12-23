@@ -57,6 +57,7 @@ const { configuredServer } = require('./db/serverIdentity');
 const { serverChallenge } = require('./db/routes/hosting');
 const { limit } = require('./db/middleware/limits');
 const crypto = require('node:crypto');
+const { requestMetrics } = require('./db/metrics');
 
 async function connectDB() {
     let mongoDBuri = process.env.MONGODB_URI
@@ -97,17 +98,21 @@ async function disconnectDB() {
 function createApp({ authenticate = auth, hosting = configuredServer(), identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
     const app = express();
     app.locals.identity = identity;
+    app.locals.metrics = requestMetrics();
     app.locals.hosting = hosting;
     app.locals.sendMail = sendMail;
     app.disable('x-powered-by');
     if (process.env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 'loopback');
     app.use((req, res, next) => {
+        const finishRequest = app.locals.metrics.start();
         const requestId = crypto.randomUUID();
         const started = Date.now();
         res.set('X-Request-ID', requestId);
         res.set('Cache-Control', 'private, no-store');
         res.set('X-Content-Type-Options', 'nosniff');
-        res.on('finish', () => {
+        res.once('close', () => finishRequest(0));
+        res.once('finish', () => {
+            finishRequest(res.statusCode);
             if (res.statusCode < 500 && process.env.REQUEST_LOGS !== 'true') return;
             console.info(JSON.stringify({
                 time: new Date().toISOString(), level: res.statusCode >= 500 ? 'error' : 'info',
@@ -142,7 +147,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
         version: require('./package.json').version, commit: process.env.BUILD_COMMIT || null }));
     app.get('/health/ready', limit(15), async (req, res) => {
         try {
-            const { serviceRecords } = identity;
+            const { serviceRecords } = app.locals.identity;
             const records = await serviceRecords();
             await records.list('health', { signal: AbortSignal.timeout(4500) });
             if (process.env.MONGODB_URI && mongoose.connection.readyState !== 1) throw new Error();

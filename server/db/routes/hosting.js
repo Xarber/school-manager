@@ -64,7 +64,7 @@ router.get('/status', endpoint(async req => {
     return {
         identity: host.identity, code: host.code, revision, policy: data.policy, changedAt: data.changedAt,
         uptime: Math.floor(process.uptime()), uploadsConfigured: process.env.ALLOW_UPLOADS === 'true',
-        legacy: Boolean(process.env.MONGODB_URI),
+        legacy: Boolean(process.env.MONGODB_URI), metrics: req.app.locals.metrics.snapshot(),
     };
 }));
 

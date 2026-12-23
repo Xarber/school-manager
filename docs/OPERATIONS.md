@@ -1,0 +1,44 @@
+# Running School Manager
+
+The service is the single Express process in `server/index.js`. It can run without a local database. The X-Center ID registration supplies the service database, file service and delegated user containers. During migration an independently backed-up legacy MongoDB remains available to the importer and account proof routes. [Host configuration](HOSTING.md) and [identity setup](XCENTER_ID.md) describe the environment, domain, account roles and secrets.
+
+## Monitoring
+
+| Signal | Proposed threshold | First response |
+| --- | --- | --- |
+| HTTPS `GET /health/live` | Two failures one minute apart or wrong commit | Compare load balancer, selected artifact and process state |
+| `GET /health/ready` | Three failures one minute apart | Remove only the affected instance from traffic. Check X-Center service access and the configured legacy connection |
+| API response time | p95 above 1.5 s for 10 minutes with 100 or more completions | Compare request durations with upstream timing and release revision |
+| Responses with status 500–599 | 2% over 5 minutes with 100 or more responses | Check failures by operation and correlate request IDs |
+| Worker errors | Three successive expiry or push failures | Verify delegated access, quotas and worker connectivity. Keep delivery idempotent |
+| Host limits | Over 85% memory for 10 minutes, under 10% free disk, TLS expiry within 21 days | Check historical usage and certificate renewal before changing capacity |
+| Backups | Last usable recovery point older than 24 hours | Stop migrations and verify backup availability with the storage administrator |
+
+The operator on duty owns service alerts. Escalate possible disclosure or data loss immediately to the school data controller and assigned security contact. These are configuration targets. A live pager, backup schedule and recovery times have not been verified.
+
+Liveness exposes the service name, API package version and optional deployment commit. Readiness also reads the private service health collection and checks the legacy connection state when configured. It never returns upstream errors or tests the user login grant. An operator with both the approved subject and administrator role can open Account role → Manage this server → Server details. The process samples the last 4,096 completed or interrupted requests within five minutes and resets on restart. The 95th percentile uses nearest rank in milliseconds, including interruptions. The active count includes the status request itself. Resident memory is measured in MiB. No user, address, payload or route is recorded in that buffer.
+
+Every request has an `X-Request-ID`. Logs include service revision, operation pattern, status and elapsed time on server failures. Enable `REQUEST_LOGS=true` only with controlled access. Configure a maximum 14-day operational retention unless a shorter school policy applies. Keep query strings, cookies, file bodies, OTPs, push endpoints and raw account data out of proxy logs, including on the callback. Inspect errors using correlation IDs. Do not retain diagnostic copies with school records in CI.
+
+## Staging and rollback
+
+1. Record the current web and API revisions, deployment references, environment names, release channel and last tested recovery point. Preserve the running artifacts. Check the trusted issuer, app registration, web origins, proxy headers and optional signer.
+2. Run source checks and isolated browser tests. Stage an immutable candidate under a separate approved host, using its own credentials, synthetic accounts, mail sink and disabled push. Never use a production container for rehearsal.
+3. Check both health endpoints and the exact build revision. Test sign-in, callback and profile, one class read, a conditional edit, sign-out, and denied access from the wrong account. Use the actual browser and device families to check cookie delivery, offline reload and application links.
+4. Only with explicit production authorization, route a small share of traffic to that revision and watch errors, latency, alerts and a functional login. Ramp up after successful comparison. Keep a working instance available. Do not restart other services.
+5. On a regression stop rollout, pause the affected writers and restore the previous compatible artifacts. Retain the current records. Recheck health, revision, login, authorized read and rejected read. Never point new managed writes back at the original MongoDB or assume that a native client can be downgraded. Recover partial releases using [the release procedure](RELEASES.md).
+
+## Incident response
+
+SEV1 covers outage, data loss or confirmed compromise. Contain immediately, preserve restricted evidence, block impacted writes and coordinate recovery. SEV2 covers a major unavailable feature, repeated authentication failures or serious partial outage. Isolate that component and revert to its last verified compatible version. SEV3 covers smaller recoverable degradation. Record, reproduce with synthetic input and assign a fix. SEV4 covers minor problems without service impact.
+
+Record UTC start, detection and recovery times, affected versions, anonymized impact, request IDs, response owner, mitigations and residual risks in a restricted incident record. Follow the controller's breach response procedure. Before closure add a regression check, verify the correction, document the cause and assign follow-up work. Never publish private records in a public issue.
+
+## Backups and recovery
+
+Target a recovery point within 24 hours and restoration within four hours for persistent records. Session tokens, codes and incomplete challenges must be invalidated after restoring a prior snapshot. Do not restore an expired consent or allow replay of a consumed code.
+
+- Require a tested encrypted daily snapshot of service records, linked files and the legacy migration source on failure-isolated storage with 30-day rolling retention or a shorter approved school policy. Confirm the provider's recovery coverage for delegated containers separately. The service key must never be treated as authority to export individual private containers.
+- Preserve the exact service revision, environment references and recovery access to essential secrets separately under restricted control. Keep an inventory of snapshot times, sizes and checksums outside the application. Do not put keys or backup archives in the repository.
+- Before a cutover and at least quarterly, verify integrity, restore an isolated copy with delivery disabled, record elapsed time and reconcile owner, roster, file digest and revision counts. Verify an approved test user's private data with their consent, current authorizations and explicit sign-out. Destroy the temporary copy only through the approved retention process.
+- Confirm the loss interval and get the data owner's approval for any destructive restoration. Retain the newer state for reconciliation. Verify revocations, duplicate bookings, enrollment ownership and verified attachments before enabling writes. If the provider cannot supply a safe point-in-time recovery, stop the cutover. The isolated test containers exercise application recovery only.

@@ -2231,7 +2231,10 @@
         "uptime": "Running for %{minutes} min",
         "legacy": "Legacy migration configured",
         "uploads": "File uploads configured",
-        "maintenance": "The server operator has temporarily paused this action."
+        "maintenance": "The server operator has temporarily paused this action.",
+        "process": "%{active} active · %{memory} MiB in memory",
+        "requests": "Last 5 minutes, up to 4,096 requests. Sampled %{sampled} · Server errors %{failed} · Interrupted %{interrupted}",
+        "duration": "95% finished within %{ms} ms"
     },
     "developer": {
         "title": "Developer Options",
