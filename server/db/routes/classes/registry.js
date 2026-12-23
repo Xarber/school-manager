@@ -1,6 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
-const { validateAudience } = require('../../examAudience');
+const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present } = require('../../classAccess');
 const { memberName } = require('../../principals');
 const { readPrivate } = require('../../privateData');
@@ -15,6 +15,11 @@ const description = z.string().max(8000).default('');
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?Z?$/);
 const day = z.iso.date();
 
+const recipients = {
+    priorityOnly: z.boolean().default(false), hidden: z.boolean().default(false),
+    audience: z.array(id).max(300).default([]),
+};
+
 const definitions = {
     subjects: {
         key: 'subjectid', schema: z.object({
@@ -24,14 +29,14 @@ const definitions = {
     },
     homework: {
         key: 'homeworkid', schema: z.object({
-            title, description, points: z.number().nonnegative().max(10000).nullish(),
+            ...recipients, title, description, points: z.number().nonnegative().max(10000).nullish(),
             dueDate: z.string().max(40).refine(value => Number.isFinite(Date.parse(value.replace(' ', 'T')))),
         }),
     },
     lessons: {
         key: 'lessonid', schema: z.object({
             title, description, date: day, time: clock, room: z.string().max(80).optional(),
-            isExam: z.boolean().default(false), audience: z.array(id).default([]),
+            ...recipients, isExam: z.boolean().default(false),
         }),
     },
     comunications: {
@@ -54,9 +59,14 @@ function fieldsFor(kind, body, cls, member, previous = {}) {
         data.teacher = [...new Set(data.teacher || [member])];
         requireValue(data.teacher.every(user => cls.teachers.includes(user)), 400, 'Assign teachers from this class.');
     }
+    if (kind === 'lessons' || kind === 'homework') {
+        data.audience = validateAudience(data.audience, cls.students);
+        requireValue(data.audience && !(data.priorityOnly && data.audience.length), 400, 'Choose one audience.');
+        if (data.priorityOnly && !previous.priorityOnly) {
+            requireValue(cls.priorityStudents?.some(user => cls.students.includes(user)), 400, 'Select priority students first.');
+        }
+    }
     if (kind === 'lessons') {
-        data.audience = validateAudience(data.audience, cls.students, data.isExam);
-        requireValue(data.audience, 400, 'Choose exam recipients from this class.');
         data.teacher = previous.teacher || member;
         data.scheduled = data.isExam && (body.isScheduled === true || (body.isScheduled === undefined && !!previous.scheduled));
     }
@@ -95,6 +105,25 @@ router.post('/classes/add', endpoint(async req => {
 router.post('/classes/get', endpoint(async req => {
     const { root, teacher } = await membership(req, req.body.classid);
     return { data: await present(req, root, 'classes', teacher) };
+}));
+
+// Keep priority designations out of ordinary class snapshots, including
+// the teacher's offline cache. Store only membership, never a diagnosis.
+router.post('/classes/priority/get', endpoint(async req => {
+    const { root } = await membership(req, req.body.classid, true);
+    const students = (root.data.priorityStudents || []).filter(user => root.data.students.includes(user));
+    return { students, _revision: root.revision };
+}));
+
+router.post('/classes/priority/update', endpoint(async req => {
+    const { root } = await membership(req, req.body.classid, true);
+    requireValue(root.revision === req.body._revision, 409);
+    const students = validateAudience(req.body.students, root.data.students);
+    requireValue(students);
+    const saved = await replace(req.provider.service, 'classes', root, {
+        ...root.data, priorityStudents: students, editedAt: Date.now(),
+    });
+    return { students, _revision: saved.revision };
 }));
 
 const week = z.array(z.object({
@@ -169,7 +198,11 @@ async function listItems(req, kind) {
     if (subjectid && ['lessons', 'homework'].includes(kind)) {
         const { item, teacher } = await itemAccess(req, 'subjects', subjectid);
         const subject = await present(req, item, 'subjects', teacher);
-        return Promise.all(subject[kind].map(async id => present(req, await get(service, kind, id), kind, teacher)));
+        return Promise.all(subject[kind].map(async id => {
+            const access = await itemAccess(req, kind, id);
+            requireValue(access.parent.id === subjectid, 404);
+            return present(req, access.item, kind, access.teacher);
+        }));
     }
     const { root, teacher } = await membership(req, classid);
     if (kind === 'comunications') {
@@ -191,7 +224,8 @@ for (const [kind, definition] of Object.entries(definitions)) {
         const id = req.body[definition.key];
         if (!id) return { data: await listItems(req, kind) };
         const { item, teacher } = await itemAccess(req, kind, id);
-        return { data: kind === 'comunications' ? await showPost(req, item, teacher) : await present(req, item, kind, teacher) };
+        const data = kind === 'comunications' ? await showPost(req, item, teacher) : await present(req, item, kind, teacher);
+        return { data, onlineOnly: needsLiveAccess(item.data) };
     }));
 
     router.post(route + '/add', endpoint(async req => {

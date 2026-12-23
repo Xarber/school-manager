@@ -1,0 +1,135 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { fixture } = require('./testApi');
+const { phaseFor, mayBook, advance } = require('./bookingPolicy');
+
+const date = '2099-01-08';
+const day = date + 'T09:00:00.000Z';
+const lesson = { date, time: '09:00', title: 'Geometry', isExam: true, isScheduled: true };
+const dates = [{ day, students: [], availability: 3 }];
+
+async function roster(t) {
+    const { classroom } = await fixture(t);
+    const group = await classroom();
+    const { teacher, classid, alice } = group;
+    const set = async students => {
+        const { _revision } = await teacher.request('classes/priority/get', { classid });
+        return teacher.request('classes/priority/update', { classid, students, _revision });
+    };
+    await set([alice.member]);
+    return { ...group, set };
+}
+
+test('priority is class specific, private and revision checked', async t => {
+    const { teacher, alice, bob, classid } = await roster(t);
+    const state = await teacher.request('classes/priority/get', { classid });
+    assert.deepEqual(state.students, [alice.member]);
+    for (const actor of [alice, bob]) {
+        await actor.request('classes/priority/get', { classid }, 403);
+        await actor.request('classes/priority/update', { classid, students: [], _revision: state._revision }, 403);
+    }
+    for (const actor of [teacher, alice, bob]) {
+        const { data } = await actor.request('classes/get', { classid });
+        assert.ok(!('priorityStudents' in data));
+    }
+    const change = { classid, students: [], _revision: state._revision };
+    await teacher.request('classes/priority/update', { ...change, students: [teacher.member] }, 400);
+    await teacher.request('classes/priority/update', change);
+    await teacher.request('classes/priority/update', change, 409);
+});
+
+test('exclusive homework, lessons and exams are checked on all reads, bookings and grade issuance', async t => {
+    const { teacher, alice, bob, classid, subjectid, set } = await roster(t);
+    const base = { classid, subjectid, priorityOnly: true };
+    const { data: homeworkid } = await teacher.request('classes/homework/add', { ...base, title: 'Proof', dueDate: day });
+    const { data: lessonid } = await teacher.request('classes/lessons/add', { ...base, ...lesson });
+    const { data: seminar } = await teacher.request('classes/lessons/add', { ...base, ...lesson, isExam: false });
+    await teacher.request('classes/lessons/add', { ...base, ...lesson, audience: [bob.member] }, 400);
+    const save = { lessonid, dates, lock: false, exclude: [] };
+    await teacher.request('classes/scheduled/add', { ...save, dates: [{ ...dates[0], students: [bob.member] }] }, 400);
+    await teacher.request('classes/scheduled/add', save);
+    const own = await alice.request('classes/homework/get', { homeworkid });
+    assert.equal(own.onlineOnly, true);
+    assert.ok(!('priorityOnly' in own.data) && !('audience' in own.data));
+    const subject = (await alice.request('classes/subjects/get', { subjectid })).data;
+    assert.deepEqual(subject.homework, [homeworkid]);
+    assert.deepEqual(subject.lessons, [lessonid, seminar]);
+    const grade = { classid, subjectid, userid: bob.member, title: 'Result', grade: 9, type: 'written' };
+    await teacher.request('classes/grades/add', { ...grade, homeworkid }, 400);
+    await teacher.request('classes/grades/add', { ...grade, examid: lessonid }, 400);
+    const denied = async actor => {
+        await actor.request('classes/homework/get', { homeworkid }, 404);
+        await actor.request('classes/lessons/get', { lessonid: seminar }, 404);
+        await actor.request('classes/scheduled/get', { lessonid }, 404);
+        await actor.request('classes/scheduled/update', { lessonid, day }, 404);
+        for (const kind of ['lessons', 'homework']) {
+            assert.deepEqual((await actor.request('classes/' + kind + '/get', { subjectid })).data, []);
+            assert.deepEqual((await actor.request('classes/subjects/get', { subjectid })).data[kind], []);
+        }
+    };
+    await denied(bob);
+    await set([]);
+    await denied(alice);
+    await teacher.request('classes/lessons/add', { ...base, ...lesson }, 400);
+});
+
+test('the first booking opens general access early and a cancellation does not close it', async t => {
+    const { teacher, alice, bob, classid, subjectid } = await roster(t);
+    const { data: lessonid } = await teacher.request('classes/lessons/add', { ...lesson, classid, subjectid });
+    const save = 'classes/scheduled/add';
+    const book = 'classes/scheduled/update';
+    const read = 'classes/scheduled/get';
+    const initial = { lessonid, dates, lock: false, exclude: [], campaign: { opensAt: day } };
+    const { data } = await teacher.request(save, initial);
+    assert.equal(data.phase, 'scheduled');
+    await alice.request(book, { lessonid, day }, 403);
+    await bob.request(book, { lessonid, day }, 403);
+    const opensAt = new Date(Date.now() - 10_000).toISOString();
+    await teacher.request(save, { ...data, lessonid, campaign: { opensAt, priorityReminderMinutes: 1 } }, 400);
+    const open = await teacher.request(save, { ...data, lessonid, campaign: { opensAt } });
+    assert.equal(open.data.phase, 'priority');
+    const waiting = (await bob.request(read, { lessonid })).data;
+    assert.equal(waiting.allowed, false);
+    assert.ok(waiting.next > Date.now());
+    for (const key of ['phase', 'campaign', 'coordinator', 'priorityStudents']) assert.ok(!(key in waiting));
+    await bob.request(book, { lessonid, day, allowed: true, phase: 'general' }, 403);
+    await alice.request(book, { lessonid, day });
+    assert.equal((await bob.request(read, { lessonid })).data.allowed, true);
+    await alice.request(book, { lessonid, day: null, previousDay: day });
+    await bob.request(book, { lessonid, day });
+    await alice.request(book, { lessonid, day });
+    const complete = (await teacher.request(read, { lessonid })).data;
+    assert.equal(complete.phase, 'complete');
+    assert.equal(complete.awaiting, 0);
+    const { data: current } = await teacher.request('classes/lessons/get', { lessonid });
+    await teacher.request('classes/lessons/update', { lessonid, _revision: current._revision, hidden: true });
+    await alice.request(read, { lessonid }, 404);
+    await bob.request(book, { lessonid, day: null, previousDay: day }, 404);
+    const hidden = (await teacher.request(read, { lessonid })).data;
+    assert.equal(hidden.phase, 'hidden');
+    assert.deepEqual(hidden.dates[0].students, [bob.member, alice.member]);
+});
+
+test('time boundaries, excluded students, viewers, locks and priority-only visibility', () => {
+    const group = { students: ['a', 'b', 'c'], priorityStudents: ['a', 'c', 'viewer'] };
+    const campaign = { opensAt: new Date(10_000).toISOString(), priorityWindowMinutes: 5 };
+    const schedule = { dates, exclude: ['c'], campaign };
+    const before = phaseFor(schedule, lesson, group, 9999);
+    assert.equal(before.phase, 'scheduled');
+    assert.deepEqual(before.eligible, ['a', 'b']);
+    const first = phaseFor(schedule, lesson, group, 10_000);
+    assert.equal(mayBook(first, 'a', group), true);
+    assert.equal(mayBook(first, 'b', group), false);
+    assert.equal(mayBook(first, 'viewer', group), false);
+    assert.equal(mayBook(first, 'c', group), false);
+    assert.equal(phaseFor(schedule, lesson, group, 309999).phase, 'priority');
+    assert.equal(phaseFor(schedule, lesson, group, 310000).phase, 'general');
+    const exclusive = phaseFor(schedule, { ...lesson, priorityOnly: true }, group, 310000);
+    assert.equal(mayBook(exclusive, 'b', group), false);
+    const paused = { ...schedule, lock: true };
+    assert.equal(phaseFor(paused, lesson, group, 320000).phase, 'locked');
+    assert.equal(phaseFor(paused, { ...lesson, hidden: true }, group, 320000).phase, 'hidden');
+    assert.equal(advance(paused, lesson, group, 320000).generalAt, undefined);
+    const except = { ...schedule, exclude: ['a', 'c'] };
+    assert.equal(advance(except, lesson, group, 10000).generalAt, 10000);
+});

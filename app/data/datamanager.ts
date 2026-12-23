@@ -459,6 +459,13 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (dbkey && account.token && network.serverPath && account.origin === network.serverPath && !local) {
                 const stored = await post(network.serverPath + dbkey + "/get", account.token, body);
                 if (generation.current !== run) return;
+                // A restricted lesson or class roster must be authorized again
+                // on the next launch. Drop any earlier public copy as well.
+                if (stored.onlineOnly) {
+                    cached = null;
+                    if (key) await AsyncStorage.removeItem(key);
+                    return show(stored.data);
+                }
                 const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
                 if (pending && pending.issue !== "access") {
                     const next = overlayDraft(stored.data, pending);

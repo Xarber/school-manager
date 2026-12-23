@@ -25,6 +25,8 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-18 | Voter feedback and layout usability | In Progress | Offline entry, creation and README quick start implemented. Verify actual guest flow and review desktop styling and theme discovery. |
 | SM-19 | Android picker crashes | In Progress | Date picker wrapper and Android subject rows implemented. Schedule subject controls replaced. Test on Android. |
 | SM-20 | PWA landing, onboarding and changelogs | In Progress | Root landing, tour and release archive in source. Validate install/offline and add platform screenshot evidence, release tooling and Developer Mode notes. |
+| SM-21 | Timetable-based scheduled exams and DSA priority | In Progress | Normal priority, extends SM-07 and SM-08. Compare the reference project with current booking behavior after the pause. |
+| SM-22 | Keep views clean and focused throughout the overhaul | In Progress | Applies across all UI work. Review existing and new views on mobile and desktop. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. No production changes or credential rotation authorized.
 
@@ -99,3 +101,32 @@ Pause requested 2026-12-21 21:09:48 UTC. Resume no earlier than 2026-12-22 21:09
 - f0ea92f covers the agenda and planner. ffe60e9 covers authenticated PDF text extraction. SM-11 is partially implemented. The checkpoint includes the study helpers and PDF writer, without UI wiring or model execution. Next add repeatable tests for the study logic and PDF generation, then implement the owner-scoped local index and connect the existing Search tab routes, on-device model adapters, study history and resource summaries. Continue the remaining queue, including SM-12, SM-14–20, before the build gate.
 - 33 app tests and 24 server tests passed. TypeScript and focused lint for the three study modules passed. An in-memory test generated and reopened a three-page PDF with Italian accents in Node. An earlier VM test crossed JavaScript realms, which pdf-lib rejects for page dimensions. The same-runtime test passed. Native and browser PDF export, real accounts, live mail, device pickers and full platform verification remain open. The app dependency audit still needs review. No release claims.
 - The hardware signing key was unavailable, so checkpoint commits are unsigned. The two existing Finder metadata changes remain outside the checkpoint. Local server credentials remain ignored. Preserve the overhaul branch and fast-forward testing only.
+
+### SM-21 — Scheduled exams and DSA priority
+
+Added 2026-12-21 during the requested pause. No implementation or verification yet.
+
+- Review [interrogazioni-programmate](https://github.com/Xarber/interrogazioni-programmate) and match its scheduling and booking behavior. Identify gaps against SM-07 before changing existing flows.
+- Automatically propose dates and times from the selected subject’s **Orario scolastico** so teachers do not have to enter each slot manually. Check multiple weekly periods, missing timetables and schedule changes without disturbing existing reservations.
+- Let authorized teachers designate priority students (DSA), apply priority to shared exams, and create priority-only exams. Allow homework and lessons to be assigned exclusively to priority students as well.
+- Verify eligibility on the server and in the app, including booking, rescheduling, class lists, calendars, search, offline caches and notifications. Keep DSA status private from classmates. Test both eligible and noneligible students and preserve ordinary class assignments and existing restricted exams.
+
+### SM-22 — Keep views clean and focused
+
+Keep the main task and frequently used actions easy to find. Group secondary actions in a labeled menu when they are quick choices. Give complex workflows and advanced settings their own screen when they need more space. Avoid rows of competing buttons and unnecessary nesting.
+
+On resumption, review existing views as well as new work. Check that first-time users can still find essential actions such as adding a subject or lesson, including offline. Verify keyboard and screen-reader access, large text and narrow screens. No implementation or verification yet.
+
+## 2026-12-23 resumption
+
+Resumed from ede33ab on the original branch. The user ended the pause, kept the weekly override and prioritized SM-21 and SM-22. No five-hour metric is available. The project Ideas file remains empty. No connected Android device or simctl was found. The Mac reported 586 MiB free. Only generated Expo image cache entries in this project were cleaned. Preserve the user's assets, Finder changes and local credentials.
+
+1. SM-07, SM-21 and SM-22 come first because visibility affects all downstream search, calendar and notification surfaces. Model the reference campaign tests, enforce class-scoped priority on the server, support hidden and paused bookings and derive candidate slots from the subject timetable. Test early opening, timeouts, permission removal, direct reads and unchanged existing seats. Keep secondary controls behind disclosures.
+2. Finish SM-11 from the checkpoint, then SM-12 and the remaining privacy, migration and school workflows. Review web and native identity handoff against the installed SDK and official app links. Test client and API isolation and role changes.
+3. Finish SM-14–16 and SM-18–20 with SM-22 throughout. Test routes, screen accessibility, offline behavior, update metadata, quality gates and release tooling. Reconcile all 22 items before SM-17 application builds. Keep the existing distribution and deployment boundaries.
+
+Applicable controls include UADS-SEC-021 and 043, DATA-012 and 020, UI-017, 018 and 037, PLAT-032 and 036, QA-022, 023 and 041–052 as classified in the registry. Source checks remain independent of application builds under UADS-CI-008.
+
+### SM-21 server controls
+
+Reused the schedule and assignment records after reviewing the reference README, CampaignService and campaign tests. Priority access, general opening, manual lock, hiding, exclusions, teacher-only rosters, assignment restrictions and grade checks are in source. All 28 API tests passed, including an early release after a booking, cancellation, timeout, hidden items, roster edits and redaction. An initial response-shape regression was corrected by putting the cache policy on the response envelope. Client timetable setup, reminders and device checks follow. No deployment.

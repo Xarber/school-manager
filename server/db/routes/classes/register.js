@@ -3,6 +3,7 @@ const { z } = require('zod');
 const { endpoint, requireValue, ensure, all, get, replace, objectId, versioned } = require('../../records');
 const { membership, itemAccess } = require('../../classAccess');
 const { hash } = require('../../xcenter');
+const { canViewLesson } = require('../../examAudience');
 const { readPrivate } = require('../../privateData');
 
 const router = express.Router();
@@ -52,11 +53,13 @@ router.post('/grades/get', endpoint(async req => {
 async function validateGrade(req, root, source) {
     const { item } = await itemAccess(req, 'subjects', source.subject, true);
     requireValue(root.id === item.data.classid && root.data.students.includes(source.user), 403);
-    if (source.homework) requireValue(item.data.homework.includes(source.homework));
-    if (source.exam) {
-        requireValue(item.data.lessons.includes(source.exam));
-        const lesson = await get(req.provider.service, 'lessons', source.exam);
-        requireValue(lesson.data.isExam && (!lesson.data.audience?.length || lesson.data.audience.includes(source.user)));
+    for (const [kind, id] of [['homework', source.homework], ['lessons', source.exam]]) {
+        if (!id) continue;
+        requireValue(item.data[kind].includes(id));
+        const { data } = await get(req.provider.service, kind, id);
+        requireValue(data.classid === root.id && data.subjectid === item.id && !data.archived);
+        requireValue(kind !== 'lessons' || data.isExam);
+        requireValue(canViewLesson(data, source.user, false, root.data.priorityStudents));
     }
     const fields = gradeFields.parse({ ...source, ...req.body });
     const maximum = source.maximum || item.data.maxgrade;
