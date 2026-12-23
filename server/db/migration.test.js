@@ -62,9 +62,19 @@ async function start(t) {
             assert.equal(url.searchParams.get('state'), transaction.state);
             assert.equal(url.searchParams.get('code'), 'sample');
             log.exchanged++;
-            return { tokens: tokens(), identity };
+            return { tokens: tokens(), identity: log.identity || identity };
         },
-        async refresh() { log.refreshes++; return { ...tokens(), expires_in: 3600 }; },
+        async refresh() {
+            if (log.refreshError) throw log.refreshError;
+            log.refreshes++;
+            return { ...tokens(), expires_in: 3600 };
+        },
+        async connectionStatus(access, subject) {
+            assert.equal(subject, identity.sub);
+            assert.ok(access);
+            if (log.statusError) throw log.statusError;
+            return log.status || 'active';
+        },
         async revoke() { log.revoked++; },
     };
     const app = createApp({
@@ -136,6 +146,8 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     const [info, avatar, friends] = await Promise.all(['profile', 'avatar', 'friends'].map(path =>
         call('account/xcenter/' + path, null, 200, headers)));
     assert.equal(log.refreshes, 1);
+    assert.match(info.headers.get('set-cookie'), /HttpOnly/);
+    assert.equal(info.headers.get('set-cookie').split(';')[0], headers.Cookie);
     assert.equal(info.profile.preferred_username, identity.preferred_username);
     assert.match(avatar.photo, /^data:image\/png;base64,/);
     assert.equal(friends.friends.length, 1);
@@ -148,6 +160,54 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     await call('account/xcenter/logout', {}, 200, headers);
     assert.equal(log.revoked, 1);
     await call('account/get', {}, 401, headers);
+});
+
+test('email reauthorization pauses protected reads and can recover only for the original subject', async t => {
+    const { call, begin, log, service, client } = await start(t);
+    const pickup = await begin();
+    const complete = async id => call('account/callback?code=sample&state=' + id, null);
+    await complete(pickup.id);
+    const session = await call('account/xcenter/pickup', pickup);
+    const headers = { Authorization: 'Bearer ' + session.token };
+    const status = async () => (await call('account/xcenter/connection', null, 200, headers)).status;
+    const required = 'email_reauthorization_required';
+    log.refreshError = { error_description: required };
+    assert.equal(await status(), required);
+    delete log.refreshError;
+    assert.equal(await status(), 'active');
+
+    const original = client.userInfo;
+    client.userInfo = async () => { throw { status: 403, body: { error_description: required } }; };
+    assert.equal((await call('account/xcenter/profile', null, 403, headers)).code, 'REAUTHORIZE');
+    client.userInfo = original;
+    log.statusError = new Error('Temporary service failure');
+    await call('account/xcenter/connection', null, 503, headers);
+    delete log.statusError;
+    log.status = required;
+    assert.equal(await status(), required);
+    for (const [path, body] of [['account/get', {}], ['account/xcenter/avatar', null], ['account/overview', null]]) {
+        assert.equal((await call(path, body, 403, headers)).code, 'REAUTHORIZE');
+    }
+
+    async function authorize(next, expected) {
+        log.identity = next;
+        const verifier = opaque();
+        const { id } = await call('account/xcenter/start', { challenge: hash(verifier), reauthorize: true }, 200, headers);
+        await complete(id);
+        return call('account/xcenter/pickup', { id, verifier }, expected);
+    }
+    await authorize({ ...identity, sub: 'other' }, 403);
+    assert.equal((await service.records.list('principals')).records.length, 1);
+    const renewed = await authorize({ ...identity, email: 'new@example.test' }, 200);
+    assert.equal(renewed.userid, session.userid);
+    assert.notEqual(renewed.token, session.token);
+    await call('account/get', {}, 401, headers);
+    const next = { Authorization: 'Bearer ' + renewed.token };
+    log.status = 'active';
+    assert.equal((await call('account/xcenter/connection', null, 200, next)).status, 'active');
+    log.status = required;
+    await call('account/xcenter/logout', {}, 200, next);
+    await call('account/get', {}, 401, next);
 });
 
 test('legacy OTP proves ownership, migrates once and keeps class, member and assignment IDs', async t => {

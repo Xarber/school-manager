@@ -19,7 +19,9 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     const { token, xcenter } = account.data;
     const legacy = migrate && !xcenter ? token : undefined;
     const { profile, summary, reauthorize, error, reload } = useManagedProfile();
-    const sync = useAccountSync();
+    const proof = legacy ? { token: legacy, purpose: "migrate" as const }
+        : token && xcenter ? { token, purpose: "reauthorize" as const } : undefined;
+    const sync = useAccountSync(!reauthorize && Boolean(profile));
     const [message, setMessage] = useState("");
     const [pending, setPending] = useState<Awaited<ReturnType<typeof startXCenterLogin>>>();
     const [finishing, setFinishing] = useState(false);
@@ -90,14 +92,14 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
                 profile={profile}
                 accountSummary={summary}
                 accountIssue={reauthorize ? "email_reauthorization_required" : null}
-                iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, legacy) : undefined}
+                iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, proof) : undefined}
                 onSignIn={Platform.OS === "ios" && server ? undefined : async () => {
                     if (!server) throw new Error(i18n.t("commonActions.unavailable"));
                     setMessage("");
-                    setPending(await startXCenterLogin(server, saveSession, legacy));
+                    setPending(await startXCenterLogin(server, saveSession, proof));
                 }}
                 onSignOut={signOut}
-                {...sync}
+                {...(reauthorize ? {} : sync)}
             />
             {error && !reauthorize && <Note alert>{i18n.t("accountSync.profileFailed")}</Note>}
             {!!message && <Note alert>{message}</Note>}

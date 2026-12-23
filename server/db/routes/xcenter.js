@@ -1,6 +1,6 @@
 const express = require('express');
-const { accountFor } = require('../principals');
-const { issueSession, revokeSession } = require('../providerSessions');
+const { accountFor, principalId } = require('../principals');
+const { issueSession, productSession, revokeSession } = require('../providerSessions');
 const { deliverToken, clearCookie, allowedOrigin } = require('../webSession');
 const { androidReturn, returnPath } = require('../appLinks');
 const { limit } = require('../middleware/limits');
@@ -41,7 +41,9 @@ router.use((req, res, next) => {
 
 router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
     try {
-        const { challenge, returnUrl, migrate } = req.body;
+        const { challenge, returnUrl, migrate, reauthorize } = req.body;
+        if (reauthorize && (!req.provider || migrate)) return fail(res, 403, 'Sign in again.');
+        const prior = reauthorize ? { principal: req.provider.principal.id, session_id: req.session.tokenId } : null;
         let legacyLink;
         if (migrate === true) {
             if (!canStartLegacyLink(req.user, req.session)) {
@@ -69,6 +71,7 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
                 transaction: seal(login.transaction),
                 ...(redirect ? { returnUrl: redirect } : {}),
                 ...(legacyLink ? { legacyLink } : {}),
+                ...(prior ? { prior } : {}),
             },
         }, { revision: 0 });
         res.json({ success: true, id: login.transaction.state, browserUrl: login.url.href });
@@ -109,6 +112,7 @@ router.get('/callback', async (req, res) => {
             public: false,
             data: { challenge: data.challenge, status: 'ready', issuedAt: Date.now(), expiresAt: Math.min(data.expiresAt, Date.now() + 120_000),
                 ...(data.legacyLink ? { legacyLink: data.legacyLink } : {}),
+                ...(data.prior ? { prior: data.prior } : {}),
                 result: seal({ tokens, identity }) },
         }, { revision: claimed.revision });
         return completePage(res, 'Sign-in complete. Return to School Manager.', data.returnUrl);
@@ -162,9 +166,21 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
             if (!stillAuthorized || verifiedAt > Date.now() || Date.now() - verifiedAt >= migrationWindow) return fail(res, 403, 'Verify your legacy account again before linking.');
         }
         const service = { records: record };
+        let prior;
+        if (data.prior) {
+            if (data.prior.principal !== principalId(identity.sub)) {
+                return fail(res, 403, 'Choose the same X-Center ID to reauthorize this account.');
+            }
+            prior = await productSession(data.prior, { service });
+        }
         const client = await req.app.locals.identity.userClient(tokens.access_token);
         const account = await accountFor(service, client, validateIdentity(identity), data.legacyLink?.accountId);
         const session = await issueSession(req, service, account, identity, tokens, data.issuedAt);
+        if (prior) {
+            // Retire only the old product session. Revoking the entire
+            // provider grant could revoke the user's newly authorized access.
+            await record.delete('sessions-' + account.id, prior.entry.id, { revision: prior.entry.revision });
+        }
         const token = deliverToken(req, res, session.token, session.expiresAt, Boolean(tokens.refresh_token));
         res.json({ success: true, token, userid: account.data.userid, persistent: Boolean(tokens.refresh_token) });
     } catch (error) {
@@ -174,6 +190,19 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         fail(res, 409, 'Sign-in could not be completed. If you already have an account, link it from your existing session.');
     }
 });
+
+router.get('/xcenter/connection', authenticate, (req, res) => {
+    if (!req.provider) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
+    res.json({ success: true, status: 'active' });
+});
+
+async function providerError(res, error) {
+    const { getAccountIssue } = await import('@xcenter-id/server');
+    if (getAccountIssue(error)) return res.status(403).json({ code: 'REAUTHORIZE', error: 'Check account access.' });
+    if (error.status === 401) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
+    if (error.status === 403) return fail(res, 403, 'Permission unavailable.');
+    return fail(res, 503, 'X-Center ID connection unavailable.');
+}
 
 router.get('/xcenter/profile', authenticate, async (req, res) => {
     try {
@@ -186,8 +215,7 @@ router.get('/xcenter/profile', authenticate, async (req, res) => {
         res.json({ success: true, profile: { sub, email, email_verified, given_name, family_name,
             preferred_username, name, picture, xcenter_verified, xcenter_admin } });
     } catch (error) {
-        if (error.status === 401) return fail(res, 401, 'Invalid token');
-        fail(res, 503, 'X-Center ID connection unavailable.');
+        return providerError(res, error);
     }
 });
 
@@ -201,8 +229,9 @@ router.get('/xcenter/avatar', authenticate, async (req, res) => {
         const bytes = Buffer.from(await avatar.arrayBuffer());
         if (bytes.length > 5 * 1024 * 1024) return fail(res, 413, 'Profile photo too large.');
         res.json({ success: true, photo: 'data:' + type.split(';')[0] + ';base64,' + bytes.toString('base64') });
-    } catch {
-        fail(res, 404, 'Profile photo unavailable.');
+    } catch (error) {
+        if (error.status === 404) return fail(res, 404, 'No profile photo.');
+        return providerError(res, error);
     }
 });
 
@@ -212,8 +241,8 @@ router.get('/xcenter/friends', authenticate, async (req, res) => {
         const { client } = req.provider;
         const { friends } = await client.friends();
         res.json({ success: true, friends });
-    } catch {
-        fail(res, 403, 'Friends permission unavailable.');
+    } catch (error) {
+        return providerError(res, error);
     }
 });
 

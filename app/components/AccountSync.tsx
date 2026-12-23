@@ -155,24 +155,25 @@ function AccountTools({ settings }: { settings?: SyncState }) {
     );
 }
 
-export function useAccountSync() {
+export function useAccountSync(enabled: boolean) {
     const api = useSchoolApi();
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
     const { serverPath } = useNetworkContext();
-    const [state, setState] = useState<SyncState>();
+    const [loaded, setLoaded] = useState<{ token: string; data: SyncState }>();
+    const state = enabled && loaded?.token === account.token ? loaded?.data : undefined;
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
 
     const load = useCallback(async (signal?: AbortSignal) => {
-        if (!serverPath || !account.xcenter) return;
+        if (!enabled || !serverPath || !account.xcenter) return;
         try {
             const next = await api<SyncState>("account/sync", null, signal);
-            if (!signal?.aborted) setState(next);
+            if (!signal?.aborted) setLoaded({ token: account.token, data: next });
         } catch (error) {
             if (!signal?.aborted) setMessage(messageFor(error));
         }
-    }, [api, account.xcenter, serverPath]);
+    }, [api, account.xcenter, account.token, serverPath, enabled]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -192,7 +193,7 @@ export function useAccountSync() {
                 const next = await api<SyncState>("account/sync", {
                     data: { ...state.data, [id]: enabled }, revision: state.revision,
                 });
-                setState(next);
+                setLoaded({ token: account.token, data: next });
                 await syncNow();
             } catch (error) {
                 setMessage(messageFor(error));

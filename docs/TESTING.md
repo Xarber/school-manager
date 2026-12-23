@@ -55,3 +55,7 @@ All 45 client tests and the five updated notification API tests passed. The four
 ### 2026-12-23 device lock
 
 Three new device-lock policy tests passed with controlled authentication and secure storage. Checked migration of enabled state, settings refresh, missing credentials, cancellation, reauthentication to disable, malformed secure state and web exclusion. Type checking and targeted lint passed. Physical biometric or PIN prompts, modal coverage and resume still need native testing.
+
+### Account recovery on 23 December
+
+The 37 server tests included a synthetic issuer, isolated HTTP and MongoDB migration, same-subject recovery, refresh denial, cross-subject rejection, photo access, protected operation suspension, logout and cookie renewal. Eight focused client tests included stale and missing photos, storage details, switching users, revoked access, aborted reads, Android completion with or without a verified link, and browser cookies. TypeScript and targeted lint passed. Real user consent, biometrics, browser compatibility, App Links and hardware keys need separate verification.

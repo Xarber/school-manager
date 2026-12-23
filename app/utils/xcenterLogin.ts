@@ -13,9 +13,10 @@ let androidSignIn = false;
 const pendingKey = "schoolmanager.xcenter.pending";
 
 type Pending = { id: string; verifier: string; server: string; expiresAt: number };
+type Proof = { token: string; purpose: "migrate" | "reauthorize" };
 type SaveSession = (token: string, userid: string, persistent: boolean) => Promise<void>;
 
-async function begin(server: string, legacyToken?: string, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
+async function begin(server: string, proof?: Proof, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
     if (!server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
     const bytes = await Crypto.getRandomBytesAsync(32);
     const verifier = Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -24,9 +25,9 @@ async function begin(server: string, legacyToken?: string, returnUrl?: string): 
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            ...(legacyToken ? { Authorization: "Bearer " + legacyToken } : {}),
+            ...(proof ? { Authorization: "Bearer " + proof.token } : {}),
         },
-        body: JSON.stringify({ challenge, returnUrl, migrate: Boolean(legacyToken) }),
+        body: JSON.stringify({ challenge, returnUrl, migrate: proof?.purpose === "migrate", reauthorize: proof?.purpose === "reauthorize" }),
     });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to start sign-in.");
@@ -66,20 +67,20 @@ async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal)
     if (!signal?.aborted) throw new Error("Sign-in expired. Please try again.");
 }
 
-export function iosBackendSignIn(server: string, save: SaveSession, legacyToken?: string) {
+export function iosBackendSignIn(server: string, save: SaveSession, proof?: Proof) {
     return {
         begin: async (signal: AbortSignal) => {
-            const { pending, url } = await begin(server, legacyToken);
+            const { pending, url } = await begin(server, proof);
             if (signal.aborted) throw new Error("Sign-in canceled.");
             return { url, complete: (currentSignal: AbortSignal) => pickup(pending, save, currentSignal) };
         },
     };
 }
 
-export async function startXCenterLogin(server: string, save: SaveSession, legacyToken?: string) {
+export async function startXCenterLogin(server: string, save: SaveSession, proof?: Proof) {
     if (Platform.OS === "web") {
         const returnUrl = window.location.origin + returnPath;
-        const { pending, url } = await begin(server, legacyToken, returnUrl);
+        const { pending, url } = await begin(server, proof, returnUrl);
         window.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
         window.location.assign(url);
         return;
@@ -88,7 +89,7 @@ export async function startXCenterLogin(server: string, save: SaveSession, legac
     androidSignIn = true;
     try {
         const androidReturn = server + returnPath;
-        const { pending, url } = await begin(server, legacyToken, androidReturn);
+        const { pending, url } = await begin(server, proof, androidReturn);
         // Keep only the proof for this short-lived login. Android may reclaim
         // the application while the system browser is authenticating.
         await SecureStore.setItemAsync(pendingKey, JSON.stringify(pending));

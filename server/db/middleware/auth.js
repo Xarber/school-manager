@@ -3,7 +3,8 @@ const { Session } = require('../models/Session');
 const { Account } = require('../models/Account');
 const { authenticateProvider } = require('../providerSessions');
 const { hasLegacyDatabase } = require('../principals');
-const { receiveToken } = require('../webSession');
+const { RequestError } = require('../records');
+const { receiveToken, deliverToken, browserRequest } = require('../webSession');
 const { readPrivate } = require('../privateData');
 
 module.exports = async (req, res, next) => {
@@ -22,7 +23,12 @@ module.exports = async (req, res, next) => {
     try {
         if (decoded.xcenter) {
             if (decoded.iss !== 'school-manager' || decoded.aud !== 'school-manager-api') return next();
-            const authorized = await authenticateProvider(decoded, req.app.locals.identity);
+            const sessionOnly = req.baseUrl === '/api/account' && req.method === 'POST'
+                && ['/xcenter/start', '/xcenter/logout'].includes(req.path);
+            const authorized = await authenticateProvider(decoded, req.app.locals.identity, sessionOnly);
+            if (authorized.session.renewed && browserRequest(req)) {
+                deliverToken(req, res, token, authorized.session.expiresAt, true);
+            }
             Object.assign(req, authorized);
             return next();
         }
@@ -43,8 +49,11 @@ module.exports = async (req, res, next) => {
         req.user = decoded;
         next();
     } catch (error) {
-        if ([401, 404].includes(error.status)) return next();
-        if (error.status === 403) {
+        if (error instanceof RequestError && [401, 404].includes(error.status)) return next();
+        if (error.code === 'REAUTHORIZE') {
+            if (req.baseUrl === '/api/account' && req.path === '/xcenter/connection' && req.method === 'GET') {
+                return res.json({ success: true, status: 'email_reauthorization_required' });
+            }
             return res.status(403).json({ code: 'REAUTHORIZE', error: 'Check the permissions for this account.' });
         }
         return res.status(503).json({ error: 'Account service is temporarily unavailable.' });

@@ -50,7 +50,7 @@ test("Android handoff cancels without a session and redeems the original verifie
     for (const result of [{ type: "cancel" }, { type: "success", url: "untrusted:" }, { type: "success", url: callback }]) {
         const secure = new Map();
         const app = client("android", result, secure);
-        await app.startXCenterLogin(server, (...args) => saved.push(args), "proof");
+        await app.startXCenterLogin(server, (...args) => saved.push(args), { token: "proof", purpose: "migrate" });
         assert.equal(secure.size, 0);
         const [start, pickup] = app.calls;
         assert.equal(start.body.returnUrl, callback);

@@ -27,7 +27,9 @@ async function issueSession(req, service, principal, identity, tokens, issuedAt 
     return { token, tokenId, expiresAt: new Date(expiry) };
 }
 
-async function resolveSession(decoded, services = {}) {
+// Resolving a product session does not require the issuer to be online.
+// This limited context is sufficient for sign-out and starting reauthorization.
+async function productSession(decoded, services = {}) {
     const service = services.service || { records: await (services.serviceRecords || serviceRecords)() };
     const owner = decoded.principal;
     const bucket = collection(owner);
@@ -37,6 +39,24 @@ async function resolveSession(decoded, services = {}) {
     const person = principal.data;
     requireValue(person.ready && !person.disabled && entry.data.expiry > Date.now()
         && entry.data.createdAt > (person.sessionsRevokedAt || 0), 401, 'Invalid token');
+    return { principal, entry, service };
+}
+
+function reauthorization() {
+    return Object.assign(new RequestError(403, 'Reauthorize with an eligible email.'), { code: 'REAUTHORIZE' });
+}
+
+async function resolveSession(decoded, services, productOnly) {
+    const { principal, entry, service } = await productSession(decoded, services);
+    const bucket = collection(principal.id);
+    const person = principal.data;
+    const context = {
+        session: { xcenter: true, tokenId: entry.id, expiresAt: new Date(entry.data.expiry) },
+        provider: { principal, service },
+        user: { userid: person.userid, account_id: person.accountId, userinfo_id: person.userInfoId,
+            userdata_id: person.userDataId, debug_id: person.debugId, session_id: entry.id, parent: false },
+    };
+    if (productOnly) return context;
     if (entry.data.refreshing) {
         const stalled = Date.now() - entry.data.refreshing > 30_000;
         throw new RequestError(stalled ? 401 : 503, stalled ? 'Sign in again.' : 'Session refresh in progress.');
@@ -45,6 +65,7 @@ async function resolveSession(decoded, services = {}) {
     requireValue(principalId(subject) === principal.id, 401, 'Invalid token');
     let session = entry;
     const sdk = await import('@xcenter-id/server');
+    const issuer = services.issuer || await (services.oidc || oidc)();
     const source = sdk.createSessionTokenSource({
         // The process lock wraps the entire function. The conditional write
         // below is the cross-process lock before rotating any refresh token.
@@ -54,11 +75,11 @@ async function resolveSession(decoded, services = {}) {
         refresh: async refreshToken => {
             session = await replace(service, bucket, entry, { ...entry.data, refreshing: Date.now() });
             try {
-                return await (services.issuer || await (services.oidc || oidc)()).refresh(refreshToken);
+                return await issuer.refresh(refreshToken);
             } catch (error) {
                 if (sdk.getAccountIssue(error) === 'email_reauthorization_required') {
                     await replace(service, bucket, session, entry.data);
-                    throw new RequestError(403, 'Reauthorize with an eligible email.');
+                    throw reauthorization();
                 }
                 if (error.error === 'invalid_grant' || error.status === 401) {
                     await service.records.delete(bucket, entry.id, { revision: session.revision });
@@ -78,19 +99,28 @@ async function resolveSession(decoded, services = {}) {
         },
     });
     const access = await source();
+    // Service records can outlive a provider permission. Check eligibility
+    // before granting access to either service or private data.
+    try {
+        const status = await issuer.connectionStatus(access, subject);
+        if (status === 'email_reauthorization_required') throw reauthorization();
+        requireValue(status === 'active', 503);
+    } catch (error) {
+        if (sdk.getAccountIssue(error)) throw reauthorization();
+        if (error.status === 401 || error.response?.status === 401) throw new RequestError(401, 'Invalid token');
+        throw error;
+    }
     const client = await (services.userClient || userClient)(access);
-    return {
-        session: { xcenter: true, tokenId: entry.id, expiresAt: new Date(session.data.expiry) },
-        provider: { subject, client, principal, service },
-        user: { userid: person.userid, account_id: person.accountId, userinfo_id: person.userInfoId,
-            userdata_id: person.userDataId, debug_id: person.debugId, session_id: entry.id, parent: false },
-    };
+    context.session.expiresAt = new Date(session.data.expiry);
+    context.session.renewed = session.data.expiry > entry.data.expiry;
+    context.provider = { ...context.provider, client, subject };
+    return context;
 }
 
-function authenticateProvider(decoded, services) {
-    const key = decoded.principal + ':' + decoded.session_id;
+function authenticateProvider(decoded, services = {}, productOnly = false) {
+    const key = (productOnly ? 'session:' : 'data:') + decoded.principal + ':' + decoded.session_id;
     if (inFlight.has(key)) return inFlight.get(key);
-    const work = resolveSession(decoded, services).finally(() => inFlight.delete(key));
+    const work = resolveSession(decoded, services, productOnly).finally(() => inFlight.delete(key));
     inFlight.set(key, work);
     return work;
 }
@@ -123,4 +153,4 @@ async function revokeSession(req, id, issuer) {
     }
 }
 
-module.exports = { issueSession, authenticateProvider, sessionsFor, revokeSession };
+module.exports = { issueSession, productSession, authenticateProvider, sessionsFor, revokeSession };
