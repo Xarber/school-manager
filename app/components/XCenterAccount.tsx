@@ -21,6 +21,14 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     const { profile, summary, reauthorize, error, reload } = useManagedProfile();
     const sync = useAccountSync();
     const [message, setMessage] = useState("");
+    const [pending, setPending] = useState<Awaited<ReturnType<typeof startXCenterLogin>>>();
+    const [finishing, setFinishing] = useState(false);
+
+    useEffect(() => {
+        if (!pending) return;
+        const timeout = setTimeout(() => setPending(undefined), Math.max(pending.expiresAt - Date.now(), 0));
+        return () => clearTimeout(timeout);
+    }, [pending]);
 
     const saveSession = async (nextToken: string, userid: string, persistent: boolean) => {
         const saved = await account.save({
@@ -45,6 +53,25 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     };
 
     if (account.loading) return <ActivityIndicator />;
+    if (pending) {
+        return (
+            <View style={{ gap: 8 }}>
+                <Action label={i18n.t("accountSync.confirmReturn")} primary icon="checkmark-circle-outline"
+                    busy={finishing} onPress={async () => {
+                        setFinishing(true);
+                        try {
+                            await pending.finish();
+                        } catch {
+                            setMessage(i18n.t("accountSync.finishLogin"));
+                        } finally {
+                            setFinishing(false);
+                            setPending(undefined);
+                        }
+                    }} />
+                <Action label={i18n.t("commonActions.cancel")} disabled={finishing} onPress={() => setPending(undefined)} />
+            </View>
+        );
+    }
     if (migrate && !legacy) return <Note alert>{i18n.t("accountSync.migrationFailed")}</Note>;
     if (token && xcenter && !profile && !reauthorize) {
         return error || !server ? (
@@ -66,7 +93,8 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
                 iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, legacy) : undefined}
                 onSignIn={Platform.OS === "ios" && server ? undefined : async () => {
                     if (!server) throw new Error(i18n.t("commonActions.unavailable"));
-                    await startXCenterLogin(server, saveSession, legacy);
+                    setMessage("");
+                    setPending(await startXCenterLogin(server, saveSession, legacy));
                 }}
                 onSignOut={signOut}
                 {...sync}

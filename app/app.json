@@ -36,7 +36,21 @@
         "monochromeImage": "./assets/icons/icon-default/icon-default-light-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.xarber.schoolmanager"
+      "package": "com.xarber.schoolmanager",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "schoolmanager-api.xcenter.it",
+              "path": "/welcome/account/login"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "single",

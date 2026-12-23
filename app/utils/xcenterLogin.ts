@@ -8,7 +8,7 @@ import { Linking, Platform } from "react-native";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 
 export const xcenterClientId = "xid-dae83359-e118-4768-8413-d466538d66a0";
-const androidReturn = "schoolmanager://welcome/account/login";
+const returnPath = "/welcome/account/login";
 let androidSignIn = false;
 const pendingKey = "schoolmanager.xcenter.pending";
 
@@ -78,7 +78,7 @@ export function iosBackendSignIn(server: string, save: SaveSession, legacyToken?
 
 export async function startXCenterLogin(server: string, save: SaveSession, legacyToken?: string) {
     if (Platform.OS === "web") {
-        const returnUrl = window.location.origin + "/welcome/account/login";
+        const returnUrl = window.location.origin + returnPath;
         const { pending, url } = await begin(server, legacyToken, returnUrl);
         window.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
         window.location.assign(url);
@@ -87,12 +87,26 @@ export async function startXCenterLogin(server: string, save: SaveSession, legac
     if (Platform.OS !== "android" || androidSignIn) return;
     androidSignIn = true;
     try {
+        const androidReturn = server + returnPath;
         const { pending, url } = await begin(server, legacyToken, androidReturn);
         // Keep only the proof for this short-lived login. Android may reclaim
         // the application while the system browser is authenticating.
         await SecureStore.setItemAsync(pendingKey, JSON.stringify(pending));
         const result = await WebBrowser.openAuthSessionAsync(url, androidReturn);
-        if (result.type === "success" && result.url === androidReturn) await pickup(pending, save);
+        if (result.type === "success" && result.url === androidReturn) {
+            await pickup(pending, save);
+        } else if (result.type === "cancel" || result.type === "dismiss") {
+            // If Android opened the HTTPS link in a browser, require an
+            // explicit confirmation back in the app before redeeming it.
+            const check = await apiFetch(server + "/api/account/xcenter/pickup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: pending.id, verifier: pending.verifier, checkOnly: true }),
+            }).catch(() => undefined);
+            if (check?.ok && (await check.json()).ready === true) {
+                return { finish: () => pickup(pending, save), expiresAt: Math.min(pending.expiresAt, Date.now() + 120_000) };
+            }
+        }
     } finally {
         await SecureStore.deleteItemAsync(pendingKey).catch(() => {});
         androidSignIn = false;
@@ -104,7 +118,7 @@ export async function resumeLogin(save: SaveSession) {
     if (Platform.OS === "android") {
         if (androidSignIn) return false;
         const initialUrl = await Linking.getInitialURL();
-        if (initialUrl !== androidReturn || androidSignIn) return false;
+        if (initialUrl !== dbpaths.use + returnPath || androidSignIn) return false;
         androidSignIn = true;
         try {
             raw = await SecureStore.getItemAsync(pendingKey);

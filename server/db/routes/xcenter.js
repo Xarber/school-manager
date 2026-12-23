@@ -2,6 +2,7 @@ const express = require('express');
 const { accountFor } = require('../principals');
 const { issueSession, revokeSession } = require('../providerSessions');
 const { deliverToken, clearCookie, allowedOrigin } = require('../webSession');
+const { androidReturn, returnPath } = require('../appLinks');
 const { limit } = require('../middleware/limits');
 const { RequestError } = require('../records');
 const { Session } = require('../models/Session');
@@ -25,11 +26,9 @@ function completePage(res, message, returnUrl) {
 
 function appReturn(value) {
     if (!value) return undefined;
-    // Android resumes the already-paired transaction. No credential,
-    // verifier or OAuth response ever crosses the custom scheme.
-    if (value === 'schoolmanager://welcome/account/login') return value;
+    if (value === androidReturn()) return value;
     const url = new URL(value);
-    if (!allowedOrigin(url.origin) || url.pathname !== '/welcome/account/login'
+    if (!allowedOrigin(url.origin) || url.pathname !== returnPath || value !== url.origin + returnPath
         || url.search || url.hash || url.username || url.password) throw new Error('Invalid web return');
     return url.href;
 }
@@ -126,7 +125,10 @@ router.get('/callback', async (req, res) => {
     }
 });
 
-router.post('/xcenter/pickup', limit(120), async (req, res) => {
+router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
+    const id = req.body?.id;
+    return typeof id === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(id) ? req.ip + ':' + id : req.ip;
+}), async (req, res) => {
     try {
         const { id, verifier } = req.body;
         if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(id)
@@ -139,6 +141,9 @@ router.post('/xcenter/pickup', limit(120), async (req, res) => {
         if (data.expiresAt < Date.now() || data.challenge !== hash(verifier)) {
             return fail(res, 403, 'Sign-in expired or proof rejected.');
         }
+        // Closing a Custom Tab can mean cancellation or a completed sign-in
+        // whose App Link was disabled. A probe must never consume the grant.
+        if (req.body.checkOnly === true) return res.json({ success: true, ready: data.status === 'ready' });
         if (data.status === 'cancelled') return fail(res, 400, 'Sign-in was cancelled. You can try again.');
         if (data.status === 'pending' || data.status === 'processing') {
             return res.status(202).json({ success: false, pending: true });

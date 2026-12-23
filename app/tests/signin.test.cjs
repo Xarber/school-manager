@@ -5,7 +5,7 @@ const load = require("./load.cjs");
 
 const server = "https://school.test";
 const browserUrl = "https://id.xcenter.it/authorize";
-const callback = "schoolmanager://welcome/account/login";
+const callback = server + "/welcome/account/login";
 const digest = value => createHash("sha256").update(value).digest("hex");
 
 function client(os, result, values = new Map(), initial = null) {
@@ -21,6 +21,7 @@ function client(os, result, values = new Map(), initial = null) {
         const body = init.body && JSON.parse(init.body);
         calls.push({ url, headers: init.headers, body });
         if (url.endsWith("/start")) return Response.json({ success: true, browserUrl, id: "state-".repeat(5) });
+        if (body?.checkOnly) return Response.json({ success: true, ready: result?.ready === true });
         if (url.endsWith("/profile")) return result?.probe || Response.json({ success: true });
         return Response.json({ success: true, token: os === "web" ? marker : "device", userid: "one", persistent: true });
     };
@@ -57,6 +58,19 @@ test("Android handoff cancels without a session and redeems the original verifie
         assert.equal(start.body.migrate, true);
         if (pickup) assert.equal(digest(pickup.body.verifier), start.body.challenge);
     }
+    assert.deepEqual(saved, [["device", "one", true]]);
+});
+
+test("an approved browser return without an App Link needs explicit confirmation", async () => {
+    const saved = [];
+    const storage = new Map();
+    const app = client("android", { type: "dismiss", ready: true }, storage);
+    const pending = await app.startXCenterLogin(server, (...args) => saved.push(args));
+    assert.equal(storage.size, 0);
+    assert.deepEqual(saved, []);
+    assert.equal(app.calls[1].body.checkOnly, true);
+    await pending.finish();
+    assert.equal(app.calls[2].body.verifier, app.calls[1].body.verifier);
     assert.deepEqual(saved, [["device", "one", true]]);
 });
 

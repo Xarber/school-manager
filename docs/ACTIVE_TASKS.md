@@ -148,3 +148,9 @@ Study changes in 43c84e6 are verified on origin/testing. Server source now suppo
 44f44be contains the server worker. SM-12 and SM-21 client integration covers launcher shortcuts, explicit calendar copies, opt-in Web Push and Expo settings, tap routing, and rejecting stale renewal after opt-out. Tests and outstanding device evidence are in TESTING.md. Opening shortcuts raised a separate lock concern. The prior guard ran only on the entry route and treated unavailable biometrics as success. Correct this before returning to migration and authentication verification. No application builds or real notifications.
 
 Device integration reached origin/testing at 9f57933. SM-02 and SM-12 lock follow-up covers root and deep-linked routes, checks the OS result before unlocking and requires device authorization to change the setting. Three policy tests passed. Continue the official login handoff review, protected grants and migration inventory.
+
+### Login handoff and release identity
+
+437becc covers the native lock. SM-02 now handles an exact HTTPS Android return, same-origin browser reads and explicit in-app confirmation after an approved browser handoff. Five app and five API tests passed, including original account migration. TypeScript and targeted lint passed. The published v1.0.5 APK matched the GitHub SHA-256 digest and identified a debug certificate. Verified production App Links and updating that package in place are blocked on an authorized release signing and data continuity plan. No signing material, runtime service or release changed. The Mac now has over 9 GiB available after the user's cleanup. No additional cache cleanup is necessary.
+
+Next check account recovery and scope changes against the SDK, abandoned login cleanup and safe interrupted imports. Release validation and physical-device tests remain separate.

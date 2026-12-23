@@ -1507,7 +1507,8 @@
         "migrationFailed": "Verify your existing account again before linking it.",
         "managed": "Manage your photo, name and username on X-Center ID.",
         "manage": "Open account settings",
-        "sessionFailed": "Couldn’t save the session on this device. Check your storage permissions."
+        "sessionFailed": "Couldn’t save the session on this device. Check your storage permissions.",
+        "confirmReturn": "Finish signing in"
     },
     "school": {
         "title": "Schools",

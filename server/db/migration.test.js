@@ -91,16 +91,19 @@ async function start(t) {
     return { service, client, call, log, begin };
 }
 
-test('Android returns to a fixed scheme, never supplying a token in the URL', async t => {
+test('Android returns to a fixed HTTPS App Link, never supplying a token in the URL', async t => {
     const { call, begin } = await start(t);
-    const returnUrl = 'schoolmanager://welcome/account/login';
-    for (const invalid of [returnUrl + '?token=sample', 'other://welcome/account/login', 'https://other.invalid']) {
+    const returnUrl = 'https://api.example.test/welcome/account/login';
+    for (const invalid of [returnUrl + '?token=sample', 'schoolmanager://welcome/account/login', 'other://welcome/account/login', 'https://other.invalid']) {
         await call('account/xcenter/start', { challenge: hash(opaque()), returnUrl: invalid }, 400);
     }
     await call('account/xcenter/start', { challenge: hash(opaque()) }, 403, { 'X-School-Client': 'web' });
     const pickup = await begin({}, false, returnUrl);
+    const probe = () => call('account/xcenter/pickup', { ...pickup, checkOnly: true });
+    assert.equal((await probe()).ready, false);
     const callback = await call('account/callback?code=sample&state=' + pickup.id, null, 303);
     assert.equal(callback.headers.get('location'), returnUrl);
+    assert.equal((await probe()).ready, true);
     const session = await call('account/xcenter/pickup', pickup);
     assert.ok(jwt.decode(session.token).xcenter);
     assert.equal(session.headers.has('set-cookie'), false);

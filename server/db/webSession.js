@@ -10,8 +10,17 @@ function allowedOrigin(origin) {
     return Boolean(origin && allowed.includes(origin));
 }
 
+function trustedOrigin(req) {
+    const origin = req.get('Origin');
+    if (origin) return allowedOrigin(origin);
+    // Browsers omit Origin on same-origin GETs. Require Fetch Metadata
+    // and an exact configured HTTPS host in that case, never Referer alone.
+    return ['GET', 'HEAD'].includes(req.method) && req.get('Sec-Fetch-Site') === 'same-origin'
+        && allowedOrigin('https://' + req.get('Host'));
+}
+
 function browserRequest(req) {
-    return req.get('X-School-Client') === 'web' && allowedOrigin(req.get('Origin'));
+    return req.get('X-School-Client') === 'web' && trustedOrigin(req);
 }
 
 function receiveToken(req) {
@@ -36,4 +45,4 @@ function clearCookie(req, res) {
     if (browserRequest(req)) res.clearCookie(name, cookie);
 }
 
-module.exports = { allowedOrigin, browserRequest, receiveToken, deliverToken, clearCookie };
+module.exports = { allowedOrigin, trustedOrigin, browserRequest, receiveToken, deliverToken, clearCookie };

@@ -50,7 +50,8 @@ const invitationRoutes = require('./db/routes/invitation');
 const uploadRoutes = require('./db/routes/db/upload');
 const passkeyRoutes = require('./db/routes/passkeys');
 const managedRoutes = require('./db/routes/managed');
-const { allowedOrigin } = require('./db/webSession');
+const { allowedOrigin, trustedOrigin } = require('./db/webSession');
+const { installAppLinks } = require('./db/appLinks');
 const { limit } = require('./db/middleware/limits');
 const crypto = require('node:crypto');
 
@@ -110,10 +111,11 @@ function createApp({ authenticate = auth, identity = require('./db/xcenter'), se
         });
         next();
     });
+    installAppLinks(app);
     app.use(i18n.init);
     app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigin(origin)), credentials: true }));
     app.use((req, res, next) => {
-        if ((req.get('Origin') || req.get('X-School-Client') === 'web') && !allowedOrigin(req.get('Origin'))) {
+        if ((req.get('Origin') || req.get('X-School-Client') === 'web') && !trustedOrigin(req)) {
             return res.status(403).json({ error: 'Unrecognized application origin.' });
         }
         next();

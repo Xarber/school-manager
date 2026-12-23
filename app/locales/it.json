@@ -1503,7 +1503,8 @@
         "migrationFailed": "Verifica di nuovo il tuo account prima di collegarlo.",
         "managed": "Gestisci foto, nome e nome utente su X-Center ID.",
         "manage": "Apri le impostazioni dell’account",
-        "sessionFailed": "Impossibile salvare la sessione sul dispositivo. Controlla i permessi di archiviazione."
+        "sessionFailed": "Impossibile salvare la sessione sul dispositivo. Controlla i permessi di archiviazione.",
+        "confirmReturn": "Completa l’accesso"
     },
     "school": {
         "title": "Scuole",
