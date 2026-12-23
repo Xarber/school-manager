@@ -2,6 +2,10 @@
     {
         "version": "1.0.5",
         "tag": "v1.0.5",
+        "legacyAssets": {
+            "ios": { "sha256": "7f4e15e1074d5497967df45dbae55542eda94b849ee377778dbc8be5dbd4c075", "size": 36565197 },
+            "android": { "sha256": "ea10503c0084b8ddfc710adde297bab4fb0c5250ce3cf465b7f35623b1b115e6", "size": 200815689, "debug": true }
+        },
         "date": "2026-08-19",
         "channel": "stable",
         "commit": "8b87564d7db6c3c5a48d1a01cb817d3bd9462c99",

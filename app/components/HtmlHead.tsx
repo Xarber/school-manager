@@ -53,7 +53,7 @@ export default function HtmlHead({
     username,
 }: Props) {
     useEffect(() => {
-        if (Platform.OS === "web" && !isDesktop && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        if (Platform.OS === "web" && !__DEV__ && !isDesktop && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
             void navigator.serviceWorker.register("/service-worker.js").catch(() => {});
         }
     }, []);
@@ -70,7 +70,7 @@ export default function HtmlHead({
             {icon && (
                 <>
                     <link rel="icon" href={icon} />
-                    <link rel="apple-touch-icon" href={icon} />
+                    <link rel="apple-touch-icon" href="/icons/school-apple-touch.png" />
                     <link rel="shortcut icon" href={icon} />
                 </>
             )}

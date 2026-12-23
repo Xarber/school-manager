@@ -9,13 +9,16 @@ School Manager is a cross-platform app designed by a student to help you manage 
 
 Its goal is to facilitate finding homework, lessons, and planning your study sessions, for both students and teachers.
 
-<a href="https://altdirect.app/?url=https://github.com/Xarber/school-manager/releases/download/0.0/apps.json">
-  <img
-    src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/AltSource_Blue.png"
-    alt="Add AltSource"
-    width="200"
-  />
+<a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FXarber%2Fschool-manager%2Freleases%2Fdownload%2F0.0%2Fapps.json">
+  <img src="app/public/images/altdirect.png" alt="Add School Manager to AltStore" width="168" />
 </a>
+<a href="obtainium://add/https%3A%2F%2Fgithub.com%2FXarber%2Fschool-manager">
+  <img src="app/public/images/obtainium.png" alt="Add School Manager to Obtainium" width="192" />
+</a>
+
+[Public downloads](https://github.com/Xarber/school-manager/releases) · [AltSource](https://github.com/Xarber/school-manager/releases/download/0.0/apps.json) · [Obtainium instructions](https://wiki.obtainium.imranr.dev/deep_links/)
+
+These links follow published releases. On hosts that filter app links, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The archived Android 1.0.5 build carries a debug signature and is for testing only. The unsigned IPA needs a compatible signing method. This branch contains work for 1.1.0.
 
 # 📷 Screenshots
 ![Preview](docs/screenshots/ip16p_preview.png)

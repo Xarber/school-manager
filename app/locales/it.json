@@ -37,13 +37,33 @@
         "homeworkScreenshot": "Elenco dei compiti di School Manager su iPhone",
         "settings": "Informazioni su School Manager",
         "landing": {
-            "title": "La scuola, in un unico posto.",
-            "description": "Organizza materie, lezioni, compiti e verifiche. Inizia con una classe offline oppure accedi per unirti a una classe condivisa.",
+            "title": "La tua giornata,",
+            "description": "Controlla i compiti, organizza la settimana e prenota le interrogazioni con la tua classe. Puoi usare l’orario personale anche offline.",
             "open": "Apri l’app web",
             "downloads": "Installa School Manager",
             "releases": "Versioni su GitHub",
             "guide": "Guida rapida",
-            "return": "Informazioni su School Manager"
+            "return": "Informazioni su School Manager",
+            "accent": "in un solo posto.",
+            "guest": "Inizia offline senza un account",
+            "preview": "Esplora School Manager",
+            "previous": "Anteprima precedente",
+            "next": "Anteprima successiva",
+            "features": "Come iniziare",
+            "install": "Installa",
+            "ipa": "IPA non firmato",
+            "sign": "Per iOS e iPadOS %{minimum} o successivi. Firma l’app prima di installarla sul dispositivo.",
+            "debug": "Questo APK precedente ha una firma di debug. Usalo solo per le prove. Non può aggiornare un’installazione di produzione.",
+            "universal": "APK universale da installare direttamente sui dispositivi Android compatibili.",
+            "download": "Scarica",
+            "alt": "Aggiungi School Manager ad AltStore",
+            "obtainium": "Aggiungi School Manager a Obtainium",
+            "loading": "Ricerca dei pacchetti…",
+            "unavailable": "Download temporaneamente non disponibili. Controlla le ultime versioni su GitHub.",
+            "unpublished": "Non ci sono ancora versioni stabili compatibili.",
+            "stale": "Vedi i download salvati. Riconnettiti per controllare se ci sono aggiornamenti.",
+            "allReleases": "Tutte le versioni su GitHub",
+            "privacy": "La classe offline rimane su questo dispositivo. Le classi condivise usano X-Center ID. Questa pagina verifica i download su GitHub."
         },
         "offline": {
             "title": "La tua prima materia",
@@ -228,11 +248,11 @@
         "saveFailed": "Impossibile salvare le modifiche.",
         "rootlayout": {
             "title": "School Manager",
-            "description": "App cross-platform designata da uno studente per aiutarti a gestire la tua vita scolastica al meglio!\nCerca compiti, lezioni e la pianifica le tue sessioni di studio facilmente!",
+            "description": "Organizza lezioni, compiti e interrogazioni su web, iOS e Android. Inizia offline o entra in una classe condivisa con X-Center ID.",
             "sitename": "AtXarber",
             "banner": "/images/banner/Dark.png",
             "manifest": "/manifest-it.json",
-            "icon": "/icons/icon-default-light.png"
+            "icon": "/icons/school-favicon.png"
         },
         "pwainstallprompt": {
             "ios": "Installa l'app con:\nCondividi → Aggiungi alla schermata Home",
@@ -2353,5 +2373,14 @@
         "androidPhone": "Telefono Android",
         "androidTablet": "Tablet Android",
         "desktop": "App desktop"
+    },
+    "install": {
+        "ios": "Per installare l’app web, scegli Condividi e poi Aggiungi alla schermata Home.",
+        "action": "Installa app web",
+        "safari": "Per installare l’app web in Safari, scegli File e poi Aggiungi al Dock.",
+        "menu": "Se disponibile, scegli Installa app o Aggiungi alla schermata Home dal menu del browser.",
+        "opening": "Apertura dell’installazione…",
+        "requested": "Installazione richiesta. Segui le indicazioni del browser.",
+        "failed": "Il browser non ha avviato l’installazione. Riprova dal menu del browser."
     }
 }

@@ -5,7 +5,6 @@ import PwaUpdate from "@/components/PwaUpdate";
 import DeviceShortcuts from "@/components/DeviceShortcuts";
 import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
-import PWAInstallPrompt from "@/components/PwaInstallPrompt";
 import { AlertProvider, useAlert } from "@/components/alert/AlertContext";
 import { AppLockProvider } from "@/constants/AuthContext";
 import { LanguageProvider } from "@/constants/LanguageContext";
@@ -31,7 +30,7 @@ import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
@@ -142,7 +141,6 @@ function SessionRenewal() {
 function AppLayout() {
   const theme = useTheme();
   const navTheme = createNavigationTheme(theme);
-  const pathname = usePathname();
 
   return (
     <LinearGradient
@@ -167,7 +165,6 @@ function AppLayout() {
             <SyncBootstrap />
             <DeviceShortcuts />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
-            {!isDesktop && pathname !== "/" && <PWAInstallPrompt />}
             {!isDesktop && <PwaUpdate />}
           </AppLockProvider>
         </ThemeProvider>
