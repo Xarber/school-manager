@@ -4,58 +4,97 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#000",
+  "background_color": "#f6f7fc",
   "lang": "en",
   "icons": [
     {
-      "src": "/icons/icon-monochrome-512.png",
+      "src": "/icons/school-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/school-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-monochrome-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "monochrome"
-    },
-    {
-      "src": "/icons/icon-monochrome-512.png",
+      "src": "/icons/school-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/icons/school-mono.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
     }
   ],
-  "id": "com.xarber.schoolmanager",
+  "id": "/com.xarber.schoolmanager",
   "display_override": [
-    "window-controls-overlay"
+    "window-controls-overlay",
+    "standalone"
   ],
   "categories": [
     "education",
     "utilities"
   ],
-  "description": "Cross-platform app designed by a student to help you manage your school life better!\nFind homework, lessons, and plan your study sessions easily!",
+  "description": "Organize your classes, timetable, homework, study sessions and exams, even offline.",
   "scope": "/",
   "launch_handler": {
     "client_mode": "auto"
   },
-  "theme_color": "#135bb6",
+  "theme_color": "#5543bd",
   "shortcuts": [
     {
       "name": "Add homework",
-      "url": "/registry/planner?add=homework"
+      "url": "/registry/planner?add=homework",
+      "icons": [
+        {
+          "src": "/icons/school-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     },
     {
       "name": "Calendar",
-      "url": "/calendar"
+      "url": "/calendar",
+      "icons": [
+        {
+          "src": "/icons/school-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     },
     {
       "name": "Plan a study session",
-      "url": "/registry/planner?add=session"
+      "url": "/registry/planner?add=session",
+      "icons": [
+        {
+          "src": "/icons/school-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     },
     {
       "name": "Search",
-      "url": "/ai"
+      "url": "/ai",
+      "icons": [
+        {
+          "src": "/icons/school-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     }
   ]
 }

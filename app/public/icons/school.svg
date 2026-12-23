@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>School Manager</title>
+  <desc>The white school emblem over a blue to violet gradient.</desc>
+  <!-- School symbol by Google, Apache-2.0. See docs/BRANDING.md. -->
+  <defs>
+    <linearGradient id="day" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#89bcfa"/>
+      <stop offset="1" stop-color="#650bec"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#2c3b64"/>
+      <stop offset="1" stop-color="#100c25"/>
+    </linearGradient>
+    <path id="school" d="M479-120 189-279v-240L40-600l439-240 441 240v317h-60v-282l-91 46v240L479-120Zm0-308 315-172-315-169-313 169 313 172Zm0 240 230-127v-168L479-360 249-485v170l230 127Zm1-240Zm-1 74Zm0 0Z"/>
+    <style>
+      #background { fill: url(#day); }
+      #emblem { fill: #fff; }
+      @media (prefers-color-scheme: dark) {
+        #background { fill: url(#night); }
+        #emblem { fill: #dae8ff; }
+      }
+    </style>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024"/>
+  </g>
+  <g id="emblem" transform="translate(204.8 819.2) scale(.64)">
+    <use href="#school"/>
+  </g>
+</svg>

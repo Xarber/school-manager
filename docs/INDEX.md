@@ -21,3 +21,5 @@ The context baseline is in progress; the queue tracks outstanding verification.
 - [Security and trust boundaries](SECURITY.md)
 - [Release procedure](RELEASES.md)
 - [Requirements and verification](UADS_REQUIREMENTS.md)
+
+- [Branding and asset sources](BRANDING.md) covers the editable logo, platform exports and installation badges.
