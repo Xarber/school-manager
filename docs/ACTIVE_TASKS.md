@@ -142,3 +142,7 @@ SM-11 now includes local search, generated and extractive study tools, private s
 ### SM-12 and SM-21 delivery
 
 Study changes in 43c84e6 are verified on origin/testing. Server source now supports opt-in, session-bound Expo and browser push addresses, generic class notices, booking phases, reminders, coordinator milestones, retries and receipts. All 34 API tests passed including five isolated notification tests. No real pushes were sent. The server production dependency audit returned zero findings. Next wire permissions, notification settings, calendar and shortcuts in the app.
+
+### Device features
+
+44f44be contains the server worker. SM-12 and SM-21 client integration covers launcher shortcuts, explicit calendar copies, opt-in Web Push and Expo settings, tap routing, and rejecting stale renewal after opt-out. Tests and outstanding device evidence are in TESTING.md. Opening shortcuts raised a separate lock concern. The prior guard ran only on the entry route and treated unavailable biometrics as success. Correct this before returning to migration and authentication verification. No application builds or real notifications.

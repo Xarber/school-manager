@@ -83,6 +83,7 @@ router.post('/subscribe', endpoint(async req => {
     requireValue(enabled && (address.type !== 'web' || publicKey), 503, 'Notifications are unavailable.');
     const { consent, matching } = await current(req, slot);
     const id = hash(address.type === 'web' ? address.endpoint : address.token);
+    if (req.body.rotate) requireValue(matching, 409, 'Notification permission changed.');
     if (matching?.id === id && matching.data.locale === locale
         && matching.data.fingerprint === hash(JSON.stringify(address))) return { subscribed: true };
 

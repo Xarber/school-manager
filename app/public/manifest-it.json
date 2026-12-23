@@ -3,7 +3,7 @@
   "short_name": "Scuola",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#000",
   "lang": "it",
   "icons": [
@@ -35,8 +35,27 @@
     "utilities"
   ],
   "description": "App cross-platform designata da uno studente per aiutarti a gestire la tua vita scolastica al meglio!\nCerca compiti, lezioni e la pianifica le tue sessioni di studio facilmente!",
-  "scope": "https://schoolmanager.expo.app/",
+  "scope": "/",
   "launch_handler": {
     "client_mode": "auto"
-  }
+  },
+  "theme_color": "#135bb6",
+  "shortcuts": [
+    {
+      "name": "Aggiungi compito",
+      "url": "/registry/planner?add=homework"
+    },
+    {
+      "name": "Calendario",
+      "url": "/calendar"
+    },
+    {
+      "name": "Programma una sessione",
+      "url": "/registry/planner?add=session"
+    },
+    {
+      "name": "Cerca",
+      "url": "/ai"
+    }
+  ]
 }

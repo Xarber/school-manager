@@ -1,67 +1,59 @@
-import Constants from 'expo-constants';
-import * as Device from 'expo-device';
-import { Platform } from 'react-native';
+import Constants, { ExecutionEnvironment } from "expo-constants";
+import { isDevice } from "expo-device";
+import { Platform } from "react-native";
+import type { DevicePushToken } from "expo-notifications";
+import i18n from "@/constants/i18n";
+import { ApiError } from "@/utils/useSchoolApi";
 
-export async function registerForPushNotificationsAsync() {
-    if (!Device.isDevice || Platform.OS === "web") {
-        console.warn('Push notifications are not supported on simulators. Skipped registering for push notifications.');
-        return null;
-    }
+export type PushStatus = { enabled: boolean; subscribed: boolean; publicKey: string | null };
+type Address = { type: "expo"; token: string } | { type: "web"; endpoint: string; keys: Record<string, string> };
 
-    const Notifications = await import("expo-notifications");
-  
-    // Get existing permission
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-  
-    // Ask if not yet granted
-    if (existingStatus !== 'granted') {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-    }
-  
-    if (finalStatus !== 'granted') {
-        console.warn('Notification permission not granted');
-        return null;
-    }
-  
-    // For EAS builds, you generally use the projectId
-    const projectId =
-        Constants.expoConfig?.extra?.eas?.projectId ??
-        Constants.easConfig?.projectId;
-  
-    // Get Expo push token
-    const tokenResponse = await Notifications.getExpoPushTokenAsync({
-        projectId,
-    });
-    const expoPushToken = tokenResponse.data;
-    console.warn('Expo push token:', expoPushToken);
-  
-    return expoPushToken;
+export function supportsPush() {
+    if (Platform.OS !== "web") return isDevice && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+    return typeof window !== "undefined" && window.isSecureContext && "PushManager" in window
+        && "Notification" in window && "serviceWorker" in navigator;
 }
 
-export function turnOnNotifications({accountData, userData}: any) {
-    return new Promise(async (resolve, reject) => {
-        const token = await registerForPushNotificationsAsync().catch(e=>{
-            console.warn("[PushNotifications] Failed:", e);
-            return reject(e);
-        });
-        if (!token) return reject("No token was returned");
-
-        console.warn("[PushNotifications] Registered:", token);
-        if (token) accountData.save({...accountData.data, pushToken: token}).then(()=>{
-            userData.save({...userData.data, pushtokens: [...(userData.data.pushtokens ?? []), token]}).then(()=>{
-                resolve(true);
-            });
-        });
-    });
+function permissionDenied() {
+    return new ApiError(i18n.t("alerts.denied"), 403);
 }
 
-export function turnOffNotifications({accountData, userData}: any) {
-    return new Promise(async (resolve, reject) => {
-        await userData.save({...userData.data, pushtokens: (userData.data.pushtokens ?? []).filter((token: string) => token !== accountData.data.pushToken)}).catch(reject);
-        await accountData.save({...accountData.data, pushToken: null}).catch(reject);
-        console.log("[PushNotifications] Unregistered");
-        resolve(true);
-    });
+async function browserAddress(publicKey: string | null): Promise<Address> {
+    if (!publicKey) throw new ApiError(i18n.t("alerts.unavailable"), 503);
+    if (await Notification.requestPermission() !== "granted") throw permissionDenied();
+    const worker = await navigator.serviceWorker.getRegistration();
+    if (!worker?.active) throw new ApiError(i18n.t("alerts.worker"), 503);
+    // The browser checks that a current subscription uses this same public
+    // key. Never silently replace a grant from another deployment.
+    const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
+    const { endpoint, keys } = subscription.toJSON();
+    if (!keys?.auth || !keys.p256dh || !endpoint) throw permissionDenied();
+    return { type: "web", endpoint, keys };
+}
+
+export async function notificationAddress(publicKey: string | null, rotated?: DevicePushToken): Promise<Address> {
+    if (!supportsPush()) throw new ApiError(i18n.t("alerts.unsupported"), 503);
+    if (Platform.OS === "web") return browserAddress(publicKey);
+    const notifications = await import("expo-notifications");
+    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
+    if (!projectId) throw new ApiError(i18n.t("alerts.unavailable"), 503);
+
+    if (Platform.OS === "android") {
+        await notifications.setNotificationChannelAsync("school", {
+            name: i18n.t("alerts.title"), importance: notifications.AndroidImportance.DEFAULT,
+        });
+    }
+    const permission = await notifications.getPermissionsAsync();
+    if (!permission.granted && (rotated || !permission.canAskAgain ||
+        !(await notifications.requestPermissionsAsync()).granted)) throw permissionDenied();
+
+    const result = await notifications.getExpoPushTokenAsync({ projectId, devicePushToken: rotated });
+    return { type: "expo", token: result.data };
+}
+
+export async function releaseBrowserSubscription() {
+    if (Platform.OS !== "web" || !supportsPush()) return;
+    const worker = await navigator.serviceWorker.getRegistration();
+    const subscription = await worker?.pushManager.getSubscription();
+    if (subscription && !await subscription.unsubscribe()) throw new ApiError(i18n.t("alerts.browser"), 503);
 }

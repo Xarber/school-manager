@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
-    Platform,
     ScrollView,
     Text,
     TextInput,
@@ -19,14 +18,12 @@ import { useAlert } from "@/components/alert/AlertContext";
 import { KeyboardShift } from "@/components/keyboardShift";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
-import { turnOnNotifications } from "@/data/notifications";
 import { useUserData } from "@/data/UserDataContext";
 
 import welcomeImage from "@/assets/images/welcome.png";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useDebugData } from "@/data/DebugDataContext";
 import { Ionicons } from "@expo/vector-icons";
-import { isDevice } from "expo-device";
 
 function StartPage() {
     const router = useRouter();
@@ -80,7 +77,7 @@ function RestorePage() {
         }, [])
     );
 
-    return accountData.data.active ? <Redirect href="/welcome/notifications" /> : (
+    return accountData.data.active ? <Redirect href="/welcome/complete" /> : (
         <View
             style={welcomeStyles.container}
         >
@@ -232,7 +229,7 @@ function SetSurnamePage() {
                                 title: i18n.t("welcome.surname.confirm.true"),
                                 onPress: () => {
                                     userData.save({...userData.data, name: `${userData.data.userInfo.name} ${surname}`, userInfo: {...userData.data.userInfo, surname}});
-                                    router.replace("/welcome/notifications");
+                                    router.replace("/welcome/complete");
                                 }
                             },
                             {
@@ -248,65 +245,6 @@ function SetSurnamePage() {
                 </TouchableOpacity>
             </View>
         </KeyboardShift>
-    );
-}
-
-function NotificationsPage() {
-    const router = useRouter();
-
-    const theme = useTheme();
-    const styles = createStyling.createCommonStyles(theme);
-    const welcomeStyles = createStyling.createWelcomescreenStyles(theme);
-
-    const accountData = useAccountData();
-    const userData = useUserData();
-
-    const alert = useAlert();
-
-    return (
-        <View
-            style={welcomeStyles.container}
-        >
-            {(!isDevice || Platform.OS === "web") && <Redirect href="/welcome/complete" />}
-            <View style={welcomeStyles.topView}>
-                <Image source={welcomeImage} style={welcomeStyles.topViewImage} />
-            </View>
-            <View style={welcomeStyles.bottomView}>
-                <View style={welcomeStyles.bottomViewHeader}>
-                    <Text style={welcomeStyles.bottomViewHeaderTitle}>{i18n.t("welcome.notifications.title")}</Text>
-                </View>
-                <View style={welcomeStyles.bottomViewBody}>
-                    <Text style={welcomeStyles.bottomViewBodyText}>{i18n.t("welcome.notifications.description")}</Text>
-                </View>
-            </View>
-            <View style={welcomeStyles.actions}>
-                <TouchableOpacity style={welcomeStyles.actionsButton} onPress={() => {
-                    // Ask for notifications permission
-                    turnOnNotifications({accountData, userData}).then((status)=>{
-                        if (status === true) return router.push("/welcome/complete");
-                    }).catch((err) => {
-                        alert.show({
-                            title: i18n.t("welcome.notifications.error.title"),
-                            message: i18n.t("welcome.notifications.error.description"),
-                            actions: [
-                                {
-                                    title: i18n.t("welcome.notifications.error.ok"),
-                                    onPress: ()=>{
-                                        alert.hide();
-                                        return router.replace("/welcome/complete");
-                                    }
-                                }
-                            ]
-                        });
-                    })
-                }}>
-                    <Text style={welcomeStyles.actionsButtonText}>{i18n.t("welcome.notifications.next")}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={{...welcomeStyles.actionsButton, backgroundColor: theme.secondary}} onPress={() => router.replace("/welcome/complete")}>
-                    <Text style={welcomeStyles.actionsButtonText}>{i18n.t("welcome.notifications.skip")}</Text>
-                </TouchableOpacity>
-            </View>
-        </View>
     );
 }
 
@@ -376,7 +314,7 @@ export default function WelcomeScreen() {
         >
             {page === "start" ? <StartPage />
             : page === "restore" ? <RestorePage />
-            : page === "notifications" ? <NotificationsPage />
+            : page === "notifications" ? <Redirect href="/welcome/complete" />
             : page === "complete" ? <CompletePage />
             : <Redirect href="/(tabs)" />}
         </SafeAreaView>

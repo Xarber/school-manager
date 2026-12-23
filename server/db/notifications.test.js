@@ -58,6 +58,7 @@ test('notification addresses stay sealed and bound to the current user and sessi
     await second.request('notifications/unsubscribe');
     await second.request('notifications/unsubscribe');
     assert.equal((await all(service, 'push-targets')).length, 0);
+    await second.request('notifications/subscribe', { address: route, locale: 'it', rotate: true }, 409);
 });
 
 test('delivery accepts only known Web Push hosts and never includes classroom identifiers', () => {

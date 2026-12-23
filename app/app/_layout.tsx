@@ -1,5 +1,6 @@
 import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
 import PwaUpdate from "@/components/PwaUpdate";
+import DeviceShortcuts from "@/components/DeviceShortcuts";
 import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
 import PWAInstallPrompt from "@/components/PwaInstallPrompt";
@@ -161,6 +162,7 @@ function AppLayout() {
             />
             <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
             <SyncBootstrap />
+            <DeviceShortcuts />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
             {pathname !== "/" && <PWAInstallPrompt />}
             <PwaUpdate />

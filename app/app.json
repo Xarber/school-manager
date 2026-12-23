@@ -23,7 +23,9 @@
       "icon": "./assets/icons/icon-default/icon-default.icon",
       "bundleIdentifier": "com.xarber.schoolmanager",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCalendarsUsageDescription": "Add the school event you choose to your calendar.",
+        "NSFaceIDUsageDescription": "Unlock School Manager on this device."
       }
     },
     "android": {
@@ -153,6 +155,10 @@
         ]
       ],
       "expo-quick-actions",
+      [
+        "expo-notifications",
+        { "defaultChannel": "school", "color": "#135bb6" }
+      ],
       [
         "expo-build-properties",
         {

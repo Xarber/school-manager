@@ -1251,8 +1251,8 @@
                     "description": "Account sign in settings"
                 },
                 "notifications": {
-                    "title": "Notifications",
-                    "description": "Manage your notifications"
+                    "title": "Class reminders",
+                    "description": "Classwork and exam bookings on this device"
                 },
                 "applock": {
                     "title": "App Lock",
@@ -1966,5 +1966,27 @@
             "exercise": "Worksheet",
             "resource": "Resource"
         }
+    },
+    "alerts": {
+        "title": "Class reminders",
+        "description": "Get generic alerts for classwork and exam bookings on this device. Your device’s push service handles delivery. Signing out stops these reminders.",
+        "on": "Enable on this device",
+        "off": "Turn off on this device",
+        "disabled": "Off for this session",
+        "enabled": "On for this session",
+        "unavailable": "This server hasn’t enabled delivery for this device yet.",
+        "unsupported": "Use an installed app or a browser with push support. On iPhone or iPad, add the app to your Home Screen first.",
+        "worker": "Open the installed web app online and try again.",
+        "browser": "The server stopped reminders. Remove the remaining permission in your browser’s site settings.",
+        "denied": "Notifications are blocked. Allow them in your device or browser settings to receive alerts."
+    },
+    "calendarExport": {
+        "title": "Add to device calendar",
+        "download": "Download calendar event",
+        "privacy": "Choose an event to copy its title and time. Your calendar may share these details with others. Later changes stay in School Manager.",
+        "suggested": "Suggested duration",
+        "denied": "Calendar access was declined. You can export a file instead.",
+        "saved": "Event saved to your calendar.",
+        "error": "Couldn’t open the calendar event."
     }
 }

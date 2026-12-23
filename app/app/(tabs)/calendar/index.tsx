@@ -9,6 +9,9 @@ import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
+import { dayEvents } from "@/data/calendarExport";
+import CalendarExport from "@/components/CalendarExport";
+import { Disclosure } from "@/components/OptionList";
 import { periodsOn } from "@/data/agenda";
 import { addDays, dayKey, onDay } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
@@ -74,10 +77,13 @@ function Month({ initial }: { initial?: string }) {
                         <PeriodList day={date} agenda={agenda} />
                         {!agenda.loading && !agenda.incomplete && !entries.length && !periods.length && <Note>{t("clear")}</Note>}
                         {entries.map(item => <AgendaRow key={item.id} item={item} />)}
-                        <Row>
-                            <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework", day: date })} />
-                            <Action label={t("ownExam")} icon="lock-closed-outline" onPress={() => openPlan({ add: "exam", day: date })} />
-                        </Row>
+                        <Disclosure title={t("create")} icon="add-circle-outline">
+                            <Row>
+                                <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework", day: date })} />
+                                <Action label={t("ownExam")} icon="lock-closed-outline" onPress={() => openPlan({ add: "exam", day: date })} />
+                            </Row>
+                        </Disclosure>
+                        <CalendarExport key={date} items={dayEvents(day, entries, agenda.group.schedule, agenda.subjects)} />
                     </Section>
                 </View>
             </View>

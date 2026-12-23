@@ -65,3 +65,35 @@ self.addEventListener("fetch", event => {
     return response;
   })());
 });
+
+// Push payloads are intentionally generic and never supply a navigation URL.
+self.addEventListener("push", event => {
+  let payload;
+  try {
+    payload = event.data?.json();
+  } catch {
+    return;
+  }
+  if (payload?.data?.screen !== "registry" || typeof payload.body !== "string") return;
+  event.waitUntil(self.registration.showNotification("School Manager", {
+    body: payload.body.slice(0, 180),
+    icon: "/icons/icon-default-light.png",
+    badge: "/icons/icon-monochrome-512.png",
+    data: { screen: "registry" },
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  if (event.notification.data?.screen !== "registry") return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window" });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      await client.focus();
+      client.postMessage({ type: "OPEN_REGISTER" });
+      return;
+    }
+    await self.clients.openWindow("/registry");
+  })());
+});

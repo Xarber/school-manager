@@ -12,7 +12,7 @@ import createStyling, { defaultScreenSizes } from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { useAccountData } from "@/data/AccountDataContext";
 import type { PasskeyData, SessionData } from "@/data/datamanager";
-import { turnOffNotifications, turnOnNotifications } from "@/data/notifications";
+import NotificationSettings from "@/components/NotificationSettings";
 import { useUserData } from "@/data/UserDataContext";
 import { addPasskey } from "@/utils/passkeyLogin";
 import { Feather, Ionicons, Octicons } from "@expo/vector-icons";
@@ -42,7 +42,7 @@ export default function SettingsPage() {
         case "security":
             return accountData.data.active && !accountData.data.xcenter ? <View style={[commonStyle.dashboardSection, {flex: 1}]}><SecurityTab /></View> : <AllSettingsTab />;
         case "notifications":
-            return <View style={[commonStyle.dashboardSection, {flex: 1}]}><NotificationsTab /></View>;
+            return <NotificationSettings />;
         case "applock":
             return <View style={[commonStyle.dashboardSection, {flex: 1}]}><AppLockTab /></View>;
         default: 
@@ -514,69 +514,6 @@ function SecurityTab() {
                                     ))}
                                 </View>
                             )}
-                        </View>
-                    </ScrollView>
-                </View>
-            </View>
-        </>
-    )
-}
-
-function NotificationsTab() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-
-    const accountData = useAccountData();
-    const userData = useUserData();
-    const alert = useAlert();
-    const [loading, setLoading] = useState(false);
-
-    const notificationsEnabled = (userData.data.pushtokens ?? []).find((token: string) => token === accountData.data.pushToken) !== undefined;
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    return (
-        <>
-            <Stack.Screen options={{headerTitle: i18n.t("profile.settings.notifications.stack.title")}} />
-            <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, {justifyContent: "center", gap: 5, alignItems: "center", height: "100%"}]}>
-                    <Ionicons name="chatbox-outline" size={50} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{i18n.t("profile.settings.notifications.header.title")}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("profile.settings.notifications.header.description")}</Text>
-                </View>}
-                <View style={optimizationStyle.item}>
-                    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-                        <View style={commonStyle.dashboardSection}>
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.settings.notifications.header.text")}</Text>
-                            <View style={[modalStyle.cardEditField, {flexDirection: "row", justifyContent: "space-between"}]}>
-                                    <Text style={modalStyle.cardEditFieldText}>{i18n.t("profile.settings.notifications.switch")}</Text>
-                                    {loading ? <ActivityIndicator size="small" color={theme.text} /> : (
-                                        <Switch value={notificationsEnabled} onValueChange={(value)=>{
-                                            setLoading(true);
-                                            if (value === true) turnOnNotifications({accountData, userData}).finally(()=>setLoading(false)).catch(e=>{
-                                                alert.show({
-                                                    title: i18n.t("welcome.notifications.error.title"),
-                                                    message: i18n.t("welcome.notifications.error.description"),
-                                                    actions: [
-                                                        {
-                                                            title: i18n.t("welcome.notifications.error.ok"),
-                                                            onPress: ()=>{
-                                                                alert.hide();
-                                                            }
-                                                        }
-                                                    ]
-                                                });
-                                            });
-                                            else turnOffNotifications({accountData, userData}).finally(()=>setLoading(false))
-                                        }}/>
-                                    )}
-                            </View>
-                            <Text style={[commonStyle.card, commonStyle.text]}>{i18n.t("profile.settings.notifications.description")}</Text>
                         </View>
                     </ScrollView>
                 </View>

@@ -47,3 +47,7 @@ The app type check, ESLint on changed app routes, study modules, resources and s
 ### 2026-12-23 notifications
 
 All 34 API tests passed including the isolated Mongo migration. The five push tests exercise the real Express router with in-memory X-Center containers and controlled delivery. Covered registration, revocation, different owners, endpoint restrictions, timing and privacy, duplicate workers, delayed retries, missing membership and invalid receipts. The production server dependency audit returned zero findings. No live delivery is implied.
+
+### 2026-12-23 device integration
+
+All 45 client tests and the five updated notification API tests passed. The four calendar, shortcut and service worker tests passed under Europe/Rome, America/Los_Angeles and Pacific/Auckland. Tested booked vs unconfirmed exams, school periods, a DST boundary, Unicode line folding, injected newlines, both manifest shortcut lists and the register-only notification destination. TypeScript, focused lint and Expo public configuration evaluation passed. Real OS editors, launcher menus, background behavior, push services and native permissions require runtime evidence.

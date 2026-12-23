@@ -3,7 +3,7 @@
   "short_name": "School",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#000",
   "lang": "en",
   "icons": [
@@ -35,8 +35,27 @@
     "utilities"
   ],
   "description": "Cross-platform app designed by a student to help you manage your school life better!\nFind homework, lessons, and plan your study sessions easily!",
-  "scope": "https://schoolmanager.expo.app/",
+  "scope": "/",
   "launch_handler": {
     "client_mode": "auto"
-  }
+  },
+  "theme_color": "#135bb6",
+  "shortcuts": [
+    {
+      "name": "Add homework",
+      "url": "/registry/planner?add=homework"
+    },
+    {
+      "name": "Calendar",
+      "url": "/calendar"
+    },
+    {
+      "name": "Plan a study session",
+      "url": "/registry/planner?add=session"
+    },
+    {
+      "name": "Search",
+      "url": "/ai"
+    }
+  ]
 }

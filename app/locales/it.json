@@ -1247,8 +1247,8 @@
                     "description": "Sicurezza dell'account"
                 },
                 "notifications": {
-                    "title": "Notifiche",
-                    "description": "Gestisci le notifiche"
+                    "title": "Promemoria di classe",
+                    "description": "Attività e prenotazioni su questo dispositivo"
                 },
                 "applock": {
                     "title": "Blocco app",
@@ -1962,5 +1962,27 @@
             "exercise": "Scheda",
             "resource": "Risorsa"
         }
+    },
+    "alerts": {
+        "title": "Promemoria di classe",
+        "description": "Ricevi avvisi generici su attività e prenotazioni delle verifiche. La consegna avviene tramite il servizio push del dispositivo. Per interromperli basta uscire dall’account.",
+        "on": "Attiva su questo dispositivo",
+        "off": "Disattiva su questo dispositivo",
+        "disabled": "Disattivati per questa sessione",
+        "enabled": "Attivati per questa sessione",
+        "unavailable": "Questo server non ha ancora attivato la consegna per il dispositivo.",
+        "unsupported": "Usa l’app installata o un browser compatibile con le notifiche push. Su iPhone o iPad, aggiungi prima l’app alla schermata Home.",
+        "worker": "Apri l’app web installata con una connessione e riprova.",
+        "browser": "Il server ha interrotto i promemoria. Rimuovi il permesso residuo nelle impostazioni del sito del browser.",
+        "denied": "Le notifiche sono bloccate. Consentile nelle impostazioni del dispositivo o del browser per ricevere gli avvisi."
+    },
+    "calendarExport": {
+        "title": "Aggiungi al calendario del dispositivo",
+        "download": "Scarica evento del calendario",
+        "privacy": "Scegli un evento per copiarne titolo e orario. Il calendario potrebbe condividerli con altri. Le modifiche successive restano in School Manager.",
+        "suggested": "Durata suggerita",
+        "denied": "Accesso al calendario negato. Puoi esportare un file.",
+        "saved": "Evento salvato nel calendario.",
+        "error": "Impossibile aprire l’evento del calendario."
     }
 }
