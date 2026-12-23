@@ -44,6 +44,12 @@ function validateSlots(input, lesson, students, priority = [], previous) {
             assigned.add(id);
         }
     }
+    // Removing a date is separate from cancelling a reservation. Allow a
+    // single revision to move the group only when everyone has a new seat.
+    for (const slot of previous?.dates || []) {
+        requireValue(dates.has(Date.parse(slot.day)) || slot.students.every(id => assigned.has(id)),
+            409, 'Move or remove the current reservations before deleting this date.');
+    }
     return schedule;
 }
 
@@ -141,6 +147,8 @@ router.post('/delete', endpoint(async req => {
     const { service } = req.provider;
     const current = await get(service, 'schedules', item.id);
     requireValue(current.revision === req.body._revision, 409);
+    requireValue(current.data.dates.every(slot => !slot.students.length), 409,
+        'Remove current reservations before closing this booking.');
     await replace(service, 'schedules', current, { ...current.data, archived: true });
     await amend(service, 'lessons', item.id, data => ({ ...data, scheduled: false, schedule: null, editedAt: Date.now() }));
 }));

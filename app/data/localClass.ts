@@ -65,8 +65,35 @@ export function setLocalHomeworkDone(prefix: string, id: string, completed: bool
         const key = prefix + ":" + id;
         const item = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
         if (item?._id !== id) throw new Error("Assignment unavailable");
-        await AsyncStorage.setItem(key, JSON.stringify({ ...item, completed, editedAt: Date.now() }));
+        await AsyncStorage.setItem(key, JSON.stringify({ ...item, completed, editedAt: Math.max(Date.now(), (item.editedAt || 0) + 1) }));
         for (const listener of listeners) listener(key);
+    });
+    writeQueue = operation.catch(() => {});
+    return operation;
+}
+
+export type AssignmentChanges = { title: string; description: string } & (
+    { dueDate: string } | { date: string; time: string } | { date?: never; time?: never; dueDate?: never }
+);
+
+// Keep the existing identity, attachments and completion state. This shares
+// the local creation queue so an old form cannot undo a later change.
+export function editLocalAssignment(prefix: string, id: string, editedAt: number, patch: AssignmentChanges) {
+    const operation = writeQueue.then(async () => {
+        if (!id.startsWith(localClassId + "-")) return false;
+        const key = prefix + ":" + id;
+        const current = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
+        if (current?._id !== id || current.editedAt !== editedAt || !patch.title.trim()) return false;
+        const next = { ...current, title: patch.title.trim(), description: patch.description,
+            editedAt: Math.max(Date.now(), editedAt + 1) };
+        if (typeof current.dueDate === "string" && "dueDate" in patch && patch.dueDate) next.dueDate = patch.dueDate;
+        else if ("date" in patch && patch.date && patch.time && !current.scheduled && typeof current.date === "string") {
+            next.date = patch.date;
+            next.time = patch.time;
+        } else return false;
+        await AsyncStorage.setItem(key, JSON.stringify(next));
+        for (const listener of listeners) listener(key);
+        return true;
     });
     writeQueue = operation.catch(() => {});
     return operation;

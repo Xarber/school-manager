@@ -281,6 +281,11 @@ for (const [kind, definition] of Object.entries(definitions)) {
         const { service, principal } = req.provider;
         if (!checkRevision(item, req.body, principal.id)) return { revision: item.revision };
         const fields = fieldsFor(kind, req.body, root.data, req.user.userinfo_id, item.data);
+        // A generic lesson edit cannot strand a live booking. Only the
+        // schedule endpoint checks reservation state before detaching it.
+        if (kind === 'lessons' && item.data.schedule) {
+            requireValue(fields.scheduled, 409, 'Close the booking before changing the exam type.');
+        }
         const saved = await replace(service, kind, item, {
             ...item.data, ...fields, ...stamped(item.data, req.body, principal.id),
         });
@@ -290,6 +295,12 @@ for (const [kind, definition] of Object.entries(definitions)) {
     router.post(route + '/delete', endpoint(async req => {
         const { item, parent } = await itemAccess(req, kind, req.body[definition.key], true);
         const { service } = req.provider;
+        if (kind === 'lessons') requireValue(!item.data.schedule, 409, 'Close the booking first.');
+        if (kind === 'subjects') {
+            requireValue(!item.data.homework?.length && !item.data.lessons?.length && !item.data.material?.length
+                && !parent.data.schedule?.some(day => day.hours.some(hour => hour.subjects.includes(item.id))),
+                409, 'This subject is still in use.');
+        }
         await replace(service, item.data.subjectid ? 'subjects' : 'classes', parent, {
             ...parent.data, [relation]: parent.data[relation].filter(id => id !== item.id), editedAt: Date.now(),
         });

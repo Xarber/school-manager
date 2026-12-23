@@ -2085,7 +2085,8 @@
         "pendingChanges": "Save changes to the priority list first.",
         "usualTimes": "Reuse a period from another day",
         "repeat": "Also add to other days",
-        "chooseTime": "Choose from the timetable"
+        "chooseTime": "Choose from the timetable",
+        "assignmentChanged": "This item changed. Refresh and review it before saving again."
     },
     "study": {
         "search": "Search your schoolwork",

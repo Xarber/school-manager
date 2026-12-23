@@ -3,6 +3,7 @@ import { AgendaStatus } from "@/components/Agenda";
 import RegistryList from "@/components/RegistryList";
 import { Note, Page, Section } from "@/components/SchoolControls";
 import ExamSchedule from "@/components/ExamSchedule";
+import EditClasswork from "@/components/EditClasswork";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
 import { useLessonData } from "@/data/LessonMapContext";
@@ -31,6 +32,7 @@ function LessonDetails({ id }: { id: string }) {
                         )}
                         {!!lesson.room && <Note>{lesson.room}</Note>}
                         {!!lesson.description && <Note>{lesson.description}</Note>}
+                        <EditClasswork key={item.id} item={item} record={lesson} />
                     </Section>
                     {lesson.isExam && lesson.scheduled && (
                         <ExamSchedule key={lesson._id} lesson={lesson} subjectid={item.subjectid} />

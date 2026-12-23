@@ -196,3 +196,35 @@ test('schedule revisions cannot introduce an impossible opening or revive a fini
     assert.equal(student.allowed, false);
     await teacher.request(save, { ...data, lessonid, dates, campaign: { opensAt: day } }, 400);
 });
+
+test('editing classwork keeps bookings and its audience, and rejects stale or destructive changes', async t => {
+    const { teacher, classid, subjectid, alice, bob } = await roster(t);
+    const booking = { dates, lock: false, exclude: [] };
+    const { data: lessonid } = await teacher.request('classes/lessons/add', {
+        ...lesson, classid, subjectid, priorityOnly: true, booking,
+    });
+    const read = 'classes/lessons/get';
+    const edit = 'classes/lessons/update';
+    await alice.request('classes/scheduled/update', { lessonid, day });
+    const { data: current } = await teacher.request(read, { lessonid });
+    const change = { lessonid, _revision: current._revision, title: 'Geometry and proof' };
+    await alice.request(edit, change, 403);
+    const { data } = await teacher.request(edit, change);
+    assert.equal(data.priorityOnly, true);
+    assert.equal(data.schedule, current.schedule);
+    assert.equal(data.title, change.title);
+    await teacher.request(edit, change, 409);
+    await bob.request(read, { lessonid }, 404);
+    await teacher.request(edit, { lessonid, _revision: data._revision, isExam: false }, 409);
+    await teacher.request('classes/lessons/delete', { lessonid, _revision: data._revision }, 409);
+    const saved = await alice.request('classes/scheduled/get', { lessonid });
+    assert.deepEqual(saved.data.dates[0].students, [alice.member]);
+    await teacher.request('classes/scheduled/add', {
+        lessonid, ...booking, _revision: saved.data._revision, dates: [],
+    }, 409);
+    await teacher.request('classes/scheduled/delete', { lessonid, _revision: saved.data._revision }, 409);
+    await teacher.request('classes/subjects/delete', { subjectid }, 409);
+    const canceled = await alice.request('classes/scheduled/update', { lessonid, previousDay: day, day: null });
+    await teacher.request('classes/scheduled/delete', { lessonid, _revision: canceled.data._revision });
+    assert.equal((await teacher.request(read, { lessonid })).data.scheduled, false);
+});

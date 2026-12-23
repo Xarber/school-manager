@@ -85,3 +85,9 @@ One background sits under the navigation tree. Each tab uses the shared `SchoolS
 The period editor offers available times from another day of the same timetable. Choose additional weekdays under **Also add to other days** to save one period to several days at once. A conflict names the day and stops the entire change before storage. Editing or removing an existing period only affects that occurrence in the weekly pattern.
 
 An ordinary lesson, exam or homework starts with the next matching subject period over four weeks. Open the date row to choose any of the suggested periods or enter a custom time. A manually selected date survives a subject change. Without matching hours the editor shows the usual date and time fields. Booked exams still start with all matching periods and a separate review of which to offer.
+
+## Editing classwork
+
+Open the homework or lesson and select **Edit**. A teacher or the owner of an offline class can change the title, description and ordinary date. A booked exam keeps its dates in Manage bookings. A local edit keeps completion and attachments, and an older form cannot replace a more recent edit. Shared edits require the current record revision.
+
+The timetable can reuse a period on several weekdays. The ordinary assignment editor suggests the subject's first upcoming period and allows a different period or a manual date. Suggestions stay fixed while the user is typing.

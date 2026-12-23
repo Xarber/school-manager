@@ -200,7 +200,9 @@ const defaultHomeworkData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type HomeworkData = typeof defaultHomeworkData;
+export type HomeworkData = typeof defaultHomeworkData & {
+    priorityOnly?: boolean; hidden?: boolean; audience?: string[]; _revision?: number;
+};
 
 const defaultLessonData = {
     _id: "" as string,

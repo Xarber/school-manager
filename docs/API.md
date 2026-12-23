@@ -102,3 +102,7 @@ The original spelling of `classes/comunications` is part of the HTTP contract. S
 ### Exam changes after booking
 
 The scheduled exam endpoints use the same opening rules on creation and on later edits. A timed opening must precede at least one slot. An exam with no remaining future dates is closed to further booking. Hiding an exam blocks student reads and writes immediately, while class teachers can still inspect, pause or edit it. A roster change can remove a student's access without silently deleting an existing reservation. The teacher may keep the exact reservation or explicitly release it. Each new seat or move requires current membership and eligibility. Use the schedule revision when changing capacity or seats and the prior booking time when moving or cancelling.
+
+## Classwork revisions and reservations
+
+Teacher edits to `classes/homework/update` and `classes/lessons/update` include the current `_revision` and a mutation ID. Ordinary text edits preserve the audience and bookings. An attached booking prevents deleting the lesson or changing its scheduled type. A teacher can remove a date only after clearing its seats or moving everyone to another date in the same revision. Closing the schedule requires an empty roster and matching schedule revision. A subject referenced by timetable periods or containing assignments or materials cannot be detached. A conflict returns 409.
