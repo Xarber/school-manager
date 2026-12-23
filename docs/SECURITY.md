@@ -25,3 +25,7 @@ The service queue discards class events after 24 hours and delivery claims after
 ## Device lock
 
 The native lock is a local privacy control around the router, including direct route and shortcut entry. It does not substitute for API authorization or encrypt files. An existing enabled preference is migrated to device-only SecureStore. Later changes are local to the installation and require the OS owner prompt, with device passcode fallback. The lock can be set to reappear on return from the background. Missing authentication, an unreadable setting and a cancelled prompt leave the lock closed. Re-enable the device passcode and try again if the OS has lost its enrollment. Web users rely on the browser and account session. No custom PIN is requested or stored.
+
+### Credential retention
+
+The service checks expiry on every protected use. With X-Center ID configured, a bounded five-minute pass in `server/db/expiry.js` removes expired login transactions, QR and email challenges, mail quotas, family invitation proofs and product sessions. Multiple batches may be needed. Each removal requires the observed revision so that resending a code or renewing a session wins the race. Permanent owner and membership records, class information and personal containers are outside this worker. Process restarts reset traversal, never authentication deadlines. Repeated `credentials.expire` warnings require checking service permissions and reachability.

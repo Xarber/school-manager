@@ -197,6 +197,7 @@ async function startServer() {
 if (require.main === module) {
     startServer().then(server => {
         require('./db/pushWorker').startNotifications(server);
+        require('./db/expiry').startExpiration(server);
         for (const signal of ['SIGINT', 'SIGTERM']) {
             process.once(signal, () => server.close(() => void disconnectDB()));
         }
