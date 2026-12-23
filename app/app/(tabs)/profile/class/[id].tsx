@@ -125,7 +125,7 @@ function Details({ group, local, teacher }: Access) {
                             params: { action: "create", for: "class", targetid: id, name: group.name } })} />}
                     <People title={t("users.teachers.title")} members={named(group.teachers)} />
                     <People title={t("users.students.title")} members={students} />
-                    {teacher && <PriorityRoster classid={id} students={students} />}
+                    {teacher && <PriorityRoster key={id} classid={id} students={students} />}
                 </Section>
             )}
         </>

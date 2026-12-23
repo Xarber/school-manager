@@ -26,7 +26,9 @@ function LessonDetails({ id }: { id: string }) {
                     <Section title={lesson.title} icon={lesson.isExam ? "school-outline" : "easel-outline"}>
                         {!!item.subject && <Note strong>{item.subject}</Note>}
                         {teacher && <Note>{memberLabel(teacher)}</Note>}
-                        <Note>{item.date.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" })}</Note>
+                        {(!item.scheduled || item.booked) && (
+                            <Note>{item.date.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" })}</Note>
+                        )}
                         {!!lesson.room && <Note>{lesson.room}</Note>}
                         {!!lesson.description && <Note>{lesson.description}</Note>}
                     </Section>
@@ -40,6 +42,6 @@ function LessonDetails({ id }: { id: string }) {
 }
 
 export default function LessonsTab() {
-    const { id } = useLocalSearchParams<{ id: string }>();
-    return id === "all" ? <RegistryList kind="lessons" /> : <LessonDetails id={id} />;
+    const { id, view } = useLocalSearchParams<{ id: string; view?: string }>();
+    return id === "all" ? <RegistryList key={view} kind="lessons" /> : <LessonDetails id={id} />;
 }

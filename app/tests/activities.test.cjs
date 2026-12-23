@@ -78,3 +78,39 @@ test("a push click is restricted to the register even with a supplied URL", asyn
     await job;
     assert.equal(opened, "/registry");
 });
+
+test("a teacher sees every exam time, a student sees the next choice and exports only a reservation", () => {
+    const morning = new Date(2030, 3, 10, 9);
+    const late = new Date(2030, 3, 10, 11);
+    const afternoon = new Date(2030, 3, 10, 13);
+    const slots = [afternoon, morning, late].map(day => ({
+        day: day.toISOString(), availability: 1, students: day === late ? [1] : [],
+    }));
+    const group = {
+        classid: "all", member: "learner", teacher: false,
+        subjects: [{ _id: "art", name: "Art", lessons: ["test"], homework: [] }],
+        lessons: [{ _id: "test", title: "Baroque", isExam: true, scheduled: true, date: "2030-04-04", time: "09:00" }],
+        homework: [], completed: [], personal: [],
+        schedules: { test: { allowed: true, lock: false, dates: slots } },
+    };
+    const now = new Date(2030, 3, 10, 10).getTime();
+    const [option] = agenda.assembleAgenda(group, now);
+    assert.equal(option.date.getTime(), afternoon.getTime());
+    assert.equal(option.openSeat, true);
+    assert.equal(dayEvents(morning, [option], [], group.subjects).length, 0);
+    group.schedules.test.allowed = false;
+    assert.equal(agenda.assembleAgenda(group, now)[0].openSeat, false);
+    slots[2].students = ["learner"];
+    const [booked] = agenda.assembleAgenda(group, now);
+    assert.equal(booked.booked, true);
+    assert.equal(booked.date.getTime(), late.getTime());
+    assert.equal(dayEvents(morning, [booked], [], group.subjects).length, 1);
+    const teaching = agenda.assembleAgenda({ ...group, teacher: true, member: "teacher" }, now);
+    assert.equal(teaching.length, 1);
+    assert.equal(teaching[0].date.getTime(), late.getTime());
+    const all = agenda.calendarActivities(teaching);
+    assert.deepEqual(Array.from(all, item => item.date.getHours()), [9, 11, 13]);
+    const exported = dayEvents(morning, all, [], group.subjects);
+    assert.equal(new Set(exported.map(item => item.key)).size, 3);
+    assert.equal(slots[0].day, afternoon.toISOString());
+});

@@ -17,7 +17,7 @@ export function dayEvents(day: Date, entries: Activity[], week: WeekSchedule[], 
     const key = dayKey(day);
     const events: CalendarEntry[] = [];
     for (const activity of entries) {
-        if (dayKey(activity.date) !== key || (activity.scheduled && !activity.booked)) continue;
+        if (dayKey(activity.date) !== key || (activity.scheduled && !activity.booked && !activity.teachingTimes?.length)) continue;
         const start = activity.date;
         const period = (activity.kind === "lesson" || activity.kind === "exam")
             ? hours.find(hour => hour.startTime.slice(0, 5) === timeKey(start)
@@ -26,7 +26,8 @@ export function dayEvents(day: Date, entries: Activity[], week: WeekSchedule[], 
         const minutes = activity.kind === "session" ? activity.personal?.minutes : undefined;
         const knownEnd = end && end > start ? end : null;
         events.push({
-            key: activity.kind + "-" + activity.id, title: activity.title, start,
+            key: activity.kind + "-" + activity.id + (activity.teachingTimes ? "-" + start.getTime() : ""),
+            title: activity.title, start,
             end: knownEnd || new Date(start.getTime() + (minutes || 30) * 60_000),
             suggested: !knownEnd && !minutes,
         });
@@ -38,7 +39,7 @@ export function dayEvents(day: Date, entries: Activity[], week: WeekSchedule[], 
         for (const id of new Set(hour.subjects.map(refId))) {
             const title = names.get(id);
             if (!title || entries.some(activity => activity.subjectid === id && activity.date.getTime() === start.getTime()
-                && (activity.kind === "lesson" || activity.kind === "exam" && (!activity.scheduled || activity.booked)))) continue;
+                && (activity.kind === "lesson" || activity.kind === "exam" && (!activity.scheduled || activity.booked || activity.teachingTimes?.length)))) continue;
             events.push({ key: key + "-" + timeKey(start) + "-" + id, title, start, end });
         }
     }

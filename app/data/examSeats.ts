@@ -14,7 +14,7 @@ export type Schedule = {
     exclude: string[];
     campaign?: Campaign | null;
     allowed?: boolean;
-    phase?: "hidden" | "locked" | "scheduled" | "priority" | "complete" | "general";
+    phase?: "hidden" | "locked" | "ended" | "scheduled" | "priority" | "complete" | "general";
     next?: number;
     total?: number;
     awaiting?: number;

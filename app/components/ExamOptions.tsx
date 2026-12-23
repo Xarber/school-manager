@@ -6,7 +6,7 @@ import { addSlots, defaultCampaign, timetableSlots } from "@/data/examSlots";
 import { addDays, dayKey } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 import { Disclosure, OptionLine } from "./OptionList";
-import { Field, Note } from "./SchoolControls";
+import { Action, Field, Note } from "./SchoolControls";
 import DateField from "./DateField";
 
 const t = (key: string) => i18n.t("booking." + key);
@@ -28,23 +28,23 @@ export function useSlotSelection(subjectid: string, existing: Slot[] = []) {
     const now = useClock();
     const seats = capacity(limit);
     const options = timetableSlots(group.schedule, subjectid, start, end, existing, now);
-    const custom = manual || !options.length;
     const duplicate = existing.some(slot => Date.parse(slot.day) === date.getTime());
-    const chosen = custom ? [date.toISOString()] : options.filter(day => !omit.includes(day));
+    const chosen = manual ? [date.toISOString()] : options.filter(day => !omit.includes(day));
     const rangeError = dayKey(start) > dayKey(end) || dayKey(end) > dayKey(addDays(start, 90));
-    const error = !manual && rangeError ? t("rangeError") : seats === null || (custom && date.getTime() <= now)
-        ? i18n.t("examSchedule.invalid") : custom && duplicate ? i18n.t("examSchedule.duplicate")
+    const error = !manual && rangeError ? t("rangeError") : seats === null || (manual && date.getTime() <= now)
+        ? i18n.t("examSchedule.invalid") : manual && duplicate ? i18n.t("examSchedule.duplicate")
         : existing.length + chosen.length > 150 ? t("tooMany") : "";
     const dates = addSlots(existing, chosen, seats ?? -1);
     const toggle = (day: string) => setOmit(omit.includes(day) ? omit.filter(value => day !== value) : [...omit, day]);
     return {
         start, setStart, end, setEnd, limit, setLimit, manual, setManual, date, setDate,
-        options, chosen, custom, toggle, dates, error, valid: !error && !!chosen.length,
+        options, chosen, toggle, dates, error, valid: !error && !!chosen.length,
+        selectAll: (all: boolean) => setOmit(all ? [] : options),
     };
 }
 
 export function SlotSelection({ value }: { value: ReturnType<typeof useSlotSelection> }) {
-    const { start, end, setStart, setEnd, manual, setManual, options, chosen, custom } = value;
+    const { start, end, setStart, setEnd, manual, setManual, options, chosen } = value;
     return (
         <>
             {!manual && (
@@ -58,16 +58,20 @@ export function SlotSelection({ value }: { value: ReturnType<typeof useSlotSelec
                     {!!options.length ? (
                         <Disclosure title={i18n.t("booking.review", { count: chosen.length })}
                             detail={chosen.length ? when(chosen[0]) : t("choose")} icon="calendar-outline">
+                            <Action label={t(chosen.length === options.length ? "clearDates" : "allDates")}
+                                onPress={() => value.selectAll(chosen.length !== options.length)} />
                             {options.map(day => <OptionLine key={day} title={when(day)} checked={chosen.includes(day)}
                                 onPress={() => value.toggle(day)} />)}
                         </Disclosure>
                     ) : !value.error && <Note>{t("noPeriods")}</Note>}
                 </>
             )}
-            {(!!options.length || manual) && <OptionLine title={t("custom")} checked={manual} onPress={() => setManual(!manual)} />}
-            {custom && <DateField label={i18n.t("examSchedule.date")} value={value.date} onChange={value.setDate} />}
-            <Field label={i18n.t("examSchedule.capacity")} value={value.limit} keyboardType="number-pad" maxLength={3}
-                onChangeText={value.setLimit} placeholder={i18n.t("examSchedule.unlimited")} />
+            <OptionLine title={t("custom")} checked={manual} onPress={() => setManual(!manual)} />
+            {manual && <DateField label={i18n.t("examSchedule.date")} value={value.date} onChange={value.setDate} />}
+            {(!!options.length || manual) && (
+                <Field label={i18n.t("examSchedule.capacity")} value={value.limit} keyboardType="number-pad" maxLength={3}
+                    onChangeText={value.setLimit} placeholder={i18n.t("examSchedule.unlimited")} />
+            )}
             {!!value.error && <Note alert>{value.error}</Note>}
         </>
     );
@@ -85,13 +89,15 @@ export function BookingWindow({ value, change, exclusive }: WindowProps) {
                     <DateField label={t("opens")} value={new Date(value.opensAt)}
                         onChange={date => change({ ...value, opensAt: date.toISOString() })} />
                     <Note>{t(exclusive ? "exclusiveHint" : "earlyHint")}</Note>
-                    {numbers.filter(key => !exclusive || (key !== "priorityWindowMinutes" && key !== "regularReminderMinutes"))
-                        .map(key => (
-                            <Field key={key} label={t(key)} keyboardType="number-pad" maxLength={5}
-                                value={Number.isFinite(value[key]) ? String(value[key]) : ""}
-                                onChangeText={input => change({ ...value, [key]: /^\d+$/.test(input) ? Number(input) : NaN })} />
-                        ))}
-                    <Note>{t("minuteHint")}</Note>
+                    <Disclosure title={t("intervals")} icon="notifications-outline">
+                        {numbers.filter(key => !exclusive || (key !== "priorityWindowMinutes" && key !== "regularReminderMinutes"))
+                            .map(key => (
+                                <Field key={key} label={t(key)} keyboardType="number-pad" maxLength={5}
+                                    value={Number.isFinite(value[key]) ? String(value[key]) : ""}
+                                    onChangeText={input => change({ ...value, [key]: /^\d+$/.test(input) ? Number(input) : NaN })} />
+                            ))}
+                        <Note>{t("minuteHint")}</Note>
+                    </Disclosure>
                     <OptionLine title={t("notify")} checked={value.notifyCoordinator}
                         onPress={() => change({ ...value, notifyCoordinator: !value.notifyCoordinator })} />
                 </>

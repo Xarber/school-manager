@@ -23,6 +23,10 @@ export default function RegistryTab() {
                     {!!classid && group._id === classid && (
                         <Section title={local ? i18n.t("profile.class.offlineclass.name") : group.name} icon="school-outline">
                             <OptionLine title={t("lessonsList")} icon="easel-outline" onPress={() => router.push("/registry/lessons/all")} />
+                            {!local && (agenda.teacher || agenda.items.some(item => item.scheduled)) && (
+                                <OptionLine title={i18n.t("booking.oral")} icon="calendar-number-outline"
+                                    onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } })} />
+                            )}
                             <OptionLine title={t("homeworkList")} icon="checkbox-outline" onPress={() => router.push("/registry/homework")} />
                             <OptionLine title={i18n.t("registry.class.schedule.title")} icon="time-outline"
                                 onPress={() => router.push("/registry/schedule")} />

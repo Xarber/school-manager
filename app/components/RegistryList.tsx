@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
 import { Activity, filterActivities } from "@/data/agenda";
@@ -9,11 +9,14 @@ import { useClock } from "@/utils/useClock";
 import { Action, Note, Page, Row, Section } from "./SchoolControls";
 import { AgendaRow, AgendaStatus, Filters, formatDay, useFilters } from "./Agenda";
 import { openPlan } from "./PersonalEditor";
+import { Choice } from "./OptionList";
 
 const t = (key: string) => i18n.t("agenda." + key);
-type Mode = "all" | "active" | "completed" | "missed" | "exam" | "lesson";
+type Mode = "all" | "active" | "completed" | "missed" | "exam" | "lesson" | "scheduled";
+const label = (mode: Mode) => mode === "scheduled" ? i18n.t("booking.oral") : t(mode);
 
 function matches(item: Activity, mode: Mode, now: number) {
+    if (mode === "scheduled") return !!item.scheduled;
     if (mode === "active") return !item.completed && item.date.getTime() >= now;
     if (mode === "completed") return item.completed;
     if (mode === "missed") return !item.completed && item.date.getTime() < now;
@@ -25,10 +28,12 @@ export default function RegistryList({ kind }: { kind: "homework" | "lessons" })
     const now = useClock();
     const filters = useFilters(now);
     const network = useNetworkContext();
-    const [mode, setMode] = useState<Mode>("all");
+    const { view } = useLocalSearchParams<{ view?: string }>();
+    const [mode, setMode] = useState<Mode>(view === "scheduled" && kind === "lessons" ? "scheduled" : "all");
     const [limit, setLimit] = useState(40);
     const homework = kind === "homework";
     const choices: Mode[] = homework ? ["all", "active", "completed", "missed"] : ["all", "lesson", "exam"];
+    if (!homework && !agenda.local) choices.push("scheduled");
     const items = agenda.items.filter(item => (homework ? item.kind === "homework" : ["lesson", "exam"].includes(item.kind))
         && matches(item, mode, now));
     const visible = filterActivities(items, filters.filter, new Date(now));
@@ -46,24 +51,26 @@ export default function RegistryList({ kind }: { kind: "homework" | "lessons" })
     const add = () => {
         const params = { action: "create", classid: agenda.classid, subjectid: subject?._id };
         if (homework) router.push({ pathname: "/modal/homework/[action]", params });
-        else router.push({ pathname: "/modal/lesson/[action]", params });
+        else router.push({ pathname: "/modal/lesson/[action]", params: {
+            ...params, ...(mode === "exam" || mode === "scheduled" ? { mode } : {}),
+        } });
     };
     return (
         <Page title={i18n.t("registry." + kind + ".stack.title")} refresh={agenda}>
             <AgendaStatus agenda={agenda} />
             <Section title={agenda.group.name || i18n.t("profile.class.offlineclass.name")} icon={homework ? "book-outline" : "easel-outline"}>
                 <Row>
-                    {agenda.canEdit && <Action label={t(homework ? "addHomework" : "addLesson")} icon="add-circle-outline"
+                    {agenda.canEdit && <Action label={mode === "scheduled" ? i18n.t("booking.scheduled")
+                        : t(homework ? "addHomework" : mode === "exam" ? "addExam" : "addLesson")} icon="add-circle-outline"
                         primary onPress={add} disabled={!agenda.local && !network.serverReachable} />}
                     <Action label={t(homework ? "ownHomework" : "ownExam")} icon="lock-closed-outline"
                         onPress={() => openPlan({ add: homework ? "homework" : "exam", subjectid: subject?._id })} />
                 </Row>
-                <Row>
-                    {choices.map(value => (
-                        <Action label={t(value)} key={value} selected={mode === value} onPress={() => setMode(value)} />
-                    ))}
-                </Row>
-                <Filters {...filters} now={now} subject={subject?.name} />
+                <Filters {...filters} now={now} subject={subject?.name} selection={mode !== "all" ? label(mode) : undefined}
+                    reset={() => setMode("all")}>
+                    <Choice<Mode> title={i18n.t("booking.type")} icon="list-outline" value={mode} change={setMode}
+                        options={choices.map(value => ({ value, title: label(value) }))} />
+                </Filters>
             </Section>
             {!agenda.loading && !visible.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
             {[...grouped].map(([key, entries]) => (

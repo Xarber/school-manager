@@ -2015,7 +2015,7 @@
         "through": "Ultimo giorno",
         "review": "Controlla i turni selezionati (%{count})",
         "choose": "Seleziona almeno un turno",
-        "noPeriods": "Non ci sono nuove ore di questa materia nell’intervallo. Cambia le date o inserisci un orario qui sotto.",
+        "noPeriods": "Nessuna nuova ora di questa materia nell’intervallo. Cambia le date o inserisci un orario diverso.",
         "custom": "Inserisci un altro orario",
         "timed": "Programma apertura e promemoria",
         "opens": "Apertura prenotazioni",
@@ -2061,8 +2061,21 @@
             "hidden": "Nascosta agli studenti",
             "general": "Prenotazioni aperte",
             "locked": "Prenotazioni sospese",
-            "complete": "Tutti gli studenti ammessi hanno prenotato"
-        }
+            "complete": "Tutti gli studenti ammessi hanno prenotato",
+            "ended": "Nessun turno in programma"
+        },
+        "intervals": "Durata della priorità e promemoria",
+        "clearDates": "Deseleziona tutto",
+        "allDates": "Seleziona tutte le date",
+        "lastSlot": "Aggiungi un altro orario o disattiva l’apertura programmata prima di eliminare l’ultimo turno disponibile.",
+        "noSpace": "Tutti i posti rimasti sono occupati.",
+        "capacity": "Modifica i posti",
+        "capacityError": "Scegli da 1 a 300 posti, sufficienti per chi ha già prenotato. Lascia vuoto per non mettere limiti.",
+        "oral": "Interrogazioni programmate",
+        "availableDate": "Prossimo turno",
+        "waitingForYou": "Scegli un turno",
+        "chooseFirst": "Salva almeno uno studente con priorità prima di assegnare questa attività.",
+        "pendingChanges": "Salva prima le modifiche alla lista delle priorità."
     },
     "study": {
         "search": "Cerca tra le tue attività",

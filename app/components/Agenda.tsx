@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
-import { Activity, ActivityFilter, periods, periodsOn } from "@/data/agenda";
+import { Activity, ActivityFilter, calendarActivities, periods, periodsOn } from "@/data/agenda";
 import { useAgenda } from "@/data/useAgenda";
 import { useUserData } from "@/data/UserDataContext";
 import { usePersonal } from "@/data/PersonalContext";
@@ -15,6 +15,7 @@ import { dayKey, onDay, timeKey } from "@/utils/schoolDates";
 import DateField from "./DateField";
 import { Action, Field, Note, Row, Section } from "./SchoolControls";
 import SubjectChoices from "./SubjectChoices";
+import { Choice } from "./OptionList";
 import { openPlan } from "./PersonalEditor";
 
 const t = (key: string) => i18n.t("agenda." + key);
@@ -31,28 +32,31 @@ export function useFilters(now: number) {
     return { filter, change };
 }
 
-export function Filters({ filter, change, now, subject }: ReturnType<typeof useFilters> & { now: number; subject?: string }) {
+export function Filters({ filter, change, now, subject, children, selection, reset }: ReturnType<typeof useFilters> & {
+    now: number; subject?: string; children?: ReactNode; selection?: string; reset?: () => void;
+}) {
     const [expanded, setExpanded] = useState(false);
-    const active = filter.period !== "all" || !!filter.subjectid || !!filter.query;
-    const label = [t("filters"), subject, filter.period !== "all" && (filter.period === "date" ? filter.day : t(filter.period))]
+    const active = !!selection || filter.period !== "all" || !!filter.subjectid || !!filter.query;
+    const label = [t("filters"), selection, subject, filter.period !== "all" && (filter.period === "date" ? filter.day : t(filter.period))]
         .filter(Boolean).join(" · ");
     return (
         <View style={{ gap: 12 }}>
             <Row>
                 <Action label={label} selected={expanded || active} icon="options-outline" onPress={() => setExpanded(!expanded)} />
                 {active && <Action label={t("reset")} icon="close-circle-outline"
-                    onPress={() => change({ period: "all", query: "", subjectid: "", day: dayKey(new Date(now)) })} />}
+                    onPress={() => {
+                        reset?.();
+                        change({ period: "all", query: "", subjectid: "", day: dayKey(new Date(now)) });
+                    }} />}
             </Row>
             {expanded && (
                 <>
                     <Field label={i18n.t("commonActions.search")} value={filter.query}
                         onChangeText={query => change({ ...filter, query })} />
-                    <Row>
-                        {periods.map(period => (
-                            <Action label={t(period)} key={period} selected={filter.period === period}
-                                onPress={() => change({ ...filter, period })} />
-                        ))}
-                    </Row>
+                    {children}
+                    <Choice title={i18n.t("commonActions.date")} icon="calendar-outline" value={filter.period}
+                        options={periods.map(value => ({ value, title: t(value) }))}
+                        change={period => change({ ...filter, period })} />
                     {filter.period === "date" && (
                         <DateField mode="date" value={onDay(new Date(2000, 0, 1, 12), filter.day) || new Date(now)}
                             onChange={value => change({ ...filter, day: dayKey(value) })} />
@@ -80,7 +84,8 @@ export function AgendaRow({ item, withDay, preview }: { item: Activity; withDay?
     const theme = useTheme();
     const meta = [
         item.personal && t("private"), i18n.t("planner." + item.kind), item.subject,
-        item.booked ? i18n.t("examSchedule.booked") : item.scheduled && i18n.t("calendar.exams.scheduled"),
+        item.booked ? i18n.t("examSchedule.booked") : item.openSeat ? i18n.t("booking.pick")
+            : item.scheduled && i18n.t("calendar.exams.scheduled"),
         item.completed && i18n.t("planner.completed"),
     ].filter(Boolean).join(" · ");
     const accent = theme.link;
@@ -130,13 +135,13 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     agenda: DayAgenda; day: Date; tomorrow?: boolean; preview?: boolean;
 }) {
     const date = dayKey(day);
-    const list = agenda.items.filter(item => dayKey(item.date) === date && !item.completed);
+    const list = calendarActivities(agenda.items).filter(item => dayKey(item.date) === date && !item.completed);
     const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
     return (
         <Section title={tomorrow ? i18n.t("home.tomorrow.title") : t("today")} icon={tomorrow ? "calendar-outline" : "sunny-outline"}>
             <Note>{formatDay(day)}</Note>
             <PeriodList agenda={agenda} day={date} preview={preview} />
-            {list.slice(0, 6).map(item => <AgendaRow key={item.id} item={item} preview={preview} />)}
+            {list.slice(0, 6).map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} preview={preview} />)}
             {!agenda.loading && !agenda.incomplete && !list.length && !periods.length && <Note>{t("clear")}</Note>}
             {!preview && <Action label={t("viewDay")} icon="calendar-outline"
                 onPress={() => router.push({ pathname: "/calendar", params: { day: date } })} />}

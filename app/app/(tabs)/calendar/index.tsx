@@ -10,7 +10,7 @@ import { useAgenda } from "@/data/useAgenda";
 import { dayEvents } from "@/data/calendarExport";
 import CalendarExport from "@/components/CalendarExport";
 import { Disclosure } from "@/components/OptionList";
-import { periodsOn } from "@/data/agenda";
+import { calendarActivities, periodsOn } from "@/data/agenda";
 import { addDays, dayKey, onDay } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 
@@ -24,7 +24,8 @@ function Month({ initial }: { initial?: string }) {
         return requested || addDays(new Date(now), 1);
     });
     const date = dayKey(day);
-    const entries = agenda.items.filter(item => dayKey(item.date) === date);
+    const items = calendarActivities(agenda.items);
+    const entries = items.filter(item => dayKey(item.date) === date);
     const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
     const wide = width / fontScale >= 820;
     const [calendarId, setCalendarId] = useState(0);
@@ -35,7 +36,7 @@ function Month({ initial }: { initial?: string }) {
             <View style={{ flexDirection: wide ? "row" : "column", gap: 16, alignItems: wide ? "flex-start" : "stretch" }}>
                 <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
                     <Section>
-                        <MonthGrid day={day} items={agenda.items} select={select} calendarId={calendarId} />
+                        <MonthGrid day={day} items={items} select={select} calendarId={calendarId} />
                         <Row>
                             <Action label={t("today")} icon="today-outline" onPress={() => {
                                 select(new Date(now));
@@ -49,7 +50,7 @@ function Month({ initial }: { initial?: string }) {
                     <Section title={formatDay(day)} icon="calendar-outline">
                         <PeriodList day={date} agenda={agenda} />
                         {!agenda.loading && !agenda.incomplete && !entries.length && !periods.length && <Note>{t("clear")}</Note>}
-                        {entries.map(item => <AgendaRow key={item.id} item={item} />)}
+                        {entries.map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} />)}
                         <Disclosure title={t("create")} icon="add-circle-outline">
                             <Row>
                                 <Action label={t("ownHomework")} icon="lock-closed-outline" onPress={() => openPlan({ add: "homework", day: date })} />

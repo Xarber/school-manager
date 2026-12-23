@@ -36,43 +36,57 @@ export function StudentChoices({ students, value, change, disabled }: {
     );
 }
 
-function RosterForm({ classid, students, initial, reload }: Group & { initial: Priority; reload: () => void }) {
-    const [selected, setSelected] = useState(initial.students);
-    const { run, request, busy, error } = useSchoolAction();
-    const changed = selected.length !== initial.students.length || selected.some(id => !initial.students.includes(id));
+export function usePriorityRoster(classid: string, enabled = true) {
+    const query = useSchoolQuery<Priority>("classes/priority/get", { classid }, enabled);
+    const [draft, setDraft] = useState<Priority>();
+    const { run, request, busy, error, clear } = useSchoolAction();
+    const saved = query.data?.students || [];
+    const selected = draft?.students || saved;
+    const changed = selected.length !== saved.length || selected.some(id => !saved.includes(id));
+    const conflict = draft && query.data && draft._revision !== query.data._revision;
+    const reload = () => {
+        setDraft(undefined);
+        clear();
+        query.reload();
+    };
     const submit = () => run(async () => {
-        await request("classes/priority/update", { classid, students: selected, _revision: initial._revision });
+        if (!draft || conflict || !query.data || busy) return;
+        await request("classes/priority/update", { ...draft, classid });
         refreshData(DataManager.classData.app + ":" + classid);
         reload();
     }, cause => cause.status === 409 ? t("conflict") : undefined);
-    return (
-        <>
-            <Note>{t("private")}</Note>
-            <StudentChoices students={students} value={selected} change={setSelected} disabled={busy} />
-            {!!error && <Note alert>{error}</Note>}
-            <Row>
-                {error && <Action label={i18n.t("commonActions.refresh")} onPress={reload} />}
-                {changed && <Action label={i18n.t("commonActions.save")} primary onPress={submit} busy={busy} />}
-            </Row>
-        </>
-    );
+    const change = (students: string[]) => {
+        if (query.data) setDraft({ students, _revision: draft?._revision ?? query.data._revision });
+    };
+    return { query, changed, selected, change, reload, busy, submit, error: conflict ? t("conflict") : error };
 }
 
-export function PriorityEditor({ classid, students }: Group) {
-    const query = useSchoolQuery<Priority>("classes/priority/get", { classid });
+export function PriorityOptions({ students, list }: {
+    students: Member[]; list: ReturnType<typeof usePriorityRoster>;
+}) {
+    const { query, changed, selected, change, reload, busy, submit, error } = list;
     return (
-        <>
+        <Disclosure title={t("priority")} icon="people-outline"
+            detail={changed ? t("pendingChanges") : undefined}>
             <QueryStatus query={query} />
-            {query.data && <RosterForm key={classid + ":" + query.data._revision} classid={classid}
-                students={students} initial={query.data} reload={query.reload} />}
-        </>
-    );
-}
-
-export default function PriorityRoster(props: Group) {
-    return (
-        <Disclosure title={t("priority")} icon="people-outline">
-            <PriorityEditor {...props} />
+            {query.data && (
+                <>
+                    <Note>{t("private")}</Note>
+                    <StudentChoices students={students} value={selected} change={change}
+                        disabled={busy || query.loading || !!error} />
+                    {!!error && <Note alert>{error}</Note>}
+                    <Row>
+                        {(changed || error) && <Action label={i18n.t("commonActions.cancel")} onPress={reload} disabled={busy} />}
+                        {changed && <Action label={i18n.t("commonActions.save")} primary onPress={submit}
+                            disabled={query.loading || !!error} busy={busy} />}
+                    </Row>
+                </>
+            )}
         </Disclosure>
     );
+}
+
+export default function PriorityRoster({ classid, students }: Group) {
+    const list = usePriorityRoster(classid);
+    return <PriorityOptions students={students} list={list} />;
 }

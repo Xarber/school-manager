@@ -2019,7 +2019,7 @@
         "through": "Last day",
         "review": "Review selected slots (%{count})",
         "choose": "Select at least one slot",
-        "noPeriods": "No new periods for this subject in that range. Choose a different range or enter a time below.",
+        "noPeriods": "No new timetable periods for this subject in that range. Adjust the dates or choose a different time.",
         "custom": "Enter a different time",
         "timed": "Schedule opening and reminders",
         "opens": "Booking opens",
@@ -2065,8 +2065,21 @@
             "hidden": "Hidden from students",
             "general": "Booking is open",
             "locked": "Booking paused",
-            "complete": "Everyone eligible has booked"
-        }
+            "complete": "Everyone eligible has booked",
+            "ended": "No upcoming times"
+        },
+        "intervals": "Priority period and reminders",
+        "clearDates": "Clear selection",
+        "allDates": "Select all dates",
+        "lastSlot": "Add another time or turn off scheduled opening before removing the last available slot.",
+        "noSpace": "All remaining places are taken.",
+        "capacity": "Change capacity",
+        "capacityError": "Choose 1–300 seats, enough for everyone already booked, or leave this blank for no limit.",
+        "oral": "Scheduled oral exams",
+        "availableDate": "Next option",
+        "waitingForYou": "Choose an exam time",
+        "chooseFirst": "Save at least one priority student before assigning this activity.",
+        "pendingChanges": "Save changes to the priority list first."
     },
     "study": {
         "search": "Search your schoolwork",

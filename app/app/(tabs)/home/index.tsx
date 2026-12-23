@@ -5,6 +5,7 @@ import GradeSummary from "@/components/GradeSummary";
 import { openPlan } from "@/components/PersonalEditor";
 import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
 import ClassActions from "@/components/ClassActions";
+import { OptionLine } from "@/components/OptionList";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
@@ -22,7 +23,8 @@ export default function HomeScreen() {
     const tomorrow = addDays(today, 1);
     const dates = [dayKey(today), dayKey(tomorrow)];
     const { classid, group, items } = agenda;
-    const exams = items.filter(item => item.kind === "exam" && !item.completed && dayKey(item.date) > dates[1]);
+    const invitations = items.filter(item => item.openSeat && item.date.getTime() > now);
+    const exams = items.filter(item => item.kind === "exam" && !item.completed && !item.openSeat && dayKey(item.date) > dates[1]);
     const late = items.filter(item => item.kind === "homework" && !item.completed && item.date.getTime() < now);
     const wide = width / fontScale >= 820;
 
@@ -46,6 +48,18 @@ export default function HomeScreen() {
                     <ClassActions agenda={agenda} />
                     <View style={[styles.columns, wide && styles.wide]}>
                         <View style={[styles.column, wide && styles.half]}>
+                            {!!invitations.length && (
+                                <Section title={i18n.t("booking.waitingForYou")} icon="calendar-number-outline">
+                                    {invitations.slice(0, 3).map(item => (
+                                        <OptionLine key={item.id} title={item.title} detail={item.subject}
+                                            onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } })} />
+                                    ))}
+                                    {invitations.length > 3 && (
+                                        <Action label={i18n.t("booking.oral")} icon="list-outline" onPress={() =>
+                                            router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } })} />
+                                    )}
+                                </Section>
+                            )}
                             <AgendaDay day={today} agenda={agenda} />
                             {!!late.length && (
                                 <Section title={t("missed") + " · " + late.length} icon="alarm-outline">

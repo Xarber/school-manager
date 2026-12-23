@@ -18,11 +18,14 @@ export type Activity = {
     completed: boolean;
     scheduled?: boolean;
     booked?: boolean;
+    openSeat?: boolean;
+    teachingTimes?: string[];
 };
 
 type Sources = {
     classid: string;
     member: string;
+    teacher?: boolean;
     subjects: SubjectData[];
     homework: HomeworkData[];
     completed: Reference[];
@@ -31,7 +34,7 @@ type Sources = {
     personal: Draft[];
 };
 
-export function assembleAgenda(source: Sources) {
+export function assembleAgenda(source: Sources, now = Date.now()) {
     const subjects = new Map<string, SubjectData>();
     const parents = new Map<string, SubjectData>();
     const completed = new Set(source.completed.map(refId));
@@ -50,12 +53,21 @@ export function assembleAgenda(source: Sources) {
     }
     for (const lesson of source.lessons) {
         const subject = parents.get(lesson._id);
-        const slot = lesson.scheduled && source.schedules[lesson._id]?.dates.find(day => day.students.includes(source.member));
+        const schedule = lesson.scheduled ? source.schedules[lesson._id] : undefined;
+        const dates = schedule?.dates.slice().sort((a, b) => Date.parse(a.day) - Date.parse(b.day)) || [];
+        const slot = dates.find(day => day.students.includes(source.member));
+        const future = dates.filter(day => Date.parse(day.day) > now);
+        const available = future.find(day => day.availability === -1 || day.students.length < day.availability);
+        // Keep a reservation visible even after it started. Without one,
+        // follow the remaining choices instead of an obsolete first date.
+        const next = slot || (!source.teacher && available) || future[0] || dates.at(-1);
         items.push({
             id: lesson._id, title: lesson.title, description: lesson.description, kind: lesson.isExam ? "exam" : "lesson",
-            date: slot ? new Date(slot.day) : schoolDate(lesson.date + "T" + lesson.time),
+            date: next ? new Date(next.day) : schoolDate(lesson.date + "T" + lesson.time),
             subjectid: subject?._id ?? "", subject: subject?.name, completed: false,
             scheduled: lesson.scheduled, booked: !!slot,
+            ...(schedule && !source.teacher && { openSeat: !!(!slot && available && schedule.allowed && !schedule.lock) }),
+            ...(schedule && source.teacher && { teachingTimes: dates.map(entry => entry.day) }),
         });
     }
     for (const entry of source.personal) {
@@ -69,6 +81,14 @@ export function assembleAgenda(source: Sources) {
     }
     return items.filter(item => Number.isFinite(item.date.getTime()))
         .sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id));
+}
+
+// The register needs one row per campaign. A teacher's calendar needs
+// every period, including a second exam in the same subject on one day.
+export function calendarActivities(items: Activity[]) {
+    return items.flatMap(item => item.teachingTimes?.length
+        ? item.teachingTimes.map(day => ({ ...item, date: new Date(day) })) : [item])
+        .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
 export function periodsOn(day: string, week: WeekSchedule[], subjects: Pick<SubjectData, "_id" | "name">[]) {

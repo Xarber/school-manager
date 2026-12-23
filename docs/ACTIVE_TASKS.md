@@ -210,3 +210,7 @@ On 23 December the first testing workflow at ef6cbb0 passed source integrity and
 ## SM-16 · Release candidate integrity
 
 The clean-checkout fix at 9666a64 passed all three jobs in [run 51365462474](https://github.com/Xarber/school-manager/actions/runs/51365462474). Changed release preparation preserves existing trigger branches, draft publication boundary and optional EAS mode. Checked the four channel plans against real published ancestors. Seven Python package checks, five Node packaging tests, five native update adapter checks, lint and workflow validation passed locally. Tests use controlled metadata and the installed Expo template. Actual signing, builds, screenshots, runtime and publication remain separate. The repository has no configured Android release fingerprint or GitHub signing secrets and currently lists no xcode-27 runner. No release branch changed. SM-16 remains In Progress.
+
+## SM-21 and SM-22 · Booking revisions and discovery
+
+The three source jobs at 1cd54ad passed in [run 51367368903](https://github.com/Xarber/school-manager/actions/runs/51367368903). Reproduced the hidden-exam edit failure and invalid opening on the API. c4eff30 keeps reservations and enforces the same opening rules on edit. All 52 API tests and server lint passed. Added group filters, an explicit manual-time option, capacity changes, priority draft handling and separate teacher and student calendars. Ten targeted browser-independent app tests, TypeScript and lint passed. The role-specific browser pass remains.

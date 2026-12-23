@@ -30,7 +30,7 @@ export function useAgenda() {
     const incomplete = !loading && (subjects.unloadedSubjects.length || homework.unloadedHomework.length
         || lessons.unloadedLessons.length || schedules.unloadedLessonSchedules.length);
     const items = assembleAgenda({
-        classid, member, subjects: subjects.subjects, homework: homework.homework, lessons: lessons.lessons,
+        classid, member, teacher, subjects: subjects.subjects, homework: homework.homework, lessons: lessons.lessons,
         completed: user.data.completedhomework || [], schedules: schedules.lessonScheduleMap, personal: personal.entries,
     });
     const reload = async () => {

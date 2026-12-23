@@ -11,7 +11,7 @@ import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { useRoster } from "@/data/useRegister";
 import { Member, memberLabel } from "@/data/register";
-import { assignSeat, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
+import { assignSeat, capacity, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
 import { DataManager, LessonData } from "@/data/datamanager";
 import { refreshData } from "@/data/sync";
 
@@ -57,6 +57,11 @@ function Rules({ schedule, disabled, save, students, exclusive }: Props & { stud
 function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Slot; students: Member[] }) {
     const [select, setSelect] = useState(false);
     const [search, setSearch] = useState("");
+    const [limit, setLimit] = useState(slot.availability < 0 ? "" : String(slot.availability));
+    const places = capacity(limit);
+    const valid = places !== null && (places === -1 || places >= slot.students.length);
+    const remaining = schedule.dates.filter(entry => entry.day !== slot.day);
+    const removable = validCampaign(schedule.campaign || null, remaining);
     const move = (id: string, day: string | null) => {
         const next = assignSeat(schedule, id, day);
         if (next) save(next);
@@ -79,17 +84,28 @@ function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Sl
                     </Row>
                 );
             })}
+            <Disclosure title={b("capacity")} icon="options-outline">
+                <Field label={t("capacity")} keyboardType="number-pad" maxLength={3}
+                    value={limit} onChangeText={setLimit} placeholder={t("unlimited")} />
+                {!valid && <Note alert>{b("capacityError")}</Note>}
+                <Action label={i18n.t("commonActions.save")} disabled={disabled || !valid || places === slot.availability}
+                    onPress={() => {
+                        if (places === null || !valid) return;
+                        const dates = schedule.dates.map(entry => entry === slot ? { ...slot, availability: places } : entry);
+                        save({ ...schedule, dates });
+                    }} />
+            </Disclosure>
             <Row>
                 {remainingSeats(slot) > 0 && (
                     <Action label={select ? i18n.t("commonActions.cancel") : t("assign")} icon="people-outline"
                         disabled={disabled} onPress={() => setSelect(!select)} />
                 )}
                 {!slot.students.length && (
-                    <ConfirmAction label={t("delete")} prompt={t("deletePrompt")} danger disabled={disabled}
-                        icon="trash-outline" onPress={() => save({ ...schedule,
-                            dates: schedule.dates.filter(entry => entry.day !== slot.day) })} />
+                    <ConfirmAction label={t("delete")} prompt={t("deletePrompt")} danger disabled={disabled || !removable}
+                        icon="trash-outline" onPress={() => save({ ...schedule, dates: remaining })} />
                 )}
             </Row>
+            {!slot.students.length && !removable && <Note>{b("lastSlot")}</Note>}
             {select && (
                 <>
                     <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />
@@ -115,26 +131,30 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
     schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void;
 }) {
     const [selected, select] = useState("");
+    const [limit, setLimit] = useState(8);
     const current = schedule.dates.find(slot => slot.students.includes(self));
     const available = schedule.dates.filter(slot => Date.parse(slot.day) > now && slot !== current);
     const closed = schedule.allowed === false || schedule.lock || schedule.exclude.includes(self)
         || Boolean(current && Date.parse(current.day) <= now);
+    const hasSpace = available.some(slot => remainingSeats(slot) > 0);
     const chosen = available.find(slot => slot.day === selected && remainingSeats(slot) > 0);
     return (
         <>
             {current && <Note strong>{t("booked")} · {when(current.day)}</Note>}
-            {closed ? (
+            {!schedule.dates.length ? null : closed ? (
                 <Note>{schedule.next && !schedule.exclude.includes(self)
                     ? i18n.t("booking.waiting", { date: when(new Date(schedule.next).toISOString()) })
                     : t("locked")}</Note>
             ) : (
                 <>
-                    {!!available.length && <Note>{b("pick")}</Note>}
-                    {available.map(slot => (
+                    {available.length ? <Note>{b(hasSpace ? "pick" : "noSpace")}</Note>
+                        : !current && <Note>{b("phase.ended")}</Note>}
+                    {available.slice(0, limit).map(slot => (
                         <OptionLine key={slot.day} title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
                             checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
                             onPress={() => select(slot.day)} />
                     ))}
+                    {available.length > limit && <Action label={i18n.t("management.more")} onPress={() => setLimit(limit + 8)} />}
                     {chosen && (
                         <Action label={i18n.t("booking.confirmTime", { date: when(chosen.day) })}
                             primary icon="checkmark" disabled={disabled} onPress={() => book(chosen.day)} />
@@ -239,7 +259,7 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
                 <Section title={b("details")} icon="people-outline">
                     {schedule.dates.map(slot => (
                         <Disclosure key={slot.day} title={when(slot.day)} detail={seats(slot)}>
-                            <Roster schedule={schedule} save={save} disabled={disabled} slot={slot} students={eligible} />
+                            <Roster key={schedule._revision} schedule={schedule} save={save} disabled={disabled} slot={slot} students={eligible} />
                         </Disclosure>
                     ))}
                 </Section>

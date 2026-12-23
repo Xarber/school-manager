@@ -10,7 +10,7 @@ import { defaultCampaign, validCampaign } from "@/data/examSlots";
 import { Action, Field, Note, Page, Section } from "./SchoolControls";
 import { Choice, Disclosure } from "./OptionList";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
-import PriorityRoster, { StudentChoices } from "./PriorityRoster";
+import { PriorityOptions, StudentChoices, usePriorityRoster } from "./PriorityRoster";
 import DateField from "./DateField";
 import SubjectChoices from "./SubjectChoices";
 
@@ -40,9 +40,13 @@ function Editor({ homework, classid, subject, initial }: {
     const slots = useSlotSelection(subjectid);
     const scheduled = mode === "scheduled";
     const priorityOnly = recipient === "priorityOnly";
+    const showPriority = !local && (scheduled || priorityOnly);
+    const priority = usePriorityRoster(classid, showPriority);
+    const requiresPriority = priorityOnly && !priority.query.data?.students.length;
     const connected = local || network.serverReachable === true;
-    const validWindow = !scheduled || validCampaign(campaign, slots.dates);
+    const validWindow = !scheduled || !slots.dates.length || validCampaign(campaign, slots.dates);
     const valid = connected && (teacher || local) && title.trim() && subjectid
+        && (!showPriority || (!requiresPriority && !priority.changed && !priority.busy && !priority.query.loading))
         && (recipient !== "selected" || selected.length > 0) && validWindow && (!scheduled || slots.valid);
     const prefix = homework ? "modal.homework.create." : "modal.lesson.create.";
 
@@ -92,7 +96,10 @@ function Editor({ homework, classid, subject, initial }: {
                             options={(["everyone", "priorityOnly", "selected"] as const).map(value => ({ value, title: t(value) }))} />
                         {recipient === "selected" && <StudentChoices students={students} value={selected} change={setSelected} />}
                         {priorityOnly && <Note>{t("exclusiveHint")}</Note>}
-                        {(scheduled || priorityOnly) && <PriorityRoster classid={classid} students={students} />}
+                        {showPriority && <PriorityOptions students={students} list={priority} />}
+                        {requiresPriority && !priority.query.loading && !priority.changed && <Note alert>
+                            {priority.query.error || t("chooseFirst")}
+                        </Note>}
                     </>
                 )}
             </Section>
@@ -120,9 +127,9 @@ export default function AssignmentEditor({ homework = false }: { homework?: bool
     const initial = !homework && (mode === "exam" || mode === "scheduled" && roster.teacher) ? mode : "lesson";
     return (
         <Page title={i18n.t(homework ? "modal.homework.create.stack.title" : "modal.lesson.create.stack.title")}>
-            {roster.loading ? <Note>{i18n.t("commonActions.loading")}</Note>
+            {roster.loading && !roster.classid ? <Note>{i18n.t("commonActions.loading")}</Note>
                 : classid && classid === roster.classid && (roster.teacher || roster.local)
-                    ? <Editor homework={homework} classid={classid} subject={subjectid} initial={initial} />
+                    ? <Editor key={classid} homework={homework} classid={classid} subject={subjectid} initial={initial} />
                     : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>
     );
