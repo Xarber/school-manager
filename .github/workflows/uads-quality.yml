@@ -76,6 +76,11 @@ jobs:
           node scripts/ci/release-data.js
           node scripts/ci/screenshots.js
           node scripts/ci/brand.js
+      - name: Exercise cross-site sessions in isolated Chromium
+        if: ${{ !cancelled() && matrix.project == 'app' && steps.install.outcome == 'success' }}
+        run: |
+          npm ci --prefix ../server --ignore-scripts
+          npm run test:browser-session
       - id: coverage
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:coverage

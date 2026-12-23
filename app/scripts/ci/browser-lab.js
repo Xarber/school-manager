@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Real Express, cookie jar and enrollment rules. The isolated browser can
+// only reach this process. No real OTP destination, account or data store.
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const http = require("node:http");
+const https = require("node:https");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { once } = require("node:events");
+const { chromium } = require("playwright-core");
+const { preview } = require("./preview");
+
+const site = "https://school.test";
+const api = process.env.EXPO_PUBLIC_API_URL || "https://schoolmanager-api.xcenter.it";
+const provider = "https://id.xcenter.it";
+const client = process.env.EXPO_PUBLIC_XCENTER_CLIENT_ID ||
+    /"([a-z]+-[a-f0-9-]{36})"/.exec(fs.readFileSync(path.resolve(__dirname, "../../data/db.ts"), "utf8"))[1];
+const callback = api + "/api/account/callback";
+const token = () => crypto.randomBytes(32).toString("hex");
+
+function testCertificate() {
+    // An ephemeral leaf trusted by this one Chromium process only. Neither
+    // the certificate nor the key is written to a trust store or test log.
+    const pair = execFileSync("openssl", [
+        "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1",
+        "-subj", "/CN=school.test", "-keyout", "-", "-out", "-",
+    ], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const data = pair.split(/(?=-----BEGIN CERTIFICATE-----)/);
+    assert.ok(data.length === 2, "OpenSSL did not return an ephemeral certificate");
+    const publicKey = crypto.createPublicKey(data[1]).export({ type: "spki", format: "der" });
+    return { key: data[0], cert: data[1], pin: crypto.createHash("sha256").update(publicKey).digest("base64") };
+}
+
+async function classroom(t) {
+    // Set before loading the API modules. Never load a local server .env.
+    delete process.env.MONGODB_URI;
+    delete process.env.SCHOOL_SERVER_KEY_FILE;
+    delete process.env.SCHOOL_ADMIN_SUBJECTS;
+    Object.assign(process.env, {
+        NODE_ENV: "test", XCENTER_CLIENT_ID: client, XCENTER_WEB_ORIGINS: site, XCENTER_REDIRECT_URI: callback,
+        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false",
+    });
+    const { fixture } = require("../../../server/db/testApi");
+    const { createApp } = require("../../../server");
+    const { service, classroom, mailbox, add } = await fixture(t);
+    const group = await classroom();
+    const { teacher, alice, bob, classid, subjectid } = group;
+    const admin = await add("office", "admin");
+    const people = [teacher, alice, bob, admin];
+    const avatar = fs.readFileSync(path.resolve(__dirname, "../../public/icons/school-192.png"));
+    for (const actor of people) {
+        actor.client.avatar = async () => new Response(avatar, { headers: { "Content-Type": "image/png" } });
+        actor.client.accountOverview = async () => ({ storage: { used: 524288, capacity: 10485760 }, connectedApps: 1 });
+        actor.client.friends = async () => ({
+            friends: [...actor.friends].map(sub => ({ sub, username: sub })),
+        });
+    }
+    alice.friends.add(bob.subject);
+    bob.friends.add(alice.subject);
+    const roster = await teacher.request("classes/priority/get", { classid });
+    await teacher.request("classes/priority/update", { classid, students: [alice.member], _revision: roster._revision });
+    const current = await teacher.request("classes/get", { classid });
+    const hours = [{ startTime: "08:00", endTime: "09:00", subjects: [subjectid] }];
+    await teacher.request("classes/update", {
+        classid, _mutation: crypto.randomUUID(), _revision: current.data._revision,
+        schedule: [2, 4].map(day => ({ day, hours })),
+    });
+    const day = new Date(Date.now() + 7 * 86400_000);
+    day.setUTCHours(8, 0, 0, 0);
+    const date = day.toISOString();
+    await teacher.request("classes/homework/add", {
+        classid, subjectid, priorityOnly: true, title: "Colour theory", dueDate: date,
+    });
+    const { data: lessonid } = await teacher.request("classes/lessons/add", {
+        classid, subjectid, title: "Art history", isExam: true, priorityOnly: true,
+        isScheduled: true, time: "09:00", date: date.slice(0, 10),
+    });
+    await teacher.request("classes/scheduled/add", {
+        lessonid, dates: [{ day: date, students: [], availability: 2 }], lock: false, exclude: [],
+    });
+
+    const grants = new Map();
+    const events = [];
+    let selected = alice;
+    const issuer = {
+        async begin() {
+            const state = token();
+            const url = new URL("/auth", provider);
+            url.search = new URLSearchParams({ client_id: client, redirect_uri: callback, state, code_challenge_method: "S256" });
+            return { url, transaction: { state, member: selected.member } };
+        },
+        async complete(url, transaction) {
+            assert.equal(url.searchParams.get("state"), transaction.state);
+            assert.equal(url.searchParams.get("code"), "local-test");
+            const actor = people.find(person => person.member === transaction.member);
+            const access = token();
+            grants.set(access, actor);
+            events.push("exchange");
+            return {
+                tokens: { access_token: access, expires_in: 3600, refresh_token: token() },
+                identity: actor.profile,
+            };
+        },
+        async connectionStatus(access, subject) {
+            assert.equal(grants.get(access).subject, subject);
+            return "active";
+        },
+        async revoke() { events.push("revoke"); },
+    };
+    const handler = createApp({
+        identity: {
+            serviceRecords: async () => service.records,
+            userClient: async access => grants.get(access).client,
+            oidc: async () => issuer,
+        },
+        sendMail: async message => mailbox.push(message),
+    });
+    return { handler, group, events, lessonid, admin, mailbox, select(actor) {
+        assert.ok(people.includes(actor));
+        selected = actor;
+    } };
+}
+
+async function lab(t, directory) {
+    const source = directory && await preview(directory);
+    if (source) t.after(() => source.close());
+    const instance = await classroom(t);
+    const credentials = testCertificate();
+    const tls = https.createServer(credentials, (req, res) => {
+        const host = "https://" + req.headers.host;
+        if (host === api) return instance.handler(req, res);
+        if (host === provider && req.url.startsWith("/auth?")) {
+            const state = new URL(req.url, provider).searchParams.get("state");
+            return res.writeHead(303, { Location: callback + "?code=local-test&state=" + encodeURIComponent(state) }).end();
+        }
+        if (host !== site) return res.writeHead(404).end();
+        if (!source) return res.writeHead(200, { "Content-Type": "text/html" }).end("<title>Cookie test</title>");
+        const request = http.request(source.origin, {
+            method: req.method, path: req.url, headers: { ...req.headers, host: new URL(source.origin).host },
+        }, upstream => {
+            res.writeHead(upstream.statusCode, upstream.headers);
+            upstream.pipe(res);
+        });
+        request.on("error", () => res.destroy());
+        req.pipe(request);
+    });
+    tls.listen(0, "127.0.0.1");
+    await once(tls, "listening");
+    t.after(() => { tls.close(); tls.closeAllConnections(); });
+    const browser = await chromium.launch({
+        executablePath: process.env.CHROME_PATH || (process.platform === "darwin"
+            ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "/usr/bin/google-chrome"),
+        args: [
+            "--no-proxy-server", "--disable-background-networking", "--disable-quic",
+            "--host-resolver-rules=MAP * 127.0.0.1:" + tls.address().port,
+            "--ignore-certificate-errors-spki-list=" + credentials.pin,
+        ],
+    });
+    t.after(() => browser.close());
+    return { ...instance, browser, api, site };
+}
+
+module.exports = { lab };
