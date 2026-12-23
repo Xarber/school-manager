@@ -63,7 +63,21 @@ test('grade, attendance and communication responses stay private within a class'
     });
     await alice.request('classes/comunications/responses/add', { comunicationid, message: 'Attending' });
     assert.deepEqual((await bob.request('classes/comunications/get', { comunicationid })).data.responses, []);
-    assert.equal((await teacher.request('classes/comunications/get', { comunicationid })).data.responses.length, 1);
+    const detail = await teacher.request('classes/comunications/get', { comunicationid });
+    assert.equal(detail.data.responses.length, 1);
+    assert.equal(detail.onlineOnly, true);
+    const summary = await teacher.request('classes/comunications/get', { comunicationid, summary: true });
+    assert.deepEqual(summary.data.responses, []);
+    assert.equal(JSON.stringify(summary).includes('Attending'), false);
+    await teacher.request('classes/comunications/responses/add', { comunicationid, message: 'Test' }, 403);
+    await alice.request('classes/comunications/responses/add', { comunicationid, message: 'Again' }, 409);
+    await bob.request('classes/comunications/responses/add', { comunicationid, state: true }, 400);
+    const decision = (await teacher.request('classes/comunications/add', {
+        classid, title: 'Consent', confirmationType: 'accept', requiresConfirmation: true,
+    })).data;
+    await bob.request('classes/comunications/responses/add', { comunicationid: decision, state: true, message: 'extra' }, 400);
+    await bob.request('classes/comunications/responses/add', { comunicationid: decision, state: false });
+    assert.equal((await bob.request('classes/comunications/get', { comunicationid: decision })).data.responses[0].state, false);
 });
 
 test('a private assignment is retry-safe, conflict checked and never returned to a peer', async t => {
@@ -294,4 +308,21 @@ test('older four-group invitation codes retain limits, teacher checks and expiry
     await amend(service, 'invitations', code, data => ({ ...data, addedAt: new Date(0).toISOString() }));
     await guest.request('invitation/get', { code }, 404);
     await guest.request('invitation/get', { code: code + '-1234' }, 400);
+});
+
+test('weekly schedules use class subjects, reject overlaps and never replace a newer revision', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, classid, subjectid } = await classroom();
+    const { data: group } = await teacher.request('classes/get', { classid });
+    const first = { startTime: '08:00:00', endTime: '09:00:00', subjects: [subjectid] };
+    const next = { startTime: '09:00', endTime: '10:00', subjects: [subjectid, subjectid] };
+    const change = hours => ({ classid, _mutation: randomUUID(), _revision: group._revision, schedule: [{ day: 2, hours }] });
+    await alice.request('classes/update', change([first]), 403);
+    await teacher.request('classes/update', change([first, { ...next, startTime: '08:59' }]), 400);
+    await teacher.request('classes/update', change([{ ...first, subjects: [classid] }]), 400);
+    const saved = await teacher.request('classes/update', change([next, first]));
+    assert.equal(saved.data.schedule[0].hours[0].startTime, '08:00:00');
+    assert.deepEqual(saved.data.schedule[0].hours[1].subjects, [subjectid]);
+    await teacher.request('classes/update', change([]), 409);
+    assert.equal((await alice.request('classes/get', { classid })).data.schedule[0].hours.length, 2);
 });

@@ -138,9 +138,17 @@ function validateWeek(schedule, subjects) {
     const parsed = week.parse(schedule);
     requireValue(new Set(parsed.map(entry => entry.day)).size === parsed.length);
     for (const entry of parsed) {
+        entry.hours.sort((a, b) => a.startTime.localeCompare(b.startTime));
+        let previousEnd = '';
         for (const hour of entry.hours) {
             requireValue(hour.subjects.every(item => subjects.includes(item)), 400, 'Choose subjects from this class.');
-            requireValue(hour.startTime < hour.endTime, 400, 'The end must be after the start.');
+            hour.subjects = [...new Set(hour.subjects)];
+            // Weekly periods use local minutes, even for older HH:mm:ss rows.
+            const start = hour.startTime.slice(0, 5);
+            const end = hour.endTime.slice(0, 5);
+            requireValue(start < end, 400, 'The end must be after the start.');
+            requireValue(start >= previousEnd, 400, 'This period overlaps another one.');
+            previousEnd = end;
         }
     }
     return parsed.map(entry => ({ ...entry, ...dates() }));
@@ -173,6 +181,9 @@ async function showPost(req, entry, teacher) {
     const { service } = req.provider;
     const data = await present(req, entry, 'comunications', teacher);
     data.sender = await memberName(service, data.sender);
+    // Background class refresh needs only the post. Fetch other students'
+    // replies solely for the teacher's live detail view.
+    if (req.body.summary === true) return { ...data, responses: [] };
     const collection = 'responses-' + entry.id;
     const responses = teacher ? await all(service, collection)
         : [await readPrivate(service, collection, req.user.userinfo_id)].filter(Boolean);
@@ -187,8 +198,8 @@ router.post('/classes/comunications/responses/add', endpoint(async req => {
     requireValue(!teacher && item.data.requiresConfirmation, 403);
     const user = req.user.userinfo_id;
     const message = text(req.body.message, 300, true);
-    if (item.data.confirmationType === 'message') requireValue(message);
-    else requireValue(typeof req.body.state === 'boolean');
+    if (item.data.confirmationType === 'message') requireValue(message && req.body.state !== true);
+    else requireValue(typeof req.body.state === 'boolean' && !message);
     await create(req.provider.service, 'responses-' + item.id, user, {
         _id: objectId(), user, material: [], state: req.body.state === true, message, ...dates(),
     });
@@ -228,7 +239,8 @@ for (const [kind, definition] of Object.entries(definitions)) {
         if (!id) return { data: await listItems(req, kind) };
         const { item, teacher } = await itemAccess(req, kind, id);
         const data = kind === 'comunications' ? await showPost(req, item, teacher) : await present(req, item, kind, teacher);
-        return { data, onlineOnly: needsLiveAccess(item.data) };
+        const liveReplies = kind === 'comunications' && req.body.summary !== true;
+        return { data, onlineOnly: liveReplies || needsLiveAccess(item.data) };
     }));
 
     router.post(route + '/add', endpoint(async req => {

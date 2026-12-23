@@ -92,3 +92,9 @@ The anonymous GET `/.well-known/school-manager?nonce=<64 lower-case hex characte
 ### Private developer ideas
 
 GET `/api/ideas` returns the provider account's records with revision numbers. POST `/api/ideas/save` accepts a validated idea and revision (zero for a new ID). POST `/api/ideas/remove` accepts the ID and observed revision. All three use the current user's container. There is no administrative or cross-account lookup. See [Ideas](IDEAS.md).
+
+### Timetable and noticeboard
+
+Class updates accept local weekly hours and a subject ID list per period. The server checks teacher membership, class revision and subject ownership, sorts by start time and rejects overlapping intervals at minute precision. Adjacent periods may share an end and start time. A period with multiple subjects is a single interval. Existing seconds on older records are accepted.
+
+The original spelling of `classes/comunications` is part of the HTTP contract. Send `summary: true` to `get` for background refresh. This omits response records. The full detail read is for an active notice and is marked online-only. A teacher sees the responses of that class and a student sees their own. Responses are immutable per student and notice. Use a message of up to 300 characters or an explicit boolean decision as requested by the author. A duplicate returns HTTP 409.
