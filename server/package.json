@@ -5,7 +5,11 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "lint": "eslint .",
     "test": "node --test db/*.test.js",
+    "test:coverage": "node ../scripts/coverage.cjs",
     "syncLocales": "node ./scripts/sync-locales.js",
     "createSecret": "node ./scripts/create-secret.js"
   },
@@ -35,10 +39,14 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/express": "^5.0.6",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^25.3.0",
-    "nodemon": "^3.1.13",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-instrument": "6.0.3",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3"
   }

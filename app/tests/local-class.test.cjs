@@ -1,28 +1,9 @@
 const assert = require("node:assert/strict");
-const { randomUUID } = require("node:crypto");
-const { readFileSync } = require("node:fs");
-const { runInNewContext } = require("node:vm");
 const { test } = require("node:test");
-const { join } = require("node:path");
-const ts = require("typescript");
+const load = require("./load.cjs");
 
 function localClass(storage) {
-    const source = readFileSync(join(__dirname, "../data/localClass.ts"), "utf8");
-    const { outputText } = ts.transpileModule(source, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-    });
-    const module = { exports: {} };
-    runInNewContext(outputText, {
-        exports: module.exports,
-        require: name => ({
-            "@react-native-async-storage/async-storage": {
-                getItem: async key => storage.get(key) ?? null,
-                setItem: async (key, value) => storage.set(key, value),
-            },
-            "expo-crypto": { randomUUID },
-        }[name]),
-    });
-    return module.exports;
+    return load("data/localClass.ts", storage);
 }
 
 const stores = {

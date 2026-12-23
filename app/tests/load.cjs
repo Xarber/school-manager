@@ -7,8 +7,9 @@ const ts = require("typescript");
 // Run the same TypeScript module used on-device with isolated platform APIs.
 function load(file, storage = new Map(), modules = {}, globals = {}) {
     const source = readFileSync(join(__dirname, "..", file), "utf8");
-    const { outputText } = ts.transpileModule(source, {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
+    const { outputText } = ts.transpileModule(globalThis.__schoolInstrument?.(file, source) ?? source, {
+        fileName: file,
+        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
     });
     const exports = {};
     const imports = {
@@ -26,7 +27,7 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
         "@/utils/desktop": { isDesktop: false },
         ...modules,
     };
-    runInNewContext(outputText, { exports, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,
+    runInNewContext(outputText, { exports, __coverage__: globalThis.__coverage__, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,
         require: name => {
             if (!(name in imports)) throw new Error("Missing test adapter for " + name);
             return imports[name];

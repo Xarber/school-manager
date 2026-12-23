@@ -1,4 +1,9 @@
 {
+  "coverage": {
+    "base": "b92291cd00814a66b72300e543b7cf3c21d8d6ca",
+    "lines": 80,
+    "branches": 70
+  },
   "web": {
     "lcpMs": 2500,
     "inpMs": 200,

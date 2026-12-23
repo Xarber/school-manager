@@ -117,7 +117,7 @@ test("browser generation never starts a download and always releases the local s
 test("a real multi-page PDF embeds the bundled font and reports unsupported glyphs", async () => {
     // pdf-lib checks Uint8Array using instanceof, so use the host realm here.
     const source = readFileSync(require.resolve("../data/worksheet.ts"), "utf8");
-    const { outputText } = ts.transpileModule(source, {
+    const { outputText } = ts.transpileModule(globalThis.__schoolInstrument?.("data/worksheet.ts", source) ?? source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
     });
     const mod = {};
