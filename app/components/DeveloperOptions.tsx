@@ -88,6 +88,8 @@ export default function DeveloperOptions() {
     return (
         <Page title={t("title")}>
             <Section title={t("tools")} icon="construct-outline">
+                <OptionLine icon="bulb-outline" title={i18n.t("ideas.title")}
+                    onPress={() => router.push("/profile/settings/ideas")} />
                 <OptionLine icon="server-outline" title={i18n.t("hosting.title")}
                     onPress={() => router.push("/profile/settings/servers")} />
                 <OptionLine icon="git-commit-outline" title={t("technical")}

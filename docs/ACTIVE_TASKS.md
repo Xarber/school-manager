@@ -168,3 +168,7 @@ d71c6ad implements the optional server proof and operator API. The client now ve
 ### SM-15, SM-20, developer access
 
 7095065 covers the client and desktop server controls. Developer Options now provide access to the server list, redacted diagnostic summaries and a searchable technical history. The four focused developer tests passed for triple taps, tab and inactivity expiry, redaction and ancestor selection. The generated developer archive matched Git with all five published app entries. Browser and native route validation remains. Continue with offline Ideas, screenshot tooling, the remaining visual review and release flows.
+
+### SM-15, Ideas
+
+9616529 and its parent commits reached origin/testing. The project collection had no pending, approved or deferred items. The new Ideas screen provides offline capture and reviewed transfer with optional private user-container copies. Client and server tests passed. Keep the public project collection separate. Next add the isolated sample renderer for SM-20, then complete visual and release work before the build gate.

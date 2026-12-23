@@ -88,3 +88,7 @@ Class invitations are previewed online before joining. The server accepts the th
 ### Optional host management
 
 The anonymous GET `/.well-known/school-manager?nonce=<64 lower-case hex characters>` returns a JSON message string and detached Ed25519 signature encoded as hex. The [server guide](HOSTING.md) covers pinning and lifecycle. A configured operator receives `operator: true` in GET `/api/management/teacher`. GET `/api/hosting/status` exposes identity, public code, policy, revision, change time, uptime and capability flags. POST `/api/hosting/policy` requires the observed revision and all three Boolean fields under policy, `pauseEnrollment`, `pauseUploads` and `pausePublishing`. An obsolete edit returns 409. Blocked writes return 503 with code MAINTENANCE. Both endpoints require administrator role and operator allowlisting.
+
+### Private developer ideas
+
+GET `/api/ideas` returns the provider account's records with revision numbers. POST `/api/ideas/save` accepts a validated idea and revision (zero for a new ID). POST `/api/ideas/remove` accepts the ID and observed revision. All three use the current user's container. There is no administrative or cross-account lookup. See [Ideas](IDEAS.md).

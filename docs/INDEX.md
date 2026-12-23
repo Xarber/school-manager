@@ -14,6 +14,7 @@ The context baseline is in progress; the queue tracks outstanding verification.
 
 - [Independent server hosting and trust](HOSTING.md)
 - [API and permission boundaries](API.md)
+- [Developer Ideas](IDEAS.md)
 - [Private study, search and worksheets](STUDY.md)
 - [Data synchronization and conflicts](SYNC.md)
 - [Testing and observed results](TESTING.md)

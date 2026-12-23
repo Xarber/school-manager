@@ -1,5 +1,6 @@
 import { isDesktop } from "@/utils/desktop";
 import { apiFetch } from "@/utils/apiFetch";
+import DeveloperIdeas from "@/components/DeveloperIdeas";
 import DeveloperGate from "@/components/DeveloperGate";
 import DeveloperOptions, { DeveloperEntry } from "@/components/DeveloperOptions";
 import ServerSwitcher from "@/components/ServerSwitcher";
@@ -42,6 +43,7 @@ export default function SettingsPage() {
         return <DeveloperGate><DeveloperReleaseNotes version={action.slice("technical-".length)} /></DeveloperGate>;
     }
     switch (action) {
+        case "ideas": return <DeveloperGate><DeveloperIdeas /></DeveloperGate>;
         case "developer": return <DeveloperGate><DeveloperOptions /></DeveloperGate>;
         case "servers": return <DeveloperGate><ServerSwitcher /></DeveloperGate>;
         case "technical": return <DeveloperGate><DeveloperReleaseNotes /></DeveloperGate>;
