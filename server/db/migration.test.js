@@ -246,3 +246,69 @@ test('legacy OTP proves ownership, migrates once and keeps class, member and ass
     assert.equal((await get(service, 'legacy-owners', account.id)).data.principal, principalId(identity.sub));
     assert.ok(await Session.exists({ tokenId: jwt.decode(legacy.token).session_id }));
 });
+
+test('interrupted imports keep IDs, avoid unintended staff grants and publish complete classes on retry', async t => {
+    const { Grade } = require('./models/Grade');
+    const { Invitation } = require('./models/Invitation');
+    const { ScheduledLesson } = require('./models/Scheduled');
+    const { Material } = require('./models/Material');
+    const mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.1' } });
+    t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
+    await mongoose.connect(mongo.getUri(), { dbName: 'resume-migration-test' });
+    const { account, info, group, lesson, subject } = await sourceRecords();
+    const { service, client } = await start(t);
+    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
+    await UserInfo.updateOne({ _id: info.id }, { role: 'teacher' });
+    const staff = await UserInfo.create({ ...dates, name: 'Another', surname: 'Teacher',
+        email: 'other@example.test', userid: 'teacher', role: 'teacher' });
+    const schedule = await ScheduledLesson.create({ ...dates, dates: [{
+        ...dates, day: new Date('2027-01-08T09:00:00Z'), students: [info.id], availability: 2,
+    }] });
+    await Lesson.updateOne({ _id: lesson.id }, { teacher: staff.id, isExam: true, scheduled: true, schedule: schedule.id });
+    await Class.updateOne({ _id: group.id }, { teachers: [staff.id] });
+    const material = await Material.create({ ...dates, title: 'Assignment', type: 'link',
+        url: 'https://example.test/reading', description: 'Read this before class.' });
+    await Subject.updateOne({ _id: subject.id }, { material: [material.id], teacher: [staff.id] });
+    const grade = await Grade.create({ ...dates, class: group.id, subject: subject.id, user: info.id, grade: 9, title: 'Geometry' });
+    const invite = await Invitation.create({ targetid: group.id, author: staff.id, for: 'class', joinAs: 'student',
+        code: 'FFFF-ABCD-EF01-2345', used: 2, maxUsage: 5 });
+
+    const original = service.records.put;
+    service.records.put = async (bucket, ...args) => {
+        if (bucket === 'classes') throw new Error('test interruption');
+        return original(bucket, ...args);
+    };
+    await assert.rejects(accountFor(service, client, identity, account.id), /test interruption/);
+    const { inventory } = require('../scripts/legacyInventory');
+    const partial = await inventory(service);
+    assert.equal(partial.accounts.interrupted, 1);
+    assert.equal(partial.groups.pending, 1);
+    assert.equal(partial.needsReview, true);
+    const principal = principalId(identity.sub);
+    const pending = await get(service, 'principals', principal);
+    assert.equal(pending.data.ready, false);
+    assert.equal(pending.data.role, 'student');
+    await assert.rejects(get(service, 'classes', group.id), { status: 404 });
+    await assert.rejects(accountFor(service, container(), { ...identity, sub: 'second' }, account.id), { status: 409 });
+    assert.equal((await service.records.list('principals')).records.length, 1);
+    service.records.put = original;
+    await amend(client, 'preferences', 'settings', data => ({ ...data, theme: 'light' }));
+    const done = await accountFor(service, client, identity);
+    assert.equal(done.data.accountId, account.id);
+    assert.equal(done.data.ready, true);
+    assert.deepEqual((await get(service, 'classes', group.id)).data.teachers, [staff.id]);
+    assert.deepEqual((await get(service, 'schedules', lesson.id)).data.dates[0].students, [info.id]);
+    assert.equal((await get(service, 'grades-' + group.id, grade.id)).data.maximum, 10);
+    assert.equal((await get(service, 'resources-' + group.id, material.id)).data.url, material.url);
+    assert.equal((await get(service, 'invitations', invite.code)).data.used, 2);
+    assert.deepEqual((await get(client, 'account', 'personal')).data.classes, [group.id]);
+    assert.equal((await get(client, 'preferences', 'settings')).data.theme, 'light');
+    assert.equal((await UserInfo.findById(info.id)).role, 'teacher');
+    assert.equal((await get(service, 'lessons', lesson.id)).revision, 1);
+    const report = await inventory(service);
+    assert.equal(report.needsReview, false);
+    assert.equal(report.accounts.complete, 1);
+    assert.equal(report.groups.complete, 1);
+    assert.equal(report.counts.Grade, 1);
+    assert.doesNotMatch(JSON.stringify(report), /example\.test|Teacher|Geometry|legacy-id/);
+});

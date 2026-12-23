@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const crypto = require('node:crypto');
+const { publishFile, fileType } = require('./resourceFiles');
 const { Class } = require('./models/Class');
 const { UserInfo } = require('./models/User');
 const { Lesson } = require('./models/Lesson');
@@ -19,7 +19,10 @@ const { readPrivate } = require('./privateData');
 const json = value => JSON.parse(JSON.stringify(value));
 async function byIds(Model, ids) {
     if (!ids?.length) return [];
-    return json(await Model.find({ _id: { $in: ids } }).lean());
+    const records = json(await Model.find({ _id: { $in: ids } }).lean());
+    requireValue(records.length === new Set(ids.map(String)).size, 409,
+        'A linked ' + Model.modelName + ' record needs recovery. Retry after repairing the source.');
+    return records;
 }
 
 // Import into stable, private service records. Publish the class root only
@@ -28,19 +31,19 @@ async function importFile(service, cls, file, directory) {
     const collection = 'resources-' + cls._id;
     if (await readPrivate(service, collection, file._id)) return;
     requireValue(/^[a-f0-9]{24}$/.test(file._id), 409, 'Invalid legacy file reference.');
-    const bytes = await fs.readFile(path.join(directory, file._id));
+    const source = path.join(directory, file._id);
+    const stat = await fs.lstat(source).catch(() => null);
+    requireValue(stat?.isFile() && stat.size === file.size && file.size > 0 && file.size <= 50 * 1024 * 1024,
+        409, 'Recover the original class file and retry the import.');
+    const bytes = await fs.readFile(source);
     requireValue(bytes.length === file.size, 409, 'Legacy file size differs from the original.');
-    const digest = crypto.createHash('sha256').update(bytes).digest('hex');
-    const files = service.files || (await import('@xcenter-id/server')).createServiceClient().files;
-    const saved = await files.uploadChunks({ name: file.name, size: bytes.length },
-        (offset, length) => bytes.subarray(offset, offset + length).toString('base64'));
-    requireValue(!saved.sha256 || saved.sha256 === digest, 409, 'File verification failed.');
-    const result = await ensure(service, collection, file._id, () => ({
-        title: file.name, type: 'file', name: file.name, size: bytes.length, fileId: saved.id,
-        mimetype: file.mimetype, sha256: digest, addedAt: file.addedAt, migrated: true,
-    }));
-    // A competing import may have registered the same file first.
-    if (result.data.fileId !== saved.id) await files.delete(saved.id);
+    // Preserve legacy MP4 attachments, while new uploads remain documents and images.
+    const mp4 = bytes.length > 12 && bytes.subarray(4, 8).toString() === 'ftyp';
+    const mimetype = mp4 ? 'video/mp4' : fileType(bytes);
+    requireValue(mimetype && mimetype === file.mimetype, 409, 'Check the original file format before importing.');
+    await publishFile(service, collection, file._id, bytes, {
+        title: file.name, name: file.name, mimetype, addedAt: file.addedAt, migrated: true,
+    });
 }
 
 async function importClass(service, cls, directory = path.join(__dirname, 'files')) {
@@ -51,15 +54,19 @@ async function importClass(service, cls, directory = path.join(__dirname, 'files
         await ensure(service, 'members', _id, () => ({ name, surname }));
     }
     const materialIds = new Set(cls.material);
+    const materialParents = new Map();
     const subjects = await byIds(Subject, cls.subjects);
     for (const parent of [cls, ...subjects]) {
         const subjectid = parent === cls ? null : parent._id;
-        for (const id of parent.material || []) materialIds.add(id);
+        for (const id of parent.material || []) {
+            materialIds.add(id);
+            if (subjectid) materialParents.set(id, subjectid);
+        }
         for (const lesson of await byIds(Lesson, parent.lessons)) {
             for (const id of lesson.material || []) materialIds.add(id);
             if (lesson.schedule) {
                 const [schedule] = await byIds(ScheduledLesson, [lesson.schedule]);
-                if (schedule) await ensure(service, 'schedules', lesson._id, () => ({ ...schedule, classid }));
+                await ensure(service, 'schedules', lesson._id, () => ({ ...schedule, classid }));
             }
             await ensure(service, 'lessons', lesson._id, () => ({ ...lesson, classid, subjectid }));
         }
@@ -70,23 +77,30 @@ async function importClass(service, cls, directory = path.join(__dirname, 'files
         if (subjectid) await ensure(service, 'subjects', subjectid, () => ({ ...parent, classid }));
     }
     for (const post of await byIds(Comunication, cls.comunications)) {
+        for (const id of post.material || []) materialIds.add(id);
         const responses = await byIds(ComunicationResponse, post.responses);
         for (const response of responses) {
+            for (const id of response.material || []) materialIds.add(id);
             await ensure(service, 'responses-' + post._id, response.user, () => response);
         }
         await ensure(service, 'comunications', post._id, () => ({ ...post, classid, responses: [] }));
     }
     for (const grade of json(await Grade.find({ class: classid }).lean())) {
-        await ensure(service, 'grades-' + classid, grade._id, () => grade);
+        const subject = subjects.find(item => item._id === grade.subject);
+        requireValue(subject && Number.isFinite(subject.maxgrade) && subject.maxgrade > 0, 409,
+            'Verify the original subject and grade scale.');
+        await ensure(service, 'grades-' + classid, grade._id, () => ({ ...grade, maximum: subject.maxgrade }));
     }
     for (const item of await byIds(Material, [...materialIds])) {
-        await ensure(service, 'materials', item._id, () => ({ ...item, classid }));
-        if (cls.material.includes(item._id) && item.type === 'link' && /^https?:\/\//i.test(item.url)) {
+        const subjectid = materialParents.get(item._id) || null;
+        await ensure(service, 'materials', item._id, () => ({ ...item, classid, subjectid }));
+        if ((cls.material.includes(item._id) || subjectid) && item.type === 'link' && /^https?:\/\//i.test(item.url)) {
+            const url = new URL(item.url);
+            requireValue(!url.username && !url.password, 409, 'Review legacy links before publication.');
             await ensure(service, 'resources-' + classid, item._id, () => ({ ...item, migrated: true }));
         }
     }
     const files = await byIds(File, cls.files);
-    requireValue(files.length === new Set(cls.files).size, 409, 'A legacy file needs recovery.');
     for (const file of files) await importFile(service, cls, file, directory);
     const invitations = await Invitation.find({ for: 'class', targetid: classid }).lean();
     for (const invitation of json(invitations)) {

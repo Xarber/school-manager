@@ -97,9 +97,11 @@ test('class document round trip, content check, read permissions and stale delet
     process.env.ALLOW_UPLOADS = 'true';
     let bytes;
     service.files = {
+        transfers: { start: async () => ({ id: 'transfer-id' }) },
+        get: async id => ({ id, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }),
         async uploadChunks(file, read) {
             bytes = Buffer.from(read(0, file.size), 'base64');
-            return { id: 'file-id', sha256: createHash('sha256').update(bytes).digest('hex') };
+            return { id: 'file-id' };
         },
         download: async () => new Response(bytes),
         delete: async () => { bytes = null; },

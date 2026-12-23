@@ -4,9 +4,12 @@ const crypto = require('node:crypto');
 const { Readable } = require('node:stream');
 const { membership } = require('../classAccess');
 const { schoolAccess } = require('../schoolAccess');
-const { requireValue, text, endpoint, create, get, replace } = require('../records');
+const { requireValue, text, endpoint, ensure, get, replace } = require('../records');
 const { limit: rateLimit } = require('../middleware/limits');
 const { documentText } = require('../pdfText');
+const { fileStore, safeName, fileType, publishFile } = require('../resourceFiles');
+const { hash } = require('../xcenter');
+
 const router = express.Router();
 const limit = Math.min(Math.max(Number(process.env.UPLOAD_LIMIT) || 10, 1), 25) * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: limit } });
@@ -22,25 +25,17 @@ async function scope(req, input, edit = false) {
     return 'resources-' + root.id;
 }
 
-async function fileStore(req) {
-    return req.provider.service.files || (await import('@xcenter-id/server')).createServiceClient().files;
+function resourceId(req, collection) {
+    const key = req.body._mutation;
+    if (key === undefined) return crypto.randomUUID();
+    requireValue(typeof key === 'string' && /^[a-f0-9-]{36}$/i.test(key));
+    return hash([collection, req.provider.principal.id, key].join(':'));
 }
 
 function resourceFields(req) {
     const category = req.body.category || 'document';
     requireValue(['document', 'form'].includes(category));
     return { title: text(req.body.title, 100), description: text(req.body.description, 4000, true), category };
-}
-
-function safeName(name) {
-    return String(name || 'document').replace(/[\\/"\r\n]/g, '_').slice(0, 120);
-}
-
-function fileType(bytes) {
-    if (bytes.subarray(0, 5).toString() === '%PDF-') return 'application/pdf';
-    if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
-    if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
-    return null;
 }
 
 router.post('/list', endpoint(async req => {
@@ -62,10 +57,11 @@ router.post('/link', endpoint(async req => {
     requireValue(URL.canParse(link));
     const url = new URL(link);
     requireValue(['https:', 'http:'].includes(url.protocol) && !url.username && !url.password);
-    const id = crypto.randomUUID();
-    await create(req.provider.service, collection, id, {
+    const id = resourceId(req, collection);
+    const linkRecord = await ensure(req.provider.service, collection, id, () => ({
         ...data, type: 'link', url: url.href, addedAt: new Date().toISOString(),
-    });
+    }));
+    requireValue(linkRecord.data.url === url.href, 409);
     return { id };
 }));
 
@@ -76,30 +72,10 @@ router.post('/file', upload.single('file'), endpoint(async req => {
     const file = req.file;
     const mimetype = file && fileType(file.buffer);
     requireValue(mimetype && file.size, 400, 'Choose a PDF, PNG, or JPEG.');
-    const files = await fileStore(req);
-    const name = safeName(file.originalname);
-    const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
-    const result = await files.uploadChunks({ name, size: file.size },
-        (offset, length) => file.buffer.subarray(offset, offset + length).toString('base64'));
-    const id = crypto.randomUUID();
-    try {
-        requireValue(!result.sha256 || result.sha256 === sha256, 409, 'File verification failed.');
-        await create(req.provider.service, collection, id, {
-            ...data, type: 'file', fileId: result.id, name, sha256, mimetype, size: file.size,
-            addedAt: new Date().toISOString(),
-        });
-    } catch (error) {
-        // An interrupted record write may have succeeded. Confirm absence
-        // before removing bytes, so a retry never leaves a broken document.
-        const existing = await req.provider.service.records.get(collection, id).catch(failure => {
-            if (failure.status !== 404) throw failure;
-            return null;
-        });
-        if (existing?.data.fileId !== result.id) {
-            await files.delete(result.id).catch(() => {});
-            throw error;
-        }
-    }
+    const id = resourceId(req, collection);
+    await publishFile(req.provider.service, collection, id, file.buffer, {
+        ...data, name: file.originalname, mimetype, addedAt: new Date().toISOString(),
+    }, () => scope(req, req.body, true));
     return { id };
 }));
 
@@ -107,14 +83,14 @@ router.post('/text', rateLimit(6, 60_000, req => req.provider?.principal?.id || 
     const collection = await scope(req, req.body);
     const resource = await get(req.provider.service, collection, req.body.id);
     requireValue(resource.revision === req.body.revision, 409);
-    return documentText(await fileStore(req), resource, limit);
+    return documentText(await fileStore(req.provider.service), resource, limit);
 }));
 
 const download = endpoint(async (req, res) => {
     const collection = await scope(req, req.params);
     const resource = await get(req.provider.service, collection, req.params.id);
     requireValue(resource.data.type === 'file' && !resource.data.removing, 404);
-    const file = await (await fileStore(req)).download(resource.data.fileId);
+    const file = await (await fileStore(req.provider.service)).download(resource.data.fileId);
     requireValue(file.ok && file.body, 404);
     res.set('Cache-Control', 'private, no-store');
     res.set('Content-Type', resource.data.mimetype);
@@ -137,7 +113,7 @@ router.post('/delete', endpoint(async req => {
         if (!resource.data.removing) resource = await replace(service, collection, resource, {
             ...resource.data, removing: true, previousRevision: resource.revision,
         });
-        const files = await fileStore(req);
+        const files = await fileStore(req.provider.service);
         await files.delete(resource.data.fileId).catch(error => {
             if (error.status !== 404) throw error;
         });

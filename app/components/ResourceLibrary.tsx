@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Linking, Platform } from "react-native";
+import { randomUUID } from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -47,6 +48,7 @@ function Editor({ scope, maxBytes, done, cancel }: {
     const [url, setUrl] = useState("");
     const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset>();
     const [upload, setUpload] = useState(false);
+    const [mutation, setMutation] = useState(() => randomUUID());
 
     const pick = () => run(async () => {
         const result = await DocumentPicker.getDocumentAsync({
@@ -55,12 +57,13 @@ function Editor({ scope, maxBytes, done, cancel }: {
         if (result.canceled) return;
         const selected = result.assets[0];
         if (maxBytes && selected.size && selected.size > maxBytes) throw new ApiError(t("tooLarge"), 413);
+        setMutation(randomUUID());
         setFile(selected);
         if (!title) setTitle(selected.name.slice(0, 100));
     });
 
     const publish = () => run(async () => {
-        const fields = { ...scope, title: title.trim(), description, category };
+        const fields = { ...scope, _mutation: mutation, title: title.trim(), description, category };
         if (upload && file) {
             const body = new FormData();
             for (const [key, value] of Object.entries(fields)) body.append(key, value);
@@ -168,7 +171,8 @@ export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit
         }
         const target = school ? "school/" + school : scope.classid;
         const format = resource.mimetype || "";
-        if (!serverPath || !formats.has(format) || !resource.sha256) throw new ApiError(t("failed"), 0);
+        const extension = format === "video/mp4" ? ".mp4" : formats.get(format);
+        if (!serverPath || !extension || !resource.sha256) throw new ApiError(t("failed"), 0);
         const response = await apiFetch(serverPath + "/api/resources/" + target + "/" + encodeURIComponent(resource.id) + "/download", {
             headers: { Authorization: "Bearer " + account.token },
         });
@@ -179,7 +183,7 @@ export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit
         }
         if ((await readAccount(DataManager.accountData.app)).token !== account.token) return;
         const base = (resource.name || resource.title).replace(/\.[^.]*$/, "").slice(0, 112);
-        await exportFile(bytes, format, base + formats.get(format));
+        await exportFile(bytes, format, base + extension);
     });
 
     if (adding && canEdit) return (

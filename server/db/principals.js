@@ -37,6 +37,13 @@ async function legacySource(identity, accountId) {
         UserInfo.findOne(filter).lean(), UserData.findOne(filter).lean(), Debug.findOne(filter).lean(),
     ]);
     requireValue(info && user && debug && String(user.userInfo) === String(info._id), 409, 'Account needs repair.');
+    // Older versions automatically assigned “teacher” during registration.
+    // Preserve existing teaching assignments without turning that default
+    // into staff approval for a student who never taught a class.
+    if (info.role === 'teacher') {
+        const { Class } = require('./models/Class');
+        if (!await Class.exists({ teachers: info._id })) info.role = 'student';
+    }
     return json({ account, info, user, debug });
 }
 
@@ -70,6 +77,12 @@ async function accountFor(service, client, identity, accountId, findSource = leg
         requireValue(!current.data.disabled, 403, 'Account unavailable.');
     }
     const legacy = current?.data.ready ? null : await findSource(identity, current?.data.legacyId || accountId);
+    // A competing claimant must not leave a second, unusable principal if
+    // an existing owner has already started or completed this migration.
+    if (legacy && !current) {
+        const existing = await readPrivate(service, 'legacy-owners', legacy.account._id);
+        requireValue(!existing || existing.data.principal === id, 409, 'This School Manager account has already been migrated.');
+    }
     const actor = await ensure(service, 'principals', id, () => ({
         accountId: legacy?.account._id || objectId(), userInfoId: legacy?.info._id || objectId(),
         userDataId: legacy?.user._id || objectId(), debugId: legacy?.debug._id || objectId(),
