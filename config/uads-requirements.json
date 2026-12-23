@@ -1,470 +1,1810 @@
 [
   {
+    "id": "UADS-QA-000",
+    "title": "Execution and checkpointing",
+    "section": 0,
+    "description": "Keep every active request visible through implementation and verification",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reconcile open and blocked work against the original scope",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
     "id": "UADS-ARCH-001",
     "title": "AGPL-3.0 license",
     "section": 1,
+    "description": "Retain the existing AGPL-3.0-only terms and network source access",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect license, package metadata and source links",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "LICENSE",
+      "app/package.json",
+      "server/package.json",
+      "app/components/WebLanding.web.tsx"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-ARCH-002",
     "title": "Modular implementation and planning",
     "section": 2,
+    "description": "Separate shared logic, views, storage, transport and adapters",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Trace the owner, platform and dependency boundaries before editing",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ARCHITECTURE.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-003",
     "title": "Regression preservation",
     "section": 3,
+    "description": "Keep old routes, identifiers and records readable",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Run migration, booking and first-use regressions against controlled data",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/migration.test.js",
+      "app/tests/firstVisit.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DOC-004",
     "title": "Project and feature documentation",
     "section": 4,
+    "description": "Connect the project index to implementation and recovery notes",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check linked pages and verify their entry points against source",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/INDEX.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-ARCH-005",
     "title": "Framework compatibility",
     "section": 5,
+    "description": "Match Expo, native packages and Python tooling to locked versions",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Run clean install, Expo dependency check and patch fingerprint validation",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/package-lock.json",
+      "server/package-lock.json",
+      "app/tests/buildTools.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-GIT-006",
     "title": "Repository governance",
     "section": 6,
+    "description": "Preserve repository history and the existing branch and publication rules",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare workflow branch filters with configured channels",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "config/release-metadata.json",
+      ".github/workflows/releases.yaml"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-GIT-007",
     "title": "Conventional commits and development flow",
     "section": 7,
+    "description": "Use reviewable conventional commits and integrate on testing first",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect commit subjects and compare HEAD with the verified remote testing ref",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-CI-008",
     "title": "Build start gate and GitHub Actions",
     "section": 8,
+    "description": "Keep application builds behind the independent work gate",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check the current task ledger and trigger filters before dispatch",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md",
+      ".github/workflows/uads-quality.yml"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-CI-009",
     "title": "Parallel mobile artifacts",
     "section": 9,
+    "description": "Build and retain all four required mobile formats from one source",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Validate platform, architecture, identifiers, versions and signatures of all packages",
+    "requiredEvidence": "Workflow and artifact identifiers, revision, digests and approval record",
+    "gate": "release",
+    "checks": [
+      "scripts/native_packages.py",
+      ".github/workflows/releases.yaml"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-PLAT-010",
     "title": "Multiplatform support",
     "section": 10,
+    "description": "Share behavior across Expo Web, Android, iOS and the desktop shell",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exercise role and guest journeys on each supported target",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "docs/TESTING.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-PLAT-011",
     "title": "Native integration",
     "section": 11,
+    "description": "Use supported calendar, QR, quick actions and notification APIs",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test opt-in, denial, backgrounding and revocation on installed clients",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/activities.test.cjs",
+      "server/db/notifications.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DATA-012",
     "title": "Local-first and secure sync",
     "section": 12,
+    "description": "Keep guest data local and separate private drafts by server and account",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test reconnect, version conflict and interrupted transfer recovery",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "app/tests/sync.test.cjs",
+      "server/db/resourceFiles.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-ARCH-013",
     "title": "Plugin-ready architecture",
     "section": 13,
+    "description": "Prepare typed integration points while keeping untrusted code out of the app",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Review data, route, capability and adapter contracts",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ARCHITECTURE.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DIST-014",
     "title": "Distribution variants",
     "section": 14,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Separate authorized direct and store native capabilities",
+    "priority": "conditional",
+    "applicability": "Direct APK and managed store variants use different permissions.",
+    "verification": "Inspect generated manifests and installed update permission boundaries",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/nativeUpdates.test.cjs",
+      "scripts/native_packages.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DEV-015",
     "title": "Developer options",
     "section": 15,
+    "description": "Restrict diagnostics to short developer sessions",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify triple tap, navigation, background expiry and sanitized export",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/developer.test.cjs",
+      "app/data/diagnostics.ts"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-REL-016",
     "title": "Release notes and history",
     "section": 16,
+    "description": "Show a compact release summary and persistent version history",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exercise first visit, skipped updates, same-build revision and technical deep links",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/releases.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-UI-017",
     "title": "Progressive disclosure",
     "section": 17,
+    "description": "Keep primary actions discoverable and hide long explanations in accessible disclosures",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect class, assignment and settings flows at narrow and wide sizes",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "app/components/OptionList.tsx",
+      "docs/EXPERIENCE.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-UI-018",
     "title": "Accessible visual design",
     "section": 18,
+    "description": "Use legible, accessible controls in all appearances",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check keyboard order, contrast, zoom, labels and reduced motion",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/appearance.test.cjs",
+      "docs/TESTING.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DATA-019",
     "title": "Data provenance",
     "section": 19,
+    "description": "Keep cached, measured, calculated and sample values distinguishable",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test grade math, stale state and empty measurements",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/register.test.cjs",
+      "server/db/metrics.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DATA-020",
     "title": "Sample data isolation",
     "section": 20,
+    "description": "Keep sample records isolated from authenticated operations",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test fixture provenance, ID rejection and absence of external effects",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/samples.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-SEC-021",
     "title": "Security and reliability",
     "section": 21,
+    "description": "Protect server secrets, private data and transport",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Scan tracked paths, dependencies and history and run denial tests",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/check-source.py",
+      "server/db/managed.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-022",
     "title": "Native validation",
     "section": 22,
+    "description": "Distinguish physical device, simulator, emulator and web behavior",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Record lifecycle and layout checks for each real target",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "docs/TESTING.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-023",
     "title": "Automated testing",
     "section": 23,
+    "description": "Verify implementation and preserve defect regressions",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Run both suites with lint and changed-code instrumentation",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/coverage.cjs",
+      ".github/workflows/uads-quality.yml"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-OPS-024",
     "title": "Deployment and rollback",
     "section": 24,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Stage and verify a release with a recoverable prior version",
+    "priority": "conditional",
+    "applicability": "Applies before deploying a new service or web revision.",
+    "verification": "Compare revision and service checks, then demonstrate safe rollback",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "docs/OPERATIONS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DIST-025",
     "title": "Alternative distribution",
     "section": 25,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Maintain the established AltSource and Obtainium URLs",
+    "priority": "conditional",
+    "applicability": "Existing public AltSource and Obtainium channels are retained.",
+    "verification": "Check the public stable source and release asset digests",
+    "requiredEvidence": "Checked public asset destinations, release metadata and delivery receipt",
+    "gate": "distribution",
+    "checks": [
+      ".github/update_json.py",
+      ".github/test_source.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-026",
     "title": "Complete feature evaluation",
     "section": 26,
+    "description": "Consider roles, platforms, lifecycle and recovery together",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare task-specific acceptance evidence and outstanding platform checks",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-GIT-027",
     "title": "Safe autonomous execution",
     "section": 27,
+    "description": "Limit actions to approved scope and record failures",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check operations and published destinations against permissions",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "AGENTS.md",
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DOC-028",
     "title": "Final reporting",
     "section": 28,
+    "description": "Distinguish implementation, runtime, release and deployment evidence",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check the handoff against the active queue",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-ARCH-029",
     "title": "Development principles",
     "section": 29,
+    "description": "Preserve application behavior, privacy and maintainability",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Review combined feature, verification and operating records",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/INDEX.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-ARCH-030",
     "title": "Instruction priority",
     "section": 30,
+    "description": "Keep project-specific decisions and explicit scope above generic defaults",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare existing release channels and publication permissions",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/RELEASES.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-REL-031",
     "title": "Automatic update detection",
     "section": 31,
+    "description": "Discover only newer compatible releases and require supported installation",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test metadata, lifecycle, interrupted transfer, signing and restart on target",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/updates.test.cjs",
+      "app/tests/nativeUpdates.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-PLAT-032",
     "title": "PWA",
     "section": 32,
+    "description": "Install and reopen a safe public offline shell",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check actual worker activation, offline navigation and private cache exclusion",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/offlineShell.test.cjs",
+      "app/public/service-worker.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-UI-033",
     "title": "Branding and layered icons",
     "section": 33,
+    "description": "Keep original branding and reproducible platform-specific exports",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify layered source, manifests, icons and badge assets",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "docs/BRANDING.md",
+      "app/scripts/ci/brand.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-GIT-034",
     "title": "Temporary branch cleanup",
     "section": 34,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Remove obsolete temporary work only when safely integrated",
+    "priority": "conditional",
+    "applicability": "Applies after integration and the last use of a temporary branch.",
+    "verification": "Check references, worktrees, merge bases and open work before cleanup",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DEV-035",
     "title": "Ideas tracking",
     "section": 35,
+    "description": "Preserve local developer ideas and review import conflicts",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test storage, status transitions, duplicate handling, transfer and gating",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/ideas.test.cjs",
+      "server/db/ideas.test.js",
+      "docs/IDEAS.json"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-PLAT-036",
     "title": "Web presence, X-Center hosting and motion",
     "section": 36,
+    "description": "Preserve cross-platform navigation, web entry, motion and X-Center hosting",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Trace public and authenticated boundaries across app and operator views",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/EXPERIENCE.md",
+      "docs/HOSTING.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-UI-037",
     "title": "Onboarding and real screenshots",
     "section": 37,
+    "description": "Present the tour and honest platform-specific captures",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exercise focus and persistence, export real captures and compare their provenance",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/scripts/ci/screenshots.js",
+      "app/assets/images/screenshots.json"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-OPS-038",
     "title": "Production configuration and server switcher",
     "section": 38,
+    "description": "Keep server overrides explicit, authenticated and isolated",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check origin, signature, nonce, session separation and operator controls",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "app/tests/serverTrust.test.cjs",
+      "server/db/hosting.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DIST-039",
     "title": "Landing installation hub",
     "section": 39,
+    "description": "Offer only verified release assets and supported installation choices",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check stable and beta metadata, badge destinations and standalone behavior",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/distribution.test.cjs",
+      "app/tests/install.test.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-REL-040",
     "title": "Release execution",
     "section": 40,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Derive release notes, capture review and distribution from the same commit",
+    "priority": "conditional",
+    "applicability": "Applies during explicit release execution.",
+    "verification": "Verify published ancestor, build identity and final release receipt",
+    "requiredEvidence": "Workflow and artifact identifiers, revision, digests and approval record",
+    "gate": "release",
+    "checks": [
+      "app/scripts/ci/release-history.js",
+      "app/scripts/ci/generate-release-notes.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-041",
     "title": "Compliance governance",
     "section": 41,
+    "description": "Identify applicability and distinguish configuration from functional proof",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Validate the manifest, registry and exception model",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/validate-uads.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-042",
     "title": "Quality gates",
     "section": 42,
+    "description": "Apply risk-based tests, performance and changed-code budgets",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check real line and branch counts and targeted budget comparisons",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "config/performance-budgets.json",
+      "scripts/coverage.cjs"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-SEC-043",
     "title": "Trust boundaries and authentication",
     "section": 43,
+    "description": "Enforce server-side authorization and minimize retained school data",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify staff scope, family consent, proof binding, login and deletion boundaries",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/SECURITY.md",
+      "server/db/schools.test.js",
+      "server/db/migration.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-REL-044",
     "title": "Versioning and recovery",
     "section": 44,
+    "description": "Preserve distinct marketing, native, channel, commit and delivery identities",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare artifact metadata and test partial recovery",
+    "requiredEvidence": "Workflow and artifact identifiers, revision, digests and approval record",
+    "gate": "release",
+    "checks": [
+      "app/tests/packaging.test.cjs",
+      "app/data/buildInfo.ts"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-OPS-045",
     "title": "Observability and recovery",
     "section": 45,
-    "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "description": "Monitor the service and maintain restore capability",
+    "priority": "conditional",
+    "applicability": "Server observability is required for operations. Live checks require an authorized deployment.",
+    "verification": "Exercise readiness, redaction and a scoped restoration drill",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "docs/OPERATIONS.md",
+      "server/db/metrics.test.js"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-046",
     "title": "Traceability",
     "section": 46,
+    "description": "Map stable IDs to scoped checks, evidence and dependencies",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reject missing coverage, dangling links and cycles",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "config/uads-requirements.json",
+      "scripts/validate-uads.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-047",
     "title": "Compliance bootstrap",
     "section": 47,
+    "description": "Maintain compliance setup from real repository contents",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare manifest paths with actual tools and platform declarations",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "config/uads-schema.json",
+      "scripts/validate-uads.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-048",
     "title": "Automated validation",
     "section": 48,
+    "description": "Enforce validation independently of self-reported feature state",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Run malformed input, evidence and exception regression tests",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/test_uads.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-CI-049",
     "title": "CI integration",
     "section": 49,
+    "description": "Run repeatable source checks without testing-branch releases",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Lint workflow syntax and check source-job receipts from testing",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      ".github/workflows/uads-quality.yml",
+      "scripts/check-source.py"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-050",
     "title": "Continuous evidence",
     "section": 50,
+    "description": "Link checks to a revision and record unsuccessful operations",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect executed test results, failures, retries and blocked checks",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/TESTING.md",
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-QA-051",
     "title": "Verification evidence",
     "section": 51,
+    "description": "Verify actual user outcomes for each affected platform",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare manual and automated evidence with the task ledger",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/TESTING.md",
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   },
   {
     "id": "UADS-DOC-052",
     "title": "Persistent queue",
     "section": 52,
+    "description": "Maintain ordered, stable requests and their remaining actions",
     "priority": "mandatory",
-    "verification": "Review implementation, relevant tests and actual target evidence against the complete section.",
-    "exceptionPolicy": "Explicit authorized exception only.",
-    "applicability": "Conditional where the authoritative section identifies platform or product conditions."
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect task IDs, dependencies, state changes and references",
+    "requiredEvidence": "Review scope, source references, decision and known limitations",
+    "gate": "review",
+    "checks": [
+      "docs/ACTIVE_TASKS.md"
+    ],
+    "dependencies": [],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-101",
+    "title": "Server callback and proof lifecycle",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Server callback and proof lifecycle",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reject reused grants, wrong subjects, stale proofs and mismatched cookies",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/migration.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-102",
+    "title": "Legacy migration ownership",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Legacy migration ownership",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Interrupt and resume the import with the original member IDs and no role elevation",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/migration.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043",
+      "UADS-SEC-101"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-103",
+    "title": "Browser account handoff",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Browser account handoff",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exercise pickup, cookie partition, profile fields, friends and revocation in Chromium with the isolated provider",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/scripts/ci/browser-session.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043",
+      "UADS-SEC-101"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-104",
+    "title": "Provider account access",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Provider account access",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify live provider consent, platform passkeys, external FIDO2 credentials, enrollment, recovery and revocation",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "docs/XCENTER_ID.md"
+    ],
+    "dependencies": [
+      "UADS-SEC-043",
+      "UADS-SEC-103"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-105",
+    "title": "School membership",
+    "section": 43,
+    "description": "Trust boundaries and authentication · School membership",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Require domain proof, one institutional email per account and one-use school code within 60 seconds",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/schools.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-106",
+    "title": "Family and administrative roles",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Family and administrative roles",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check both approvals, bounded results, loss of membership and denial of arbitrary content reads",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/managed.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-107",
+    "title": "Chat access",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Chat access",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Recheck friendship and class or school roster at every read and send",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/managed.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-108",
+    "title": "Roster privacy",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Roster privacy",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exclude restricted homework, lessons and exams from unauthorized reads and grades",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/bookingPolicy.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-109",
+    "title": "Secure development checks",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Secure development checks",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Audit both dependency trees, SDK digests, lockfile consistency and committed secrets",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/check-source.py",
+      ".github/workflows/uads-quality.yml"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-110",
+    "title": "Institutional privacy and recovery",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Institutional privacy and recovery",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Approve the retention, access, export, backup and erasure procedure before using real school records",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "docs/SECURITY.md",
+      "docs/OPERATIONS.md"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-111",
+    "title": "Device owner verification",
+    "section": 43,
+    "description": "Trust boundaries and authentication · Device owner verification",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Confirm canceled, unavailable and failed authentication cannot unlock protected routes",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/lock.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-SEC-043"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-101",
+    "title": "Private settings and planner",
+    "section": 12,
+    "description": "Local-first and secure sync · Private settings and planner",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Replay interrupted changes by owner and prevent obsolete drafts overwriting a newer revision",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/sync.test.cjs",
+      "app/tests/personal.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-DATA-012"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-102",
+    "title": "Large resource recovery",
+    "section": 12,
+    "description": "Local-first and secure sync · Large resource recovery",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify transfer resumption, digest and role checks at final publication",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/resourceFiles.test.js"
+    ],
+    "dependencies": [
+      "UADS-DATA-012"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-103",
+    "title": "Migration rehearsal",
+    "section": 12,
+    "description": "Local-first and secure sync · Migration rehearsal",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reconcile original IDs, membership, attachments and private containers before switching writers",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "server/scripts/legacyInventory.js",
+      "docs/XCENTER_ID.md"
+    ],
+    "dependencies": [
+      "UADS-DATA-012",
+      "UADS-SEC-102",
+      "UADS-DATA-102"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-104",
+    "title": "Timetable exam proposals",
+    "section": 19,
+    "description": "Data provenance · Timetable exam proposals",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Use subject periods across week boundaries and local clock changes",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/examSlots.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-DATA-019"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-105",
+    "title": "Exam enrollment transitions",
+    "section": 19,
+    "description": "Data provenance · Exam enrollment transitions",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check capacity under concurrency, priority phase, edits, transfers and cancellation",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/bookingPolicy.test.js",
+      "server/db/managed.test.js"
+    ],
+    "dependencies": [
+      "UADS-DATA-019"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-106",
+    "title": "Student activities and results",
+    "section": 19,
+    "description": "Data provenance · Student activities and results",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare reservations, teacher calendars, score scales, required grades and search results",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/activities.test.cjs",
+      "app/tests/register.test.cjs",
+      "app/tests/study.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-DATA-019"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-107",
+    "title": "Capture provenance",
+    "section": 20,
+    "description": "Sample data isolation · Capture provenance",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reject mixed device, language, release and data sources",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/samples.test.cjs",
+      "app/scripts/ci/screenshots.js"
+    ],
+    "dependencies": [
+      "UADS-DATA-020"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-101",
+    "title": "Guest creation",
+    "section": 17,
+    "description": "Progressive disclosure · Guest creation",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Start without credentials, create a subject, lesson and homework, then reload offline",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/local-class.test.cjs",
+      "docs/EXPERIENCE.md"
+    ],
+    "dependencies": [
+      "UADS-UI-017"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-102",
+    "title": "Keyboard and visuals",
+    "section": 18,
+    "description": "Accessible visual design · Keyboard and visuals",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check narrow, desktop, zoom and keyboard flows with automated and manual accessibility checks",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "docs/TESTING.md"
+    ],
+    "dependencies": [
+      "UADS-UI-018"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-103",
+    "title": "Native date and document pickers",
+    "section": 18,
+    "description": "Accessible visual design · Native date and document pickers",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Exercise repeated launches, rotation, backgrounding, cancellation and retry on Android",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/dates.test.cjs",
+      "app/scripts/patch-pickers.js"
+    ],
+    "dependencies": [
+      "UADS-UI-018"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-104",
+    "title": "Welcome sequence",
+    "section": 37,
+    "description": "Onboarding and real screenshots · Welcome sequence",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify first launch, completion, replay and direct links without a repeated tour",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/tests/firstVisit.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-UI-037"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-105",
+    "title": "Capture coverage",
+    "section": 37,
+    "description": "Onboarding and real screenshots · Capture coverage",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check genuine screenshots for the supported device, theme and language matrix",
+    "requiredEvidence": "Workflow and artifact identifiers, revision, digests and approval record",
+    "gate": "release",
+    "checks": [
+      "app/scripts/ci/screenshots.js",
+      "app/assets/images/screenshots.json"
+    ],
+    "dependencies": [
+      "UADS-UI-037",
+      "UADS-DATA-107"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-106",
+    "title": "Desktop layout",
+    "section": 36,
+    "description": "Web presence, X-Center hosting and motion · Desktop layout",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect sidebar, reading order, title and responsive widths at the desktop breakpoint",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/components/MainTabs.web.tsx"
+    ],
+    "dependencies": [
+      "UADS-PLAT-036"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DEV-101",
+    "title": "Developer access expiry",
+    "section": 15,
+    "description": "Developer options · Developer access expiry",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify the activation gesture, inactive timeout, tab exit and redacted diagnostic output",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/developer.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-DEV-015"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DEV-102",
+    "title": "Ideas transfer",
+    "section": 35,
+    "description": "Ideas tracking · Ideas transfer",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Round-trip JSON, preserve revisions and require import conflict review",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/ideas.test.cjs",
+      "server/db/ideas.test.js"
+    ],
+    "dependencies": [
+      "UADS-DEV-035"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DEV-103",
+    "title": "Server switcher boundaries",
+    "section": 38,
+    "description": "Production configuration and server switcher · Server switcher boundaries",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check signed challenge, client binding and no credential reuse",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/serverTrust.test.cjs",
+      "server/db/hosting.test.js"
+    ],
+    "dependencies": [
+      "UADS-OPS-038"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-101",
+    "title": "Public release data",
+    "section": 16,
+    "description": "Release notes and history · Public release data",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify the git range, translations and compact highlights for each note identity",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "app/tests/releases.test.cjs",
+      "app/scripts/ci/release-data.js"
+    ],
+    "dependencies": [
+      "UADS-REL-016"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-102",
+    "title": "Update interruption safety",
+    "section": 16,
+    "description": "Release notes and history · Update interruption safety",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Open versioned history, acknowledge the announcement once and block technical links outside Developer Options",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/components/ReleaseNotes.tsx"
+    ],
+    "dependencies": [
+      "UADS-REL-016"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-103",
+    "title": "Android direct install",
+    "section": 31,
+    "description": "Automatic update detection · Android direct install",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Use two genuine signed versions and validate consent, pause, recovery and retained app data",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/plugins/SchoolArchive.kt",
+      "app/plugins/DirectUpdates.kt"
+    ],
+    "dependencies": [
+      "UADS-REL-031",
+      "UADS-REL-106"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-104",
+    "title": "Managed install",
+    "section": 31,
+    "description": "Automatic update detection · Managed install",
+    "priority": "conditional",
+    "applicability": "Applies when activating the Play distribution variant.",
+    "verification": "Check Play distribution and store-specific actions without direct install permission",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/plugins/PlayUpdates.kt"
+    ],
+    "dependencies": [
+      "UADS-REL-031",
+      "UADS-REL-106"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-105",
+    "title": "Signed delivery and OTA compatibility",
+    "section": 31,
+    "description": "Automatic update detection · Signed delivery and OTA compatibility",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Confirm a compatible staged update, release note identity and restart on target runtime",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/data/updateClient.native.ts"
+    ],
+    "dependencies": [
+      "UADS-REL-031"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-REL-106",
+    "title": "Release artifact validation",
+    "section": 44,
+    "description": "Versioning and recovery · Release artifact validation",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify four complete formats, signing and checksums from the intended commit",
+    "requiredEvidence": "Workflow and artifact identifiers, revision, digests and approval record",
+    "gate": "release",
+    "checks": [
+      "scripts/native_packages.py",
+      "app/scripts/ci/draft.js"
+    ],
+    "dependencies": [
+      "UADS-REL-044",
+      "UADS-REL-101",
+      "UADS-UI-105"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DIST-101",
+    "title": "Public downloads",
+    "section": 39,
+    "description": "Landing installation hub · Public downloads",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Inspect actual stable metadata, direct download digests, enrollment links and fallback",
+    "requiredEvidence": "Checked public asset destinations, release metadata and delivery receipt",
+    "gate": "distribution",
+    "checks": [
+      "app/data/distribution.ts",
+      ".github/update_json.py"
+    ],
+    "dependencies": [
+      "UADS-DIST-039"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-PLAT-101",
+    "title": "Public shell scope",
+    "section": 32,
+    "description": "PWA · Public shell scope",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify worker installation and offline SPA navigation without cached API or login responses",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/public/service-worker.js",
+      "app/scripts/ci/web-shell.js"
+    ],
+    "dependencies": [
+      "UADS-PLAT-032"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-PLAT-102",
+    "title": "Browser installation",
+    "section": 32,
+    "description": "PWA · Browser installation",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Check installation, launch and optional reload on Safari, Chrome and desktop",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/components/PwaInstallPrompt.web.tsx"
+    ],
+    "dependencies": [
+      "UADS-PLAT-032"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-PLAT-103",
+    "title": "Mobile integrations",
+    "section": 11,
+    "description": "Native integration · Mobile integrations",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test opt-in, denial and foreground behavior of notifications, calendar and camera",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/components/SchoolAdmission.tsx",
+      "app/components/CalendarExport.tsx"
+    ],
+    "dependencies": [
+      "UADS-PLAT-011"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-PLAT-104",
+    "title": "On-device study models",
+    "section": 11,
+    "description": "Native integration · On-device study models",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Run locally with and without a supported model and export the worksheet PDF",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/tests/model-adapters.test.cjs",
+      "app/tests/study.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-PLAT-011"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-PLAT-105",
+    "title": "Desktop runtime",
+    "section": 10,
+    "description": "Multiplatform support · Desktop runtime",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compile the pinned Tauri app and verify the external browser handoff on an installed shell",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "app/src-tauri/src/lib.rs",
+      "app/src-tauri/tauri.conf.json"
+    ],
+    "dependencies": [
+      "UADS-PLAT-010"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-QA-101",
+    "title": "Changed-code coverage",
+    "section": 42,
+    "description": "Quality gates · Changed-code coverage",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Enforce both changed-line and changed-branch thresholds in app and server",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/coverage.cjs",
+      "config/performance-budgets.json"
+    ],
+    "dependencies": [
+      "UADS-QA-042"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-QA-102",
+    "title": "Web performance",
+    "section": 42,
+    "description": "Quality gates · Web performance",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Measure web vitals, navigation and compressed startup bytes on an exported client",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "config/performance-budgets.json"
+    ],
+    "dependencies": [
+      "UADS-QA-042"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-QA-103",
+    "title": "Backend response budget",
+    "section": 42,
+    "description": "Quality gates · Backend response budget",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Compare liveness and protected route timing with the local isolated service targets",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/metrics.test.js"
+    ],
+    "dependencies": [
+      "UADS-QA-042"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-QA-104",
+    "title": "Native performance",
+    "section": 42,
+    "description": "Quality gates · Native performance",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Measure startup, navigation, memory and frame times on a representative device",
+    "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
+    "gate": "native",
+    "checks": [
+      "config/performance-budgets.json"
+    ],
+    "dependencies": [
+      "UADS-QA-042"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-QA-105",
+    "title": "Configuration failure behavior",
+    "section": 48,
+    "description": "Automated validation · Configuration failure behavior",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Reject malformed declarations, absent proof, stale exceptions, unsafe paths and dependency cycles",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "scripts/test_uads.py"
+    ],
+    "dependencies": [
+      "UADS-QA-048"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-OPS-101",
+    "title": "Readiness and access",
+    "section": 45,
+    "description": "Observability and recovery · Readiness and access",
+    "priority": "conditional",
+    "applicability": "Server observability is required for operations. Live checks require an authorized deployment.",
+    "verification": "Check a simulated dependency outage, healthy liveness and operator-only measurements",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/metrics.test.js",
+      "server/db/hosting.test.js"
+    ],
+    "dependencies": [
+      "UADS-OPS-045"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-OPS-102",
+    "title": "Isolated restore",
+    "section": 45,
+    "description": "Observability and recovery · Isolated restore",
+    "priority": "conditional",
+    "applicability": "Server observability is required for operations. Live checks require an authorized deployment.",
+    "verification": "Restore a protected backup and compare time and validated counts against recovery targets",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "docs/OPERATIONS.md"
+    ],
+    "dependencies": [
+      "UADS-OPS-045"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-OPS-103",
+    "title": "Deployment health",
+    "section": 45,
+    "description": "Observability and recovery · Deployment health",
+    "priority": "conditional",
+    "applicability": "Server observability is required for operations. Live checks require an authorized deployment.",
+    "verification": "Compare live version and commit to the staged receipt, prove alert delivery and rollback",
+    "requiredEvidence": "Restricted operator record with redacted health and recovery results",
+    "gate": "operations",
+    "checks": [
+      "docs/OPERATIONS.md"
+    ],
+    "dependencies": [
+      "UADS-OPS-045",
+      "UADS-OPS-101",
+      "UADS-OPS-102"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-CI-101",
+    "title": "Source workflow integrity",
+    "section": 49,
+    "description": "CI integration · Source workflow integrity",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify required triggers, pinned actions and absence of release builds on testing",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      ".github/workflows/uads-quality.yml",
+      "scripts/check-source.py"
+    ],
+    "dependencies": [
+      "UADS-CI-049"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-CI-102",
+    "title": "Distribution recovery",
+    "section": 49,
+    "description": "CI integration · Distribution recovery",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Validate the publication receipt, release destinations and idempotent retry of a partial update",
+    "requiredEvidence": "Checked public asset destinations, release metadata and delivery receipt",
+    "gate": "distribution",
+    "checks": [
+      ".github/workflows/update-altsource.yaml",
+      "app/scripts/ci/draft.js"
+    ],
+    "dependencies": [
+      "UADS-CI-049",
+      "UADS-REL-106"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   }
 ]

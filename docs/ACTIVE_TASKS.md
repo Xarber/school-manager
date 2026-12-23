@@ -19,12 +19,12 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-12 | Calendar integration, push, home-screen quick actions | Implemented | 44f44be and 9f57933. Check opt-in notifications, shortcuts and native calendars on devices with configured services. |
 | SM-13 | Schools, events, school documents/modules, administration, attendance | Implemented | 8a7d566 and fedf9c5. Verify client role boundaries and live membership setup. |
 | SM-14 | Custom server hosting and trust | Implemented | d71c6ad and 7095065. Signer, verifier, switching and role tests passed. Verify the Tauri app and a separate deployment. Local Rust has no toolchain. |
-| SM-15 | Feedback/ideas, optimization, themes/icons and animations | In Progress | Existing design, lint and features |
-| SM-16 | UADS infrastructure and release readiness | In Progress | Registry, schema and validator in source. Structural validation passed for 52 sections. CI and functional gates remain. |
+| SM-15 | Feedback/ideas, optimization, themes/icons and animations | Implemented | 4883cdc, 1a9c7d4 and a33decc. Check guest and managed layouts, physical icon changes and motion. |
+| SM-16 | UADS infrastructure and release readiness | In Progress | Version 2 registry covers §0–52 and scoped tests. Finish the deployment, browser and release checks. |
 | SM-17 | Final validation and integration | Queued | All implementation/independent preparation before build; preserve established channels |
 | SM-18 | Voter feedback and layout usability | In Progress | Offline entry, creation and README quick start implemented. Verify actual guest flow and review desktop styling and theme discovery. |
-| SM-19 | Android picker crashes | In Progress | Date picker wrapper and Android subject rows implemented. Schedule subject controls replaced. Test on Android. |
-| SM-20 | PWA landing, onboarding and changelogs | In Progress | Root landing, tour and release archive in source. Validate install/offline and add platform screenshot evidence, release tooling and Developer Mode notes. |
+| SM-19 | Android picker crashes | In Progress | 0134915. Guarded picker lifecycle, manual fallback and subject rows. No connected Android device. |
+| SM-20 | PWA landing, onboarding and changelogs | In Progress | 3d9b379, 50353cd, 692f82e, 8801f0d and 49d5021. Exercise the exported PWA, verify release flows and capture the browser surfaces. |
 | SM-21 | Timetable-based scheduled exams and DSA priority | Implemented | fa57473 and 7d6f2b4. Timetable slots, phase changes, conditional booking and permissions tested. Check the browser, native and reminder surfaces. |
 | SM-22 | Keep views clean and focused throughout the overhaul | In Progress | Applies across all UI work. Review existing and new views on mobile and desktop. |
 
@@ -224,3 +224,9 @@ The three source jobs at 1cd54ad passed in [run 51367368903](https://github.com/
 The picker hardening at 0134915, the agenda correction at b4d43c1 and the shared navigation changes at a33decc reached testing. [Run 51371265998](https://github.com/Xarber/school-manager/actions/runs/51371265998) passed all three source jobs. Local app coverage covered 139 tests, 87.28% of changed lines and 81.48% of changed branches. TypeScript and lint passed. Separate browser and physical picker evidence is still required.
 
 Added bounded operator-only metrics and the operational recovery guide. Five focused service tests and lint passed. Over 20 isolated local samples, p95 was 5.6 ms for liveness and 5.5 ms for the authenticated role response. This includes no production network measurements. A simulated provider outage returned 503 for readiness while liveness stayed available.
+
+## SM-02 and SM-16 · Credential isolation and evidence
+
+The 00756bd cookie change and ce6124b browser lab reached testing. [Run 51372824795](https://github.com/Xarber/school-manager/actions/runs/51372824795) passed 139 app tests, 54 server tests and a separate cross-site session check on Linux Chrome with a synthetic issuer. Changed-line and changed-branch coverage came to 87.28% and 81.51% in the app, 84.2% and 74.01% on the server. No findings from the npm audits or the scoped Gitleaks scan. Server loopback p95 was 69.3 ms for liveness and 14.6 ms for the protected role request. Full UI, physical devices, provider consent and live deployment remain separate.
+
+The version 2 schema, all 53 section mappings and 49 scoped controls passed structural validation and six validator tests. There are 22 scoped passes tied to the above revision. No exception was granted. Finish browser and deployment preparation before the first application build. The prior storage warning is resolved. No further cache cleanup is necessary.

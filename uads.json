@@ -1,6 +1,6 @@
 {
   "uadsVersion": "2026-12-06-user-supplied",
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "project": {
     "name": "School Manager",
     "repository": "Xarber/school-manager",
@@ -19,31 +19,155 @@
       "windows",
       "linux"
     ],
-    "hosting": "X-Center (target); existing deployment not migrated in this overhaul"
+    "hosting": "X-Center API and provider storage, existing Expo web hosting. Production migration pending."
   },
   "features": {
-    "identity": "in-progress",
-    "serviceStorage": "in-progress",
-    "privateSync": "in-progress",
-    "pwa": "existing-unverified",
-    "onboarding": "existing-unverified",
-    "developerOptions": "pending-audit",
-    "ideas": "pending",
-    "sampleData": "pending",
-    "screenshotRendering": "pending",
-    "plugins": "architecture-only"
+    "identity": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/XCenterAccount.tsx"
+    },
+    "serviceStorage": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/records.js"
+    },
+    "privateSync": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/outbox.ts"
+    },
+    "pwa": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/public/service-worker.js"
+    },
+    "landingPage": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/WebLanding.web.tsx"
+    },
+    "onboarding": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/Introduction.tsx"
+    },
+    "developerOptions": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/DeveloperOptions.tsx"
+    },
+    "ideas": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/DeveloperIdeas.tsx"
+    },
+    "sampleData": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/samples.ts"
+    },
+    "screenshotRendering": {
+      "required": true,
+      "implementation": "partial",
+      "source": "app/components/ScreenshotStudio.tsx"
+    },
+    "changelog": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/ReleaseNotes.tsx"
+    },
+    "updates": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/updates.ts"
+    },
+    "animations": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/SchoolStack.tsx"
+    },
+    "plugins": {
+      "required": true,
+      "implementation": "architecture-only",
+      "source": "docs/ARCHITECTURE.md"
+    },
+    "serverSwitcher": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/ServerSwitcher.tsx"
+    },
+    "chat": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/chat.js"
+    },
+    "scheduledExams": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/classes/bookings.js"
+    },
+    "verification": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/schools.js"
+    },
+    "study": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/StudyEditor.tsx"
+    },
+    "notifications": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/pushWorker.js"
+    },
+    "resources": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/resources.js"
+    },
+    "guestClass": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/datamanager.ts"
+    },
+    "administration": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/management.js"
+    },
+    "family": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/family.js"
+    }
   },
   "distribution": {
-    "githubReleases": "existing",
-    "altSource": "existing",
-    "obtainium": "pending-verification"
+    "githubReleases": "Established public releases and draft workflow",
+    "altSource": "Existing 0.0 metadata release",
+    "obtainium": "GitHub source by repository",
+    "ota": "Expo Updates with channel and runtime checks",
+    "web": "Expo Hosting and installable web app"
   },
   "qualityGates": {
-    "server": "npm test",
-    "app": "npx tsc --noEmit; npm run lint",
-    "manifest": "python3 scripts/validate-uads.py"
+    "app": "npm run typecheck && npm run lint && npm run test:coverage",
+    "server": "npm run lint && npm run test:coverage",
+    "manifest": "python3 scripts/validate-uads.py",
+    "security": "python3 scripts/check-source.py --tools",
+    "coverage": "scripts/coverage.cjs",
+    "workflow": ".github/workflows/uads-quality.yml",
+    "budgets": "config/performance-budgets.json",
+    "release": "config/release-metadata.json",
+    "browser": "npm run test:browser-session"
   },
   "requirements": [
+    {
+      "id": "UADS-QA-000",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
     {
       "id": "UADS-ARCH-001",
       "applicability": "required",
@@ -124,7 +248,7 @@
     },
     {
       "id": "UADS-DIST-014",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
@@ -184,13 +308,13 @@
     },
     {
       "id": "UADS-OPS-024",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
     {
       "id": "UADS-DIST-025",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
@@ -244,7 +368,7 @@
     },
     {
       "id": "UADS-GIT-034",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
@@ -280,7 +404,7 @@
     },
     {
       "id": "UADS-REL-040",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
@@ -310,7 +434,7 @@
     },
     {
       "id": "UADS-OPS-045",
-      "applicability": "required",
+      "applicability": "conditional",
       "state": "pending",
       "evidence": []
     },
@@ -355,6 +479,535 @@
       "applicability": "required",
       "state": "pending",
       "evidence": []
+    },
+    {
+      "id": "UADS-SEC-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Reject reused grants, wrong subjects, stale proofs and mismatched cookies",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-102",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Interrupt and resume the import with the original member IDs and no role elevation",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-103",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Chrome on Ubuntu with synthetic issuer",
+        "method": "UADS source quality workflow",
+        "scope": "Exercise pickup, cookie partition, profile fields, friends and revocation in Chromium with the isolated provider",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-104",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "Needs live user consent and access to platform and external authenticators."
+    },
+    {
+      "id": "UADS-SEC-105",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Require domain proof, one institutional email per account and one-use school code within 60 seconds",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-106",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Check both approvals, bounded results, loss of membership and denial of arbitrary content reads",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-107",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Recheck friendship and class or school roster at every read and send",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-108",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Exclude restricted homework, lessons and exams from unauthorized reads and grades",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-109",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Audit both dependency trees, SDK digests, lockfile consistency and committed secrets",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-SEC-110",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-SEC-111",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No passcode or biometric device session is attached."
+    },
+    {
+      "id": "UADS-DATA-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Replay interrupted changes by owner and prevent obsolete drafts overwriting a newer revision",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DATA-102",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Verify transfer resumption, digest and role checks at final publication",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DATA-103",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "Requires a separately authorized protected migration source and restore exercise."
+    },
+    {
+      "id": "UADS-DATA-104",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Use subject periods across week boundaries and local clock changes",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DATA-105",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Check capacity under concurrency, priority phase, edits, transfers and cancellation",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DATA-106",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Compare reservations, teacher calendars, score scales, required grades and search results",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DATA-107",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Reject mixed device, language, release and data sources",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-UI-101",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-102",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-103",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No Android device or emulator is connected."
+    },
+    {
+      "id": "UADS-UI-104",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-105",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "The device, simulator and desktop capture sets are incomplete."
+    },
+    {
+      "id": "UADS-UI-106",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-DEV-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Verify the activation gesture, inactive timeout, tab exit and redacted diagnostic output",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DEV-102",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Round-trip JSON, preserve revisions and require import conflict review",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-DEV-103",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Check signed challenge, client binding and no credential reuse",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-REL-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Verify the git range, translations and compact highlights for each note identity",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-REL-102",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-REL-103",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "A verified non-debug signing identity and an installable signed pair are unavailable."
+    },
+    {
+      "id": "UADS-REL-104",
+      "applicability": "conditional",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "There is no approved Play test track or Play installation for this build."
+    },
+    {
+      "id": "UADS-REL-105",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "Requires an approved deployment to clients with matching native runtime."
+    },
+    {
+      "id": "UADS-REL-106",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No production Android signer, active xcode-27 runner or complete device evidence."
+    },
+    {
+      "id": "UADS-DIST-101",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-101",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-102",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-PLAT-103",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "Needs real platform permissions, test devices and push provider configuration."
+    },
+    {
+      "id": "UADS-PLAT-104",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No supported device model is present here."
+    },
+    {
+      "id": "UADS-PLAT-105",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No Rust toolchain is installed on this host."
+    },
+    {
+      "id": "UADS-QA-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Enforce both changed-line and changed-branch thresholds in app and server",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-QA-102",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-103",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Compare liveness and protected route timing with the local isolated service targets",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-QA-104",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-QA-105",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-OPS-101",
+      "applicability": "conditional",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Check a simulated dependency outage, healthy liveness and operator-only measurements",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-OPS-102",
+      "applicability": "conditional",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "Protected provider backup and authorized restore environment unavailable."
+    },
+    {
+      "id": "UADS-OPS-103",
+      "applicability": "conditional",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No live deployment or monitoring change authorized for this overhaul."
+    },
+    {
+      "id": "UADS-CI-101",
+      "applicability": "required",
+      "state": "passed",
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+      ],
+      "proof": {
+        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
+        "measuredAt": "2026-12-23T15:47:27.000Z",
+        "platform": "Ubuntu with isolated test data",
+        "method": "UADS source quality workflow",
+        "scope": "Verify required triggers, pinned actions and absence of release builds on testing",
+        "run": 51372824795
+      }
+    },
+    {
+      "id": "UADS-CI-102",
+      "applicability": "required",
+      "state": "blocked",
+      "evidence": [],
+      "reason": "No new publication authorized."
     }
   ],
   "exceptions": []

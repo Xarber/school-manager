@@ -1,54 +1,474 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["uadsVersion", "manifestVersion", "project", "features", "distribution", "qualityGates", "requirements", "exceptions"],
+  "required": [
+    "uadsVersion",
+    "manifestVersion",
+    "project",
+    "features",
+    "distribution",
+    "qualityGates",
+    "requirements",
+    "exceptions"
+  ],
   "properties": {
-    "uadsVersion": {"type": "string", "minLength": 1},
-    "manifestVersion": {"const": 1},
+    "uadsVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifestVersion": {
+      "const": 2
+    },
     "project": {
       "type": "object",
-      "required": ["name", "repository", "profiles", "framework", "platforms", "hosting"],
+      "required": [
+        "name",
+        "repository",
+        "profiles",
+        "framework",
+        "platforms",
+        "hosting"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
-        "profiles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["mobile-app", "desktop-app", "web-app", "web-service", "backend-service", "cli-tool", "library", "hybrid"]}},
-        "framework": {"type": "string"},
-        "platforms": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["ios", "android", "web", "macos", "windows", "linux"]}},
-        "hosting": {"type": "string"}
+        "name": {
+          "const": "School Manager"
+        },
+        "repository": {
+          "const": "Xarber/school-manager"
+        },
+        "profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "mobile-app",
+              "desktop-app",
+              "web-app",
+              "web-service",
+              "backend-service",
+              "cli-tool",
+              "library",
+              "hybrid"
+            ]
+          }
+        },
+        "framework": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "ios",
+              "android",
+              "web",
+              "macos",
+              "windows",
+              "linux"
+            ]
+          }
+        },
+        "hosting": {
+          "type": "string",
+          "pattern": "\\S"
+        }
       }
     },
-    "features": {"type": "object", "minProperties": 1},
-    "distribution": {"type": "object"},
-    "qualityGates": {"type": "object"},
+    "features": {
+      "type": "object",
+      "required": [
+        "identity",
+        "serviceStorage",
+        "privateSync",
+        "pwa",
+        "landingPage",
+        "onboarding",
+        "developerOptions",
+        "ideas",
+        "sampleData",
+        "screenshotRendering",
+        "changelog",
+        "updates",
+        "animations",
+        "plugins",
+        "serverSwitcher",
+        "chat",
+        "scheduledExams",
+        "verification"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean"
+          },
+          "implementation": {
+            "enum": [
+              "pending",
+              "partial",
+              "source",
+              "architecture-only"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "required",
+          "implementation",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "distribution": {
+      "type": "object",
+      "properties": {
+        "githubReleases": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "altSource": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "obtainium": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ota": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "web": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "githubReleases",
+        "altSource",
+        "obtainium",
+        "ota",
+        "web"
+      ],
+      "additionalProperties": false
+    },
+    "qualityGates": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "server": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "security": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "coverage": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "workflow": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "budgets": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "release": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "browser": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "app",
+        "server",
+        "manifest",
+        "security",
+        "coverage",
+        "workflow",
+        "budgets",
+        "release",
+        "browser"
+      ],
+      "additionalProperties": false
+    },
     "requirements": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 53,
       "items": {
         "type": "object",
-        "required": ["id", "applicability", "state", "evidence"],
         "properties": {
-          "id": {"type": "string", "pattern": "^UADS-[A-Z]+-[0-9]{3}$"},
-          "applicability": {"enum": ["required", "conditional", "optional", "not-applicable", "approved-exception"]},
-          "state": {"enum": ["pending", "passed", "failed", "blocked", "not-applicable", "waived"]},
-          "evidence": {"type": "array", "items": {"type": "string"}}
-        }
+          "id": {
+            "type": "string",
+            "pattern": "^UADS-[A-Z]+-[0-9]{3}$"
+          },
+          "applicability": {
+            "enum": [
+              "required",
+              "conditional",
+              "optional",
+              "not-applicable",
+              "approved-exception"
+            ]
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "passed",
+              "failed",
+              "blocked",
+              "not-applicable",
+              "waived"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "proof": {
+            "$ref": "#/$defs/proof"
+          }
+        },
+        "required": [
+          "id",
+          "applicability",
+          "state",
+          "evidence"
+        ],
+        "additionalProperties": false
       }
     },
     "exceptions": {
       "type": "array",
+      "minItems": 0,
+      "uniqueItems": true,
       "items": {
         "type": "object",
-        "required": ["id", "scope", "reason", "risks", "approvedBy", "approvedOn"],
         "properties": {
-          "id": {"type": "string"},
-          "scope": {"type": "string"},
-          "reason": {"type": "string"},
-          "risks": {"type": "string"},
-          "approvedBy": {"type": "string"},
-          "approvedOn": {"type": "string", "format": "date"},
-          "expiresOn": {"type": "string", "format": "date"}
-        }
+          "id": {
+            "type": "string",
+            "pattern": "^UADS-[A-Z]+-[0-9]{3}$"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "platforms": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "risks": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mitigations": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "approvedBy": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "approvedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "review": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "platforms",
+          "reason",
+          "risks",
+          "mitigations",
+          "approvedBy",
+          "approvedOn",
+          "review"
+        ],
+        "additionalProperties": false
       }
     }
-  }
+  },
+  "$id": "https://schoolmanager-api.xcenter.it/schemas/uads-2.json",
+  "$defs": {
+    "registry": {
+      "type": "array",
+      "minItems": 53,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^UADS-[A-Z]+-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "section": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 52
+          },
+          "priority": {
+            "enum": [
+              "mandatory",
+              "conditional",
+              "optional"
+            ]
+          },
+          "applicability": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "verification": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "requiredEvidence": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "gate": {
+            "enum": [
+              "source",
+              "browser",
+              "native",
+              "release",
+              "operations",
+              "review",
+              "distribution"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "minItems": 0,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^UADS-[A-Z]+-[0-9]{3}$"
+            }
+          },
+          "exceptionPolicy": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "section",
+          "priority",
+          "applicability",
+          "verification",
+          "description",
+          "requiredEvidence",
+          "gate",
+          "checks",
+          "dependencies",
+          "exceptionPolicy"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "proof": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "measuredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "platform": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "method": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "run": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "revision",
+        "measuredAt",
+        "platform",
+        "method",
+        "scope"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
 }

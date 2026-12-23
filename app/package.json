@@ -1,6 +1,7 @@
 {
   "name": "school-manager",
   "appName": "School Manager",
+  "license": "AGPL-3.0-only",
   "packageIdentifier": "com.xarber.schoolmanager",
   "description": "Manage your school activities easily, sync with your classmates & teachers.",
   "main": "expo-router/entry",

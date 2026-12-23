@@ -7,11 +7,18 @@
   "web": {
     "lcpMs": 2500,
     "inpMs": 200,
-    "cls": 0.1
+    "cls": 0.1,
+    "initialJsGzipBytes": 2500000
   },
   "backend": {
     "healthP95Ms": 500,
     "apiP95Ms": 1500
   },
-  "status": "targets; not yet measured"
+  "status": "Targets for normal use. Record the platform and execution environment for every result. Model loading is measured separately.",
+  "native": {
+    "coldStartMs": 3000,
+    "navigationMs": 250,
+    "peakMemoryMiB": 350,
+    "frameMs": 16.7
+  }
 }
