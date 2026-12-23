@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
-const { localized } = require("./release-data");
+const { releaseSummary } = require("./release-data");
 const draft = require("../../data/releaseDraft.json");
 
 const app = path.resolve(__dirname, "../..");
@@ -47,11 +47,6 @@ function pageMetadata(html) {
         .replace(/<\/head>/i, metadata.join("\n") + "\n</head>")
         .replace(/<body([^>]*)>/i, '<body$1><noscript>School Manager needs JavaScript to display your agenda. '
             + '<a href="https://github.com/Xarber/school-manager#readme">Quick-start guide</a></noscript>');
-}
-
-function releaseSummary() {
-    return { version: draft.version, identity: draft.identity, critical: draft.critical === true,
-        en: localized(draft), it: localized(draft, "it") };
 }
 
 function prepare(input) {

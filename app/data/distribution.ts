@@ -153,7 +153,11 @@ function supportsIOS(device: string, minimum: string) {
 }
 
 export function nextBinary(entries: Published[], installed: Installed) {
-    if (!parts(installed.version) || installed.variant !== "direct" || installed.channel === "development"
+    return installed.variant === "direct" ? compatibleRelease(entries, installed) : undefined;
+}
+
+export function compatibleRelease(entries: Published[], installed: Installed) {
+    if (!parts(installed.version) || !["store", "direct"].includes(installed.variant) || installed.channel === "development"
         || !installed.number || !/^[1-9]\d*$/.test(installed.number)) return;
     return entries.find(entry => {
         const info = entry.manifest;

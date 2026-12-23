@@ -25,6 +25,11 @@ function localized(record = draft, language = "en") {
     };
 }
 
+function releaseSummary() {
+    return { version: draft.version, identity: draft.identity, critical: draft.critical === true,
+        en: localized(draft), it: localized(draft, "it") };
+}
+
 function checkRelease(commit, channel) {
     const { expo } = require("../../app.json");
     const tauri = require("../../src-tauri/tauri.conf.json");
@@ -76,4 +81,4 @@ if (require.main === module) {
         commits: record.entries.length, historicalReleases: history.length }));
 }
 
-module.exports = { checkRelease, localized };
+module.exports = { checkRelease, localized, releaseSummary };

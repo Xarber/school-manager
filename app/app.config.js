@@ -1,4 +1,5 @@
 const draft = require("./data/releaseDraft.json");
+const { releaseSummary } = require("./scripts/ci/release-data");
 const { currentNotes } = require("./scripts/ci/release-history");
 const { execFileSync } = require("node:child_process");
 
@@ -30,10 +31,12 @@ module.exports = ({ config }) => {
     const notes = currentNotes(commit, channel);
     return {
         ...config,
+        plugins: [...(config.plugins || []), ["./plugins/withAndroidUpdates", { variant }]],
         ios: { ...config.ios, buildNumber: String(number) },
         android: { ...config.android, versionCode: number },
         extra: {
             ...config.extra,
+            releaseSummary: releaseSummary(),
             ...(notes && { technicalNotes: notes }),
             build: {
                 ...(commit && { revision: commit }), channel, variant,

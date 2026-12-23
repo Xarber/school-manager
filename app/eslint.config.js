@@ -6,7 +6,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    files: ['scripts/**/*.js', 'tests/**/*.cjs', '*.config.js'],
+    files: ['scripts/**/*.js', 'plugins/*.js', 'tests/**/*.cjs', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
   {
