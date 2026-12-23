@@ -76,7 +76,7 @@ jobs:
 
       - name: Export app
         working-directory: app
-        run: npx expo export
+        run: npm run export:web
 
       - name: Deploy web
         working-directory: app

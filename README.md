@@ -219,7 +219,7 @@ ICLOUD_NODEMAILER_USER=user@icloud.com
 ## 🌎 Web
 After installing Node, NPM, and run `npm i`, you can build for web with this command:
 ```sh
-cd ./app/ && npx expo export --platform web
+cd ./app/ && npm run export:web
 ```
 You will find the output files in the `./app/dist/` folder.
 

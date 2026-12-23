@@ -17,6 +17,8 @@ import icon from "@/assets/icons/icon-default/icon-default-light.png";
 import { Action, Note, Page, Section } from "./SchoolControls";
 import { OptionLine } from "./OptionList";
 import { useDeveloper } from "./DeveloperGate";
+import { UpdateOffer, useUpdateOffer } from "./UpdateControls";
+import { later } from "@/data/updates";
 import { useAlertVisible } from "./alert/AlertContext";
 
 const t = (key: string) => i18n.t("releaseNotes." + key);
@@ -83,7 +85,8 @@ export function WhatsNew() {
     const { isAuthenticated } = useAppLockContext();
     const alertVisible = useAlertVisible();
     const [active, setActive] = useState(AppState.currentState === "active");
-    const [pending, setPending] = useState<Announcement | null>(null);
+    const [pending, setPending] = useState<Announcement | null>();
+    const offer = useUpdateOffer();
     const ready = active && !account.loading && !user.loading && !debug.loading;
     const safe = mayAnnounce(path, ready, isAuthenticated, alertVisible);
     const existing = debug.data.firstLaunch === true;
@@ -102,11 +105,13 @@ export function WhatsNew() {
         return () => { current = false; clearTimeout(timer); };
     }, [safe, existing]);
 
-    if (!safe || !pending) return null;
-    const { release, skipped } = pending;
+    if (!safe || pending === undefined || (!pending && !offer)) return null;
     const dismiss = () => {
-        setPending(null);
-        void acknowledgeRelease().catch(() => {});
+        later();
+        if (pending) {
+            setPending(null);
+            void acknowledgeRelease().catch(() => {});
+        }
     };
     return (
         <Modal transparent animationType={reduced ? "none" : "fade"} onRequestClose={dismiss}>
@@ -114,22 +119,33 @@ export function WhatsNew() {
                 <View accessibilityViewIsModal onAccessibilityEscape={dismiss}
                     style={[styles.panel, { backgroundColor: theme.opaqueCard }]}>
                     <ScrollView contentContainerStyle={styles.content}>
-                        <View style={styles.row}>
-                            <Image accessible={false} source={icon} style={styles.icon} />
-                            <View style={styles.label}>
-                                <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{t("whatsNew")}</Text>
-                                <Note>{release.version} · {releaseLabel(release)}</Note>
-                            </View>
-                        </View>
-                        {skipped && <Note>{t("skipped")}</Note>}
-                        {release.highlights.map(key => <NoteRow key={key} change={key} />)}
-                        <Action label={t("dismiss")} primary onPress={dismiss} />
-                        <OptionLine title={t("full")} icon="reader-outline"
-                            onPress={() => { dismiss(); showRelease(release.identity); }} />
+                        {pending ? <AnnouncementContent value={pending} dismiss={dismiss} />
+                            : offer && <UpdateOffer target={offer} />}
                     </ScrollView>
                 </View>
             </View>
         </Modal>
+    );
+}
+
+function AnnouncementContent({ value, dismiss }: { value: Announcement; dismiss: () => void }) {
+    const { release, skipped } = value;
+    const theme = useTheme();
+    return (
+        <>
+            <View style={styles.row}>
+                <Image accessible={false} source={icon} style={styles.icon} />
+                <View style={styles.label}>
+                    <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{t("whatsNew")}</Text>
+                    <Note>{release.version} · {releaseLabel(release)}</Note>
+                </View>
+            </View>
+            {skipped && <Note>{t("skipped")}</Note>}
+            {release.highlights.map(key => <NoteRow key={key} change={key} />)}
+            <Action label={t("dismiss")} primary onPress={dismiss} />
+            <OptionLine title={t("full")} icon="reader-outline"
+                onPress={() => { dismiss(); showRelease(release.identity); }} />
+        </>
     );
 }
 

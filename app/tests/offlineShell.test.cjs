@@ -1,0 +1,161 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { prepare, always, publicAsset } = require("../scripts/ci/web-shell");
+const origin = "https://example.test";
+
+function fixture() {
+    const entry = "_expo/static/js/web/entry-1234.js";
+    const assets = new Map(always.map(key => [key, Buffer.from(key)]));
+    assets.set("index.html", Buffer.from('<html><head><title>Expo</title></head><body><script src="/' + entry + '"></script></body></html>'));
+    assets.set(entry, Buffer.from("Start the app"));
+    assets.set("_expo/static/css/style-123.css", Buffer.from("body { color: azure }"));
+    assets.set("assets/abc.ttf", Buffer.from("A sample font"));
+    return { assets, entry };
+}
+
+function browser(blocked) {
+    const { assets } = fixture();
+    const { code, id } = prepare(assets);
+    const handlers = {};
+    const caches = new Map([["school-manager-shell-obsolete", new Map()], ["another-app", new Map()]]);
+    const requests = [];
+    let activated = false;
+    let claim = false;
+    let update = false;
+    const self = {
+        location: { origin },
+        addEventListener(name, callback) { handlers[name] = callback; },
+        skipWaiting: async () => { activated = true; },
+        clients: { claim: async () => { claim = true; } },
+        registration: { update: async () => { update = true; } },
+    };
+    vm.runInNewContext(code, {
+        self, URL, Response,
+        fetch: async (target, options) => {
+            requests.push(target);
+            assert.equal(options.credentials, "omit");
+            assert.equal(options.redirect, "error");
+            if (blocked?.(target)) throw new Error("Offline");
+            const bytes = assets.get(target.slice(1));
+            if (options.integrity) {
+                assert.equal(options.integrity, "sha256-" + crypto.createHash("sha256").update(bytes).digest("base64"));
+            }
+            return new Response(bytes);
+        },
+        caches: {
+            keys: async () => [...caches.keys()],
+            delete: async key => caches.delete(key),
+            open: async key => {
+                if (!caches.has(key)) caches.set(key, new Map());
+                const cache = caches.get(key);
+                return { put: async (name, value) => cache.set(name, value), match: async name => cache.get(name)?.clone() };
+            },
+        },
+    });
+    function emit(type, params = {}) {
+        let response;
+        const wait = result => { response = result; };
+        handlers[type]({ ...params, waitUntil: wait, respondWith: wait });
+        return response;
+    }
+    function fetch(target, mode, headers, method = "GET") {
+        return emit("fetch", { request: { url: new URL(target, origin).href, mode, method, headers: new Headers(headers) } });
+    }
+    return { id, emit, fetch, caches, requests, current: () => caches.get("school-manager-shell-" + id),
+        status: () => ({ activated, claim, update }) };
+}
+
+test("single-page export prepares metadata, versions cache by content and refuses missing chunks", () => {
+    const { assets, entry } = fixture();
+    const first = prepare(assets);
+    assert.ok(first.html.includes("/manifest.webmanifest") && first.html.includes("School Manager"));
+    assert.deepEqual(prepare(assets), first);
+    assets.set(entry, Buffer.from("Updated"));
+    assert.notEqual(prepare(assets).id, first.id);
+    assets.delete(entry);
+    assert.throws(() => prepare(assets), /Missing web chunk/);
+    for (const name of ["_expo/static/js/web/main.js.map", ".env", "api/records.json", "assets/../file.js",
+        "welcome/account/index.html", "assets/data-42.json", "assets/.DS_Store", "assets/foo?email=one.ttf"]) {
+        assert.equal(publicAsset(name), false);
+    }
+});
+
+test("incomplete install preserves the active release and discards the partial copy", async () => {
+    const app = browser(target => target.endsWith(".js"));
+    await assert.rejects(app.emit("install"), /Incomplete/);
+    assert.equal(app.current(), undefined);
+    assert.equal(app.caches.has("school-manager-shell-obsolete"), true);
+    assert.equal(app.status().activated, false);
+});
+
+test("navigation and authentication never add private addresses or responses to the public cache", async () => {
+    const app = browser();
+    await app.emit("install");
+    const keys = [...app.current().keys()];
+    const count = app.requests.length;
+    for (const target of ["/", "/registry/lessons/abc-42?owner=1", "/welcome/account/login?state=sensitive", "/calendar"]) {
+        assert.match(await (await app.fetch(target, "navigate")).text(), /<title>School Manager/);
+    }
+    assert.equal(await (await app.fetch("/assets/abc.ttf")).text(), "A sample font");
+    for (const target of ["/api/me", "/api/account/callback?code=private", "https://elsewhere.test/registry",
+        "/.well-known/assetlinks.json", "/assets/abc.ttf?data=personal"]) {
+        assert.equal(app.fetch(target, "navigate"), undefined);
+    }
+    assert.equal(app.fetch("/assets/abc.ttf", "cors", { Authorization: "Example" }), undefined);
+    assert.equal(app.fetch("/index.html", "navigate", { "X-School-Session": "Example" }), undefined);
+    assert.equal(app.fetch("/index.html", "navigate", {}, "POST"), undefined);
+    assert.deepEqual([...app.current().keys()], keys);
+    assert.equal(app.requests.length, count);
+});
+
+test("only the user-approved worker activation claims pages and prunes app caches", async () => {
+    const app = browser();
+    await app.emit("install");
+    let received;
+    app.emit("message", { data: { type: "GET_RELEASE" }, ports: [{ postMessage: value => { received = value; } }] });
+    assert.equal(received.id, app.id);
+    assert.equal(received.notes.it.highlights.length, 3);
+    await app.emit("message", { data: { type: "ACTIVATE_UPDATE", id: "another" } });
+    assert.equal(app.status().activated, false);
+    await app.emit("message", { data: { type: "ACTIVATE_UPDATE", id: app.id } });
+    assert.equal(app.status().activated, true);
+    await app.emit("activate");
+    assert.equal(app.status().claim, true);
+    assert.ok(app.caches.has("another-app") && !app.caches.has("school-manager-shell-obsolete"));
+});
+
+test("restore evicted files with integrity checks and show an explicit offline fallback on a second failure", async () => {
+    let offline = false;
+    const app = browser(() => offline);
+    await app.emit("install");
+    app.current().delete("/assets/abc.ttf");
+    assert.equal(await (await app.fetch("/assets/abc.ttf")).text(), "A sample font");
+    assert.ok(app.current().has("/assets/abc.ttf"));
+    app.current().delete("/index.html");
+    offline = true;
+    const failed = await app.fetch("/registry", "navigate");
+    assert.equal(failed.status, 503);
+    assert.match(await failed.text(), /Offline/);
+    assert.equal(app.status().update, true);
+});
+
+test("localized public manifests agree on the installed identity and provide real assets and shortcuts", () => {
+    const directory = path.resolve(__dirname, "../public");
+    for (const filename of ["manifest-en.json", "manifest-it.json", "manifest.webmanifest"]) {
+        const manifest = JSON.parse(fs.readFileSync(path.join(directory, filename), "utf8"));
+        assert.equal(manifest.id, "/com.xarber.schoolmanager");
+        assert.equal(manifest.scope, "/");
+        assert.equal(manifest.start_url, "/");
+        assert.equal(manifest.display, "standalone");
+        assert.equal(manifest.lang, filename.includes("-it") ? "it" : "en");
+        assert.ok(manifest.icons.some(item => item.purpose === "maskable"));
+        assert.equal(manifest.shortcuts.length, 4);
+        for (const item of [...manifest.icons, ...manifest.shortcuts.flatMap(shortcut => shortcut.icons)]) {
+            assert.ok(publicAsset(item.src.slice(1)) && fs.existsSync(path.join(directory, item.src)), item.src);
+        }
+    }
+});

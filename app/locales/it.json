@@ -2382,5 +2382,70 @@
         "opening": "Apertura dell’installazione…",
         "requested": "Installazione richiesta. Segui le indicazioni del browser.",
         "failed": "Il browser non ha avviato l’installazione. Riprova dal menu del browser."
+    },
+    "updates": {
+        "title": "Aggiornamenti e cronologia",
+        "check": "Cerca aggiornamenti",
+        "available": "Aggiornamento disponibile",
+        "critical": "Aggiornamento di sicurezza importante",
+        "build": "Build",
+        "checked": "Ultimo controllo %{time}",
+        "unsupported": "Questa versione non supporta la ricerca di aggiornamenti nell’app.",
+        "current": "Non ci sono nuove versioni compatibili.",
+        "preferences": "Preferenze",
+        "automatic": "Controlla automaticamente",
+        "automaticDownload": "Scarica automaticamente le nuove versioni",
+        "automaticDetail": "Per installare il pacchetto è sempre necessaria una conferma.",
+        "wifi": "Scarica solo su reti Wi-Fi o Ethernet senza limiti di dati",
+        "latest": "Novità di questa versione",
+        "stale": "Sono visibili le informazioni salvate. Riconnettiti e controlla di nuovo prima di aggiornare.",
+        "download": "Scarica aggiornamento",
+        "downloading": "Download in corso…",
+        "remaining": "%{size} rimanenti",
+        "pause": "Metti in pausa",
+        "resume": "Riprendi download",
+        "discard": "Rimuovi il file scaricato",
+        "error": {
+            "check": "Impossibile cercare aggiornamenti. Controlla la connessione e riprova.",
+            "download": "Download interrotto. Riprova con una connessione stabile.",
+            "apply": "Impossibile avviare l’aggiornamento. Cerca di nuovo gli aggiornamenti.",
+            "discard": "Impossibile rimuovere il file scaricato. Riprova.",
+            "storage": "Non è stato possibile salvare le preferenze su questo dispositivo.",
+            "space": "Lo spazio disponibile non basta. Libera spazio sul dispositivo e riprova.",
+            "signature": "Il file non corrisponde alla versione o alla firma prevista. Installazione interrotta.",
+            "changed": "L’aggiornamento è cambiato. Controlla le ultime novità prima di continuare."
+        },
+        "result": {
+            "requested": "Segui le istruzioni sul dispositivo. L’installazione non è ancora confermata.",
+            "permission": "Consenti l’installazione da School Manager nelle impostazioni di Android, poi torna qui e tocca Installa.",
+            "pending": "In attesa di conferma sul dispositivo.",
+            "cancelled": "Installazione annullata. La versione attuale non è cambiata.",
+            "failed": "Non è stato possibile completare l’installazione. Riprova.",
+            "installed": "La nuova versione è installata."
+        },
+        "kind": {
+            "web": "App web",
+            "ota": "Aggiornamento dei contenuti dell’app",
+            "android": "Pacchetto Android",
+            "ios": "IPA non firmato per iPhone o iPad",
+            "play": "Google Play",
+            "appStore": "App Store"
+        },
+        "action": {
+            "web": "Aggiorna e ricarica",
+            "ota": "Aggiorna e riavvia",
+            "android": "Installa",
+            "ios": "Apri AltDirect",
+            "play": "Aggiorna con Google Play",
+            "appStore": "Apri App Store"
+        },
+        "confirm": {
+            "web": "Salva le modifiche prima di ricaricare la scheda. Le altre schede resteranno aperte.",
+            "ota": "Salva le modifiche prima di scaricare l’aggiornamento e riavviare School Manager.",
+            "android": "Android chiederà conferma. Salva le modifiche prima di installare l’aggiornamento.",
+            "ios": "Usa uno strumento compatibile per firmare e installare l’app. Mantieni la stessa identità di firma per conservare i dati.",
+            "play": "Google Play gestirà l’aggiornamento. Salva le modifiche prima di continuare.",
+            "appStore": "Continua nell’App Store per installare questa versione."
+        }
     }
 }

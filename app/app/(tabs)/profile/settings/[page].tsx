@@ -17,6 +17,7 @@ import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
 import AppearanceSettings, { LanguageSettings } from "@/components/AppearanceSettings";
 import LockSettings from "@/components/LockSettings";
+import UpdateSettings from "@/components/UpdateControls";
 import NotificationSettings from "@/components/NotificationSettings";
 import { clearCachedRecords } from "@/data/outbox";
 import { DataManager } from "@/data/datamanager";
@@ -42,6 +43,7 @@ export default function SettingsPage() {
         case "language": return <LanguageSettings />;
         case "security":
             return accountData.data.active && !accountData.data.xcenter ? <LegacySecurity /> : <AllSettingsTab />;
+        case "updates": return <UpdateSettings />;
         case "notifications":
             return <NotificationSettings />;
         case "applock":
@@ -108,8 +110,8 @@ function AllSettingsTab() {
                         <Section title={i18n.t("introduction.settings")}>
                             <OptionLine icon="play-circle-outline" title={i18n.t("introduction.replay")}
                                 onPress={() => router.push({ pathname: "/", params: { tour: "1" } })} />
-                            <OptionLine icon="newspaper-outline" title={i18n.t("releaseNotes.history")}
-                                onPress={() => router.push("/profile/settings/changelog")} />
+                            <OptionLine icon="arrow-up-circle-outline" title={i18n.t("updates.title")}
+                                onPress={() => router.push("/profile/settings/updates")} />
                             {Platform.OS === "web" && !isDesktop && (
                                 <OptionLine icon="globe-outline" title={i18n.t("introduction.landing.return")}
                                     onPress={() => router.push({ pathname: "/", params: { landing: "1" } })} />

@@ -2386,5 +2386,70 @@
         "opening": "Opening installation…",
         "requested": "Installation requested. Follow the browser’s instructions.",
         "failed": "The browser couldn’t start installation. Try again from its menu."
+    },
+    "updates": {
+        "title": "Updates and history",
+        "check": "Check for updates",
+        "available": "Update available",
+        "critical": "Important security update",
+        "build": "Build",
+        "checked": "Last checked %{time}",
+        "unsupported": "This build doesn’t support in-app update checks.",
+        "current": "No newer compatible version is available.",
+        "preferences": "Preferences",
+        "automatic": "Check automatically",
+        "automaticDownload": "Download new versions automatically",
+        "automaticDetail": "Installation always requires confirmation.",
+        "wifi": "Download only on unmetered Wi-Fi or Ethernet",
+        "latest": "What’s new in this version",
+        "stale": "Showing saved information. Reconnect and check again before updating.",
+        "download": "Download update",
+        "downloading": "Downloading…",
+        "remaining": "%{size} left",
+        "pause": "Pause download",
+        "resume": "Resume download",
+        "discard": "Remove downloaded file",
+        "error": {
+            "check": "Couldn’t check for updates. Check your connection and try again.",
+            "download": "Download interrupted. Try again on a stable connection.",
+            "apply": "Couldn’t start the update. Check for updates again.",
+            "discard": "Couldn’t remove the downloaded file. Try again.",
+            "storage": "Your update preferences couldn’t be saved on this device.",
+            "space": "There isn’t enough free space. Make room on this device, then try again.",
+            "signature": "This file didn’t match the expected release or signing key. Installation was stopped.",
+            "changed": "The update changed. Review the latest notes before continuing."
+        },
+        "result": {
+            "requested": "Follow the instructions on your device. Installation hasn’t been confirmed.",
+            "permission": "Allow updates from School Manager in Android settings, then return and tap Install.",
+            "pending": "Waiting for confirmation on your device.",
+            "cancelled": "Installation cancelled. Your current version is unchanged.",
+            "failed": "The installer couldn’t complete the update. Try again.",
+            "installed": "The new version is installed."
+        },
+        "kind": {
+            "web": "Web app",
+            "ota": "App content update",
+            "android": "Android package",
+            "ios": "Unsigned IPA for iPhone or iPad",
+            "play": "Google Play",
+            "appStore": "App Store"
+        },
+        "action": {
+            "web": "Update and reload",
+            "ota": "Update and restart",
+            "android": "Install",
+            "ios": "Open AltDirect",
+            "play": "Update with Google Play",
+            "appStore": "Open App Store"
+        },
+        "confirm": {
+            "web": "Save your work before reloading this tab. Other tabs will stay open.",
+            "ota": "Save your work before downloading and restarting School Manager.",
+            "android": "Android will ask you to confirm. Save your work before installing the update.",
+            "ios": "Use a compatible tool to sign and install the app. Keep your existing signing identity to preserve data.",
+            "play": "Google Play will manage the update. Save your work before continuing.",
+            "appStore": "Continue in the App Store to install this version."
+        }
     }
 }

@@ -1,7 +1,6 @@
 import { DeveloperLifecycle } from "@/components/DeveloperGate";
-import { isDesktop } from "@/utils/desktop";
 import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
-import PwaUpdate from "@/components/PwaUpdate";
+import { UpdateChecks } from "@/components/UpdateControls";
 import DeviceShortcuts from "@/components/DeviceShortcuts";
 import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
@@ -165,7 +164,7 @@ function AppLayout() {
             <SyncBootstrap />
             <DeviceShortcuts />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" } }} />
-            {!isDesktop && <PwaUpdate />}
+            <UpdateChecks />
           </AppLockProvider>
         </ThemeProvider>
       </BlurView>

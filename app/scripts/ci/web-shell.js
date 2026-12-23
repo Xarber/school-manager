@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const assert = require("node:assert/strict");
+const { localized } = require("./release-data");
+const draft = require("../../data/releaseDraft.json");
+
+const app = path.resolve(__dirname, "../..");
+const worker = fs.readFileSync(path.join(app, "public/service-worker.js"), "utf8");
+const marker = "const SHELL = null;";
+const digest = value => crypto.createHash("sha256").update(value);
+const origin = "https://schoolmanager.expo.app";
+const always = [
+    "index.html", "manifest.webmanifest", "manifest-en.json", "manifest-it.json",
+    "images/altdirect.png", "images/obtainium.png",
+    "icons/school.svg", "icons/school-192.png", "icons/school-512.png", "icons/school-night.png",
+    "icons/school-apple-touch.png", "icons/school-favicon.png", "icons/school-maskable-512.png", "icons/school-mono.png",
+];
+
+function publicAsset(filename) {
+    if (filename.includes("..") || /[?#\\%]/.test(filename) || filename.split("/").some(part => part.startsWith("."))) return false;
+    return always.includes(filename) || filename === "favicon.ico"
+        || /^_expo\/static\/(?:js|css)\/[\w./@-]+\.(?:js|css)$/.test(filename)
+        || /^assets\/[\w./@+-]+\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(filename);
+}
+
+function pageMetadata(html) {
+    if (html.includes('name="school-manager"')) return html;
+    const metadata = [
+        '<meta name="school-manager" content="' + draft.identity + '">',
+        '<title>School Manager</title>',
+        '<meta name="description" content="Plan your timetable, homework, lessons and oral exams. Start offline or join a shared class with X-Center ID.">',
+        '<meta name="theme-color" content="#5543bd">',
+        '<meta name="apple-mobile-web-app-capable" content="yes">',
+        '<meta name="mobile-web-app-capable" content="yes">',
+        '<meta property="og:title" content="School Manager">',
+        '<meta property="og:description" content="One agenda for lessons, study sessions, homework and exams.">',
+        '<meta property="og:image" content="' + origin + '/images/banner/Dark.png">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        '<link rel="manifest" href="/manifest.webmanifest">',
+        '<link rel="apple-touch-icon" href="/icons/school-apple-touch.png">',
+    ];
+    // Expo's single-page export generates its own index document.
+    return html.replace(/<title>.*?<\/title>/i, "")
+        .replace(/<meta name="viewport"[^>]+>/i, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
+        .replace(/<\/head>/i, metadata.join("\n") + "\n</head>")
+        .replace(/<body([^>]*)>/i, '<body$1><noscript>School Manager needs JavaScript to display your agenda. '
+            + '<a href="https://github.com/Xarber/school-manager#readme">Quick-start guide</a></noscript>');
+}
+
+function releaseSummary() {
+    return { version: draft.version, identity: draft.identity, critical: draft.critical === true,
+        en: localized(draft), it: localized(draft, "it") };
+}
+
+function prepare(input) {
+    assert.ok(input.has("index.html") && worker.includes(marker), "Missing index or worker template");
+    const html = pageMetadata(input.get("index.html").toString("utf8"));
+    assert.ok(html.includes('name="school-manager"') && /<script\b[^>]*src=/i.test(html), "Missing web entry point");
+    input.set("index.html", Buffer.from(html));
+    const files = [];
+    let total = 0;
+    for (const filename of [...input.keys()].filter(publicAsset).sort()) {
+        const bytes = input.get(filename);
+        const url = new URL("/" + filename, origin);
+        assert.equal(url.origin, origin);
+        total += bytes.length;
+        files.push([url.pathname, "sha256-" + digest(bytes).digest("base64")]);
+    }
+    for (const entry of always) assert.ok(input.get(entry)?.length, "Missing " + entry);
+    const allowed = new Set(files.map(item => item[0]));
+    for (const match of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"[^>]*>/gi)) {
+        const url = new URL(match[1], origin);
+        if (url.origin === origin && /\.(?:css|js)$/.test(url.pathname)) {
+            assert.ok(allowed.has(url.pathname) && !url.search, "Missing web chunk " + url.pathname);
+        }
+    }
+    const notes = releaseSummary();
+    const id = digest(worker + JSON.stringify({ notes, files })).digest("hex").slice(0, 24);
+    const code = worker.replace(marker, () => "const SHELL = " + JSON.stringify({ id, notes, files }) + ";");
+    return { html, code, id, files, total };
+}
+
+function write(directory) {
+    const root = path.resolve(directory);
+    const files = new Map();
+    for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const full = path.join(entry.parentPath, entry.name);
+        const filename = path.relative(root, full).split(path.sep).join("/");
+        if (publicAsset(filename)) files.set(filename, fs.readFileSync(full));
+    }
+    const result = prepare(files);
+    fs.writeFileSync(path.join(root, "index.html"), result.html);
+    fs.writeFileSync(path.join(root, "service-worker.js"), result.code);
+    console.log(JSON.stringify({ shell: result.id, files: result.files.length, bytes: result.total }));
+}
+
+if (require.main === module) write(process.argv[2] || path.join(app, "dist"));
+module.exports = { prepare, publicAsset, always, releaseSummary };
