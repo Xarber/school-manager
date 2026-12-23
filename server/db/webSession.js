@@ -2,7 +2,9 @@ const jwt = require('jsonwebtoken');
 const { hash } = require('./xcenter');
 
 const name = '__Host-schoolmanager';
-const cookie = { httpOnly: true, sameSite: 'none', secure: true, path: '/' };
+// The established Expo web host and API are on different sites. Bind the
+// session to the top-level site on browsers that support partitioned cookies.
+const cookie = { httpOnly: true, sameSite: 'none', secure: true, path: '/', partitioned: true };
 
 // Tauri loads packaged content at a local origin. These clients can only
 // present a bearer proof, never a browser session cookie.
@@ -34,11 +36,16 @@ function receiveToken(req) {
     const authorization = req.get('Authorization');
     if (authorization) return /^Bearer ([\w.-]+)$/.exec(authorization)?.[1];
     if (!browserRequest(req)) return;
-    const pair = (req.get('Cookie') || '').split(';').map(value => value.trim()).find(value => value.startsWith(name + '='));
-    const token = pair?.slice(name.length + 1);
-    // The marker is not a credential. It binds a tab to the session it
-    // started and must be sent in a custom, CORS-preflighted header.
-    if (token && req.get('X-School-Session') === hash(token)) return token;
+    const marker = req.get('X-School-Session');
+    if (!/^[a-f0-9]{64}$/.test(marker || '')) return;
+    // During an upgrade a browser may send both the previous and the
+    // partitioned cookie. Only accept the session selected by this tab.
+    for (const pair of (req.get('Cookie') || '').split(';')) {
+        const value = pair.trim();
+        if (!value.startsWith(name + '=')) continue;
+        const token = value.slice(name.length + 1);
+        if (token && hash(token) === marker) return token;
+    }
 }
 
 function deliverToken(req, res, token, expiresAt, persistent = false) {
@@ -49,7 +56,9 @@ function deliverToken(req, res, token, expiresAt, persistent = false) {
 }
 
 function clearCookie(req, res) {
-    if (browserRequest(req)) res.clearCookie(name, cookie);
+    if (!browserRequest(req)) return;
+    res.clearCookie(name, { ...cookie, partitioned: false });
+    res.clearCookie(name, cookie);
 }
 
 module.exports = { desktopOrigin, allowedOrigin, trustedOrigin, browserRequest, receiveToken, deliverToken, clearCookie };

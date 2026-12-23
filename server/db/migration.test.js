@@ -140,12 +140,18 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     await call('account/xcenter/pickup', pickup, 409, browser);
     assert.match(session.token, /^web\.[0-9a-f]{64}$/);
     const cookie = session.headers.get('set-cookie');
-    for (const setting of ['Secure', 'HttpOnly', 'SameSite=None', 'Expires=']) assert.ok(cookie.includes(setting));
+    for (const setting of ['Secure', 'HttpOnly', 'SameSite=None', 'Partitioned', 'Expires=']) assert.ok(cookie.includes(setting));
     const headers = { ...browser, Cookie: cookie.split(';')[0], 'X-School-Session': session.token.slice(4) };
     await call('account/get', {}, 401, { ...browser, Cookie: headers.Cookie });
     const [info, avatar, friends] = await Promise.all(['profile', 'avatar', 'friends'].map(path =>
         call('account/xcenter/' + path, null, 200, headers)));
     assert.equal(log.refreshes, 1);
+    assert.match(info.headers.get('set-cookie'), /Partitioned/);
+    const old = '__Host-schoolmanager=old';
+    for (const Cookie of [old + '; ' + headers.Cookie, headers.Cookie + '; ' + old]) {
+        await call('account/get', {}, 200, { ...headers, Cookie });
+        await call('account/get', {}, 401, { ...headers, Cookie, 'X-School-Session': '0'.repeat(64) });
+    }
     assert.match(info.headers.get('set-cookie'), /HttpOnly/);
     assert.equal(info.headers.get('set-cookie').split(';')[0], headers.Cookie);
     assert.equal(info.profile.preferred_username, identity.preferred_username);
@@ -157,7 +163,11 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     assert.equal(devices.data.length, 1);
     assert.ok(devices.data[0].current);
     assert.ok(!JSON.stringify([...service.store]).includes('access_token'));
-    await call('account/xcenter/logout', {}, 200, headers);
+    const logout = await call('account/xcenter/logout', {}, 200, headers);
+    const cleared = logout.headers.getSetCookie();
+    assert.equal(cleared.length, 2);
+    assert.ok(cleared.some(value => value.includes('Partitioned')));
+    assert.ok(cleared.every(value => value.includes('Expires=Thu, 01 Jan 1970')));
     assert.equal(log.revoked, 1);
     await call('account/get', {}, 401, headers);
 });
