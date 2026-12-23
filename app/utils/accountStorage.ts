@@ -7,6 +7,13 @@ import { dbpaths, defaultServer } from "@/data/db";
 const legacyKey = "schoolmanager.product.session";
 const secureKey = legacyKey + ".v2";
 const listeners = new Set<() => void>();
+let version = 0;
+
+// Forms capture this counter when rendered. Retaining a callback from
+// before sign-out must never redirect its edits to the next account.
+export function accountVersion() {
+    return version;
+}
 
 export type StoredAccount = {
     userid?: string;
@@ -135,6 +142,7 @@ export async function writeAccount(key: string, account: StoredAccount, expected
     });
     mutation = result.then(() => {}, () => {});
     if (!await result) return false;
+    version++;
     for (const listener of listeners) listener();
     return true;
 }

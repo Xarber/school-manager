@@ -1,10 +1,10 @@
 import type { Preference } from "@/constants/appearance";
-import { cacheKeyFor, enqueue, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
+import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
 import { createLocalClassItem, isLocalClassKey, localClassId, watchLocalClass } from "@/data/localClass";
-import { readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
+import { accountVersion, readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -403,7 +403,7 @@ export type SessionData = {
 
 function scopedCacheKey(key: string | null, db: string | null, account: StoredAccount) {
     if (!key || !db || isLocalClassKey(key)) return key;
-    if (account.active && !account.userid && !account.username) return null;
+    if (account.active && !ownerScope(account)) return null;
     return cacheKeyFor(key, account);
 }
 
@@ -425,9 +425,10 @@ async function post(path: string, token: string, body: object) {
 }
 
 export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: object = {}) {
-    const [state, setState] = useState({ key: appkey, value: defaultValue });
+    const version = accountVersion();
+    const [state, setState] = useState({ key: appkey, value: defaultValue, onlineOnly: false });
     const data = state.key === appkey ? state.value : defaultValue;
-    const setData = (value: any) => setState({ key: appkey, value });
+    const setData = (value: any, onlineOnly = false) => setState({ key: appkey, value, onlineOnly });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
@@ -442,8 +443,8 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         if (quiet !== true) setLoading(true);
         let cached;
         let key: string | null = null;
-        const show = (value: any) => {
-            if (generation.current === run) setData(value);
+        const show = (value: any, onlineOnly = false) => {
+            if (generation.current === run) setData(value, onlineOnly);
             return value;
         };
         try {
@@ -475,9 +476,10 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 if (stored.onlineOnly) {
                     cached = null;
                     if (key) await AsyncStorage.removeItem(key);
-                    return show(stored.data);
+                    return show(stored.data, true);
                 }
                 const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
+                if (generation.current !== run) return;
                 if (pending && pending.issue !== "access") {
                     const next = overlayDraft(stored.data, pending);
                     await AsyncStorage.setItem(pending.key, JSON.stringify(next));
@@ -502,7 +504,9 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (generation.current !== run) return;
             setError(cause instanceof Error ? cause.message : "Load failed");
             const status = (cause as { status?: number }).status;
-            if (key && (status === 403 || status === 404)) await AsyncStorage.removeItem(key);
+            if (key && (status === 401 || status === 403 || status === 404)) {
+                await AsyncStorage.removeItem(key).catch(() => {});
+            }
             if ((!status || status >= 500) && cached) {
                 try { return show(JSON.parse(cached)); } catch { /* Leave corrupt data recoverable. */ }
             }
@@ -513,20 +517,22 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     };
 
     const save = async (newValue: any): Promise<any> => {
+        if (!local && version !== accountVersion()) return null;
         const run = ++generation.current;
         try {
             const account = await readAccount(accountKey);
             const key = scopedCacheKey(appkey, dbkey, account);
-            if (!isAccount && !local && identity.current !== account.token) throw new Error("Account changed.");
+            if (!local && (version !== accountVersion() || (!isAccount && identity.current !== account.token))) return null;
+            if (account.token && !local && !isAccount && network.serverPath && network.serverPath !== account.origin) return null;
             let next: Fields = { ...newValue, editedAt: Date.now(), _loaded: true };
             if (isAccount) {
-                const saved = await writeAccount(accountKey, next as StoredAccount);
+                const saved = await writeAccount(accountKey, next as StoredAccount, account.token);
                 if (!saved) throw new Error("Account changed.");
                 return readAccount(accountKey);
 
             } else if (dbkey && account.token && !local) {
                 const payload = account.xcenter ? updatePayload(dbkey, body, next) : { ...body, ...next };
-                if (account.xcenter && key && Number.isSafeInteger(data?._revision)) {
+                if (account.xcenter && key && !state.onlineOnly && Number.isSafeInteger(data?._revision)) {
                     // Persist first, including on a connected device. The same mutation
                     // identifier survives lost responses and process restarts.
                     await enqueue(account, key, dbkey, payload, data._revision);
@@ -541,21 +547,22 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 } else {
                     if (!network.serverPath) throw new Error("Connect to School Manager to finish this change.");
                     const result = await post(network.serverPath + dbkey + "/update", account.token,
-                        { ...payload, _mutation: randomUUID() });
+                        { ...payload, ...(state.onlineOnly && { _revision: data._revision }), _mutation: randomUUID() });
+                    if (generation.current !== run || version !== accountVersion()) return null;
                     if (result.data && !Array.isArray(result.data)) next = { ...next, ...result.data };
                     if (Number.isSafeInteger(result.revision)) next._revision = result.revision;
-                    if (key) await AsyncStorage.setItem(key, JSON.stringify(next));
+                    if (key && !state.onlineOnly) await AsyncStorage.setItem(key, JSON.stringify(next));
                 }
             } else if (key) {
                 await AsyncStorage.setItem(key, JSON.stringify(next));
             }
             if (generation.current === run) {
                 setError(null);
-                setData(next);
+                setData(next, state.onlineOnly);
             }
             return next;
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Save failed");
+            if (generation.current === run) setError(cause instanceof Error ? cause.message : "Save failed");
             return null;
         } finally {
             if (generation.current === run) setLoading(false);
@@ -565,14 +572,25 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const remove = async () => {
         const account = await readAccount(accountKey);
         const key = scopedCacheKey(appkey, dbkey, account);
-        if (isAccount) await writeAccount(accountKey, { active: false, token: "" });
-        else if (key) await AsyncStorage.removeItem(key);
+        if (!local && version !== accountVersion()) return false;
+        generation.current++;
+        if (isAccount) return writeAccount(accountKey, { active: false, token: "" }, account.token);
+        if (key) await AsyncStorage.removeItem(key);
+        setLoading(false);
         setData(defaultValue);
         return true;
     };
 
     const reload = useEffectEvent(load);
     const invalidate = useEffectEvent(() => { generation.current++; });
+    const online = useRef(Boolean(network.serverPath));
+    useEffect(() => {
+        // On disconnect, invalidate live-only records and in-flight reads.
+        // Reconnecting is handled by the sync worker after pending edits.
+        const connected = Boolean(network.serverPath);
+        if (online.current && !connected && dbkey && !local) void reload(true);
+        online.current = connected;
+    }, [network.serverPath, dbkey, local]);
     const serialized = JSON.stringify(body);
     useEffect(() => {
         let active = true;
@@ -628,12 +646,16 @@ export function DataLoader({ id, keys, body, onLoad, onUnavailable }: LoaderProp
 }
 
 export function useDBitem(dbkey: string, defaultData: object, body: object = {}) {
+    const version = accountVersion();
+    const pending = useRef(false);
     const [data, setData] = useState<any>(defaultData);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
 
     const update = async (operation: "create" | "delete", input: object) => {
+        if (pending.current || version !== accountVersion()) return null;
+        pending.current = true;
         setLoading(true);
         setError(null);
         try {
@@ -648,10 +670,11 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
                 return id;
             }
             const account = await readAccount(DataManager.accountData.app);
-            if (!account.token || !network.serverPath || account.origin !== network.serverPath) {
+            if (version !== accountVersion() || !account.token || !network.serverPath || account.origin !== network.serverPath) {
                 throw new Error(i18n.t("components.saveFailed"));
             }
             const result = await post(network.serverPath + dbkey + DataManager.db[operation], account.token, payload);
+            if (version !== accountVersion()) return null;
             setData(operation === "delete" ? defaultData : result.data);
             if (dbkey === DataManager.classData.db) refreshData(DataManager.userData.app);
             if (payload.classid) refreshData(DataManager.classData.app + ":" + payload.classid);
@@ -661,6 +684,7 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
             setError(cause instanceof Error ? cause.message : i18n.t("components.saveFailed"));
             return null;
         } finally {
+            pending.current = false;
             setLoading(false);
         }
     };

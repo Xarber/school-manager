@@ -1,0 +1,226 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { school, managed, guest, origin, json } = require("./schoolFixture.cjs");
+const mount = require("./render.cjs");
+
+function read(fixture, name, id, fields) {
+    const keys = fixture.keys[name];
+    const key = id ? keys.app + ":" + id : keys.app;
+    return fixture.manager.useAppDataSync(keys.db, key, keys.default, fields);
+}
+
+test("a fresh guest can open a class directly, add subjects, lessons and homework and reopen them", async t => {
+    const f = school(guest);
+    await f.ready;
+    f.network.serverPath = null;
+    const classid = f.local.localClassId;
+    const item = name => f.manager.useDBitem(f.keys[name].db, {}, { classid });
+    const view = await mount(t, () => {
+        const group = read(f, "classData", classid, { classid });
+        const user = read(f, "userData");
+        const subjects = f.linked.useLinkedRecords(f.keys.subjectData, "subjectid", f.linked.recordIds(group.data.subjects));
+        return { group, user, subjects, addSubject: item("subjectData"), addLesson: item("lessonData"),
+            addHomework: item("homeworkData"), unsupported: item("gradeData") };
+    }, ({ subjects }) => subjects.loaders);
+
+    assert.equal(view.current.group.data._id, classid);
+    assert.equal(view.current.user.data.settings.activeClassId, classid);
+    assert.equal(view.current.group.data.teachers[0].role, "teacher");
+    const subjectid = await view.act(() => view.current.addSubject.create({ name: "Geometry" }));
+    assert.equal(view.current.subjects.map[subjectid].name, "Geometry");
+    const [lesson, homework] = await view.act(() => Promise.all([
+        view.current.addLesson.create({ subjectid, title: "Angles" }),
+        view.current.addHomework.create({ subjectid, title: "Measure an angle" }),
+    ]));
+    await view.act(view.current.subjects.reload);
+    const subject = view.current.subjects.records[0];
+    assert.equal(subject.lessons[0], lesson);
+    assert.equal(subject.homework[0], homework);
+    assert.equal(await view.act(() => view.current.unsupported.create({})), null);
+    assert.equal(view.current.unsupported.error, "components.saveFailed");
+    const changes = { ...view.current.group.data, name: "Home study" };
+    await view.act(() => view.current.group.save(changes));
+    await view.act(view.current.group.load);
+    assert.equal(view.current.group.data.name, changes.name);
+    assert.equal(f.requests.length, 0);
+});
+
+test("restricted items and revoked rosters cannot be reopened from an earlier public copy", async t => {
+    const f = school();
+    await f.ready;
+    const id = "lesson";
+    const key = f.outbox.cacheKeyFor(f.keys.lessonData.app + ":" + id, managed);
+    const original = { _id: id, title: "Practice", _revision: 2 };
+    f.respond = () => json({ data: original });
+    const view = await mount(t, () => read(f, "lessonData", id, { lessonid: id }));
+    assert.deepEqual(JSON.parse(f.storage.get(key)), original);
+    f.respond = () => json({ error: "Outage" }, 503);
+    await view.act(view.current.load);
+    assert.equal(view.current.data.title, original.title);
+    assert.equal(view.current.error, "Outage");
+    f.respond = () => json({ onlineOnly: true, data: { ...original, title: "Private" } });
+    await view.act(view.current.load);
+    assert.equal(view.current.data.title, "Private");
+    assert.equal(f.storage.has(key), false);
+    for (const status of [403, 404]) {
+        f.storage.set(key, JSON.stringify(original));
+        f.respond = () => json({ error: "Out of scope" }, status);
+        await view.act(view.current.load);
+        assert.equal(view.current.data._loaded, false);
+        assert.equal(f.storage.has(key), false);
+    }
+});
+
+test("a class notice only caches its summary, and a removed link drops from the list", async t => {
+    const f = school();
+    await f.ready;
+    const linked = f.linked;
+    const ids = linked.recordIds(["a", { _id: "a" }], undefined, [{ _id: "b" }]);
+    assert.deepEqual([...ids], ["a", "b"]);
+    f.respond = ({ body }) => body.id === "a"
+        ? json({ data: { _id: "a", responses: ["private reply"] } }) : json({}, 403);
+    const view = await mount(t, () => linked.useLinkedRecords(f.keys.comunicationData, "id", ids), value => value.loaders);
+    assert.equal(view.current.loading, false);
+    assert.deepEqual([...view.current.missing], ["b"]);
+    assert.equal(view.current.map.a.responses.length, 0);
+    assert.ok(f.requests.every(request => request.body.summary === true));
+    assert.ok(!JSON.stringify([...f.storage.values()]).includes("private reply"));
+    ids.shift();
+    await view.render();
+    assert.equal(view.current.records.length, 0);
+});
+
+test("edits made offline keep the original revision through reconnect and expire on sign out", async t => {
+    const f = school();
+    await f.ready;
+    const id = "class-a";
+    const remote = { _id: id, name: "Class", _revision: 3, teachers: ["a"] };
+    const key = f.outbox.cacheKeyFor(f.keys.classData.app + ":" + id, managed);
+    f.storage.set(key, JSON.stringify(remote));
+    f.network.serverPath = null;
+    const view = await mount(t, () => read(f, "classData", id, { classid: id }));
+    const saved = await view.act(() => view.current.save({ ...view.current.data, name: "Edited" }));
+    assert.equal(saved.name, "Edited");
+    assert.equal(f.requests.length, 0);
+    const [queued] = await f.outbox.pendingChanges(managed);
+    assert.equal(queued.revision, 3);
+    assert.equal(queued.body.teachers, undefined);
+    f.network.serverPath = origin;
+    await view.render();
+    f.respond = () => json({ data: { ...remote, teachers: ["b"] } });
+    await view.act(view.current.load);
+    assert.equal(view.current.data.teachers[0], "b");
+    assert.equal(view.current.data.name, "Edited");
+    f.respond = ({ path }) => path.endsWith("/update")
+        ? json({ revision: 4 }) : json({ data: { ...remote, name: "Edited", _revision: 4 } });
+    await view.act(() => f.sync.syncNow());
+    const sent = f.requests.find(request => request.path.endsWith("/update"));
+    assert.deepEqual(sent.body, { classid: id, name: "Edited", _revision: 3, _mutation: queued.id });
+    assert.equal(sent.headers.Authorization, "Bearer " + managed.token);
+    assert.equal((await f.outbox.pendingChanges(managed)).length, 0);
+    assert.equal(view.current.data._revision, 4);
+    await view.act(() => f.changeAccount(guest));
+    await f.sync.clearAccountCache(managed);
+    assert.equal(f.storage.has(key), false);
+    assert.equal(view.current.data._loaded, false);
+});
+
+test("an editor opened by a previous student cannot write to the replacement student's profile", async t => {
+    const f = school();
+    await f.ready;
+    f.respond = () => json({ data: { _id: f.account.userid, _revision: 7, settings: { theme: "system" } } });
+    const view = await mount(t, () => read(f, "userData"));
+    const old = view.current;
+    await view.act(() => f.changeAccount({ ...managed, userid: "second", token: "session-b" }));
+    assert.equal(view.current.data._id, "second");
+    const stale = await view.act(() => old.save({ ...old.data, settings: { theme: "dark" } }));
+    assert.equal(stale, null);
+    assert.equal((await f.outbox.pendingChanges(f.account)).length, 0);
+    assert.equal(view.current.data._id, "second");
+    assert.equal(f.requests.length, 2);
+});
+
+test("paused preferences preserve local edits and overlay only permitted fields after reconnect", async t => {
+    const f = school();
+    await f.ready;
+    const key = f.outbox.cacheKeyFor(f.keys.userData.app, managed);
+    const previous = { _revision: 3, settings: { theme: "dark" }, completedhomework: ["abc"] };
+    f.storage.set(key, JSON.stringify(previous));
+    const reply = { name: "New name", settings: { theme: "light" }, _revision: 5, syncOptions: { settings: false } };
+    f.respond = () => json({ data: reply });
+    const view = await mount(t, () => read(f, "userData"));
+    assert.equal(view.current.data._revision, 3);
+    assert.equal(view.current.data.name, reply.name);
+    assert.equal(view.current.data.settings.theme, "dark");
+    await view.act(() => view.current.save({ ...view.current.data, settings: { theme: "system" } }));
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal(f.requests.at(-1).path, "/api/account/sync");
+    assert.equal((await f.outbox.pendingChanges(managed)).length, 1);
+    f.respond = ({ path }) => path.endsWith("/sync") ? json({ data: { settings: true } })
+        : path.endsWith("/update") ? json({}, 409) : json({ data: { ...reply, syncOptions: { settings: true } } });
+    await view.act(() => f.sync.syncNow());
+    assert.equal((await f.outbox.pendingChanges(managed))[0].issue, "conflict");
+    const updated = await view.act(() => view.current.save({ ...view.current.data, completedhomework: [] }));
+    assert.equal(updated, null);
+    assert.match(view.current.error, /Review unsynced/);
+    await view.act(view.current.clear);
+    assert.equal(f.storage.has(key), false);
+});
+
+test("account, legacy edits and non-idempotent creates require a current session on the right host", async t => {
+    const legacy = { ...managed, xcenter: false };
+    const f = school(legacy);
+    await f.ready;
+    const value = { _id: "old", name: "Legacy" };
+    f.respond = ({ path }) => path.endsWith("/update")
+        ? json({ revision: 2, data: { name: "Saved" } }) : json({ data: value });
+    const view = await mount(t, () => ({
+        account: read(f, "accountData"),
+        user: read(f, "userData"),
+        createClass: f.manager.useDBitem(f.keys.classData.db, value),
+    }));
+    assert.equal(view.current.account.data.userid, legacy.userid);
+    const remote = await view.act(() => view.current.user.save({ ...value, name: "Edited" }));
+    assert.equal(remote._revision, 2);
+    assert.equal(remote.name, "Saved");
+    const added = await view.act(() => view.current.createClass.create({ classid: "c", subjectid: "s" }));
+    assert.equal(added._id, value._id);
+    assert.equal(await view.act(view.current.createClass.remove), true);
+    assert.ok(f.requests.some(request => request.path.endsWith("/delete") && request.body._id === value._id));
+    f.network.serverPath = null;
+    await view.render();
+    assert.equal(await view.act(() => view.current.user.save(value)), null);
+    assert.equal(await view.act(() => view.current.createClass.create(value)), null);
+    await view.act(() => view.current.account.save(managed));
+    assert.equal(view.current.account.data.xcenter, true);
+    await view.act(view.current.account.remove);
+    assert.equal(view.current.account.data.active, false);
+});
+
+test("the native background worker registers once and only replays for the active installation", async () => {
+    const f = school();
+    await f.ready;
+    await f.sync.ensureBackgroundSyncRegistered();
+    await f.sync.ensureBackgroundSyncRegistered();
+    const [name, settings] = [...f.registered][0];
+    assert.equal(settings.minimumInterval, 15);
+    const background = f.tasks.get(name);
+    const key = f.outbox.cacheKeyFor("@app:classData:a", managed);
+    await f.outbox.enqueue(managed, key, "/api/classes", { name: "Edited" }, 5);
+    f.dbpaths.use = "https://other.example";
+    assert.equal(await background(), "success");
+    assert.equal(f.requests.length, 0);
+    f.dbpaths.use = origin;
+    f.respond = () => { throw new Error("offline"); };
+    assert.equal(await background(), "failed");
+    f.respond = () => json({ revision: 6 });
+    const stop = f.sync.startForegroundSync(true);
+    try {
+        await f.foreground();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal((await f.outbox.pendingChanges(managed)).length, 0);
+        assert.equal(JSON.parse(f.storage.get(key))._revision, 6);
+    } finally {
+        stop();
+    }
+});

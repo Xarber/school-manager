@@ -25,8 +25,10 @@ export function useAgenda() {
     const classid: string = user.data.settings?.activeClassId || "";
     const local = classid === localClassId;
     const teacher = !!member && recordIds(group.teachers).includes(member);
-    const loading = user.loading || current.loading || subjects.loading || homework.loading || lessons.loading || personal.loading;
-    const incomplete = !loading && (subjects.unloadedSubjects.length || homework.unloadedHomework.length || lessons.unloadedLessons.length);
+    const loading = user.loading || current.loading || subjects.loading || homework.loading || lessons.loading
+        || schedules.loading || personal.loading;
+    const incomplete = !loading && (subjects.unloadedSubjects.length || homework.unloadedHomework.length
+        || lessons.unloadedLessons.length || schedules.unloadedLessonSchedules.length);
     const items = assembleAgenda({
         classid, member, subjects: subjects.subjects, homework: homework.homework, lessons: lessons.lessons,
         completed: user.data.completedhomework || [], schedules: schedules.lessonScheduleMap, personal: personal.entries,

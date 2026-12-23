@@ -17,9 +17,10 @@ export type SyncSettings = { settings: boolean; planner: boolean; study: boolean
 export type SyncState = { data: SyncSettings; revision: number };
 
 export function enabledFor(change: Change, settings: SyncSettings) {
-    if (change.path === "/api/account") return settings.settings;
+    if (change.path === "/api/account") return settings.settings === true;
     if (change.path !== "/api/personal") return true;
-    return change.body.category === "study" ? settings.study : settings.planner;
+    if (change.body.category === "study") return settings.study === true;
+    return change.body.category === "planner" && settings.planner === true;
 }
 
 type Result = { status: number; revision?: number; data?: Fields };
