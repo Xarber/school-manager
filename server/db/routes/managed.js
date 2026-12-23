@@ -2,6 +2,9 @@ const express = require('express');
 const { limit } = require('../middleware/limits');
 
 const router = express.Router();
+const { router: hosting, enforcePolicy } = require('./hosting');
+router.use('/hosting', hosting);
+router.use(enforcePolicy);
 router.use(require('./privateAccount').router);
 router.use(require('./classes/registry').router);
 router.use('/classes/scheduled', require('./classes/bookings').router);

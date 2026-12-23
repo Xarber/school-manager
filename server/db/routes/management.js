@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('node:crypto');
 const { z } = require('zod');
 const { limit } = require('../middleware/limits');
+const { isOperator } = require('./hosting');
 const { administrator } = require('../schoolAccess');
 const { memberName } = require('../principals');
 const { endpoint, requireValue, text, get, create, replace, all } = require('../records');
@@ -11,7 +12,7 @@ router.use(limit(50, 60_000, req => req.provider.principal.id));
 
 router.get('/teacher', endpoint(async req => {
     const { role, teacherRequest } = req.provider.principal.data;
-    return { role, request: teacherRequest ? { status: teacherRequest.status, createdAt: teacherRequest.createdAt } : null };
+    return { role, ...(isOperator(req) && { operator: true }), request: teacherRequest ? { status: teacherRequest.status, createdAt: teacherRequest.createdAt } : null };
 }));
 
 router.post('/teacher', limit(3, 60 * 60_000, req => req.provider.principal.id), endpoint(async req => {

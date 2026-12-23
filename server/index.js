@@ -52,6 +52,8 @@ const passkeyRoutes = require('./db/routes/passkeys');
 const managedRoutes = require('./db/routes/managed');
 const { allowedOrigin, trustedOrigin } = require('./db/webSession');
 const { installAppLinks } = require('./db/appLinks');
+const { configuredServer } = require('./db/serverIdentity');
+const { serverChallenge } = require('./db/routes/hosting');
 const { limit } = require('./db/middleware/limits');
 const crypto = require('node:crypto');
 
@@ -87,9 +89,10 @@ async function disconnectDB() {
     } catch(e) {}
 }
 
-function createApp({ authenticate = auth, identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
+function createApp({ authenticate = auth, hosting = configuredServer(), identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
     const app = express();
     app.locals.identity = identity;
+    app.locals.hosting = hosting;
     app.locals.sendMail = sendMail;
     app.disable('x-powered-by');
     if (process.env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 'loopback');
@@ -112,6 +115,7 @@ function createApp({ authenticate = auth, identity = require('./db/xcenter'), se
         next();
     });
     installAppLinks(app);
+    app.get('/.well-known/school-manager', cors({ origin: '*', credentials: false }), limit(100), serverChallenge);
     app.use(i18n.init);
     app.use(cors({ origin: (origin, done) => done(null, !origin || allowedOrigin(origin)), credentials: true }));
     app.use((req, res, next) => {
