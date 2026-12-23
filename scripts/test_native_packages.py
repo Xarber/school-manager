@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Controlled metadata fixtures. These files are never installable builds."""
+import io
+import plistlib
+import struct
+import tarfile
+import tempfile
+from pathlib import Path
+import unittest
+import zipfile
+
+from native_packages import ABIS, android_metadata, apple, arm64, certificate
+
+INFO = {
+    "number": 20, "packageIdentifier": "com.xarber.schoolmanager", "version": "1.1.0",
+    "channel": "stable", "commit": "f" * 40,
+}
+HEADER = struct.pack("<II", 0xFEEDFACF, 0x0100000C)
+
+
+class AppleArchive(unittest.TestCase):
+    def setUp(self):
+        self.plist = {
+            "CFBundleIdentifier": INFO["packageIdentifier"], "SchoolManagerBuildChannel": INFO["channel"],
+            "SchoolManagerBuildRevision": INFO["commit"], "CFBundleShortVersionString": INFO["version"],
+            "CFBundleVersion": "20", "MinimumOSVersion": "16.4", "CFBundleExecutable": "SchoolManager",
+            "CFBundleSupportedPlatforms": ["iPhoneOS"],
+        }
+        self.binary = HEADER
+        self.mode = 0o755
+        self.extra = {"main.jsbundle": b"fixture"}
+
+    def inspect(self, kind):
+        files = {"Info.plist": plistlib.dumps(self.plist), "SchoolManager": self.binary, **self.extra}
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp) / "fixture"
+            if kind == "ipa":
+                with zipfile.ZipFile(package, "w") as archive:
+                    for name, value in files.items():
+                        item = zipfile.ZipInfo("Payload/SchoolManager.app/" + name)
+                        item.external_attr = self.mode << 16
+                        archive.writestr(item, value)
+            else:
+                with tarfile.open(package, "w:gz") as archive:
+                    for name, value in files.items():
+                        item = tarfile.TarInfo("./SchoolManager.app/" + name)
+                        item.mode, item.size = self.mode, len(value)
+                        archive.addfile(item, io.BytesIO(value))
+            return apple(package, kind, INFO)
+
+    def test_device_and_simulator_are_not_interchangeable(self):
+        self.assertTrue(self.inspect("ipa")["unsigned"])
+        with self.assertRaisesRegex(ValueError, "platform"):
+            self.inspect("simulator")
+        self.plist["CFBundleSupportedPlatforms"] = ["iPhoneSimulator"]
+        self.assertEqual(self.inspect("simulator")["platform"], "iPhoneSimulator")
+        with self.assertRaisesRegex(ValueError, "platform"):
+            self.inspect("ipa")
+
+    def test_stale_signed_and_debug_archives_are_rejected(self):
+        self.extra["embedded.mobileprovision"] = b"unexpected"
+        with self.assertRaisesRegex(ValueError, "signature"):
+            self.inspect("ipa")
+        self.extra.clear()
+        with self.assertRaisesRegex(ValueError, "standalone"):
+            self.inspect("ipa")
+        self.plist["SchoolManagerBuildRevision"] = "0" * 40
+        with self.assertRaisesRegex(ValueError, "identity"):
+            self.inspect("ipa")
+
+    def test_binary_requires_executable_permissions_and_arm64(self):
+        self.mode = 0o644
+        with self.assertRaisesRegex(ValueError, "executable"):
+            self.inspect("ipa")
+        self.mode, self.binary = 0o755, b"wrong"
+        with self.assertRaisesRegex(ValueError, "arm64"):
+            self.inspect("ipa")
+        self.assertTrue(arm64(struct.pack(">III", 0xCAFEBABE, 1, 0x0100000C) + bytes(16)))
+        self.assertFalse(arm64(struct.pack(">III", 0xCAFEBABE, 1, 0x01000007) + bytes(16)))
+
+
+class AndroidSigning(unittest.TestCase):
+    def test_only_the_release_template_changes(self):
+        from native_packages import APP
+        from sign_android import unsigned_template
+        with tarfile.open(APP / "node_modules/expo/template.tgz") as template:
+            source = template.extractfile("package/android/app/build.gradle").read().decode()
+        edited = unsigned_template(source)
+        self.assertEqual(edited.count("signingConfig signingConfigs.debug"), 1)
+        self.assertIn("signingConfig null", edited)
+        with self.assertRaises(ValueError):
+            unsigned_template(edited)
+
+
+class AndroidPackages(unittest.TestCase):
+    def setUp(self):
+        self.files = ["lib/" + abi + "/libreactnative.so" for abi in ABIS] + ["assets/index.android.bundle"]
+        self.permission = '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>'
+        self.xml = f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+            package="{INFO["packageIdentifier"]}" android:versionCode="20" android:versionName="1.1.0">
+            <uses-sdk android:minSdkVersion="24"/>{self.permission}
+            <application>
+                <meta-data android:name="it.xcenter.schoolmanager.variant" android:value="sm-direct"/>
+                <meta-data android:name="it.xcenter.schoolmanager.channel" android:value="sm-stable"/>
+                <meta-data android:name="it.xcenter.schoolmanager.revision" android:value="sm-{INFO["commit"]}"/>
+            </application>
+        </manifest>"""
+
+    def test_direct_and_store_only_accept_the_correct_permissions(self):
+        self.assertTrue(android_metadata(self.xml, self.files, "apk", INFO)["universal"])
+        store = self.xml.replace("sm-direct", "sm-store")
+        files = ["base/" + name for name in self.files]
+        with self.assertRaisesRegex(ValueError, "permission"):
+            android_metadata(store, files, "aab", INFO)
+        self.assertEqual(android_metadata(store.replace(self.permission, ""), files, "aab", INFO)["minSdk"], 24)
+
+    def test_architecture_revision_and_debug_mismatches(self):
+        with self.assertRaisesRegex(ValueError, "architectures"):
+            android_metadata(self.xml, self.files[1:], "apk", INFO)
+        with self.assertRaisesRegex(ValueError, "revision"):
+            android_metadata(self.xml, self.files, "apk", {**INFO, "commit": "1" * 40})
+        with self.assertRaisesRegex(ValueError, "Debuggable"):
+            android_metadata(self.xml.replace("<application>", '<application android:debuggable="true">'),
+                             self.files, "apk", INFO)
+
+    def test_debug_untrusted_and_multiple_signers_rejected(self):
+        digest = "f1" * 32
+        report = "Signer #1 certificate SHA-256 digest: " + digest
+        self.assertEqual(certificate(report, "apk", digest, False), digest)
+        aab = "Signer #1:\nCertificate #1:\n  SHA256: " + ":".join(["F1"] * 32)
+        self.assertEqual(certificate(aab, "aab", digest, False), digest)
+        for text, expected in [(report, ""), (report, "a" * 64), (report + "\n" + report, digest),
+                               ("Signer #1 certificate DN: CN=Android Debug\n" + report, digest)]:
+            with self.assertRaises(ValueError):
+                certificate(text, "apk", expected, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

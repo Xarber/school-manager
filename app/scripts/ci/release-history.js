@@ -54,6 +54,12 @@ function changes(to, from) {
 
 function currentNotes(commit, channel) {
     if (!commit || !revision.test(commit)) return;
+    const candidate = path.join(__dirname, "../../data/buildHistory.json");
+    if (process.env.EAS_BUILD === "true" && fs.existsSync(candidate)) {
+        const notes = JSON.parse(fs.readFileSync(candidate, "utf8"));
+        if (notes.commit !== commit || !notes.entries?.length) throw new Error("Unmatched build history.");
+        return notes;
+    }
     try {
         const from = baseline(commit, channel) || baseline(commit, "stable");
         if (!from) return;

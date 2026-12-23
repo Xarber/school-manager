@@ -1,11 +1,23 @@
 {
   "marketingVersionSource": "app/package.json",
   "buildIdentitySource": "app/scripts/ci/build-context.js",
+  "buildNumber": "GitHub release workflow run number plus one, at least the checked-in native floor",
   "channels": {
     "stable": "master",
     "beta": "beta",
+    "alpha": "alpha",
     "development": "development"
   },
   "releaseWorkflow": ".github/workflows/releases.yaml",
-  "status": "existing workflow; migration not authorized"
+  "publication": "draft",
+  "history": "app/data/publishedReleases.json",
+  "releaseData": "app/data/releaseDraft.json",
+  "screenshots": "app/assets/images/screenshots.json",
+  "package": "com.xarber.schoolmanager",
+  "formats": {
+    "stable": ["apk", "aab", "ipa", "simulator"],
+    "beta": ["apk", "aab", "ipa", "simulator"],
+    "alpha": ["apk", "ipa", "simulator"],
+    "development": ["apk", "ipa", "simulator"]
+  }
 }

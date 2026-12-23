@@ -67,6 +67,7 @@ jobs:
           npx expo install --check
           npx expo config --type public --json > /dev/null
           node scripts/patch-models.js --check
+          python3 -B ../scripts/test_native_packages.py
       - name: Check release history, screenshots, icons and web metadata
         if: ${{ !cancelled() && matrix.project == 'app' && steps.install.outcome == 'success' }}
         run: |

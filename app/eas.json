@@ -5,7 +5,7 @@
   },
   "build": {
     "development-client": {
-      "node": "26.0.0",
+      "node": "24.14.0",
       "developmentClient": true,
       "distribution": "internal",
       "ios": {
@@ -13,30 +13,39 @@
       },
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "development"
       }
     },
-
     "release-apk": {
-      "node": "26.0.0",
+      "node": "24.14.0",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "direct"
       }
     },
-
     "release-aab": {
-      "node": "26.0.0",
+      "node": "24.14.0",
       "distribution": "store",
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "APP_VARIANT": "store"
       }
     },
-
     "release-ios-simulator": {
-      "node": "26.0.0",
+      "node": "24.14.0",
       "distribution": "internal",
       "ios": {
         "simulator": true
+      },
+      "env": {
+        "APP_VARIANT": "direct"
       }
     }
   },

@@ -28,11 +28,21 @@ module.exports = ({ config }) => {
     const delivery = process.env.DELIVERY_ID;
     if (delivery && !/^[a-zA-Z0-9._-]{1,120}$/.test(delivery)) throw new Error("Invalid delivery identifier.");
     const commit = revision();
+    const otaChannel = channel === "stable" ? "release" : channel;
     const notes = currentNotes(commit, channel);
     return {
         ...config,
         plugins: [...(config.plugins || []), ["./plugins/withAndroidUpdates", { variant }]],
-        ios: { ...config.ios, buildNumber: String(number) },
+        updates: { ...config.updates, requestHeaders: {
+            ...config.updates?.requestHeaders, "expo-channel-name": otaChannel,
+        } },
+        ios: {
+            ...config.ios, buildNumber: String(number),
+            infoPlist: {
+                ...config.ios.infoPlist, SchoolManagerBuildChannel: channel,
+                ...(commit && { SchoolManagerBuildRevision: commit }),
+            },
+        },
         android: { ...config.android, versionCode: number },
         extra: {
             ...config.extra,

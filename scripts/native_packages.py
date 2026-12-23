@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Inspect release archives in place. Never install, run, or extract an app."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import tarfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "app"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+BUNDLETOOL = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True, timeout=300, env={**os.environ, "LC_ALL": "C"})
+
+
+def sha256(file):
+    with file.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def sdk_tool(name):
+    if shutil.which(name):
+        return name
+    sdk = Path(os.environ["ANDROID_HOME"])
+    if name == "apkanalyzer":
+        return sdk / "cmdline-tools/latest/bin/apkanalyzer"
+    versions = [item for item in (sdk / "build-tools").iterdir()
+                if re.fullmatch(r"\d+\.\d+\.\d+", item.name) and (item / name).is_file()]
+    require(versions, "Missing Android SDK tool " + name)
+    return max(versions, key=lambda item: tuple(map(int, item.name.split(".")))) / name
+
+
+def android_metadata(xml, files, kind, info):
+    doc = ET.fromstring(xml)
+    require(doc.get("package") == info["packageIdentifier"], "Wrong Android package")
+    require(doc.get(ANDROID + "versionCode") == str(info["number"])
+            and doc.get(ANDROID + "versionName") == info["version"], "Wrong Android version")
+    application = doc.find("application")
+    require(application is not None, "Missing application")
+    metadata = {node.get(ANDROID + "name"): node.get(ANDROID + "value") for node in application.findall("meta-data")}
+    dev = info["channel"] == "development"
+    variant = "development" if dev else "store" if kind == "aab" else "direct"
+    for field, value in (("revision", info["commit"]), ("channel", info["channel"]), ("variant", variant)):
+        require(metadata.get("it.xcenter.schoolmanager." + field) == "sm-" + value, "Incorrect Android " + field)
+    permissions = {node.get(ANDROID + "name") for node in doc.findall("uses-permission")}
+    require(("android.permission.REQUEST_INSTALL_PACKAGES" in permissions) == (variant == "direct"),
+            "Wrong installer permission for " + variant)
+    prefix = "base/" if kind == "aab" else ""
+    if not dev:
+        require(application.get(ANDROID + "debuggable", "false") == "false", "Debuggable release")
+        require(prefix + "assets/index.android.bundle" in files, "Missing standalone Android bundle")
+    abis = {name[len(prefix):].split("/")[1] for name in files
+            if name.startswith(prefix + "lib/") and name.endswith("/libreactnative.so")}
+    require(ABIS.issubset(abis), "Missing Android architectures")
+    minimum = int(doc.find("uses-sdk").attrib[ANDROID + "minSdkVersion"])
+    require(minimum >= 21, "Invalid minimum SDK")
+    return {"minSdk": minimum, "universal": kind == "apk", "architectures": sorted(abis)}
+
+
+def certificate(report, kind, expected, development):
+    if kind == "apk":
+        matches = re.findall(r"^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F:]+)$", report, re.M)
+    else:
+        matches = re.findall(r"^\s*SHA256:\s*([0-9a-fA-F:]+)$", report, re.M)
+        require(len(re.findall(r"^Signer #\d+", report, re.M)) == 1, "Expected one bundle signer")
+        matches = matches[:1]  # The remaining certificates belong to its chain.
+    require(len(matches) == 1, "Missing or unexpected signing certificates")
+    actual = matches[0].lower().replace(":", "")
+    require(re.fullmatch(r"[a-f0-9]{64}", actual), "Invalid certificate fingerprint")
+    if not development:
+        require(not re.search(r"CN\s*=\s*Android Debug", report, re.I), "Refusing an Android debug signer")
+        require(actual == expected.strip().lower().replace(":", ""), "Release certificate is missing or changed")
+    return actual
+
+
+def android(path, kind, info):
+    with zipfile.ZipFile(path) as archive:
+        files = archive.namelist()
+        require(len(files) == len(set(files)) and not archive.testzip(), "Corrupt or ambiguous Android archive")
+    expected = os.getenv("ANDROID_APP_SIGNING_SHA256", "")
+    if kind == "apk":
+        command(sdk_tool("zipalign"), "-c", "-P", "16", "4", path)
+        report = command(sdk_tool("apksigner"), "verify", "--verbose", "--print-certs", path)
+        xml = command(sdk_tool("apkanalyzer"), "manifest", "print", path)
+    else:
+        bundletool = Path(os.environ["BUNDLETOOL_JAR"])
+        require(sha256(bundletool) == BUNDLETOOL, "Unexpected bundletool binary")
+        command("java", "-jar", bundletool, "validate", "--bundle=" + str(path))
+        xml = command("java", "-jar", bundletool, "dump", "manifest", "--bundle=" + str(path))
+        verified = command("jarsigner", "-verify", path)
+        require("jar verified." in verified and "unsigned entries" not in verified, "AAB signature incomplete")
+        report = command("keytool", "-printcert", "-jarfile", path)
+        expected = os.getenv("ANDROID_UPLOAD_SHA256") or expected
+    return {**android_metadata(xml, files, kind, info),
+            "certificate": certificate(report, kind, expected, info["channel"] == "development")}
+
+
+def arm64(header):
+    if len(header) < 8:
+        return False
+    if header[:4] == b"\xcf\xfa\xed\xfe":
+        return struct.unpack_from("<I", header, 4)[0] == 0x0100000C
+    fat = {b"\xca\xfe\xba\xbe": 20, b"\xca\xfe\xba\xbf": 32}.get(header[:4])
+    if not fat:
+        return False
+    count = struct.unpack_from(">I", header, 4)[0]
+    return (0 < count <= 32 and 8 + count * fat <= len(header)
+            and any(struct.unpack_from(">I", header, 8 + i * fat)[0] == 0x0100000C for i in range(count)))
+
+
+def apple_files(entries, read, kind, info):
+    device = kind == "ipa"
+    pattern = (r"Payload/" if device else "") + r"[^/]+\.app/Info\.plist"
+    plists = [name for name in entries if re.fullmatch(pattern, name)]
+    require(len(plists) == 1, "Expected exactly one top-level application bundle")
+    root = plists[0][:-len("Info.plist")]
+    plist = plistlib.loads(read(plists[0], 1024 * 1024))
+    platform = "iPhoneOS" if device else "iPhoneSimulator"
+    require(plist["CFBundleSupportedPlatforms"] == [platform], "Apple platform mismatch")
+    require(plist["CFBundleIdentifier"] == info["packageIdentifier"], "Wrong Apple bundle identifier")
+    require(plist["CFBundleShortVersionString"] == info["version"] and
+            plist["CFBundleVersion"] == str(info["number"]), "Wrong Apple build version")
+    require(plist["SchoolManagerBuildRevision"] == info["commit"] and
+            plist["SchoolManagerBuildChannel"] == info["channel"], "Apple build identity mismatch")
+    executable = root + plist["CFBundleExecutable"]
+    require(entries.get(executable, 0) & 0o111 and arm64(read(executable, 4096)), "Missing executable or arm64 slice")
+    require(re.fullmatch(r"\d{1,3}(?:\.\d+){0,2}", plist["MinimumOSVersion"]), "Invalid minimum Apple OS")
+    if info["channel"] != "development":
+        require(root + "main.jsbundle" in entries, "Missing standalone JavaScript bundle")
+    if device:
+        require(root + "_CodeSignature/CodeResources" not in entries and root + "embedded.mobileprovision" not in entries,
+                "Unexpected signature or profile in the unsigned IPA")
+    return {"minimum": plist["MinimumOSVersion"], "platform": platform, "unsigned": device, "arm64": True}
+
+
+def apple(path, kind, info):
+    if kind == "ipa":
+        with zipfile.ZipFile(path) as archive:
+            entries = {item.filename: item.external_attr >> 16 for item in archive.infolist() if not item.is_dir()}
+            require(len(archive.namelist()) == len(set(archive.namelist())) and not archive.testzip(), "Invalid IPA")
+
+            def read(name, limit):
+                with archive.open(name) as stream:
+                    return stream.read(limit)
+
+            return apple_files(entries, read, kind, info)
+
+    with tarfile.open(path, "r:gz") as archive:
+        files = {f.name.removeprefix("./"): f for f in archive.getmembers() if f.isfile()}
+        entries = {name: stat.S_IMODE(item.mode) for name, item in files.items()}
+
+        def read(name, limit):
+            with archive.extractfile(files[name]) as stream:
+                return stream.read(limit)
+
+        return apple_files(entries, read, kind, info)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    info = json.loads((APP / "constants/BuildInfo.json").read_text())
+    require(info["commit"] == command("git", "-C", ROOT, "rev-parse", "HEAD").strip(), "Wrong revision")
+    reports = {}
+    for kind in info["formats"]:
+        name = command("node", "-e",
+                       "const {fileName}=require('./app/scripts/ci/build-context');"
+                       "console.log(fileName(require('./app/constants/BuildInfo.json'), process.argv[1]))",
+                       kind).strip()
+        file = args.directory / name
+        require(file.is_file() and 0 < file.stat().st_size <= 2_000_000_000, "Missing or oversized " + name)
+        inspect = android if kind in ("apk", "aab") else apple
+        reports[kind] = {"name": name, "size": file.stat().st_size, "sha256": sha256(file), **inspect(file, kind, info)}
+    require({path.name for path in args.directory.iterdir()} == {r["name"] for r in reports.values()},
+            "Unexpected files in release artifacts")
+    receipt = {"revision": info["commit"], "build": info["number"], "artifacts": reports}
+    (args.directory.parent / "validated.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print("Validated", info["tag"], info["commit"], ", ".join(reports))
+
+
+if __name__ == "__main__":
+    main()

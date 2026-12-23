@@ -8,7 +8,24 @@ The published release list lives in `app/data/publishedReleases.json`. GitHub re
 
 With full Git history, run `node scripts/ci/release-history.js --check` in app. Omit the flag to regenerate the offline archive after reviewing published evidence. Each range uses a published ancestor on that channel. An initial range includes its full reachable non-merge history. The config appends a separate working range at launch or build configuration time when Git is available. It excludes unrelated branches, author metadata and sensitive-looking messages. Missing history in a shallow checkout does not establish an empty release. Keep a full checkout for release validation.
 
-The legacy EAS download helper consumes an already completed manifest. A pending or failed entry is rejected. Polling, build submission, renaming and publication are separate workflow stages. The unused second polling and command execution path has been removed. The download script passed Node syntax validation without requesting an artifact.
+## Candidate and release evidence
+
+`config/release-metadata.json` records existing branch names and formats. The reusable quality workflow runs first. `app/scripts/ci/build-context.js` validates the Git range, package IDs, current version, translations and change references. Each format consumes the same revision, build date and native build number. The release workflow run number plus one provides an increasing number with the checked-in native version as its minimum. Before changing workflows, compare against the largest historical installed build number. A rerun of an existing candidate must not replace a published tag.
+
+| Branch | Formats | Destination |
+| --- | --- | --- |
+| testing | Source checks only | No releases |
+| development | Development APK, device IPA and simulator client | Draft |
+| alpha | Direct APK, unsigned IPA and simulator archive | Draft |
+| beta, master | Direct APK, Play AAB, unsigned IPA and simulator archive | Draft |
+
+Independent jobs retain uploads even if another format fails. Local mode uses the repository's existing xcode-27 runner for iOS. The optional cloud mode sends one approved profile per matrix job to EAS and keeps temporary signed URLs in memory. The physical-device IPA always uses Xcode without signing. The simulator archive retains the established tar.gz format and executable permissions. Cloud profiles use the same signed-off channel, delivery identity and technical notes as the hosted runner.
+
+The hosted Android release step takes existing GitHub secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_STORE_PASSWORD and ANDROID_KEY_PASSWORD only during signing. The key is ephemeral on that runner. Configure the public certificate fingerprint ANDROID_APP_SIGNING_SHA256 as a repository variable and ANDROID_UPLOAD_SHA256 only where an existing AAB upload certificate differs. A missing key, debug release identity, extra signer or changed certificate fails release validation. Never generate a replacement automatically. [Android signing](https://developer.android.com/tools/apksigner) and [alignment](https://developer.android.com/tools/zipalign) occur after Gradle. [Expo update channels](https://docs.expo.dev/eas-update/getting-started/) are embedded during prebuild.
+
+`scripts/native_packages.py` checks the actual app archives, bundle ID, platform, architecture, version, revision and channel. It verifies the APK signature, signed bundle, installer permissions, executable flags, standalone JavaScript and archive consistency. The validator checks the bundletool hash before running it. Run `python3 -B scripts/test_native_packages.py` after installing the app dependencies. The fixtures exercise rejection logic and do not stand in for native build or device evidence.
+
+After validation the workflow creates SHA256SUMS, build-manifest.json and a bilingual release block for the in-app reader. An existing draft resumes only if its revision, notes and uploaded file digests match. A conflicting draft or existing published tag requires review. If upload fails, rerun only the failed stage with the original build evidence. Keep that evidence with the private workflow run. Publication remains an explicit separate decision. Verify the public release, AltSource, direct downloads and installation flows after authorized publication. A receipt that says Validated or draft does not establish publication.
 
 ## What's New
 

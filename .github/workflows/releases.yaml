@@ -3,19 +3,13 @@ run-name: "Build & Release ${{ github.ref_name }} • ${{ github.sha }}"
 
 on:
   push:
-    branches:
-      - master
-      - development
-      - alpha
-      - beta
+    branches: [master, development, alpha, beta]
   workflow_dispatch:
     inputs:
       build_mode:
         description: Native build infrastructure
         type: choice
-        options:
-          - local
-          - cloud
+        options: [local, cloud]
         default: local
 
 concurrency:
@@ -23,551 +17,309 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   NATIVE_BUILD_MODE: ${{ inputs.build_mode || vars.NATIVE_BUILD_MODE || 'local' }}
+  EXPO_NO_TELEMETRY: '1'
 
 jobs:
+  quality:
+    if: github.ref_type == 'branch' && contains(fromJSON('["master","beta","alpha","development"]'), github.ref_name)
+    uses: ./.github/workflows/uads-quality.yml
+
   prepare:
+    needs: quality
     runs-on: ubuntu-latest
-
     outputs:
-      versionChanged: ${{ steps.buildinfo.outputs.versionChanged }}
-      buildMode: ${{ steps.buildinfo.outputs.buildMode }}
-      androidApkProfile: ${{ steps.buildinfo.outputs.androidApkProfile }}
-      androidAabProfile: ${{ steps.buildinfo.outputs.androidAabProfile }}
-      iosProfile: ${{ steps.buildinfo.outputs.iosProfile }}
-
+      changed: ${{ steps.info.outputs.versionChanged }}
+      mode: ${{ steps.info.outputs.mode }}
+      android: ${{ steps.info.outputs.android }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          fetch-tags: true
-
-      - name: Generate BuildInfo
-        working-directory: app
-        run: node ./scripts/ci/build-context.js
-
-      - name: Read build metadata
-        id: buildinfo
-        working-directory: app
-        run: |
-          if [ "$NATIVE_BUILD_MODE" != "local" ] && [ "$NATIVE_BUILD_MODE" != "cloud" ]; then
-            echo "NATIVE_BUILD_MODE must be either local or cloud."
-            exit 1
-          fi
-
-          echo "buildMode=$NATIVE_BUILD_MODE" >> "$GITHUB_OUTPUT"
-
-          node - <<'EOF' >> "$GITHUB_OUTPUT"
-          const info = require('./constants/BuildInfo.json');
-
-          console.log(`versionChanged=${info.versionChanged}`);
-          console.log(`androidApkProfile=${info.outputs.androidApkProfile || ''}`);
-          console.log(`androidAabProfile=${info.outputs.androidAabProfile || ''}`);
-          console.log(`iosProfile=${info.outputs.iosProfile || ''}`);
-          EOF
-
-      - name: Skip native release
-        if: steps.buildinfo.outputs.versionChanged != 'true'
-        run: |
-          echo "Version unchanged."
-          echo "Skipping native release."
-
-      - name: Upload BuildInfo
-        if: steps.buildinfo.outputs.versionChanged == 'true'
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: native-build-info
-          path: app/constants/BuildInfo.json
-          if-no-files-found: error
-
-  android_local:
-    needs: prepare
-    if: >-
-      needs.prepare.outputs.versionChanged == 'true' &&
-      needs.prepare.outputs.buildMode == 'local'
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
+          node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - id: info
+        working-directory: app
+        run: node scripts/ci/build-context.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants/BuildInfo.json
+          overwrite: true
+          if-no-files-found: error
 
-      - uses: actions/setup-java@v4
+  android:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        format: ${{ fromJSON(needs.prepare.outputs.android) }}
+    name: Android ${{ matrix.format }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: 17
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
-
-      - name: Download BuildInfo
-        uses: actions/download-artifact@v4
+          java-version: '17'
+      - run: npm ci
+      - run: node scripts/ci/package-native.js "$FORMAT"
+        env:
+          FORMAT: ${{ matrix.format }}
+      - name: Configure EAS for an explicitly selected cloud build
+        if: needs.prepare.outputs.mode == 'cloud'
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
         with:
-          name: native-build-info
-          path: app/constants
-
-      - name: Generate the Android project
-        working-directory: app
+          eas-version: '28.5.0'
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Build this variant in EAS
+        if: needs.prepare.outputs.mode == 'cloud'
+        run: node scripts/ci/start-builds.js
+      - name: Build one Android variant without exposing signing credentials to Gradle
+        if: needs.prepare.outputs.mode == 'local'
         env:
-          CI: 1
-        run: npx expo prebuild --clean --platform android
-
-      - name: Build Android artifacts
-        shell: bash
-        working-directory: app
-        env:
-          APK_PROFILE: ${{ needs.prepare.outputs.androidApkProfile }}
-          AAB_PROFILE: ${{ needs.prepare.outputs.androidAabProfile }}
+          FORMAT: ${{ matrix.format }}
         run: |
-          tasks=()
-
-          if [ "$APK_PROFILE" = "development-client" ]; then
-            tasks+=(assembleDebug)
-          elif [ -n "$APK_PROFILE" ]; then
-            tasks+=(assembleRelease)
+          npx expo prebuild --clean --platform android
+          if [ "$APP_CHANNEL" = development ]; then
+            task=assembleDebug
+          else
+            python3 -B ../scripts/sign_android.py prepare
+            if [ "$FORMAT" = apk ]; then task=assembleRelease; else task=bundleRelease; fi
           fi
-
-          if [ -n "$AAB_PROFILE" ]; then
-            tasks+=(bundleRelease)
-          fi
-
-          if [ "${#tasks[@]}" -eq 0 ]; then
-            echo "No Android artifacts requested."
-            exit 0
-          fi
-
-          ./android/gradlew \
-            --no-daemon \
-            --stacktrace \
-            -p android \
-            "${tasks[@]}"
-
-      - name: Package Android artifacts
-        shell: bash
-        working-directory: app
+          cd android
+          ./gradlew ":app:$task" --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
+      - name: Package development client
+        if: needs.prepare.outputs.mode == 'local' && github.ref_name == 'development'
+        run: python3 -B ../scripts/sign_android.py apk
+      - name: Sign release with the existing key
+        if: needs.prepare.outputs.mode == 'local' && github.ref_name != 'development'
         env:
-          APK_PROFILE: ${{ needs.prepare.outputs.androidApkProfile }}
-          AAB_PROFILE: ${{ needs.prepare.outputs.androidAabProfile }}
-        run: |
-          mkdir -p .ci/artifacts
-
-          SUFFIX=$(node - <<'EOF'
-          const info = require('./constants/BuildInfo.json');
-          const suffixes = { development: 'dev', alpha: 'alpha', beta: 'beta' };
-          const suffix = suffixes[String(info.branch).toLowerCase()] || '';
-          process.stdout.write(`v${info.version}${suffix ? `-${suffix}` : ''}`);
-          EOF
-          )
-
-          if [ "$APK_PROFILE" = "development-client" ]; then
-            cp android/app/build/outputs/apk/debug/app-debug.apk \
-              ".ci/artifacts/school-manager-$SUFFIX-apk.apk"
-          elif [ -n "$APK_PROFILE" ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk \
-              ".ci/artifacts/school-manager-$SUFFIX-apk.apk"
-          fi
-
-          if [ -n "$AAB_PROFILE" ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab \
-              ".ci/artifacts/school-manager-$SUFFIX-aab.aab"
-          fi
-
-      - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+          FORMAT: ${{ matrix.format }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 -B ../scripts/sign_android.py "$FORMAT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-local-android
+          name: package-${{ github.sha }}-${{ matrix.format }}
           path: app/.ci/artifacts/*
+          overwrite: true
           if-no-files-found: error
 
   unsigned_ios:
     needs: prepare
-    if: needs.prepare.outputs.versionChanged == 'true'
+    if: needs.prepare.outputs.changed == 'true'
     runs-on: xcode-27
-
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: app
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 26
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
-
-      - name: Download BuildInfo
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: native-build-info
+          name: build-context-${{ github.sha }}
           path: app/constants
-
-      - name: Read unsigned iOS metadata
-        id: unsigned
-        shell: bash
-        working-directory: app
-        run: |
-          node - <<'EOF' >> "$GITHUB_OUTPUT"
-          const info = require('./constants/BuildInfo.json');
-          const suffixes = { development: 'dev', alpha: 'alpha', beta: 'beta' };
-          const suffix = suffixes[String(info.branch).toLowerCase()] || '';
-          const versionName = `v${info.version}${suffix ? `-${suffix}` : ''}`;
-
-          console.log(`configuration=${info.outputs.iosProfile === 'development-client' ? 'Debug' : 'Release'}`);
-          console.log(`filename=school-manager-${versionName}-ios.ipa`);
-          EOF
-
-      - name: Verify Xcode environment
+      - run: npm ci
+      - run: node scripts/ci/package-native.js ipa
+      - name: Compile physical device binary without a signing identity
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Generate the iOS project
-        working-directory: app
-        env:
-          CI: 1
-        run: npx expo prebuild --clean --platform ios
-
-      - name: Build an unsigned iOS archive
-        working-directory: app
-        run: |
+          npx expo prebuild --clean --platform ios
+          config=Release
+          if [ "$APP_CHANNEL" = development ]; then config=Debug; fi
           xcodebuild archive \
-            -workspace ios/SchoolManager.xcworkspace \
-            -scheme SchoolManager \
-            -configuration "${{ steps.unsigned.outputs.configuration }}" \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
+            -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
+            -configuration "$config" -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/SchoolManager.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=''
-
-      - name: Package the unsigned IPA
-        shell: bash
-        working-directory: app
-        env:
-          IPA_FILENAME: ${{ steps.unsigned.outputs.filename }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/Payload" .ci/artifacts
-          cp -R "$RUNNER_TEMP/SchoolManager.xcarchive/Products/Applications/SchoolManager.app" \
-            "$RUNNER_TEMP/Payload/"
-          ditto -c -k --sequesterRsrc --keepParent \
-            "$RUNNER_TEMP/Payload" \
-            ".ci/artifacts/$IPA_FILENAME"
-
-      - name: Upload unsigned iOS artifact
-        uses: actions/upload-artifact@v4
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=''
+          source="$RUNNER_TEMP/SchoolManager.xcarchive/Products/Applications/SchoolManager.app"
+          test -d "$source"
+          if codesign --verify "$source" 2>/dev/null; then echo 'Unexpectedly signed app'; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/Payload"
+          ditto "$source" "$RUNNER_TEMP/Payload/SchoolManager.app"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/Payload" "$CANDIDATE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-ios-unsigned
-          path: app/.ci/artifacts/*.ipa
-          if-no-files-found: error
-
-  ios_simulator_local:
-    needs:
-      - prepare
-    if: >-
-      needs.prepare.outputs.versionChanged == 'true' &&
-      needs.prepare.outputs.buildMode == 'local'
-    runs-on: xcode-27
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
-
-      - uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Download BuildInfo
-        uses: actions/download-artifact@v4
-        with:
-          name: native-build-info
-          path: app/constants
-
-      - name: Read Simulator artifact metadata
-        id: simulator
-        shell: bash
-        working-directory: app
-        run: |
-          node - <<'EOF' >> "$GITHUB_OUTPUT"
-          const info = require('./constants/BuildInfo.json');
-          const suffixes = { development: 'dev', alpha: 'alpha', beta: 'beta' };
-          const suffix = suffixes[String(info.branch).toLowerCase()] || '';
-          const versionName = `v${info.version}${suffix ? `-${suffix}` : ''}`;
-
-          console.log(`filename=school-manager-${versionName}-ios.tar.gz`);
-          EOF
-
-      - name: Build the iOS Simulator app locally
-        working-directory: app
-        run: |
-          mkdir -p .ci/artifacts
-          eas build \
-            --local \
-            --platform ios \
-            --profile "${{ needs.prepare.outputs.iosProfile }}" \
-            --output ".ci/artifacts/${{ steps.simulator.outputs.filename }}" \
-            --non-interactive
-
-      - name: Upload iOS Simulator artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-local-ios-simulator
-          path: app/.ci/artifacts/*.tar.gz
-          if-no-files-found: error
-
-  cloud_native:
-    needs: prepare
-    if: >-
-      needs.prepare.outputs.versionChanged == 'true' &&
-      needs.prepare.outputs.buildMode == 'cloud'
-    runs-on: xcode-27
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
-
-      - uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Download BuildInfo
-        uses: actions/download-artifact@v4
-        with:
-          name: native-build-info
-          path: app/constants
-
-      - name: Start EAS Cloud builds
-        working-directory: app
-        run: node ./scripts/ci/start-builds.js
-
-      - name: Wait and download EAS Cloud builds
-        working-directory: app
-        run: node ./scripts/ci/download-builds.js
-
-      - name: Rename EAS Cloud artifacts
-        working-directory: app
-        run: node ./scripts/ci/rename-artifacts.js
-
-      - name: Upload EAS Cloud artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-cloud-artifacts
+          name: package-${{ github.sha }}-unsigned-ios
           path: app/.ci/artifacts/*
+          overwrite: true
           if-no-files-found: error
 
-      - name: Upload EAS Cloud manifest
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-cloud-manifest
-          path: app/.ci/build-manifest.json
-          if-no-files-found: error
-
-  release:
-    needs:
-      - prepare
-      - android_local
-      - unsigned_ios
-      - ios_simulator_local
-      - cloud_native
-    if: >-
-      ${{
-        always() &&
-        needs.prepare.outputs.versionChanged == 'true' &&
-        needs.unsigned_ios.result == 'success' &&
-        (
-          (
-            needs.prepare.outputs.buildMode == 'local' &&
-            needs.android_local.result == 'success' &&
-            needs.ios_simulator_local.result == 'success'
-          ) ||
-          (
-            needs.prepare.outputs.buildMode == 'cloud' &&
-            needs.cloud_native.result == 'success'
-          )
-        )
-      }}
-    runs-on: ubuntu-latest
-
+  simulator:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ${{ needs.prepare.outputs.mode == 'cloud' && 'ubuntu-latest' || 'xcode-27' }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          fetch-tags: true
-
-      - name: Download BuildInfo
-        uses: actions/download-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: native-build-info
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
           path: app/constants
-
-      - name: Download unsigned iOS artifact
-        uses: actions/download-artifact@v4
+      - run: npm ci
+      - run: node scripts/ci/package-native.js simulator
+      - name: Prepare simulator profile
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
         with:
-          name: native-ios-unsigned
-          path: app/.ci/artifacts
-
-      - name: Download local native artifacts
-        if: needs.prepare.outputs.buildMode == 'local'
-        uses: actions/download-artifact@v4
+          eas-version: '28.5.0'
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Build standalone simulator archive
+        if: needs.prepare.outputs.mode == 'local'
+        run: eas build --local --platform ios --profile "$EAS_PROFILE" --output "$CANDIDATE" --non-interactive
+      - name: Build simulator archive in EAS
+        if: needs.prepare.outputs.mode == 'cloud'
+        run: node scripts/ci/start-builds.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          pattern: native-local-*
+          name: package-${{ github.sha }}-simulator
+          path: app/.ci/artifacts/*
+          overwrite: true
+          if-no-files-found: error
+
+  validate:
+    needs: [prepare, android, unsigned_ios, simulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-${{ github.sha }}-*
           path: app/.ci/artifacts
           merge-multiple: true
-
-      - name: Download EAS Cloud artifacts
-        if: needs.prepare.outputs.buildMode == 'cloud'
-        uses: actions/download-artifact@v4
+      - name: Download bundletool for verified AAB inspection
+        if: github.ref_name == 'beta' || github.ref_name == 'master'
+        run: |
+          curl -LfsS --proto '=https' --retry 2 -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool.jar" >> "$GITHUB_ENV"
+      - name: Inspect packages and verify signing continuity
+        env:
+          ANDROID_APP_SIGNING_SHA256: ${{ vars.ANDROID_APP_SIGNING_SHA256 }}
+          ANDROID_UPLOAD_SHA256: ${{ vars.ANDROID_UPLOAD_SHA256 }}
+        run: python3 -B scripts/native_packages.py app/.ci/artifacts
+      - name: Review captures and derive release notes from the verified Git range
+        working-directory: app
+        run: |
+          npm ci
+          if [ "$GITHUB_REF_NAME" = development ]; then
+            node scripts/ci/screenshots.js
+          else
+            node scripts/ci/screenshots.js --release
+          fi
+          node scripts/ci/generate-release-notes.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-cloud-artifacts
+          name: release-evidence-${{ github.sha }}
+          if-no-files-found: error
+          overwrite: true
+          path: |
+            app/.ci/SHA256SUMS
+            app/.ci/build-manifest.json
+            app/.ci/release-notes.md
+
+  draft:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-${{ github.sha }}-*
           path: app/.ci/artifacts
-
-      - name: Download EAS Cloud manifest
-        if: needs.prepare.outputs.buildMode == 'cloud'
-        uses: actions/download-artifact@v4
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: native-cloud-manifest
+          name: release-evidence-${{ github.sha }}
           path: app/.ci
-
-      - name: Create local build manifest
-        if: needs.prepare.outputs.buildMode == 'local'
-        shell: bash
+      - name: Create or safely resume the draft
         working-directory: app
         env:
-          APK_PROFILE: ${{ needs.prepare.outputs.androidApkProfile }}
-          AAB_PROFILE: ${{ needs.prepare.outputs.androidAabProfile }}
-          IOS_PROFILE: ${{ needs.prepare.outputs.iosProfile }}
-        run: |
-          node - <<'EOF'
-          const fs = require('fs');
-          const path = require('path');
-
-          const artifactDirectory = path.resolve('.ci/artifacts');
-          const files = fs.readdirSync(artifactDirectory);
-          const builds = [];
-
-          function addBuild(extension, platform, output, profile) {
-            const filename = files.find((file) => file.endsWith(extension));
-
-            if (!filename || !profile) {
-              return;
-            }
-
-            builds.push({
-              platform,
-              output,
-              profile,
-              filename,
-              extension: extension.replace(/^\./, ''),
-              localFile: path.join(artifactDirectory, filename)
-            });
-          }
-
-          addBuild('.apk', 'android', 'apk', process.env.APK_PROFILE);
-          addBuild('.aab', 'android', 'aab', process.env.AAB_PROFILE);
-          addBuild('.tar.gz', 'ios', 'ios', process.env.IOS_PROFILE);
-
-          const info = require('./constants/BuildInfo.json');
-          const manifest = {
-            appName: info.appName,
-            version: info.version,
-            runtimeVersion: info.runtimeVersion,
-            branch: info.branch,
-            commit: info.commit,
-            buildDate: info.buildDate,
-            builds
-          };
-
-          fs.writeFileSync(
-            '.ci/build-manifest.json',
-            `${JSON.stringify(manifest, null, 4)}\n`
-          );
-          EOF
-
-      - name: Generate release notes
-        working-directory: app
-        run: node ./scripts/ci/generate-release-notes.js
-
-      - name: Read release metadata
-        id: release
-        shell: bash
-        working-directory: app
-        run: |
-          TAG=$(node - <<'EOF'
-          const info=require('./constants/BuildInfo.json');
-
-          const branch=info.branch;
-
-          if(branch==="development")
-              console.log(`v${info.version}-dev`);
-          else if(branch==="alpha")
-              console.log(`v${info.version}-alpha`);
-          else if(branch==="beta")
-              console.log(`v${info.version}-beta`);
-          else
-              console.log(`v${info.version}`);
-          EOF
-          )
-
-          TITLE=$(node - <<'EOF'
-          const info=require('./constants/BuildInfo.json');
-
-          const branch=info.branch;
-
-          if(branch==="development")
-              console.log(`School Manager v${info.version} (Development)`);
-          else if(branch==="alpha")
-              console.log(`School Manager v${info.version} Alpha`);
-          else if(branch==="beta")
-              console.log(`School Manager v${info.version} Beta`);
-          else
-              console.log(`School Manager v${info.version}`);
-          EOF
-          )
-
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
-
-      - name: Create / Update GitHub Release
-        uses: softprops/action-gh-release@v2
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/draft.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          tag_name: ${{ steps.release.outputs.tag }}
-          name: ${{ steps.release.outputs.title }}
-          body_path: app/.ci/release-notes.md
-          draft: true
-          prerelease: ${{ github.ref_name != 'master' }}
-          overwrite_files: true
-          files: |
-            app/.ci/artifacts/**
-            app/constants/BuildInfo.json
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: draft-receipt-${{ github.sha }}
+          if-no-files-found: error
+          overwrite: true
+          path: app/.ci/draft-receipt.json

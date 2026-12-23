@@ -1,0 +1,109 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { fileName, context } = require("../scripts/ci/build-context");
+const { categories, describe } = require("../scripts/ci/generate-release-notes");
+const { expo } = require("../app.json");
+const history = require("../data/publishedReleases.json");
+const { publishedRelease, repository } = require("./load.cjs")("data/distribution.ts", new Map(), {
+    zod: require("zod"), "./publishedReleases.json": history,
+});
+
+const hash = "a".repeat(40);
+const env = { GITHUB_SHA: hash, GITHUB_RUN_NUMBER: "78" };
+const origin = history.find(entry => entry.channel === "stable").commit;
+const make = branch => context(branch, hash, origin, env);
+
+test("only established release branches get a build identity and parallel formats", () => {
+    for (const branch of ["testing", "main", "test/school-manager-overhaul"]) assert.throws(() => make(branch));
+    assert.throws(() => context("master", hash, origin, { GITHUB_SHA: "b".repeat(40) }));
+    assert.throws(() => context("master", hash, "0".repeat(40), env));
+    assert.throws(() => context("master", hash, origin, { GITHUB_RUN_NUMBER: "unknown" }));
+    assert.deepEqual(make("beta").formats, ["apk", "aab", "ipa", "simulator"]);
+    assert.equal(make("master").number, 79);
+    assert.equal(make("master").version, expo.version);
+    assert.equal(make("alpha").buildProfiles.androidAab, null);
+    assert.throws(() => fileName(make("alpha"), "aab"));
+    const groups = categories([{ title: "feat: one; fix(schedule): two; feat(api)!: three", commit: hash }]);
+    assert.deepEqual(groups, { feat: [hash], fix: [hash], breaking: [hash] });
+});
+
+test("stable and preview receipts feed the actual release reader, malformed packages fail closed", () => {
+    for (const branch of ["master", "beta", "alpha", "development"]) {
+        const info = make(branch);
+        const artifacts = Object.fromEntries(info.formats.map((kind, index) => [kind, {
+            name: fileName(info, kind), size: 200 + index, sha256: String(index).repeat(64),
+        }]));
+        Object.assign(artifacts.apk, { universal: true, minSdk: 26, certificate: "b".repeat(64) });
+        Object.assign(artifacts.ipa, { unsigned: true, minimum: "16.4" });
+        const receipt = { build: info.number, revision: hash, artifacts };
+        const release = {
+            body: describe(info, receipt), published_at: "2026-10-10T00:00:00Z",
+            draft: false, prerelease: branch !== "master", tag_name: info.tag,
+            assets: Object.values(artifacts).map(file => ({
+                name: file.name, state: "uploaded", digest: "sha256:" + file.sha256, size: file.size,
+                browser_download_url: repository + "/releases/download/" + info.tag + "/" + file.name,
+            })),
+        };
+        const current = publishedRelease(release);
+        if (branch === "development") assert.equal(current, null);
+        else {
+            assert.equal(current.downloads.length, 2);
+            assert.equal(current.manifest.revision, hash);
+            assert.equal(current.channel, info.channel);
+            release.assets[0].size++;
+            assert.equal(publishedRelease(release), null);
+        }
+        assert.throws(() => describe(info, { ...receipt, build: info.number - 1 }));
+        delete artifacts.simulator;
+        assert.throws(() => describe(info, receipt));
+    }
+});
+
+test("Expo builds use a consistent channel, identity, permission boundary and version", () => {
+    const config = require("../app.config.js");
+    const plugin = require("../plugins/withAndroidUpdates");
+    const original = process.env;
+    try {
+        for (const [branch, channel, variant] of [["master", "stable", "direct"], ["beta", "beta", "store"]]) {
+            process.env = { ...original, GITHUB_REF_NAME: branch, APP_CHANNEL: channel, APP_VARIANT: variant,
+                BUILD_NUMBER: "79", BUILD_COMMIT: hash };
+            const output = config({ config: expo });
+            assert.equal(output.updates.requestHeaders["expo-channel-name"], branch === "master" ? "release" : "beta");
+            assert.equal(output.ios.infoPlist.SchoolManagerBuildRevision, hash);
+            assert.equal(output.android.versionCode, Number(output.ios.buildNumber));
+            const app = { $: { "android:name": ".MainApplication" } };
+            const doc = { manifest: { $: {}, application: [app] } };
+            plugin.manifest(doc, variant, output.extra.build);
+            plugin.manifest(doc, variant, output.extra.build);
+            assert.deepEqual(app["meta-data"].map(item => item.$["android:value"]),
+                ["sm-" + hash, "sm-" + channel, "sm-" + variant]);
+        }
+    } finally {
+        process.env = original;
+    }
+});
+
+test("EAS only downloads from completed, recognized HTTPS artifact origins", () => {
+    const { artifact } = require("../scripts/ci/download-builds");
+    const ready = url => ({ status: "FINISHED", artifacts: { applicationArchiveUrl: url } });
+    const file = ready("https://expo.dev/artifacts/build.apk");
+    assert.equal(artifact(file).hostname, "expo.dev");
+    assert.throws(() => artifact({ ...file, status: "PENDING" }));
+    assert.throws(() => artifact(ready("http://expo.dev/temporary")));
+    assert.throws(() => artifact(ready("https://fakeexpo.dev/file.apk")));
+});
+
+test("the release operation resumes missing assets without changing published or conflicting drafts", () => {
+    const { plan } = require("../scripts/ci/draft");
+    const info = make("master");
+    const files = [{ name: "artifact.ipa", sha256: hash, size: 32 }, { name: "artifact.apk", sha256: hash, size: 1 }];
+    const release = {
+        tag_name: info.tag, draft: true, prerelease: false, body: "Reviewed", target_commitish: hash,
+        assets: [{ name: files[0].name, size: 32, digest: "sha256:" + hash, state: "uploaded" }],
+    };
+    assert.deepEqual(plan(info, "Reviewed", release, files), [files[1]]);
+    for (const mismatch of [{ draft: false }, { target_commitish: "c".repeat(40) }, { body: "Different" },
+        { assets: [{ ...release.assets[0], size: 10 }] }, { assets: [...release.assets, ...release.assets] }]) {
+        assert.throws(() => plan(info, "Reviewed", { ...release, ...mismatch }, files));
+    }
+});

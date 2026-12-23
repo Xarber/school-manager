@@ -13,8 +13,14 @@ const sources = {
     development: [],
 };
 
-function manifest(doc, variant) {
+function manifest(doc, variant, build = {}) {
     const app = android.Manifest.getMainApplicationOrThrow(doc);
+    for (const [field, value] of Object.entries({ revision: build.revision, channel: build.channel, variant })) {
+        if (value) {
+            // The prefix also prevents a digit-only revision from being parsed as a number.
+            android.Manifest.addMetaDataItemToMainApplication(app, "it.xcenter.schoolmanager." + field, "sm-" + value);
+        }
+    }
     app.receiver = (app.receiver || []).filter(item => item.$["android:name"] !== receiver);
     android.Permissions.removePermissions(doc, [permission]);
     if (variant === "direct") {
@@ -63,7 +69,7 @@ function withAndroidUpdates(config, { variant }) {
         throw new Error("Unsupported Android update configuration.");
     }
     config = withAndroidManifest(config, mod => {
-        mod.modResults = manifest(mod.modResults, variant);
+        mod.modResults = manifest(mod.modResults, variant, mod.extra?.build);
         return mod;
     });
     config = withAppBuildGradle(config, mod => {
