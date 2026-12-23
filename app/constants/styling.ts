@@ -149,30 +149,6 @@ const createCommonStyles = (theme: Theme) => StyleSheet.create({
         gap: 10,
     },
 
-    /* Action Menu Component */
-    actionMenuContainer: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        backgroundColor: theme.card,
-        padding: 10,
-        borderRadius: 8,
-        gap: 10,
-        alignItems: "stretch",
-    },
-    actionMenuItemContainer: {
-        flexBasis: "33.333%",  // Targets 3 per row (33.333%), minus ~gap/3 (10px gap / 3 rows)
-        flexGrow: 1,
-        flex: 3,
-        minWidth: 120,
-        padding: 12,
-        justifyContent: "center",
-        alignItems: "center",
-        display: "flex",
-        flexDirection: "row",
-        gap: 5,
-        backgroundColor: theme.card,
-        borderRadius: 8,
-    },
     actionMenuItem: {
         color: theme.text,
         fontWeight: "bold",
