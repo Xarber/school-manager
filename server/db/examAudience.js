@@ -8,11 +8,14 @@ function validateAudience(values, students, selectable = true) {
 }
 
 // Restricted assignments and bookings follow current class membership.
-function canViewLesson(lesson, userid, teacher, priority = []) {
-    if (teacher) return true;
-    if (lesson.hidden || (lesson.priorityOnly && !priority.includes(userid))) return false;
+function inAudience(lesson, userid, priority = []) {
+    if (lesson.priorityOnly && !priority.includes(userid)) return false;
     const audience = lesson.audience || [];
     return !audience.length || audience.some(id => String(id) === String(userid));
+}
+
+function canViewLesson(lesson, userid, teacher, priority) {
+    return teacher || (!lesson.hidden && inAudience(lesson, userid, priority));
 }
 
 function visibleLesson(lesson, teacher) {
@@ -25,4 +28,4 @@ function needsLiveAccess(item) {
     return Boolean(item.hidden || item.priorityOnly || item.audience?.length);
 }
 
-module.exports = { needsLiveAccess, validateAudience, canViewLesson, visibleLesson };
+module.exports = { inAudience, needsLiveAccess, validateAudience, canViewLesson, visibleLesson };

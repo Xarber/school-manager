@@ -79,7 +79,7 @@ test('the first booking opens general access early and a cancellation does not c
     const save = 'classes/scheduled/add';
     const book = 'classes/scheduled/update';
     const read = 'classes/scheduled/get';
-    const initial = { lessonid, dates, lock: false, exclude: [], campaign: { opensAt: day } };
+    const initial = { lessonid, dates, lock: false, exclude: [], campaign: { opensAt: day.replace('T09', 'T08') } };
     const { data } = await teacher.request(save, initial);
     assert.equal(data.phase, 'scheduled');
     await alice.request(book, { lessonid, day }, 403);
@@ -153,4 +153,46 @@ test('creating a scheduled lesson publishes the validated slots together', async
     await bob.request('classes/scheduled/update', { lessonid, day }, 403);
     await alice.request('classes/scheduled/update', { lessonid, day });
     await bob.request('classes/scheduled/update', { lessonid, day });
+});
+
+test('hiding the exam or removing priority preserves current seats while blocking new ineligible moves', async t => {
+    const { teacher, alice, bob, classid, subjectid, set } = await roster(t);
+    const later = day.replace('T09', 'T11');
+    const slots = [day, later].map(value => ({ day: value, students: [], availability: 1 }));
+    const booking = { dates: slots, lock: false, exclude: [] };
+    const { data: lessonid } = await teacher.request('classes/lessons/add', {
+        ...lesson, classid, subjectid, priorityOnly: true, booking,
+    });
+    const read = 'classes/scheduled/get';
+    const save = 'classes/scheduled/add';
+    const current = (await teacher.request('classes/lessons/get', { lessonid })).data;
+    await alice.request('classes/scheduled/update', { lessonid, day });
+    await teacher.request('classes/lessons/update', { lessonid, _revision: current._revision, hidden: true });
+    const hidden = (await teacher.request(read, { lessonid })).data;
+    assert.equal(hidden.phase, 'hidden');
+    const { data: paused } = await teacher.request(save, { ...hidden, lessonid, lock: true });
+    assert.equal(paused.total, 1);
+    assert.deepEqual(paused.dates[0].students, [alice.member]);
+    await set([bob.member]);
+    await alice.request(read, { lessonid }, 404);
+    const { data: reopened } = await teacher.request(save, { ...paused, lessonid, lock: false });
+    assert.equal(reopened.awaiting, 1);
+    await teacher.request(save, { ...reopened, lessonid,
+        dates: [slots[0], { ...slots[1], students: [alice.member] }] }, 400);
+    const { data: cleared } = await teacher.request(save, { ...reopened, lessonid, dates: slots });
+    assert.equal(cleared.dates[0].students.length, 0);
+});
+
+test('schedule revisions cannot introduce an impossible opening or revive a finished exam', async t => {
+    const { teacher, classid, subjectid, alice } = await roster(t);
+    const { data: lessonid } = await teacher.request('classes/lessons/add', { ...lesson, classid, subjectid });
+    const save = 'classes/scheduled/add';
+    const initial = { lessonid, dates, lock: false, exclude: [] };
+    await teacher.request(save, { ...initial, campaign: { opensAt: day } }, 400);
+    const ended = [{ day: '2021-08-03T08:30:00.000Z', availability: 1, students: [] }];
+    const { data } = await teacher.request(save, { ...initial, dates: ended });
+    assert.equal(data.phase, 'ended');
+    const { data: student } = await alice.request('classes/scheduled/get', { lessonid });
+    assert.equal(student.allowed, false);
+    await teacher.request(save, { ...data, lessonid, dates, campaign: { opensAt: day } }, 400);
 });

@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { canViewLesson } = require('./examAudience');
+const { inAudience } = require('./examAudience');
 
 const minutes = z.number().int().min(0).max(10080);
 const reminder = z.union([z.literal(0), z.number().int().min(5).max(10080)]);
@@ -17,7 +17,7 @@ const campaign = z.object({
 function phaseFor(schedule, lesson, group, now = Date.now()) {
     const { campaign: rules, exclude, dates } = schedule;
     const priority = group.priorityStudents || [];
-    const eligible = group.students.filter(id => !exclude.includes(id) && canViewLesson(lesson, id, false, priority));
+    const eligible = group.students.filter(id => !exclude.includes(id) && inAudience(lesson, id, priority));
     const seated = new Set(dates.flatMap(slot => slot.students));
     const waiting = eligible.filter(id => !seated.has(id));
     const first = waiting.filter(id => priority.includes(id));
@@ -26,6 +26,7 @@ function phaseFor(schedule, lesson, group, now = Date.now()) {
     const result = { eligible, waiting, first, phase: 'general' };
     if (lesson.hidden) return { ...result, phase: 'hidden' };
     if (schedule.lock || schedule.archived) return { ...result, phase: 'locked' };
+    if (!dates.some(slot => Date.parse(slot.day) > now)) return { ...result, phase: 'ended' };
     if (rules && now < opens) return { ...result, phase: 'scheduled', next: opens };
     if (rules && first.length && !schedule.generalAt && now < deadline) {
         return { ...result, phase: 'priority', next: deadline };

@@ -1,6 +1,6 @@
 const express = require('express');
 const { z } = require('zod');
-const { canViewLesson, needsLiveAccess } = require('../../examAudience');
+const { inAudience, needsLiveAccess } = require('../../examAudience');
 const { campaign, phaseFor, mayBook, advance } = require('../../bookingPolicy');
 const { itemAccess } = require('../../classAccess');
 const { get, replace, amend, requireValue, endpoint, objectId } = require('../../records');
@@ -16,9 +16,17 @@ const slots = z.object({
     exclude: z.array(z.string()).max(300), lock: z.boolean(),
 });
 
-function validateSlots(input, lesson, students, priority = []) {
+function validateSlots(input, lesson, students, priority = [], previous) {
     const schedule = slots.parse(input);
-    requireValue(lesson.isExam && schedule.exclude.every(id => students.includes(id)));
+    requireValue(lesson.isExam && schedule.exclude.every(id => students.includes(id) || previous?.exclude.includes(id)));
+    schedule.exclude = [...new Set(schedule.exclude.filter(id => students.includes(id)))];
+    if (schedule.campaign === undefined && previous?.campaign) schedule.campaign = previous.campaign;
+    if (schedule.campaign) {
+        const opening = Date.parse(schedule.campaign.opensAt);
+        requireValue(schedule.dates.some(slot => Date.parse(slot.day) > opening), 400,
+            'Booking must open before at least one exam time.');
+    }
+    const original = new Map(previous?.dates.map(slot => [slot.day, slot.students]));
     const dates = new Set();
     const assigned = new Set();
     for (const slot of schedule.dates) {
@@ -27,8 +35,12 @@ function validateSlots(input, lesson, students, priority = []) {
         dates.add(date);
         requireValue(slot.availability === -1 || slot.availability >= slot.students.length, 400, 'This slot is full.');
         for (const id of slot.students) {
-            requireValue(students.includes(id) && !assigned.has(id) && !schedule.exclude.includes(id)
-                && canViewLesson(lesson, id, false, priority), 400, 'A student cannot be assigned to this slot.');
+            // Keeping a seat never restores the holder's access. Recheck
+            // membership when a teacher adds or moves a reservation.
+            const retained = original.get(slot.day)?.includes(id);
+            const eligible = students.includes(id) && inAudience(lesson, id, priority);
+            requireValue(!assigned.has(id) && !schedule.exclude.includes(id) && (retained || eligible),
+                400, 'A student cannot be assigned to this slot.');
             assigned.add(id);
         }
     }
@@ -70,14 +82,11 @@ router.post('/get', endpoint(async req => {
 router.post('/add', endpoint(async req => {
     const { item, root } = await itemAccess(req, 'lessons', req.body.lessonid, true);
     const { service } = req.provider;
-    const schedule = validateSlots(req.body, item.data, root.data.students, root.data.priorityStudents);
     const prior = await readPrivate(service, 'schedules', item.id);
     requireValue(!prior || prior.revision === req.body._revision,
         409, 'Bookings have changed. Reload the exam.');
-    const previous = prior?.data;
-    if (previous?.campaign && !previous.archived && schedule.campaign === undefined) {
-        schedule.campaign = previous.campaign;
-    }
+    const previous = prior?.data.archived ? undefined : prior?.data;
+    const schedule = validateSlots(req.body, item.data, root.data.students, root.data.priorityStudents, previous);
     if (schedule.campaign) {
         const same = !previous?.archived && previous?.campaign?.opensAt === schedule.campaign.opensAt
             && previous.campaign.priorityWindowMinutes === schedule.campaign.priorityWindowMinutes;

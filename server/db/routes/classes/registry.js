@@ -257,8 +257,6 @@ for (const [kind, definition] of Object.entries(definitions)) {
             requireValue(data.scheduled);
             const schedule = validateSlots(req.body.booking, data, root.data.students, root.data.priorityStudents);
             requireValue(schedule.dates.length && schedule.dates.every(slot => Date.parse(slot.day) > Date.now()));
-            const opening = schedule.campaign && Date.parse(schedule.campaign.opensAt);
-            requireValue(opening == null || schedule.dates.some(slot => Date.parse(slot.day) > opening));
             data.schedule = objectId();
             const record = advance({
                 ...schedule, _id: data.schedule, classid: root.id, coordinator: req.user.userinfo_id, ...dates(),
