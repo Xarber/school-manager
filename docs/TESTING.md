@@ -43,3 +43,7 @@ The local Node suite for the managed API passed 28 tests on the first batch. All
 ### 2026-12-23 study and search
 
 The app type check, ESLint on changed app routes, study modules, resources and search tests, and all 41 client tests passed on the Mac. A missing Node test global and unnecessary hook dependency were corrected before rerunning. The PDF test saves and parses a real document in memory with the bundled Noto Sans font. Model calls use controlled doubles. No application build, native inference or release is implied.
+
+### 2026-12-23 notifications
+
+All 34 API tests passed including the isolated Mongo migration. The five push tests exercise the real Express router with in-memory X-Center containers and controlled delivery. Covered registration, revocation, different owners, endpoint restrictions, timing and privacy, duplicate workers, delayed retries, missing membership and invalid receipts. The production server dependency audit returned zero findings. No live delivery is implied.

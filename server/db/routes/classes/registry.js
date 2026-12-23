@@ -1,4 +1,5 @@
 const express = require('express');
+const { announce } = require('../../pushWorker');
 const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present } = require('../../classAccess');
@@ -261,6 +262,7 @@ for (const [kind, definition] of Object.entries(definitions)) {
             requireValue(!parent.archived && (!subjectid || parent.classid === root.id), 403);
             return { ...parent, [relation]: [...parent[relation], _id], editedAt: Date.now() };
         });
+        if (!data.scheduled && !data.hidden) await announce(service, kind, _id, root.id);
         return { data: _id };
     }));
 

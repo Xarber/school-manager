@@ -138,3 +138,7 @@ fa57473 contains the server controls. SM-07, SM-21 and SM-22 now include a share
 ### Search and study
 
 SM-11 now includes local search, generated and extractive study tools, private sessions and progress, grade-based revision topics, resource text and PDF export. See STUDY.md. TypeScript, targeted lint and 41 client tests passed including 5 new checks. Real inference, on-device sharing and browser interaction are pending. SM-22 puts controls inside record details and resource rows. The write that failed when disk space ran out was retried and checked. Cleared approximately 960 MiB of regenerable compiler module caches and older Node, Metro, tsx and npm package caches with user permission. The user freed additional space and 10.2 GiB is now available. Next implement SM-12 including the SM-21 delivery rules.
+
+### SM-12 and SM-21 delivery
+
+Study changes in 43c84e6 are verified on origin/testing. Server source now supports opt-in, session-bound Expo and browser push addresses, generic class notices, booking phases, reminders, coordinator milestones, retries and receipts. All 34 API tests passed including five isolated notification tests. No real pushes were sent. The server production dependency audit returned zero findings. Next wire permissions, notification settings, calendar and shortcuts in the app.

@@ -10,6 +10,7 @@ router.use('/invitation', require('./classes/access'));
 router.use('/family', require('./family'));
 router.use('/management', require('./management'));
 router.use('/chat', require('./chat'));
+router.use('/notifications', require('./notifications').router);
 router.use('/schools', require('./schools').router);
 router.use('/resources', limit(100, 60_000, req => req.user.userinfo_id), require('./resources').router);
 

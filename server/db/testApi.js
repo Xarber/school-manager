@@ -19,6 +19,7 @@ async function fixture(t) {
             if (principal.data.disabled) return res.sendStatus(403);
             req.provider = { principal, subject: actor.subject, client: actor.client, service };
             req.user = { userinfo_id: actor.member, userid: principal.data.userid, parent: false };
+            if (actor.session) req.session = actor.session;
             next();
         },
     });
