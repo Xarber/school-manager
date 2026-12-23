@@ -83,7 +83,7 @@ export function AgendaRow({ item, withDay, preview }: { item: Activity; withDay?
         item.booked ? i18n.t("examSchedule.booked") : item.scheduled && i18n.t("calendar.exams.scheduled"),
         item.completed && i18n.t("planner.completed"),
     ].filter(Boolean).join(" · ");
-    const accent = theme.type === "light" ? "#124f9d" : "#b5d5ff";
+    const accent = theme.link;
     return (
         <Pressable disabled={preview} onPress={() => openActivity(item)} accessibilityRole="button"
             style={({ pressed }) => [styles.activity, { opacity: pressed ? 0.65 : 1 }]}>

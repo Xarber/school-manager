@@ -1403,12 +1403,34 @@
                     "text": "Sfumatura Rossa"
                 },
                 "rainbow": {
-                    "text": "ACROBALENO!!"
+                    "text": "Arcobaleno"
                 },
                 "exams": {
                     "text": "Interrogazioni",
                     "title": "Evviva!",
                     "message": "Hai sbloccato il tema speciale per Interrogazioni :>"
+                },
+                "accent": "Colore principale",
+                "custom": "Personalizzato",
+                "colorValue": "Colore personalizzato (#RRGGBB)",
+                "invalid": "Inserisci sei cifre esadecimali, ad esempio #135bb6.",
+                "blue": "Blu",
+                "violet": "Viola",
+                "teal": "Verde petrolio",
+                "brown": "Ocra",
+                "rose": "Rosa",
+                "tint": "Sfuma lo sfondo",
+                "preview": "Anteprima con contrasto adattato",
+                "apply": "Usa questo colore",
+                "restore": "Ripristina l’aspetto di sistema",
+                "appIcon": "Icona dell’app",
+                "iconDevice": "L’icona cambia solo su questo dispositivo.",
+                "setIcon": "Cambia icona",
+                "iconPrompt": "La schermata Home potrebbe aggiornarsi e chiudere l’app. Prima salva le modifiche in corso.",
+                "reopen": "Riapri School Manager dalla schermata Home prima di scegliere un’altra icona.",
+                "iconError": "Impossibile cambiare l’icona. Riprova con l’app in primo piano.",
+                "defaultIcon": {
+                    "text": "School Manager"
                 }
             }
         },

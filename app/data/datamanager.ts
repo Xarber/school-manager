@@ -1,3 +1,4 @@
+import type { Preference } from "@/constants/appearance";
 import { cacheKeyFor, enqueue, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
@@ -77,7 +78,9 @@ const defaultUserInfo = {
 export type UserInfo = typeof defaultUserInfo;
 
 const defaultUserSettings = {
-    theme: 'system' as 'light' | 'dark' | 'schoolmanager' | 'system',
+    theme: 'system' as Preference,
+    accent: '' as string,
+    tintBackground: false as boolean,
     notifications: false as boolean,
     language: 'system' as string,
     activeClassId: '' as string,

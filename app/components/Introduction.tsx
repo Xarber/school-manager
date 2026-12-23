@@ -28,7 +28,7 @@ export default function Introduction({ complete }: { complete: () => void }) {
     const compact = (height - top - bottom) / fontScale < 440;
     const step = tourSteps[index];
     const last = index === tourSteps.length - 1;
-    const accent = theme.type === "dark" ? "#a5cbff" : "#124f9d";
+    const accent = theme.link;
 
     const move = (next: number) => {
         scroll.current?.scrollTo({ y: 0, animated: false });

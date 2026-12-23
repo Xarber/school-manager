@@ -15,7 +15,7 @@ export function createNavigationTheme(theme: Theme): NavTheme {
       background: getContentBackgroundColor(theme),
       card: theme.opaqueCard,
       text: theme.text,
-      primary: theme.primary,
+      primary: theme.link ?? theme.primary,
       border: theme.opaqueCard,
       notification: theme.secondary,
     },
@@ -31,12 +31,6 @@ export function getContentBackgroundColor(theme: Theme): string {
   return hasGradientBackground(theme) ? "transparent" : theme.background;
 }
 
-export const themeList = {
-  all: ["system", "light", "dark", "schoolmanager"] as string[],
-  hidden: ["rainbow"] as string[],
-  special: ["exams", "redgradient"] as string[]
-}
-
 export type Theme = {
   type: 'light' | 'dark';
   background: string;
@@ -45,6 +39,7 @@ export type Theme = {
   card: string;
   opaqueCard: string;
   primary: string;
+  link?: string;
   secondary: string;
   caution: string;
   action: string;
@@ -156,7 +151,7 @@ export const colors = {
     },
     surface: Platform.OS === "android" ? (Color.android.dynamic.surface ?? "rgba(0, 0, 0, 0.05)") : "rgba(0, 0, 0, 0.3)",
     appThemeGradient: {
-      colors: ["#ff000075", "#ffff0075", "#00ff0075", "#00ffff75", "#0000ff75", "#ff00ff75", "#ff000075"],
+      colors: ["#ffe3e3", "#fff2c5", "#d9f9e6", "#d5f7fb", "#dce6ff", "#f6e2fc", "#ffe3e3"],
       start: { x: 0, y: 0 },
       end: { x: 1, y: 1 },
     }

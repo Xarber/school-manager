@@ -19,8 +19,8 @@ function NativeTabsLayout() {
       <NativeTabs
         backgroundColor={theme.opaqueCard}
         blurEffect={theme.type === "dark" ? "systemMaterialDark" : "systemMaterialLight"}
-        iconColor={{ default: theme.text, selected: theme.primary }}
-        labelStyle={{ default: { color: theme.text }, selected: { color: theme.primary } }}
+        iconColor={{ default: theme.text, selected: theme.link }}
+        labelStyle={{ default: { color: theme.text }, selected: { color: theme.link } }}
       >
         <NativeTabs.Trigger name="home">
           <NativeTabs.Trigger.Label>{i18n.t("root.tabs.home.label")}</NativeTabs.Trigger.Label>

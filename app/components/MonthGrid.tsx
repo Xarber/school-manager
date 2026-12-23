@@ -23,14 +23,14 @@ export default function MonthGrid({ day, items, select, calendarId = 0 }: Props)
         if (!dots.some(dot => dot.key === kind)) dots.push({ key: kind, color: colors[kind] });
         marked[key] = { dots };
     }
-    marked[date] = { ...marked[date], selected: true, selectedColor: "#135bb6" };
+    marked[date] = { ...marked[date], selected: true, selectedColor: theme.primary };
     return (
-        <Calendar key={[theme.type, locale, calendarId].join("-")} markingType="multi-dot"
+        <Calendar key={[theme.type, theme.primary, locale, calendarId].join("-")} markingType="multi-dot"
             firstDay={1} current={date} enableSwipeMonths markedDates={marked}
             theme={{
                 calendarBackground: "transparent", selectedDayTextColor: "#fff",
                 monthTextColor: theme.text, dayTextColor: theme.text, textSectionTitleColor: theme.text,
-                todayTextColor: colors.homework, arrowColor: colors.homework, textDisabledColor: theme.disabled,
+                todayTextColor: theme.link, arrowColor: theme.link, textDisabledColor: theme.disabled,
             }} onDayPress={choice => {
                 const next = onDay(day, choice.dateString);
                 if (next) select(next);

@@ -49,3 +49,9 @@ Tap the Settings version three times in quick succession to reveal Developer Opt
 The diagnostic export contains the build, generic platform and connectivity information, pending and conflict counts, and up to 50 API event summaries since activation. The client records only allowlisted categories, timestamps, HTTP status, action and elapsed time. It discards these events on closing the developer session. Full URLs, account details, record bodies, tokens, exception strings and query parameters are excluded.
 
 The developer changelog shows commit titles and descriptions or a short module list, with copyable identifiers. Search and paging prevent long histories from filling the initial view. Technical routes check the same temporary state as the Settings entry.
+
+## Appearance and language
+
+In Settings → Appearance choose System, Light, Dark or one of four gradients. All users can leave or select an existing theme. The accent control accepts a preset or a six-digit RGB color. It adjusts the rendered shades of text links and primary buttons independently for contrast. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. An invalid older theme follows the device without forcing a write.
+
+The accent and tint follow the same offline and private preference synchronization policy as language and theme. Existing clients omitting the new fields leave them in place. Launcher icons are different. On supported standalone builds, changing an icon requests the native OS action on this device only. Choosing a color will no longer change an icon by itself. After an Android alias switch, reopen from the launcher before changing again. If native icon support is missing, the control is absent.

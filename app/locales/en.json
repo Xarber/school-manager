@@ -1407,12 +1407,34 @@
                     "text": "Red Gradient"
                 },
                 "rainbow": {
-                    "text": "RAINBOW!!"
+                    "text": "Rainbow"
                 },
                 "exams": {
                     "text": "Exams",
                     "title": "Hooray!",
                     "message": "You have unlocked the Exams theme :>"
+                },
+                "accent": "Accent color",
+                "custom": "Custom",
+                "colorValue": "Custom color (#RRGGBB)",
+                "invalid": "Enter six hexadecimal digits, such as #135bb6.",
+                "blue": "Blue",
+                "violet": "Violet",
+                "teal": "Teal",
+                "brown": "Ochre",
+                "rose": "Rose",
+                "tint": "Tint the background",
+                "preview": "Preview with adjusted contrast",
+                "apply": "Use this color",
+                "restore": "Restore system appearance",
+                "appIcon": "App icon",
+                "iconDevice": "The icon changes only on this device.",
+                "setIcon": "Change app icon",
+                "iconPrompt": "Your home screen may refresh or close the app. Save any open work first.",
+                "reopen": "Open School Manager again from your home screen before choosing another icon.",
+                "iconError": "Couldn’t change the app icon. Try again with the app in the foreground.",
+                "defaultIcon": {
+                    "text": "School Manager"
                 }
             }
         },

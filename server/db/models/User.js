@@ -14,6 +14,8 @@ const UserInfoSchema = new Schema({
 
 const UserSettingsSchema = new Schema({
     theme: {type: String, required: false, enum: ['light', 'dark', 'schoolmanager', 'exams', 'system', 'rainbow', 'redgradient'], default: 'system'},
+    accent: {type: String, match: /^(#[0-9a-f]{6})?$/i, default: ''},
+    tintBackground: {type: Boolean, default: false},
     notifications: {type: Boolean, required: false, default: false},
     language: {type: String, required: false, default: 'en'},
     activeClassId: {type: String, required: false, default: ''},

@@ -100,10 +100,10 @@ type ActionProps = {
 export function Action({ label, onPress, icon, primary, danger, disabled, selected, busy }: ActionProps) {
     const theme = useTheme();
     const reduced = useReducedMotion();
-    const accent = theme.type === "dark" ? "#a5cbff" : "#124f9d";
+    const accent = theme.link;
     const warning = theme.type === "dark" ? "#ffb9b1" : "#98262a";
     const foreground = disabled ? theme.text : primary ? "#fff" : danger ? warning : selected ? accent : theme.text;
-    const backgroundColor = primary && !disabled ? (danger ? "#a42c32" : "#135bb6") : theme.card;
+    const backgroundColor = primary && !disabled ? (danger ? "#a42c32" : theme.primary) : theme.card;
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label}
             accessibilityState={{ disabled: disabled || busy, busy, selected }}

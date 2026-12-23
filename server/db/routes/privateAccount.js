@@ -53,7 +53,13 @@ router.post('/account/update', endpoint(async req => {
     requireValue((await syncOptions(client)).settings, 403, 'Preferences sync is off.');
     const current = await preferences(client, defaultSettings());
     if (!checkRevision(current, req.body, principal.id)) return { revision: current.revision };
-    const settings = z.record(z.string(), z.unknown()).parse(req.body.settings);
+    const settings = z.object({
+        accent: z.string().regex(/^(#[0-9a-f]{6})?$/i).optional(),
+        tintBackground: z.boolean().optional(),
+    }).passthrough().parse(req.body.settings);
+    // Keep an older device from erasing newer appearance preferences.
+    settings.accent ??= current.data.accent;
+    settings.tintBackground ??= current.data.tintBackground;
     const user = new UserData({ userid: req.user.userid, settings, addedAt: principal.data.addedAt, editedAt: Date.now() });
     await user.validate();
     const completed = z.array(z.string().max(120)).max(1500).optional().parse(req.body.completedhomework);

@@ -10,9 +10,8 @@ import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
 import { useAlert } from "@/components/alert/AlertContext";
 import DashboardItem from "@/components/dashboardItem";
-import { themeList } from "@/constants/colors";
-import i18n, { translations } from "@/constants/i18n";
-import { useLanguage } from "@/constants/LanguageContext";
+import AppearanceSettings, { LanguageSettings } from "@/components/AppearanceSettings";
+import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import createStyling, { defaultScreenSizes } from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
@@ -20,7 +19,6 @@ import { useAccountData } from "@/data/AccountDataContext";
 import type { PasskeyData, SessionData } from "@/data/datamanager";
 import LockSettings from "@/components/LockSettings";
 import NotificationSettings from "@/components/NotificationSettings";
-import { useUserData } from "@/data/UserDataContext";
 import { addPasskey } from "@/utils/passkeyLogin";
 import { Feather, Ionicons, Octicons } from "@expo/vector-icons";
 import { clearCachedRecords } from "@/data/outbox";
@@ -28,7 +26,6 @@ import { DataManager } from "@/data/datamanager";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { RadioButton } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SettingsPage() {
@@ -50,10 +47,8 @@ export default function SettingsPage() {
         case "servers": return <DeveloperGate><ServerSwitcher /></DeveloperGate>;
         case "technical": return <DeveloperGate><DeveloperReleaseNotes /></DeveloperGate>;
         case "changelog": return <ChangelogScreen />;
-        case "appearance": 
-            return <View style={[commonStyle.dashboardSection, {flex: 1}]}><AppearanceTab /></View>;
-        case "language":
-            return <View style={[commonStyle.dashboardSection, {flex: 1}]}><LanguageTab /></View>;
+        case "appearance": return <AppearanceSettings />;
+        case "language": return <LanguageSettings />;
         case "security":
             return accountData.data.active && !accountData.data.xcenter ? <View style={[commonStyle.dashboardSection, {flex: 1}]}><SecurityTab /></View> : <AllSettingsTab />;
         case "notifications":
@@ -63,48 +58,6 @@ export default function SettingsPage() {
         default: 
             return <AllSettingsTab />
     }
-}
-
-function LanguageTab() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-    
-    const language = useLanguage();
-    const userData = useUserData();
-
-    const languages = Object.keys(translations).map(locale=>({locale, name: i18n.t(`languages.${locale}`)}));
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    return (
-        <>
-            <Stack.Screen options={{headerTitle: i18n.t("profile.settings.language.stack.title")}} />
-            <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, {justifyContent: "center", gap: 5, alignItems: "center", height: "100%"}]}>
-                    <Ionicons name="chatbox-outline" size={50} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{i18n.t("profile.settings.language.header.title")}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("profile.settings.language.header.description")}</Text>
-                </View>}
-                <View style={optimizationStyle.item}>
-                    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-                        <View style={commonStyle.dashboardSection}>
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.settings.language.header.text")}</Text>
-                            <RadioButton.Group onValueChange={(v)=>{userData.save({...userData.data, settings: {...userData.data.settings, language: v}})}} value={userData.data.settings?.language ?? "system"}>
-                                <RadioButton.Item label={i18n.t("profile.settings.language.system.text")} value="system" labelStyle={commonStyle.text} />
-                                {languages.map((l, i)=>
-                                    <RadioButton.Item key={i} label={l.name} value={l.locale} labelStyle={commonStyle.text} />
-                                )}
-                            </RadioButton.Group>
-                        </View>
-                    </ScrollView>
-                </View>
-            </View>
-        </>
-    )
 }
 
 type DeviceSession = SessionData & { current: boolean };
@@ -529,76 +482,6 @@ function SecurityTab() {
                                     ))}
                                 </View>
                             )}
-                        </View>
-                    </ScrollView>
-                </View>
-            </View>
-        </>
-    )
-}
-
-function AppearanceTab() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const userData = useUserData();
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom || 20;
-
-    let themes = themeList.all;
-    const alert = useAlert();
-    const hiddenthemes = themeList.hidden;
-    const specialthemes = themeList.special;
-    let displayedSpecialThemes = themeList.special.filter(theme => {
-        if (userData.data.settings.theme == theme) return true;
-        switch (theme) {
-            case 'redgradient':
-                return userData.data.name == "Angelica Polidoro"
-        }
-    });
-
-    let contrastPaletteValues = Object.values(theme.contrastPalette);
-    const contrastColor = contrastPaletteValues[0] ?? theme.text;
-
-    if (!themes.includes(userData.data.settings.theme) && !hiddenthemes.includes(userData.data.settings.theme) && !specialthemes.includes(userData.data.settings.theme)) userData.save({...userData.data, settings: {...userData.data.settings, theme: "system"}});
-    else if (hiddenthemes.includes(userData.data.settings.theme)) return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center"}}>
-            <ActivityIndicator size="small" color={contrastColor} />
-        </View>
-    )
-
-    return (
-        <>
-            <Stack.Screen options={{headerTitle: i18n.t("profile.settings.appearance.stack.title")}} />
-            {(specialthemes.includes("exams") && userData.data.settings.theme != "exams") && <TouchableOpacity style={{ position: "absolute", top: 0, left: 0, width: 30, height: 30, zIndex: 999 }} onPress={()=>{
-                userData.save({...userData.data, settings: {...userData.data.settings, theme: "exams"}}).then(()=>{
-                    alert.show({
-                        title: i18n.t("profile.settings.appearance.exams.title"),
-                        message: i18n.t("profile.settings.appearance.exams.message"),
-                    });
-                })
-            }}></TouchableOpacity>}
-            <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, {justifyContent: "center", gap: 5, alignItems: "center", height: "100%"}]}>
-                    <Ionicons name="color-palette-outline" size={50} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{i18n.t("profile.settings.appearance.header.title")}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("profile.settings.appearance.header.description")}</Text>
-                </View>}
-                <View style={optimizationStyle.item}>
-                    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-                        <View style={commonStyle.dashboardSection}>
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.settings.appearance.header.text")}</Text>
-                            <RadioButton.Group onValueChange={(v)=>{userData.save({...userData.data, settings: {...userData.data.settings, theme: v}})}} value={userData.data.settings.theme}>
-                                {themes.map((t, i)=>
-                                    <RadioButton.Item key={t} style={{ display: "flex" }} label={i18n.t(`profile.settings.appearance.${t}.text`)} value={t} labelStyle={commonStyle.text} />
-                                )}
-                                {displayedSpecialThemes.map((t, i)=>
-                                    <RadioButton.Item key={t} style={{ display: "flex" }} label={i18n.t(`profile.settings.appearance.${t}.text`)} value={t} labelStyle={commonStyle.text} />
-                                )}
-                            </RadioButton.Group>
                         </View>
                     </ScrollView>
                 </View>

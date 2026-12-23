@@ -22,7 +22,7 @@ const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 // inside it so a screen reader never encounters duplicate buttons.
 export function OptionLine({ title, detail, icon, onPress, disabled, checked, expanded, radio }: LineProps) {
     const theme = useTheme();
-    const accent = theme.type === "dark" ? "#a5cbff" : "#124f9d";
+    const accent = theme.link;
     const indicator = checked === undefined ? expanded ? "chevron-up" : "chevron-forward"
         : radio ? checked ? "radio-button-on" : "radio-button-off" : checked ? "checkbox" : "square-outline";
     return (
