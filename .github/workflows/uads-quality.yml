@@ -1,51 +1,86 @@
 name: UADS source quality
+
 on:
+  push:
+    branches: [testing]
   pull_request:
-    branches: [testing, beta, master, development]
+    branches: [testing, development, alpha, beta, master, main]
   workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
+
 concurrency:
-  group: quality-${{ github.ref }}
-  cancel-in-progress: true
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref_name == 'testing' }}
+
 jobs:
   manifest:
+    name: Contracts and source integrity
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: pip install jsonschema==4.25.1
-      - run: python3 scripts/validate-uads.py
-  api:
+      - run: python -m pip install jsonschema==4.25.1
+      - run: python scripts/validate-uads.py
+      - run: python scripts/check-source.py --tools
+      - run: python .github/test_source.py
+
+  logic:
+    name: ${{ matrix.project }} tests and changed-code coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [app, server]
     defaults:
       run:
-        working-directory: server
+        working-directory: ${{ matrix.project }}
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      MONGOMS_VERSION: '8.2.1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: server/package-lock.json
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci
-      - run: npm test
-      - run: npm audit --omit=dev --audit-level=high
-  app:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: node --test tests/*.test.cjs
       - run: npm run lint
+      - name: Check client types, native dependencies and public configuration
+        if: matrix.project == 'app'
+        run: |
+          npm run typecheck
+          npx expo install --check
+          npx expo config --type public --json > /dev/null
+          node scripts/patch-models.js --check
+      - name: Check release history, screenshots, icons and web metadata
+        if: matrix.project == 'app'
+        run: |
+          node scripts/ci/release-history.js --check
+          node scripts/ci/release-data.js
+          node scripts/ci/screenshots.js
+          node scripts/ci/brand.js
+      - run: npm run test:coverage
+      - name: Record actual coverage, including failed comparisons
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.project }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ matrix.project }}/node_modules/${{ matrix.project }}-coverage.json
+          if-no-files-found: error
+      - name: Audit production and development dependencies
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high
