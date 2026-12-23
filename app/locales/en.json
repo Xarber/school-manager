@@ -830,14 +830,20 @@
                         "title": "Error"
                     }
                 },
-                "confirm": "Invite"
+                "confirm": "Invite",
+                "singleUse": "Share this code with one person. It expires in 31 days.",
+                "revoke": "Revoke invitation",
+                "revokePrompt": "This code will stop working. People who already joined will keep access.",
+                "staff": "The recipient must already have teacher approval."
             },
             "enter": {
                 "stack": {
                     "title": "Enter an invite"
                 },
                 "title": "Enter your invite here",
-                "confirm": "Confirm"
+                "confirm": "Confirm",
+                "code": "Invitation code",
+                "edit": "Change code"
             },
             "read": {
                 "stack": {
@@ -1469,7 +1475,9 @@
         "error": "Something went wrong. Please try again.",
         "offline": "Offline",
         "online": "Connected",
-        "send": "Send"
+        "send": "Send",
+        "copied": "Copied",
+        "copyFailed": "Select the text to copy it manually."
     },
     "accountSync": {
         "clear": "Clear cached class data",

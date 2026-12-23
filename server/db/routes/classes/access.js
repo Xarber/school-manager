@@ -9,7 +9,7 @@ const { bookmark } = require('./registry');
 
 const router = express.Router();
 router.use(limit(30, 60_000, req => req.user.userinfo_id));
-const codeFor = req => z.string().regex(/^[A-F0-9]{4}(-[A-F0-9]{4}){2}$/i).parse(req.body.code).toUpperCase();
+const codeFor = req => z.string().regex(/^[A-F0-9]{4}(-[A-F0-9]{4}){2,3}$/i).parse(req.body.code).toUpperCase();
 
 function validateInvitation(req, data) {
     requireValue(data.for === 'class' && data.maxUsage !== 0
@@ -50,9 +50,12 @@ router.post('/get', endpoint(async req => {
 router.post('/update', endpoint(async req => {
     const { service } = req.provider;
     const member = req.user.userinfo_id;
-    const invite = await amend(service, 'invitations', codeFor(req), data => {
+    const invite = await amend(service, 'invitations', codeFor(req), async data => {
         validateInvitation(req, data);
         if (data.reserved.includes(member)) return null;
+        const { data: group } = await get(service, 'classes', data.targetid);
+        requireValue(!group.archived && group.teachers.includes(data.author), 403);
+        requireValue(!group.teachers.includes(member) && !group.students.includes(member), 409, 'Already in this class.');
         return { ...data, used: data.used + 1, reserved: [...data.reserved, member] };
     });
     const field = invite.data.joinAs === 'teacher' ? 'teachers' : 'students';

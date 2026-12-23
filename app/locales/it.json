@@ -826,14 +826,20 @@
                         "title": "Errore"
                     }
                 },
-                "confirm": "Invita"
+                "confirm": "Invita",
+                "singleUse": "Condividi questo codice con una sola persona. Scade tra 31 giorni.",
+                "revoke": "Revoca invito",
+                "revokePrompt": "Il codice non sarà più valido. Chi si è già unito manterrà l’accesso.",
+                "staff": "Il destinatario deve avere già ottenuto l’abilitazione come docente."
             },
             "enter": {
                 "stack": {
                     "title": "Inserisci un invito"
                 },
                 "title": "Inserisci qui il tuo invito",
-                "confirm": "Conferma"
+                "confirm": "Conferma",
+                "code": "Codice di invito",
+                "edit": "Modifica codice"
             },
             "read": {
                 "stack": {
@@ -1465,7 +1471,9 @@
         "error": "Si è verificato un problema. Riprova.",
         "offline": "Offline",
         "online": "Connesso",
-        "send": "Invia"
+        "send": "Invia",
+        "copied": "Copiato",
+        "copyFailed": "Seleziona il testo per copiarlo manualmente."
     },
     "accountSync": {
         "clear": "Svuota la cache delle classi",

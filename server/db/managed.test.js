@@ -274,3 +274,24 @@ test('a full slot never costs a student their existing reservation', async t => 
     await alice.request('classes/scheduled/update', { lessonid, previousDay: day, day: next }, 409);
     assert.deepEqual((await teacher.request('classes/scheduled/get', { lessonid })).data.dates, dates);
 });
+
+test('older four-group invitation codes retain limits, teacher checks and expiry', async t => {
+    const { classroom, service, add } = await fixture(t);
+    const { classid, teacher, bob } = await classroom();
+    const guest = await add('new');
+    const code = '1234-5678-90AB-CDEF';
+    const old = { targetid: classid, author: teacher.member, joinAs: 'teacher', for: 'class', reserved: [],
+        used: 0, maxUsage: 1, code, addedAt: new Date().toISOString() };
+    await service.records.put('invitations', code, { data: old, public: false }, { revision: 0 });
+    await guest.request('invitation/update', { code }, 403);
+    await amend(service, 'invitations', code, data => ({ ...data, joinAs: 'student' }));
+    await bob.request('invitation/update', { code }, 409);
+    assert.equal((await get(service, 'invitations', code)).data.used, 0);
+    assert.equal((await guest.request('invitation/get', { code: code.toLowerCase() })).data.joinAs, 'student');
+    await guest.request('invitation/update', { code });
+    await guest.request('invitation/update', { code });
+    assert.equal((await get(service, 'invitations', code)).data.used, 1);
+    await amend(service, 'invitations', code, data => ({ ...data, addedAt: new Date(0).toISOString() }));
+    await guest.request('invitation/get', { code }, 404);
+    await guest.request('invitation/get', { code: code + '-1234' }, 400);
+});

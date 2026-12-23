@@ -1,28 +1,29 @@
-import createStyling from "@/constants/styling";
-import { useTheme } from "@/constants/useThemes";
-import { Ionicons } from "@expo/vector-icons";
-import * as Clipboard from 'expo-clipboard';
+import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
+import { useTheme } from "@/constants/useThemes";
+import i18n from "@/constants/i18n";
+import { Action, Note, Row } from "./SchoolControls";
 
-export interface ClipboardTextProps {
-    text: string;
-}
-
-export default function ClipboardText(props: ClipboardTextProps) {
+export default function ClipboardText({ text }: { text: string }) {
     const theme = useTheme();
-    const styles = createStyling.createCommonStyles(theme);
-    const [iconName, setIconName] = useState("copy-outline");
+    const [result, setResult] = useState<{ value: string; ok: boolean }>();
+    const copied = result?.value === text ? result.ok : undefined;
+    const copy = async () => {
+        const ok = await Clipboard.setStringAsync(text).catch(() => false);
+        setResult({ value: text, ok });
+    };
 
     return (
-        <View style={styles.clipboardTextContainer}>
-            <Text selectable={true} style={styles.clipboardText}>{props.text}</Text>
-            <TouchableOpacity style={styles.clipboardTextCopy} onPress={async()=>{
-                await Clipboard.setStringAsync(props.text);
-                setIconName("checkmark-sharp");
-            }}>
-                <Ionicons name={iconName as any} size={20} color={theme.text} />
-            </TouchableOpacity>
+        <View>
+            <Row>
+                <Text selectable style={{ color: theme.text, fontSize: 18, fontWeight: "600", letterSpacing: 0.6 }}>
+                    {text}
+                </Text>
+                <Action label={i18n.t(copied ? "commonActions.copied" : "commonActions.copy")}
+                    icon={copied ? "checkmark-outline" : "copy-outline"} onPress={copy} />
+            </Row>
+            {copied === false && <Note alert>{i18n.t("commonActions.copyFailed")}</Note>}
         </View>
-    )
+    );
 }
