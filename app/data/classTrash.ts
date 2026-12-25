@@ -80,8 +80,8 @@ export function changeLocalTrash(stores: LocalStores, target: TrashTarget, resto
 
         let parent: OfflineClass | OfflineSubject = group;
         let key = classKey(stores);
-        if (kind !== "subjects") {
-            if (!subjectid || !localId(subjectid) || !group.subjects.map(ref).includes(subjectid)) return "STALE_RECORD";
+        if (kind !== "subjects" && subjectid) {
+            if (!localId(subjectid) || !group.subjects.map(ref).includes(subjectid)) return "STALE_RECORD";
             key = stores.subjectData.app + ":" + subjectid;
             const subject = await read<OfflineSubject>(key, subjectid);
             if (!subject) return "STALE_RECORD";
@@ -89,15 +89,18 @@ export function changeLocalTrash(stores: LocalStores, target: TrashTarget, resto
         }
         const entries = kind === "subjects" ? group.subjects : kind === "lessons" ? parent.lessons : parent.homework;
         const removed = parent.removed || [];
+        if (!Array.isArray(entries)) return "STALE_RECORD";
         const linked = entries.some(item => ref(item) === id);
         const deleted = removed.find(row => row.kind === kind && row.id === id);
         const store = kind === "subjects" ? stores.subjectData : kind === "lessons" ? stores.lessonData : stores.homeworkData;
-        const record = await read<SubjectData>(store.app + ":" + id, id);
+        const itemKey = store.app + ":" + id;
+        const subject = kind === "subjects" ? await read<SubjectData>(itemKey, id) : null;
+        const record = kind === "subjects" ? subject : await read<{ _id: string; editedAt: number }>(itemKey, id);
         if (!record || restore === linked || (restore ? deleted?._revision : record.editedAt) !== target._revision) {
             return "STALE_RECORD";
         }
-        if (!restore && kind === "subjects") {
-            if (record.homework.length || record.lessons.length || record.material?.length) return "SUBJECT_IN_USE";
+        if (subject && !restore) {
+            if (subject.homework.length || subject.lessons.length || subject.material?.length) return "SUBJECT_IN_USE";
             if (group.schedule?.some(day => day.hours.some(hour => hour.subjects.map(ref).includes(id)))) return "TIMETABLE";
         }
         const changed = Math.max(now, parent.editedAt + 1);

@@ -179,7 +179,7 @@ export function HomeworkCompletion({ item }: { item: Activity }) {
             if (item.personal) {
                 await personal.save({ ...item.personal, completed: !item.completed });
             } else if (item.id.startsWith(localClassId + "-")) {
-                await setLocalHomeworkDone(DataManager.homeworkData.app, item.id, !item.completed);
+                await setLocalHomeworkDone(DataManager, item.id, item.subjectid, !item.completed);
             } else {
                 const done = recordIds(user.data.completedhomework);
                 const completedhomework = item.completed ? done.filter(id => id !== item.id) : [...done, item.id];

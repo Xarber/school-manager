@@ -294,3 +294,43 @@ test("old offline choices are normalized before display and replay without losin
     await view.act(() => f.sync.syncNow(false));
     assert.deepEqual(f.requests.find(row => row.path.endsWith("/update")).body.settings, { language: "it", theme: "system" });
 });
+
+test("old timetable forms cannot put a removed subject back in the local class", async t => {
+    const f = school(guest);
+    await f.ready;
+    const classid = f.local.localClassId;
+    const trash = f.read("data/classTrash.ts");
+    const view = await mount(t, () => read(f, "classData", classid, { classid }));
+    const key = f.keys.subjectData.app;
+    const id = await view.act(() => f.local.createLocalClassItem("subject", { name: "Music" }, f.keys));
+    const stale = view.current.data;
+    const subject = JSON.parse(f.storage.get(key + ":" + id));
+    await view.act(() => trash.changeLocalTrash(f.keys, { kind: "subjects", id, name: "Music", _revision: subject.editedAt }));
+    assert.equal(view.current.data.subjects.length, 0);
+    assert.equal(await view.act(() => view.current.save(stale)), null);
+    const schedule = [{ day: 2, hours: [{ startTime: "08:00", endTime: "09:00", subjects: [id] }] }];
+    assert.equal(await view.act(() => view.current.save({ ...view.current.data, schedule })), null);
+    assert.equal(view.current.data.schedule.length, 0);
+    assert.equal((await trash.localTrash(f.keys))[0].id, id);
+});
+
+test("paused preferences and draft edits follow the current roster after leaving a class", async t => {
+    const f = school();
+    await f.ready;
+    const settings = { activeClassId: "removed", language: "it" };
+    const key = f.outbox.cacheKeyFor(f.keys.userData.app, managed);
+    f.storage.set(key, JSON.stringify({ _revision: 2, settings }));
+    const data = { classes: ["remaining"], settings: {}, syncOptions: { settings: false } };
+    f.respond = () => json({ data });
+    const view = await mount(t, () => read(f, "userData"));
+    assert.equal(view.current.data.settings.activeClassId, "remaining");
+    assert.equal(view.current.data.settings.language, "it");
+    await f.outbox.enqueue(managed, key, "/api/account", { settings }, 2);
+    data.classes = [];
+    await view.act(view.current.load);
+    assert.equal(view.current.data.settings.activeClassId, "");
+    await view.act(() => view.current.save({ ...view.current.data,
+        settings: { ...settings, activeClassId: f.local.localClassId } }));
+    await view.act(view.current.load);
+    assert.equal(view.current.data.settings.activeClassId, f.local.localClassId);
+});

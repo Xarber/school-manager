@@ -50,13 +50,15 @@ router.post('/restore', endpoint(async req => {
 
 async function checkDeparture(service, root, member, teacher) {
     if (teacher) requireValue(root.data.teachers.length > 1, 409, 'Invite another teacher first.', 'LAST_TEACHER');
-    for (const subject of await children(service, root, 'subjects')) {
-        if (subject.data.archived) continue;
-        if (teacher) {
-            requireValue(!subject.data.teacher?.includes(member), 409, 'Reassign your subjects first.', 'ASSIGNED_TEACHER');
-            continue;
-        }
-        for (const lesson of await children(service, subject, 'lessons')) {
+    const subjects = (await children(service, root, 'subjects')).filter(subject => !subject.data.archived);
+    if (teacher) {
+        requireValue(!subjects.some(subject => subject.data.teacher?.includes(member)),
+            409, 'Reassign your subjects first.', 'ASSIGNED_TEACHER');
+        return;
+    }
+    // Migrated classes can have exams attached directly to the class.
+    for (const parent of [root, ...subjects]) {
+        for (const lesson of await children(service, parent, 'lessons')) {
             if (lesson.data.archived || !lesson.data.schedule) continue;
             const booking = await get(service, 'schedules', lesson.id);
             requireValue(booking.data.archived || !booking.data.dates.some(slot =>

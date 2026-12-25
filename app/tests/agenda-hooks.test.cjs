@@ -58,7 +58,7 @@ test("offline agenda and search receive new tasks, completion and personal recor
         { classid, subjectid, title: "Composition", dueDate: date }, f.keys));
     assert.equal(app.current.agenda.items[0].id, assignment);
     assert.equal(app.current.agenda.items[0].subject, "Music");
-    await app.act(() => f.local.setLocalHomeworkDone(f.keys.homeworkData.app, assignment, true));
+    await app.act(() => f.local.setLocalHomeworkDone(f.keys, assignment, subjectid, true));
     assert.equal(app.current.agenda.items[0].completed, true);
     await app.act(() => app.current.personal.save({
         ...app.entries.newEntry("goal", classid, subjectid, new Date(date)), title: "Practice", progress: 10,

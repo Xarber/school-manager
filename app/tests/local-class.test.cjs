@@ -56,7 +56,7 @@ test("editing classwork keeps completion and related IDs and refuses stale or cr
     const patch = { title: "  Practice  ", description: "Scales", dueDate: "2027-01-03T08:00:00Z", completed: false };
     const seen = [];
     const stop = local.watchLocalClass(item => seen.push(item));
-    const save = () => local.editLocalAssignment("homework", id, start.editedAt, patch);
+    const save = () => local.editLocalAssignment(stores, { kind: "homework", subjectid, id }, start.editedAt, patch);
     assert.deepEqual(await Promise.all([save(), save()]), [true, false]);
     assert.deepEqual(seen, [key]);
     stop();
@@ -68,12 +68,12 @@ test("editing classwork keeps completion and related IDs and refuses stale or cr
     assert.equal(current._id, id);
     const lesson = await local.createLocalClassItem("lesson", { subjectid, date: "2027-01-02", time: "15:00" }, stores);
     const original = JSON.parse(storage.get("lesson:" + lesson));
-    assert.equal(await local.editLocalAssignment("lesson", lesson, original.editedAt, patch), false);
-    assert.equal(await local.editLocalAssignment("lesson", lesson, original.editedAt, {
+    assert.equal(await local.editLocalAssignment(stores, { kind: "lessons", subjectid, id: lesson }, original.editedAt, patch), false);
+    assert.equal(await local.editLocalAssignment(stores, { kind: "lessons", subjectid, id: lesson }, original.editedAt, {
         title: "Practice", description: "", date: "2027-01-03", time: "16:00",
     }), true);
     assert.equal(JSON.parse(storage.get("lesson:" + lesson)).time, "16:00");
-    assert.equal(await local.editLocalAssignment("homework", "shared", 0, patch), false);
+    assert.equal(await local.editLocalAssignment(stores, { kind: "homework", subjectid, id: "shared" }, 0, patch), false);
 });
 
 function offlineBin(storage) {
@@ -101,6 +101,10 @@ test("deletion and recovery retain progress and refuse stale saves, unknown link
     assert.equal(await local.saveLocalRecord("subject:" + subjectid, old, old.editedAt), null);
     assert.equal(await local.saveLocalRecord("shared", old, old.editedAt), null);
     assert.deepEqual(editable().homework, []);
+    assert.equal(await local.editLocalAssignment(stores, target, target._revision, {
+        title: "Removed", description: "", dueDate: "2027-01-03T08:00:00Z",
+    }), false);
+    await assert.rejects(local.setLocalHomeworkDone(stores, id, subjectid, false));
     const [work] = await local.localTrash(stores);
     const initial = JSON.parse(storage.get(group));
     const linked = await local.saveLocalRecord(group, { ...initial,

@@ -3,7 +3,7 @@ import { randomUUID } from "expo-crypto";
 import i18n from "@/constants/i18n";
 import type { Activity } from "@/data/agenda";
 import { DataManager, HomeworkData, LessonData } from "@/data/datamanager";
-import { AssignmentChanges, editLocalAssignment } from "@/data/localClass";
+import { AssignmentChanges, editLocalAssignment, LocalAssignment } from "@/data/localClass";
 import { refreshData } from "@/data/sync";
 import { useRoster } from "@/data/useRegister";
 import { ApiError } from "@/utils/useSchoolApi";
@@ -40,7 +40,10 @@ function Form({ item, record, local, classid, close }: Props & { classid: string
             ...(homework ? { dueDate: instant } : item.scheduled ? {} : { date: day, time }),
         };
         if (local) {
-            if (!await editLocalAssignment(store.app, original._id, original.editedAt, patch)) {
+            const target: LocalAssignment = {
+                id: original._id, subjectid: item.subjectid, kind: homework ? "homework" : "lessons",
+            };
+            if (!await editLocalAssignment(DataManager, target, original.editedAt, patch)) {
                 throw new ApiError(conflict, 409);
             }
         } else {

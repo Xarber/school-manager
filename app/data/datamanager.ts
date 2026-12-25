@@ -452,7 +452,14 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         let key: string | null = null;
         const show = (value: any, onlineOnly = false) => {
             if (isProfile && value?.settings) {
-                value = { ...value, settings: { ...value.settings, theme: activeTheme(value.settings.theme) } };
+                const settings = { ...value.settings, theme: activeTheme(value.settings.theme) };
+                // A paused or pending preferences sync must not re-select
+                // a class the user just deleted or left.
+                if (Array.isArray(value.classes) && settings.activeClassId !== localClassId) {
+                    const ids = value.classes.map((item: string | ClassData) => typeof item === "string" ? item : item._id);
+                    if (!ids.includes(settings.activeClassId)) settings.activeClassId = ids[0] || "";
+                }
+                value = { ...value, settings };
             }
             if (generation.current === run) setData(value, onlineOnly);
             return value;
@@ -586,7 +593,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     if (key && !state.onlineOnly) await AsyncStorage.setItem(key, JSON.stringify(next));
                 }
             } else if (local && key) {
-                const saved = await saveLocalRecord(key, next, data.editedAt);
+                const saved = await saveLocalRecord(key, next, newValue.editedAt ?? data.editedAt);
                 if (!saved) throw new Error("Offline data changed. Reopen this record.");
                 next = saved;
             } else if (key) {

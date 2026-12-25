@@ -139,3 +139,20 @@ test('a withdrawn announcement hides its replies and keeps them for recovery', a
     await teacher.request('classes/comunications/restore', { comunicationid, _revision: entry._revision });
     assert.equal((await teacher.request('classes/comunications/get', { classid })).data[0].responses.length, 1);
 });
+
+test('a reservation imported directly under a class must be cancelled before leaving', async t => {
+    const { classroom, service } = await fixture(t);
+    const { alice, classid } = await classroom();
+    const { create, amend } = require('./records');
+    const id = 'imported-exam';
+    await create(service, 'lessons', id, { ...lesson, _id: id, classid, subjectid: null, schedule: 'old', scheduled: true });
+    const dates = [{ day, students: [alice.member], availability: 1 }];
+    await create(service, 'schedules', id, { _id: 'old', classid, dates });
+    const group = await amend(service, 'classes', classid, data => ({ ...data, lessons: [id] }));
+    const attempt = { classid, _revision: group.revision };
+    const refusal = await alice.request('classes/leave', attempt, 409);
+    assert.equal(refusal.code, 'RESERVED_SEAT');
+    await amend(service, 'schedules', id, data => ({ ...data, dates: [{ ...dates[0], students: [] }] }));
+    await alice.request('classes/leave', attempt);
+    await alice.request('classes/get', { classid }, 403);
+});
