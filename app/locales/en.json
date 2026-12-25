@@ -1877,7 +1877,18 @@
         "resolvePrompt": "Close this feedback item?",
         "reopen": "Reopen",
         "reopenPrompt": "Return this item to the open feedback list?",
-        "conflict": "This entry has changed. Refresh and review it before trying again."
+        "conflict": "This entry has changed. Refresh and review it before trying again.",
+        "theme": {
+            "title": "Special appearance",
+            "none": "No assignment",
+            "rainbow": "Rainbow",
+            "redgradient": "Red accent",
+            "clear": "Remove assignment",
+            "rainbowPrompt": "Assign Rainbow to @%{name}? Only this account can have it. Only an administrator can turn it off.",
+            "redgradientPrompt": "Assign Red to @%{name}? They can switch back, but will need an administrator to enable it again.",
+            "clearPrompt": "Return @%{name} to their own appearance settings?",
+            "taken": "Rainbow is already assigned. Remove that assignment first."
+        }
     },
     "register": {
         "grades": "Grades",

@@ -4,6 +4,7 @@ const { UserData } = require('../models/User');
 const { validateIdentity } = require('../xcenter');
 const { sessionsFor, revokeSession } = require('../providerSessions');
 const { clearCookie } = require('../webSession');
+const { assignments, grantFor, leaveRed } = require('../themeAssignments');
 const { defaultSettings } = require('../principals');
 const { readPrivate, preferences } = require('../privateData');
 const { endpoint, ensure, get, all, replace, identifier, checkRevision, requireValue, stamped } = require('../records');
@@ -20,8 +21,8 @@ async function syncOptions(client) {
 router.post('/account/get', endpoint(async req => {
     const { client, principal, subject, service } = req.provider;
     const person = principal.data;
-    const [identity, user, options] = await Promise.all([
-        client.userInfo(), get(client, 'account', 'personal'), syncOptions(client),
+    const [identity, user, options, themes] = await Promise.all([
+        client.userInfo(), get(client, 'account', 'personal'), syncOptions(client), assignments(service),
     ]);
     requireValue(validateIdentity(identity).sub === subject, 403);
     const settings = options.settings ? await preferences(client, defaultSettings()) : null;
@@ -36,17 +37,24 @@ router.post('/account/get', endpoint(async req => {
     }
     const selected = settings?.data.activeClassId;
     const activeClassId = (selected === 'oflclsid' || classes.includes(selected)) ? selected : classes[0] || '';
+    // Older builds exposed the hidden palettes as ordinary preferences.
+    // Preserve the saved record, but never turn it into an assignment.
+    const preferred = settings?.data.theme;
+    const theme = ['rainbow', 'redgradient'].includes(preferred) ? 'system' : preferred || 'system';
     return { data: {
+        themeGrant: grantFor(themes, principal.id),
         _id: person.userDataId, userid: person.userid, _revision: settings?.revision ?? 0,
         name: [identity.given_name, identity.family_name].join(' '),
         userInfo: { _id: person.userInfoId, userid: person.userid, role: person.role, name: identity.given_name,
             surname: identity.family_name, email: identity.email, username: identity.preferred_username },
         birthday: user.data.birthday, grades: user.data.grades || [], classes,
         completedhomework: settings?.data.completedhomework || user.data.completedhomework || [],
-        settings: { ...defaultSettings(), ...settings?.data, activeClassId, lastEdit: undefined, completedhomework: undefined },
+        settings: { ...defaultSettings(), ...settings?.data, theme, activeClassId, lastEdit: undefined, completedhomework: undefined },
         syncOptions: options, addedAt: person.addedAt, editedAt: settings?.data.editedAt || user.data.editedAt,
     } };
 }));
+
+router.post('/account/theme/leave', endpoint(leaveRed));
 
 router.post('/account/update', endpoint(async req => {
     const { client, principal } = req.provider;
@@ -54,6 +62,7 @@ router.post('/account/update', endpoint(async req => {
     const current = await preferences(client, defaultSettings());
     if (!checkRevision(current, req.body, principal.id)) return { revision: current.revision };
     const settings = z.object({
+        theme: z.enum(['system', 'light', 'dark', 'schoolmanager', 'exams']).optional(),
         accent: z.string().regex(/^(#[0-9a-f]{6})?$/i).optional(),
         tintBackground: z.boolean().optional(),
     }).passthrough().parse(req.body.settings);

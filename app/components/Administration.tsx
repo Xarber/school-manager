@@ -1,6 +1,7 @@
 import { useState } from "react";
 import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { Disclosure } from "./OptionList";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("management." + key);
@@ -9,7 +10,10 @@ const sections = [
     ["classes", "library-outline"], ["feedback", "chatbubble-outline"],
 ] as const;
 type Kind = typeof sections[number][0];
+type Assignment = "rainbow" | "redgradient" | null;
 type Entry = {
+    assignedTheme?: Assignment;
+    themeRevision?: number;
     id: string;
     revision: number;
     name: string;
@@ -42,6 +46,16 @@ function Directory({ kind }: { kind: Kind }) {
         setNotice(i18n.t("commonActions.saved"));
         list.reload();
     }, cause => cause.status === 409 ? t("conflict") : undefined);
+    const assignTheme = (entry: Entry, theme: Assignment) => run(async () => {
+        setNotice("");
+        const { id, revision, themeRevision } = entry;
+        await request("management/theme", { id, revision, themeRevision, theme });
+        setNotice(i18n.t("commonActions.saved"));
+        list.reload();
+    }, cause => {
+        if (cause.code === "RAINBOW_IN_USE") return t("theme.taken");
+        if (cause.status === 409) return t("conflict");
+    });
     const filter = () => {
         setLimit(20);
         clear();
@@ -67,12 +81,24 @@ function Directory({ kind }: { kind: Kind }) {
                 {list.data?.data.length === 0 && <Note>{t("empty")}</Note>}
             </Section>
             {list.data?.data.slice(0, limit).map(entry => (
-                <Section key={entry.id + entry.revision} title={kind === "feedback" ? t(entry.name) : entry.name}>
+                <Section key={[entry.id, entry.revision, entry.themeRevision].join(":")} title={kind === "feedback" ? t(entry.name) : entry.name}>
                     {!!entry.detail && <Note>{entry.detail}</Note>}
                     {!!entry.role && <Note>{t(entry.role)}</Note>}
                     {entry.disabled && <Note strong>{t("disabled")}</Note>}
                     {entry.archived && <Note strong>{t("archived")}</Note>}
                     {entry.resolved && <Note strong>{t("resolved")}</Note>}
+                    {kind === "accounts" && entry.themeRevision !== undefined && (!entry.disabled || entry.assignedTheme) && (
+                        <Disclosure title={t("theme.title")} icon="color-palette-outline"
+                            detail={t("theme." + (entry.assignedTheme || "none"))}>
+                            {(["redgradient", "rainbow", null] as const).map(value => {
+                                if (value === entry.assignedTheme || (entry.disabled && value)) return null;
+                                const key = value || "clear";
+                                return <ConfirmAction key={key} label={t("theme." + key)}
+                                    prompt={i18n.t("management.theme." + key + "Prompt", { name: entry.name })}
+                                    disabled={list.loading || busy} onPress={() => assignTheme(entry, value)} />;
+                            })}
+                        </Disclosure>
+                    )}
                     <Row>
                         {actions(kind, entry).map(action => (
                             <ConfirmAction key={action} label={t(action)} prompt={t(action + "Prompt")}

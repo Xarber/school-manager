@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const { z } = require('zod');
 const { limit } = require('../middleware/limits');
 const { isOperator } = require('./hosting');
+const { assignments, grantFor, assignTheme } = require('../themeAssignments');
 const { administrator } = require('../schoolAccess');
 const { memberName } = require('../principals');
 const { endpoint, requireValue, text, get, create, replace, all } = require('../records');
@@ -42,6 +43,7 @@ router.post('/directory', endpoint(async req => {
     const kind = types.parse(req.body.kind);
     const query = text(req.body.query, 100, true).toLowerCase();
     const records = await all(service, collection(kind));
+    const themes = kind === 'accounts' ? await assignments(service) : null;
     const data = [];
     for (const item of records) {
         const record = item.data;
@@ -50,6 +52,7 @@ router.post('/directory', endpoint(async req => {
             if (!record.ready || (kind === 'requests' && record.teacherRequest?.status !== 'pending')) continue;
             const member = await memberName(service, record.userInfoId);
             entry = { name: member.username, role: record.role, disabled: record.disabled,
+                ...(themes && { assignedTheme: grantFor(themes, item.id)?.name || null, themeRevision: themes.revision }),
                 ...(kind === 'requests' ? { detail: record.teacherRequest.reason } : {}) };
         } else if (kind === 'feedback') {
             entry = { name: record.category, detail: record.text, resolved: record.status === 'resolved' };
@@ -63,6 +66,8 @@ router.post('/directory', endpoint(async req => {
     }
     return { data };
 }));
+
+router.post('/theme', endpoint(assignTheme));
 
 router.post('/action', endpoint(async req => {
     administrator(req);

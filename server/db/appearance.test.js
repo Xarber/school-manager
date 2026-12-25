@@ -9,11 +9,11 @@ test('custom appearance is private, revisioned and survives edits from an older 
     const read = async actor => (await actor.request('account/get')).data;
     const initial = await read(owner);
     const edit = { _revision: initial._revision, settings: { ...initial.settings,
-        theme: 'rainbow', accent: '#aabbcc', tintBackground: true } };
+        theme: 'schoolmanager', accent: '#aabbcc', tintBackground: true } };
     await owner.request('account/update', edit);
     await owner.request('account/update', edit, 409);
     const after = await read(owner);
-    assert.equal(after.settings.theme, 'rainbow');
+    assert.equal(after.settings.theme, 'schoolmanager');
     assert.equal(after.settings.accent, '#aabbcc');
     assert.equal((await read(peer)).settings.accent, '');
     const older = { ...after.settings, theme: 'system' };
@@ -23,8 +23,68 @@ test('custom appearance is private, revisioned and survives edits from an older 
     const updated = await read(owner);
     assert.equal(updated.settings.accent, '#aabbcc');
     assert.equal(updated.settings.tintBackground, true);
-    for (const patch of [{ accent: 'url(https://example.test/)' }, { accent: '#zzz' }, { tintBackground: 'false' }, { theme: 'unknown' }]) {
+    for (const patch of [{ accent: 'url(https://example.test/)' }, { accent: '#zzz' }, { tintBackground: 'false' }, { theme: 'unknown' }, { theme: 'rainbow' }, { theme: 'redgradient' }]) {
         await owner.request('account/update', { _revision: updated._revision, settings: { ...updated.settings, ...patch } }, 400);
     }
     assert.equal((await read(owner))._revision, updated._revision);
+});
+
+test('only an administrator can assign Rainbow to a single stable principal', async t => {
+    const { add } = await fixture(t);
+    const admin = await add('admin', 'admin');
+    const one = await add('one');
+    const two = await add('two', 'teacher');
+    const directory = async () => (await admin.request('management/directory', { kind: 'accounts' })).data;
+    const accounts = await directory();
+    const assign = (id, theme, list = accounts) => ({ ...list.find(row => row.id === id), theme });
+    await one.request('management/theme', assign(one.id, 'rainbow'), 403);
+    await two.request('management/theme', assign(two.id, 'rainbow'), 403);
+    await admin.request('management/theme', assign(two.id, 'other'), 400);
+    const race = await Promise.all([one, two].map(actor =>
+        admin.request('management/theme', assign(actor.id, 'rainbow'), 0)));
+    assert.deepEqual(race.map(r => r.status).sort(), [200, 409]);
+    const [forced, normal] = race[0].status === 200 ? [one, two] : [two, one];
+    const current = await directory();
+    const error = await admin.request('management/theme', assign(normal.id, 'rainbow', current), 409);
+    assert.equal(error.code, 'RAINBOW_IN_USE');
+    const { data } = await forced.request('account/get');
+    assert.deepEqual(data.themeGrant, { name: 'rainbow' });
+    assert.equal((await normal.request('account/get')).data.themeGrant, null);
+    await forced.request('account/theme/leave', {}, 403);
+    await forced.request('account/update', { ...data, themeGrant: null, settings: { ...data.settings, theme: 'dark' } });
+    assert.deepEqual((await forced.request('account/get')).data.themeGrant, { name: 'rainbow' });
+    await admin.request('management/theme', assign(forced.id, null, current));
+    const saved = (await forced.request('account/get')).data;
+    assert.equal(saved.themeGrant, null);
+    assert.equal(saved.settings.theme, 'dark');
+});
+
+test('Red can be declined but never self-issued or reapplied by an old preference', async t => {
+    const { add } = await fixture(t);
+    const admin = await add('admin', 'admin');
+    const user = await add('member');
+    const peer = await add('other');
+    const read = async () => (await user.request('account/get')).data;
+    const assign = async () => {
+        const [record] = (await admin.request('management/directory', { kind: 'accounts', query: 'member' })).data;
+        assert.equal(record.assignedTheme, null);
+        await admin.request('management/theme', { ...record, theme: 'redgradient' });
+    };
+    const original = await user.client.records.get('preferences', 'settings');
+    await user.client.records.put('preferences', 'settings', {
+        public: false, data: { ...original.data, theme: 'redgradient' },
+    }, { revision: original.revision });
+    assert.equal((await read()).settings.theme, 'system');
+    assert.equal((await read()).themeGrant, null);
+    await assign();
+    const grant = (await read()).themeGrant;
+    assert.equal(grant.name, 'redgradient');
+    await peer.request('account/theme/leave', grant);
+    assert.deepEqual((await read()).themeGrant, grant);
+    await user.request('account/theme/leave', grant);
+    await user.request('account/theme/leave', grant);
+    assert.equal((await read()).themeGrant, null);
+    await assign();
+    await user.request('account/theme/leave', grant);
+    assert.notEqual((await read()).themeGrant.id, grant.id);
 });

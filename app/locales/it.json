@@ -1873,7 +1873,18 @@
         "resolvePrompt": "Chiudere questa segnalazione?",
         "reopen": "Riapri",
         "reopenPrompt": "Riportare questa segnalazione tra quelle aperte?",
-        "conflict": "Questa voce è cambiata. Aggiorna e controlla i dati prima di riprovare."
+        "conflict": "Questa voce è cambiata. Aggiorna e controlla i dati prima di riprovare.",
+        "theme": {
+            "title": "Aspetto speciale",
+            "none": "Nessuna assegnazione",
+            "rainbow": "Arcobaleno",
+            "redgradient": "Accento rosso",
+            "clear": "Rimuovi assegnazione",
+            "rainbowPrompt": "Assegnare Arcobaleno a @%{name}? Solo questo account può averlo. Soltanto un amministratore può disattivarlo.",
+            "redgradientPrompt": "Assegnare il rosso a @%{name}? Potrà cambiare tema, ma servirà un amministratore per riattivarlo.",
+            "clearPrompt": "Ripristinare le preferenze personali di @%{name}?",
+            "taken": "Arcobaleno è già assegnato. Rimuovi prima l’assegnazione attuale."
+        }
     },
     "register": {
         "grades": "Voti",
