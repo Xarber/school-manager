@@ -142,6 +142,10 @@
             "title": "Avvisi e consegne",
             "description": "Richiedi una risposta privata a un avviso o assegna lezioni e compiti solo ad alcuni studenti."
         },
+        "recovery": {
+            "title": "Recupera gli elementi eliminati",
+            "description": "Ripristina classi, materie, lezioni e compiti eliminati per errore senza perdere il lavoro salvato."
+        },
         "progress": {
             "title": "Voti e presenze",
             "description": "Controlla le presenze e calcola il voto o la coppia di voti che ti serve per raggiungere la media desiderata."

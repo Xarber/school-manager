@@ -1,50 +1,18 @@
-# Welcome to your Expo app 👋
+# School Manager client
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Start with the [offline walkthrough](../README.md#plan-a-week-without-an-account) or [developer index](../docs/INDEX.md). This directory holds the Expo application for iOS, Android and web and the Tauri desktop shell.
 
-## Get started
+## Work on the app
 
-1. Install dependencies
+From this directory use Node 24, run `npm ci`, then `npm run web`. Installation verifies the local patches for the installed picker and model bridges. Keep the adjacent `vendor/` directory from the same commit. A guest can plan a week without signing in.
 
-   ```bash
-   npm install
-   ```
+For a separate backend, set the public deployment origin and registered public client ID as described in [hosting](../docs/HOSTING.md). A production export otherwise uses the configured School Manager API. Do not copy the API's environment file into the app. Use the [isolated browser tests](../docs/TESTING.md) to exercise account paths with synthetic records.
 
-2. Start the app
+- `npm run typecheck`, `npm run lint` and `npm test` check the client without building it. `npm run test:coverage` measures changed business logic.
+- `npm run export:web` prepares the service worker and installable shell in `dist/`. `npm run preview` serves only that export on loopback. `npm run test:web` uses that directory unless `SCHOOL_EXPORT` selects another export.
+- `npm run android` and `npm run ios` use local native tools. The launcher, installed updates and model bridges need native builds. `npm run desktop` uses Tauri's configured web build.
+- The [release guide](../docs/RELEASES.md) describes the candidate and publishing checks. See [first visit and capture](../docs/EXPERIENCE.md) before updating the onboarding images.
 
-   ```bash
-   npx expo start
-   ```
+## Find a change
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Start at `app/_layout.tsx` for providers and `app/index.tsx` for the first visit. The route named `ai` is the Search tab. New shared classroom editors belong in `components/`, route parameters in `app/modal/` and platform adapters alongside the shared interface. Edit both files in `locales/`. Keep authorization and visibility checks in the [service](../docs/API.md) as well as the UI.

@@ -17,3 +17,20 @@ The app adopts a single deployment from `app/data/db.ts`. API requests pass thro
 ## Delivery
 
 The established GitHub workflows build on the existing release and development branches. The overhaul integrates through testing. Building, publishing and deploying are independent steps. The UADS queue records their evidence and prerequisites.
+
+## Project map
+
+Inventory refreshed on the overhaul branch at `aa5c6e8`. Paths are relative to the repository root.
+
+| Area | Entry points and boundaries |
+| --- | --- |
+| First visit | `app/app/index.tsx`, `app/components/Introduction.tsx`, `app/data/firstVisit.ts` and the web-only landing component handle entry and replay. Native platforms skip the website. |
+| Classes | `app/app/(tabs)/profile/class`, `app/app/modal`, `app/data/localClass.ts` and `app/data/classTrash.ts` handle roster views, editors and recovery. Server handlers in `server/db/routes/classes` recheck class access. |
+| Agenda | `app/data/agenda.ts`, `examSlots.ts`, `examSeats.ts` and `personal.ts` supply home, calendar, registry and private plans. Booking capacity and priority are enforced by the service. |
+| People | `app/components/XCenterAccount.tsx`, `app/utils/useManagedProfile.ts` and Profile routes integrate the account, messages, school, family and operator screens. See [identity](XCENTER_ID.md) and [authorization](SECURITY.md). |
+| Study | The Search tab (`ai`), `app/data/search.ts`, `study.ts`, `worksheet.ts` and platform utilities implement [local study](STUDY.md). |
+| Platforms | `app/plugins`, `app/app.config.js`, `app/app.json`, `app/src-tauri`, `app/public` and `app/scripts/ci/web-shell.js` cover mobile configuration, desktop, browser installation and offline delivery. |
+| Backend | `server/db` supplies identity, storage, migration, policy, push and expiry workers. `server/scripts` includes the server-identity and legacy-inventory commands. `vendor` contains pinned SDK source archives referenced by the two npm locks. |
+| Quality and delivery | `app/tests`, `server/db/*.test.js`, `app/scripts/ci`, `scripts`, `config` and `.github/workflows` cover source checks, browser fixtures, candidate metadata, package validation and delivery. |
+
+The map covers the maintained entry points and integrations. It is not a line-by-line audit. Refer to [test evidence](TESTING.md) for the distinction between source, isolated runtime, device and deployed behavior.

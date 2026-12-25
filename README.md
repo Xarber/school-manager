@@ -20,238 +20,89 @@ Its goal is to facilitate finding homework, lessons, and planning your study ses
 
 These links follow published releases. On hosts that filter app links, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The archived Android 1.0.5 build carries a debug signature and is for testing only. The unsigned IPA needs a compatible signing method. This branch contains work for 1.1.0.
 
-# 📷 Screenshots
-![Preview](docs/screenshots/ip16p_preview.png)
+## Try School Manager
 
-# 🪄 How it works
-This is an Expo 58 React Native app, built for mobile and web.
+[Open the published web app](https://schoolmanager.expo.app/) · [Development queue](docs/ACTIVE_TASKS.md) · [Project guide](docs/INDEX.md)
 
-School Manager uses Tauri to bundle the web version of the app into a desktop environment app.
+This guide describes the 1.1.0 development branch. The published app may be older.
 
-The web version is currently experimental and may contain glitches.
+### Plan a week without an account
 
-# 🧱 Architecture
-The project is divided into two main components:
-### ./app/
-React Native Expo application (mobile, web, desktop UI)
-### ./server/
-Node.js API server handling authentication, database access, and email OTP verification
+1. On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
+2. On **Home**, choose **Add subject**. Try Mathematics or Music. You can also add subjects from **Registry**.
+3. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
+4. Open **Calendar** to see the deadlines. Open the homework and mark it complete. **Registry → My planner** keeps your own homework and exams separate from the teacher’s work.
+5. Find the **Offline Class** under **Profile** to edit subjects and the weekly timetable. Change the appearance or language under **Settings**.
 
-# 🚀 Usage
+Offline work stays in this browser profile or on this device. Clearing site data or uninstalling the app can remove it. Entering a shared class keeps the original offline class separate.
 
-### Try the offline class
+### Join a class or bring your old account
 
-1. Open the web app, then choose **Open web app**. You can finish or skip the introduction without an account.
-2. Choose **Add subject** on Home or in Registry. Try Mathematics or English.
-3. Choose **Add lesson** or **Add homework**, select the subject and set a date. Mark a lesson as an exam if needed.
-4. Open **Calendar** to see dated work. Open a homework item to mark it complete.
-5. Under **Registry → My planner**, add private homework or an exam. The offline class stays on the current browser or device.
+Open **Profile → Sign in**. New users can continue with X-Center ID. Existing users should select **Migrate an existing School Manager account** first, verify the old account, then link their X-Center ID to keep their class memberships. If you already have an old session, use its migration action. Never share a sign-in code with a teacher or classmate.
 
-To share a class, sign in with X-Center ID. Teachers can request access under **Profile → Account role**. Join a class with an invitation or choose **Profile → Schools** for institution-wide events and documents. Joining a school requires your institutional email and a fresh code from the school office. Existing School Manager users should start with the migration option in the login screen.
+| I want to… | Where to go |
+| --- | --- |
+| Join an existing class | **Profile → Manage or join classes**. Use the invitation from the teacher. |
+| Teach or create a class | Request **Account role** under **Profile → Family, access and feedback**. After approval, create a class and invite the other teachers and students. |
+| Schedule an oral exam | Add periods for the subject on the class timetable. Select **Add lesson → Oral exam with booking**. Review the suggested dates, omit holidays and set seats and opening times if needed. |
+| Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |
+| Delete or restore something | Open the class, subject or item. For assignments, open the editor. Confirm the named delete action. Teachers can restore from **Deleted items** or **Deleted classes**. Students can leave a class without removing it for everyone. |
+| Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
+| Chat with a friend | Open **Profile → Messages** and import your X-Center ID friends. Class and school conversations use current membership. |
+| Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 
-A shared class requires a School Manager account and an invitation. Teachers create and manage shared subjects and lessons. The X-Center ID overhaul in development includes a migration entry for existing accounts. The hosted demo may still run an earlier release.
+See the [guide to booking, offline use and recovery](docs/EXPERIENCE.md). For practice questions, search for a subject or open a shared PDF with selectable text. [Study tools](docs/STUDY.md) can create printable exercises without an AI model.
 
-See the [overhaul queue](docs/ACTIVE_TASKS.md) for what is implemented and what remains under test.
+## Roadmap
 
-Existing accounts and data are preserved during the overhaul. The storage migration requires reconciliation before switching the production data source.
+The table tracks code in this branch. See the [verification record](docs/TESTING.md) and [remaining work](docs/ACTIVE_TASKS.md) for what has actually run on each platform.
 
-You may test the latest release of the app through [this site](https://schoolmanager.expo.app/), or you can decide to build the app yourself with the instructions listed below, to install on your personal device.
+| Area | Available in development | Still to check before release |
+| --- | --- | --- |
+| Daily work | Local class, shared subjects, assignments, notice replies, filters, timetable, personal planner and completion history | Offline recovery and account changes on devices |
+| Exams | Timetable suggestions, seat limits, early and restricted access, changes, cancellations, exclusions and reminders | Multi-device booking and notifications |
+| Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Real provider consent, hardware keys and full migration reconciliation |
+| Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
+| Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
+| Conversations | Shared feeds, friend import and direct messages | Real friend consent and delivery between devices |
+| Search and study | Local search and suggestions, study journal, grade-based review topics, document summaries, progressive exercises and PDF export | Compatible on-device models, printing and sharing |
+| Device integration | Calendar export, opt-in reminders, app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |
+| Web and desktop | Installable PWA, responsive navigation, onboarding, offline reading, release history, Tauri shell and independent server management | Installation, native screenshots and signed server discovery on another machine |
 
-The app is planned to be posted on app stores, once a first complete build is ready.
+Store licenses, TestFlight and publishing to stores need a separate distribution decision. Voice assistants and a Bluetooth mesh remain exploration ideas. Independent hosting uses a separate verified X-Center registration and the same API. See the [server guide](docs/HOSTING.md).
 
-If you are building and running locally, you can start the app with:
-```js
-cd ./app/ && npx expo start
-```
-Remember to also start the development server on a separate terminal with:
-```js
-cd ./server/ && node .
-```
+## Data and privacy
 
-# ⚙️ Features
-> ⚠️ An account required for creating and joining classes
-* Create multiple classes
-* Invite users to your class, or teachers to help manage lessons and homework
-* Create multiple subjects for more specific organization of the class
-* Add homework and lessons to a specific subject, or communications to the whole class.
-* Sync your account's data between devices with passwordless accounts (receive an OTP code via email)
+X-Center ID handles sign-in. Private synced preferences, study notes, planner entries and progress belong in your X-Center ID app container. School Manager uses its X-Center service database for shared classes, membership, invitations, chats and the records needed to enforce access. Older installations can retain MongoDB as a migration source. Collecting an email code for school admission or a legacy account is separate from signing in to X-Center ID.
 
-# 📋 Roadmap
-<details>
-<summary>✔️ Completed</summary>
+The app keeps local copies for offline use. Restricted assignments require a current connection. Push and email delivery involve the configured providers. Local study models are optional. See [storage and sync](docs/SYNC.md), [permissions and retention](docs/SECURITY.md) and [migration](docs/XCENTER_ID.md) before hosting a school.
 
-* ✔️ React native app project and layouts
-* ✔️ Database models
-* ✔️ Setup page
-* ✔️ Base app components (alerts, lists, etc.)
-* ✔️ User account (OTP, automatically managed signup/login, data sync)
-* ✔️ Classes
-* ✔️ Class invites
-* ✔️ Subject creation
-* ✔️ Lesson creation + adding to subject
-* ✔️ Communication creation + adding to subject
-* ✔️ Homework creation + adding to subject
-* ✔️ First app optimization review (fix all warnings and optimize views)
-* ✔️ Calendar page
-* ✔️ Setting for language switching
-* ✔️ Setting for notification handling
-* ✔️ Server updates for other components
-* ✔️ Revise server code, check permissions (minor milestone)
-* ✔️ Tomorrow page
-* ✔️ App themes!
-* ✔️ Custom app icons!
-* ✔️ App lock
-* ✔️ Confirmations for communications (accept, deny, message)
-* ✔️ Week schedule
-* ✔️ (Teacher) List comunication responses
-* ✔️ File upload support (toggle in server .env)
+## Run locally
 
-</details>
+Use Node.js 24 and npm. The Expo 58 application and the Express server have separate lockfiles. From the repository root, run these commands to open the offline class.
 
-<details open>
-<summary>⚙️ In progress</summary>
-
-* ⚙️ Resources (links to websites or files)
-* ⚙️ Scheduled exams (important milestone)
-    * Also add specific users only scheduled exams (Special Educational Needs (SEN) / Disturbi Specifici Apprendimento (DSA))
-* 🛠️ (Heavy work, will stay here for a while) Offline app usage
-
-</details>
-
-<details>
-<summary>✧ Future</summary>
-
-* ✧ Local unsynced class (for not logged in users)
-* ✧ Add logout logic (invalid user token)
-* ✧ User grades
-    * Find required grade (or grade pair) to reach a goal.
-* ✧ Second app optimization review (fix all warnings and optimize views)
-    * While reviewing, add custom themes & custom app icon
-* ✧ Request switching account to teacher in-app
-* ✧ In-app feedback and feature requests page
-* ✧ App animations (for alerts and custom made components)
-* ✧ System calendar integration
-* ✧ Get platform licenses (important milestone, publish to testflight and distribute beta apks)
-* ✧ Push notifications
-* ✧ Add passkey and security key login support
-* ✧ Account token revocation
-* ✧ Search tab (crawl through the whole app data locally)
-* ✧ Local LLM integration with search tab 
-    * No results: find potential matches with LLM
-    * Found results: generate related content
-    * Manage study sessions + record progress
-    * Homework generator (exercises on topic -> pdf output) -> Include guided exercises, scaling to more difficult exercises.
-    * Topic summary from uploaded resources
-    * Summarize arguments where user is less prepared (based on grades)
-* ✧ File Uploads (client side)
-* ✧ Page filters (filter homework/lessons/... by subject, date, etc)
-* ✧ Custom database hosting (huge milestone, manage your own servers through desktop tauri app, integrate with main app with server code)
-    * Add hashing, trust certificates, client challenges, and as many security measures as possible to prevent server tampering.
-* ✧ Add own homework & exams (for class & subject, save in user data). NOT GRADES!
-* ✧ Parent accounts
-* ✧ Create schools
-    * Check school's institutional email address with OTP code (only one user per email for maximum security)
-    * Use QR verification to check if a user is actually from the school (1 minute validity)
-    * School events page
-    * Documents & modules (for school purposes)
-    * Admin Dashboard
-* ✧ Presence register
-* ✧ App Admin Dashboard
-    * Find users, schools, classes (can't read data)
-    * Disable user accounts, delete schools, classes.
-* ✧ In-app class/school feed + DM chats
-* ✧ App home screen quick actions (hold app icon)
-
-</details>
-
-<details>
-<summary>? Ideas</summary>
-
-* ? Integrate with personal assistant (Siri/Gemini/...) (Not supported with standard Expo)
-* ? Bridgefy / BLE integration for mesh network (upload and receive encrypted packets hotspot-like)
-
-</details>
-
-# 💾 Data Usage
-School Manager does not share any user data outside of the app.
-
-App data is hosted with MongoDB Atlas, and as of right now, the actual API endpoint is hosted on Render, using Resend for mailing.
-App data is currently not encrypted. Avoid storing sensitive information.
-
-Accounts do not use passwords. The sole verification method is OTP codes, effectively dropping account security management to your mailing service.
-
-I do not take responsibility for DB data leaks;
-
-If you're going to host your own server, it is up to you to ensure updating the server to the latest version. If a data leak occurs because of an outdated server, the responsibility falls upon yourself.
-
-# 🛠️ Building
-You can build the web and mobile versions of the app with expo.
-
-If you want to build the tauri app, you will need the rust framework installed, and install the cargo-tauri package.
-
-## 📖 Requirements
-* NodeJS and NPM (tested with Node v24.14, NPM v11.9)
-* To build for desktop, check out [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/)
-* To build for mobile locally, check out [Expo's prerequisites](https://docs.expo.dev/guides/local-app-overview/#prerequisites).
-    * For iOS you will need X-Code with the iOS runtime.
-    * For Android you will need Android Studio with SDK 35.
-* To build for web, you don't need anything extra. Hooray!
-
-> ⚙️ Remember to run `npm i` on both the `/app/` directories and the `/server/` directories.
-
-### 🔐 .env file
-> ⚠️ When running locally, remember to define the environment variables for your MongoDB, and nodemailer/resend transports.
-> It is recommended to use resend instead of the local icloud transporter.
-
-Required fields:
-```env
-BRANCH=test
-PORT=3000
-
-MONGODB_URI="mongodb+srv://..."
-JWT_SECRET="******************************"
-RESEND_API_KEY=******************************
-
-EMAIL_SEND_MODE=resend
-ICLOUD_NODEMAILER_USER=user@icloud.com
-```
-
-## 🌎 Web
-After installing Node, NPM, and run `npm i`, you can build for web with this command:
 ```sh
-cd ./app/ && npm run export:web
+cd app
+npm ci
+npm run web
 ```
-You will find the output files in the `./app/dist/` folder.
 
-## 🖥️ Desktop
-After installing Node, NPM, cargo-tauri, and run `npm i`, you can build the app with:
-```sh
-cd ./app/ && npm run desktop
-```
-You will find the output files in the `./app/src-tauri/target/` folder.
+For shared features, use an isolated registration and follow the [API configuration](docs/XCENTER_ID.md) and [hosting instructions](docs/HOSTING.md). In a second terminal, run `cd server`, `npm ci` and `npm start` after configuring that environment. Keep all private credentials on the server. An ordinary local HTTP server cannot complete a registered HTTPS callback.
 
-## 📱 Android & iOS
-After installing Node, NPM and required SDKs, you can build a development build with:
-```sh
-cd ./app/ && npx expo run <platform>
-```
-This will launch the simulator with a development build.
+| Target | Command from `app/` | Requirements |
+| --- | --- | --- |
+| Web and PWA | `npm run export:web`, then `npm run preview` | Serves the export from `dist/` on loopback |
+| Android | `npm run android` | Configured Android SDK, JDK and device or emulator |
+| iOS | `npm run ios` | macOS, compatible Xcode and target runtime |
+| Desktop | `npm run desktop` | [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and the Tauri 2 CLI |
 
-If you have `eas-cli` installed (`npm i -g eas-cli`), you can also build locally with:
-```sh
-cd ./app/ && eas build --platform <platform> --local
-```
-* Valid platforms are `ios` and `android`.
-* Remove the `--local` flag to build on EAS Cloud.
-> ⚠️ You will need a MacOS device to build locally for iOS.
+Use a development build for native features. The [testing guide](docs/TESTING.md) explains how to run isolated checks without contacting real classrooms. The [release guide](docs/RELEASES.md) covers packaging, signing and delivery.
 
 # 🤝 Contributing
 Contributions are welcome.
 
-Before submitting a pull request:
-* Test your changes locally  
-* Describe the changes clearly  
-* Avoid submitting large unreviewed changes  
+Before submitting a pull request, test the change locally and describe its scope and results.
+
 Pull requests that significantly change behavior should be discussed in an issue first.
 
 # ✉️ Contacts
@@ -260,5 +111,4 @@ You can contact me at this email address, for questions, feedback, or any other 
 **xarber@xcenter.it**
 
 # 📄 License
-This project is licensed under the AGPL-3.0 License.
-See the LICENSE file for details.
+This project is licensed under [AGPL-3.0-only](LICENSE).

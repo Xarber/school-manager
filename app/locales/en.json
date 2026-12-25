@@ -142,6 +142,10 @@
             "title": "Notices and assignments",
             "description": "Ask for a private reply to a notice or share a lesson or assignment with selected students."
         },
+        "recovery": {
+            "title": "Recover deleted work",
+            "description": "Restore a class, subject, lesson or assignment if you remove it by mistake."
+        },
         "progress": {
             "title": "Grades and attendance",
             "description": "Review attendance and find the next grade or pair of grades you need to reach a target."

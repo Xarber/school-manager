@@ -10,7 +10,7 @@ School Manager is an Expo/React Native application and Express API for managing 
 
 The existing application entry points are `app/app/_layout.tsx`, `app/app/index.tsx`, and `server/index.js`. Dependencies are installed independently in the app and server using their npm lockfiles. Reuse the existing release branches and workflows. Do not launch release builds until the active queue meets the build gate.
 
-The context baseline is in progress; the queue tracks outstanding verification.
+Use Node 24 and run `npm ci` in both `app` and `server`. The [client guide](../app/README.md) covers the guest preview, native requirements, navigation and test commands. Run `npm run lint` and `npm run test:coverage` separately in each package and `npm run typecheck` in `app`. The browser lab uses isolated identities. The [queue](ACTIVE_TASKS.md) tracks remaining device, service and release checks.
 
 - [Independent server hosting and trust](HOSTING.md)
 - [API and permission boundaries](API.md)
