@@ -90,9 +90,13 @@ async function collect(browser, origin, device, locale, theme) {
 }
 
 async function main() {
-    const origin = localPreview(process.env.SCHOOL_PREVIEW);
     const browser = await launch();
+    let preview;
     try {
+        if (process.argv.includes("--from-export")) {
+            preview = await require("./preview").preview(process.env.SCHOOL_EXPORT || "dist");
+        }
+        const origin = localPreview(preview?.origin || process.env.SCHOOL_PREVIEW);
         const batch = [];
         for (const device of Object.keys(viewports)) {
             for (const locale of ["en", "it"]) {
@@ -102,6 +106,7 @@ async function main() {
         record(batch);
         inspect(false);
     } finally {
+        preview?.close();
         await browser.close();
     }
 }

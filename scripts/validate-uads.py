@@ -152,7 +152,7 @@ def gates():
     for name in ("marketingVersionSource", "buildIdentitySource", "releaseWorkflow", "history", "releaseData", "screenshots"):
         if not local_file(metadata[name]):
             errors.append("Missing release source: " + name)
-    for project, needed in (("app", ("lint", "typecheck", "test:coverage", "test:browser-session", "screenshots")),
+    for project, needed in (("app", ("lint", "typecheck", "test:coverage", "test:browser-session", "test:web", "export:web", "capture:web", "screenshots")),
                             ("server", ("lint", "test:coverage"))):
         item = read(project + "/package.json")
         if item.get("license") != "AGPL-3.0-only":

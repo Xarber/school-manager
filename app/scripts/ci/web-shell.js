@@ -25,10 +25,15 @@ function publicAsset(filename) {
         || /^assets\/[\w./@+-]+\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(filename);
 }
 
-function pageMetadata(html) {
+function pageMetadata(html, identity) {
     if (html.includes('name="school-manager"')) return html;
+    const { revision, deployment } = identity;
+    if (revision) assert.match(revision, /^[a-f0-9]{40}$/);
+    if (deployment) assert.match(deployment, /^[a-z0-9]{4,24}$/);
     const metadata = [
         '<meta name="school-manager" content="' + draft.identity + '">',
+        ...(revision ? ['<meta name="school-manager-revision" content="' + revision + '">'] : []),
+        ...(deployment ? ['<meta name="school-manager-deployment" content="' + deployment + '">'] : []),
         '<title>School Manager</title>',
         '<meta name="description" content="Plan your timetable, homework, lessons and oral exams. Start offline or join a shared class with X-Center ID.">',
         '<meta name="theme-color" content="#5543bd">',
@@ -49,9 +54,9 @@ function pageMetadata(html) {
             + '<a href="https://github.com/Xarber/school-manager#readme">Quick-start guide</a></noscript>');
 }
 
-function prepare(input) {
+function prepare(input, identity = {}) {
     assert.ok(input.has("index.html") && worker.includes(marker), "Missing index or worker template");
-    const html = pageMetadata(input.get("index.html").toString("utf8"));
+    const html = pageMetadata(input.get("index.html").toString("utf8"), identity);
     assert.ok(html.includes('name="school-manager"') && /<script\b[^>]*src=/i.test(html), "Missing web entry point");
     input.set("index.html", Buffer.from(html));
     const files = [];
@@ -86,7 +91,9 @@ function write(directory) {
         const filename = path.relative(root, full).split(path.sep).join("/");
         if (publicAsset(filename)) files.set(filename, fs.readFileSync(full));
     }
-    const result = prepare(files);
+    const result = prepare(files, {
+        revision: process.env.BUILD_COMMIT || process.env.GITHUB_SHA, deployment: process.env.SCHOOL_DEPLOYMENT,
+    });
     fs.writeFileSync(path.join(root, "index.html"), result.html);
     fs.writeFileSync(path.join(root, "service-worker.js"), result.code);
     console.log(JSON.stringify({ shell: result.id, files: result.files.length, bytes: result.total }));

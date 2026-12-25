@@ -1,104 +1,64 @@
-name: EAS Update and Web Deploy
-run-name: "Deploy ${{ github.ref_name }} • ${{ github.sha }}"
+name: Deliver verified web and Expo updates
 
 on:
-  push:
-    branches:
-      - master
-      - development
-      - alpha
-      - beta
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      EXPO_TOKEN:
+        required: true
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref_type == 'branch' && contains(fromJSON('["master","beta","alpha","development"]'), github.ref_name)
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EXPO_NO_TELEMETRY: '1'
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 26
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
-
-      - name: Install dependencies
-        working-directory: app
-        run: npm ci
-
-      - uses: expo/expo-github-action@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          eas-version: latest
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          path: app
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-${{ github.sha }}
+          path: app/dist
+      - run: node scripts/ci/web-candidate.js
+      - run: npm ci
+      - name: Configure the pinned Expo CLI for the existing project
+        uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
+        with:
+          eas-version: '28.5.0'
           token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Configure deployment
-        id: config
-        shell: bash
-        run: |
-          case "$GITHUB_REF_NAME" in
-            master)
-              echo "channel=release" >> "$GITHUB_OUTPUT"
-              echo "environment=production" >> "$GITHUB_OUTPUT"
-              echo "prod=true" >> "$GITHUB_OUTPUT"
-              echo "web_alias=" >> "$GITHUB_OUTPUT"
-              ;;
-            beta)
-              echo "channel=beta" >> "$GITHUB_OUTPUT"
-              echo "environment=preview" >> "$GITHUB_OUTPUT"
-              echo "prod=false" >> "$GITHUB_OUTPUT"
-              echo "web_alias=beta" >> "$GITHUB_OUTPUT"
-              ;;
-            alpha)
-              echo "channel=alpha" >> "$GITHUB_OUTPUT"
-              echo "environment=preview" >> "$GITHUB_OUTPUT"
-              echo "prod=false" >> "$GITHUB_OUTPUT"
-              echo "web_alias=alpha" >> "$GITHUB_OUTPUT"
-              ;;
-            development)
-              echo "channel=development" >> "$GITHUB_OUTPUT"
-              echo "environment=development" >> "$GITHUB_OUTPUT"
-              echo "prod=false" >> "$GITHUB_OUTPUT"
-              echo "web_alias=development" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "Unsupported branch: $GITHUB_REF_NAME"
-              exit 1
-              ;;
-          esac
-
-      - name: Export app
-        working-directory: app
-        run: npm run export:web
-
-      - name: Deploy web
-        working-directory: app
-        shell: bash
-        run: |
-          if [ "${{ steps.config.outputs.prod }}" = "true" ]; then
-            eas deploy \
-              --prod \
-              --environment "${{ steps.config.outputs.environment }}" \
-              --non-interactive
-          else
-            eas deploy \
-              --alias "${{ steps.config.outputs.web_alias }}" \
-              --environment "${{ steps.config.outputs.environment }}" \
-              --non-interactive
-          fi
-
-      - name: Publish update
-        working-directory: app
-        run: |
-          eas update \
-            --channel "${{ steps.config.outputs.channel }}" \
-            --environment "${{ steps.config.outputs.environment }}" \
-            --message "${{ github.ref_name }} • ${{ github.sha }}" \
-            --non-interactive
+      - name: Verify the stage, move the alias and check both mobile platforms
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/deliver.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: delivery-${{ github.sha }}-${{ github.run_attempt }}
+          path: app/delivery-receipt.json
+          if-no-files-found: error

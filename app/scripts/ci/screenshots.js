@@ -96,15 +96,19 @@ function current(entry, head) {
     }
 }
 
-function inspect(release) {
+function inspect(release, webOnly = false) {
     const names = new Set();
     const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: app, encoding: "utf8" }).trim();
     let stale = 0;
+    let staleWeb = 0;
     for (const item of data.captures) {
         if (names.has(item.file) || !/^tour-[\w-]+\.png$/.test(item.file)) throw new Error("Invalid capture path.");
         names.add(item.file);
         verify(item, fs.readFileSync(path.join(directory, item.file)));
-        if (!current(item, head)) stale++;
+        if (!current(item, head)) {
+            stale++;
+            if (item.device.startsWith("web")) staleWeb++;
+        }
     }
     if (registry() !== fs.readFileSync(index, "utf8")) throw new Error("Inconsistent screenshot registry.");
     const pending = [];
@@ -117,12 +121,15 @@ function inspect(release) {
     }
     console.log(JSON.stringify({ revision: head, version, total: names.size, stale, pending }));
     if (release && (stale || pending.length)) throw new Error("Release screenshot review incomplete.");
+    if (webOnly && (staleWeb || pending.some(row => row.device.startsWith("web")))) {
+        throw new Error("Web screenshot review incomplete.");
+    }
 }
 
 if (require.main === module) {
     if (process.argv[2] === "--import") importZip(process.argv[3]);
     if (process.argv[2] === "--index") record([]);
-    inspect(process.argv.includes("--release"));
+    inspect(process.argv.includes("--release"), process.argv.includes("--web"));
 }
 
 module.exports = { record, verify, imageName, inspect };

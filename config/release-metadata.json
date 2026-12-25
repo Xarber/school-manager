@@ -10,6 +10,15 @@
   },
   "releaseWorkflow": ".github/workflows/releases.yaml",
   "publication": "draft",
+  "webHosting": {
+    "domain": "schoolmanager.expo.app",
+    "previous": {
+      "stable": "l357tu6ohf",
+      "beta": "zf0w5ca6jh",
+      "alpha": "b7awyqb677",
+      "development": "w9vebnnwi9"
+    }
+  },
   "history": "app/data/publishedReleases.json",
   "releaseData": "app/data/releaseDraft.json",
   "screenshots": "app/assets/images/screenshots.json",

@@ -11,6 +11,10 @@ on:
         type: choice
         options: [local, cloud]
         default: local
+      deliver:
+        description: Deliver web and OTA after validation on an established channel
+        type: boolean
+        default: false
 
 concurrency:
   group: releases-${{ github.ref }}
@@ -55,8 +59,61 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  android:
+  web:
+    name: Export, capture and test the web client
     needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - run: node scripts/ci/web-candidate.js
+      - run: npm ci
+      - run: npm ci --prefix ../server --ignore-scripts
+      - name: Capture the candidate's isolated web screens
+        run: |
+          npm run export:web
+          npm run capture:web -- --from-export
+          node scripts/ci/screenshots.js --web
+      - name: Require complete device captures for release and OTA channels
+        if: github.ref_name != 'development'
+        run: node scripts/ci/screenshots.js --release
+      - name: Include captures and exercise the final PWA
+        run: |
+          npm run export:web
+          npm run test:web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            app/data/captureIndex.ts
+            app/assets/images/screenshots.json
+            app/assets/images/tour-*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-${{ github.sha }}
+          path: app/dist
+          overwrite: true
+          if-no-files-found: error
+
+  android:
+    needs: [prepare, web]
     if: needs.prepare.outputs.changed == 'true'
     strategy:
       fail-fast: false
@@ -82,6 +139,10 @@ jobs:
         with:
           name: build-context-${{ github.sha }}
           path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          path: app
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -133,7 +194,7 @@ jobs:
           if-no-files-found: error
 
   unsigned_ios:
-    needs: prepare
+    needs: [prepare, web]
     if: needs.prepare.outputs.changed == 'true'
     runs-on: xcode-27
     timeout-minutes: 120
@@ -154,6 +215,10 @@ jobs:
         with:
           name: build-context-${{ github.sha }}
           path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          path: app
       - run: npm ci
       - run: node scripts/ci/package-native.js ipa
       - name: Compile physical device binary without a signing identity
@@ -182,7 +247,7 @@ jobs:
           if-no-files-found: error
 
   simulator:
-    needs: prepare
+    needs: [prepare, web]
     if: needs.prepare.outputs.changed == 'true'
     runs-on: ${{ needs.prepare.outputs.mode == 'cloud' && 'ubuntu-latest' || 'xcode-27' }}
     timeout-minutes: 120
@@ -203,6 +268,10 @@ jobs:
         with:
           name: build-context-${{ github.sha }}
           path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          path: app
       - run: npm ci
       - run: node scripts/ci/package-native.js simulator
       - name: Prepare simulator profile
@@ -241,6 +310,10 @@ jobs:
         with:
           name: build-context-${{ github.sha }}
           path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: onboarding-${{ github.sha }}
+          path: app
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -323,3 +396,18 @@ jobs:
           if-no-files-found: error
           overwrite: true
           path: app/.ci/draft-receipt.json
+
+  deliver:
+    name: Deliver the tested revision
+    needs: [quality, prepare, web, draft]
+    # The native jobs are skipped only for an existing compatible runtime.
+    if: >-
+      always() && !cancelled() &&
+      (github.event_name == 'push' || inputs.deliver) &&
+      needs.quality.result == 'success' && needs.prepare.result == 'success' &&
+      needs.web.result == 'success' &&
+      ((needs.prepare.outputs.changed == 'true' && needs.draft.result == 'success') ||
+       (needs.prepare.outputs.changed == 'false' && needs.draft.result == 'skipped'))
+    uses: ./.github/workflows/updates.yaml
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
