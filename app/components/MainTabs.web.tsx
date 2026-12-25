@@ -25,7 +25,7 @@ function Sidebar(props: BottomTabBarProps) {
         </View>
     );
     return (
-        <View style={[styles.sidebar, { backgroundColor: theme.type === "dark" ? "#111824" : "#f4f6fb",
+        <View testID="web-sidebar" style={[styles.sidebar, { backgroundColor: theme.type === "dark" ? "#111824" : "#f4f6fb",
             borderColor: theme.card }]}>
             {isDesktop ? logo : (
                 <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("introduction.landing.return")}
@@ -73,7 +73,12 @@ export default function MainTabs() {
 const styles = StyleSheet.create({
     sidebar: { width: 232, padding: 12, borderRightWidth: 1 },
     logo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 16 },
-    rail: { flex: 1, backgroundColor: "transparent", borderRightWidth: 0, paddingHorizontal: 0 },
-    item: { minHeight: 48, borderRadius: 12, marginBottom: 4, paddingHorizontal: 8 },
-    label: { fontSize: 16, fontWeight: "500" },
+    // Expo sizes a standalone rail against the entire window. In this layout
+    // the logo and the tabs share a narrower column with its own inset.
+    rail: {
+        flex: 1, width: "100%", minWidth: 0, paddingStart: 0, paddingEnd: 0,
+        backgroundColor: "transparent", borderRightWidth: 0,
+    },
+    item: { marginBottom: 4 },
+    label: { fontSize: 16, fontWeight: "500", lineHeight: 34 },
 });

@@ -26,6 +26,7 @@
     "typecheck": "tsc --noEmit",
     "screenshots": "node scripts/ci/screenshots.js",
     "capture:web": "node scripts/ci/capture-web.js",
+    "test:web": "node --test scripts/ci/browser-app.test.js",
     "test:browser-session": "node --test scripts/ci/browser-session.test.js",
     "preview": "node scripts/ci/preview.js"
   },
