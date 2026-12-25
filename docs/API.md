@@ -106,3 +106,11 @@ The scheduled exam endpoints use the same opening rules on creation and on later
 ## Classwork revisions and reservations
 
 Teacher edits to `classes/homework/update` and `classes/lessons/update` include the current `_revision` and a mutation ID. Ordinary text edits preserve the audience and bookings. An attached booking prevents deleting the lesson or changing its scheduled type. A teacher can remove a date only after clearing its seats or moving everyone to another date in the same revision. Closing the schedule requires an empty roster and matching schedule revision. A subject referenced by timetable periods or containing assignments or materials cannot be detached. A conflict returns 409.
+
+### Class trash and leaving a class
+
+Managed deletes are recoverable. POST to `classes/delete` or `classes/{subjects,lessons,homework,comunications,materials}/delete` with that record's ID field and the displayed `_revision`. Only a current class teacher can remove shared work. The server conditionally archives the single service record, keeping its ID, membership, attachments, restricted audience and original links. Class listings, single-item readers, booking and notification authorization ignore archived records. A class archive also hides all its descendants. No personal X-Center ID data is erased.
+
+`classes/trash` with a class ID lists only that class's recoverable records for teachers. Without it, it lists the teacher's archived classes from their own bookmarks. POST the same ID field and current trash revision to the matching `restore` route. Restore the parent first. An administrative hold is reversible only through administration. These are service records retained for recovery, with no automatic purge.
+
+A 409 can indicate a changed revision, issued grade, timetable conflict, unclosed booking or linked classwork. No records are cascaded away. Close an empty booking via `classes/scheduled/delete` with the schedule revision. A student or an additional teacher can use `classes/leave` with `classid` and `_revision`. Only the caller's membership and priority flag are removed. A remaining teacher, reassignment of subjects and cancellation of the caller's future reservations are required where relevant. Rejoining requires a valid invitation. Existing results stay in the school register.

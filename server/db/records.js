@@ -2,14 +2,15 @@ const crypto = require('node:crypto');
 const { readPrivate, updatePrivate } = require('./privateData');
 
 class RequestError extends Error {
-    constructor(status, message) {
+    constructor(status, message, code) {
         super(message);
         this.status = status;
+        this.code = code;
     }
 }
 
-function requireValue(condition, status = 400, message = 'Check the supplied information.') {
-    if (!condition) throw new RequestError(status, message);
+function requireValue(condition, status = 400, message = 'Check the supplied information.', code) {
+    if (!condition) throw new RequestError(status, message, code);
 }
 
 function identifier(value) {
@@ -112,7 +113,7 @@ function endpoint(handler) {
             if (!res.headersSent) res.json({ success: true, ...result });
         } catch (error) {
             if (res.headersSent) return next(error);
-            if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
+            if (error instanceof RequestError) return res.status(error.status).json({ error: error.message, code: error.code });
             if (error.name === 'ZodError' || error.name === 'ValidationError') {
                 return res.status(400).json({ error: 'Check the supplied information.' });
             }

@@ -7,6 +7,7 @@ router.use('/hosting', hosting);
 router.use(enforcePolicy);
 router.use(require('./privateAccount').router);
 router.use(require('./classes/registry').router);
+router.use('/classes', require('./classes/trash'));
 router.use('/classes/scheduled', require('./classes/bookings').router);
 router.use('/classes', require('./classes/register').router);
 router.use('/invitation', require('./classes/access'));

@@ -2,13 +2,13 @@ const express = require('express');
 const { announce } = require('../../pushWorker');
 const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
-const { membership, itemAccess, present } = require('../../classAccess');
+const { membership, itemAccess, present, children } = require('../../classAccess');
 const { validateSlots } = require('./bookings');
 const { advance } = require('../../bookingPolicy');
 const { memberName } = require('../../principals');
 const { readPrivate } = require('../../privateData');
 const {
-    amend, all, get, create, replace, objectId, endpoint, requireValue, text, checkRevision, stamped,
+    amend, all, create, replace, objectId, endpoint, requireValue, text, checkRevision, stamped,
 } = require('../../records');
 
 const router = express.Router();
@@ -161,14 +161,12 @@ router.post('/classes/update', endpoint(async req => {
     const next = { ...root.data, ...stamped(root.data, req.body, principal.id) };
     if (req.body.name !== undefined) next.name = text(req.body.name, 30);
     if (req.body.notes !== undefined) next.notes = z.array(z.string().max(500)).max(30).parse(req.body.notes);
-    if (req.body.schedule !== undefined) next.schedule = validateWeek(req.body.schedule, root.data.subjects);
+    if (req.body.schedule !== undefined) {
+        const subjects = await children(service, root, 'subjects');
+        next.schedule = validateWeek(req.body.schedule, subjects.filter(item => !item.data.archived).map(item => item.id));
+    }
     const saved = await replace(service, 'classes', root, next);
     return { data: await present(req, saved, 'classes', true), revision: saved.revision };
-}));
-
-router.post('/classes/delete', endpoint(async req => {
-    const { root } = await membership(req, req.body.classid, true);
-    await replace(req.provider.service, 'classes', root, { ...root.data, archived: true, editedAt: Date.now() });
 }));
 
 router.post('/users/get', endpoint(async req => {
@@ -220,13 +218,15 @@ async function listItems(req, kind) {
     }
     const { root, teacher } = await membership(req, classid);
     if (kind === 'comunications') {
-        return Promise.all(root.data.comunications.map(async id => showPost(req, await get(service, kind, id), teacher)));
+        const posts = await children(service, root, kind);
+        return Promise.all(posts.filter(post => !post.data.archived).map(post => showPost(req, post, teacher)));
     }
+    const subjects = (await children(service, root, 'subjects')).filter(item => !item.data.archived);
     if (kind === 'subjects') {
-        return Promise.all(root.data.subjects.map(async id => present(req, await get(service, kind, id), kind, teacher)));
+        return Promise.all(subjects.map(item => present(req, item, kind, teacher)));
     }
     requireValue(kind === 'homework' || kind === 'lessons');
-    return Promise.all(root.data.subjects.map(async subjectid => ({
+    return Promise.all(subjects.map(async ({ id: subjectid }) => ({
         subjectid, data: await listItems({ ...req, body: { subjectid } }, kind),
     })));
 }
@@ -248,7 +248,11 @@ for (const [kind, definition] of Object.entries(definitions)) {
         const { service } = req.provider;
         const subjectid = ['lessons', 'homework', 'materials'].includes(kind) ? req.body.subjectid : null;
         if (kind === 'lessons' || kind === 'homework') requireValue(subjectid);
-        if (subjectid) requireValue(root.data.subjects.includes(subjectid), 403);
+        if (subjectid) {
+            requireValue(root.data.subjects.includes(subjectid), 403);
+            const { item } = await itemAccess(req, 'subjects', subjectid, true);
+            requireValue(item.data.classid === root.id, 403);
+        }
         const data = fieldsFor(kind, req.body, root.data, req.user.userinfo_id);
         const _id = objectId();
         // Publish the subject link last. No student can reach half of a
@@ -290,20 +294,6 @@ for (const [kind, definition] of Object.entries(definitions)) {
             ...item.data, ...fields, ...stamped(item.data, req.body, principal.id),
         });
         return { data: await present(req, saved, kind, true), revision: saved.revision };
-    }));
-
-    router.post(route + '/delete', endpoint(async req => {
-        const { item, parent } = await itemAccess(req, kind, req.body[definition.key], true);
-        const { service } = req.provider;
-        if (kind === 'lessons') requireValue(!item.data.schedule, 409, 'Close the booking first.');
-        if (kind === 'subjects') {
-            requireValue(!item.data.homework?.length && !item.data.lessons?.length && !item.data.material?.length
-                && !parent.data.schedule?.some(day => day.hours.some(hour => hour.subjects.includes(item.id))),
-                409, 'This subject is still in use.');
-        }
-        await replace(service, item.data.subjectid ? 'subjects' : 'classes', parent, {
-            ...parent.data, [relation]: parent.data[relation].filter(id => id !== item.id), editedAt: Date.now(),
-        });
     }));
 }
 

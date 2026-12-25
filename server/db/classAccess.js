@@ -1,4 +1,5 @@
-const { get, requireValue, versioned } = require('./records');
+const { get, identifier, requireValue, versioned } = require('./records');
+const { readPrivate } = require('./privateData');
 const { canViewLesson, visibleLesson } = require('./examAudience');
 const { memberName } = require('./principals');
 
@@ -12,7 +13,7 @@ async function membership(req, classid, teacherOnly = false) {
     return { root, teacher };
 }
 
-async function itemAccess(req, kind, id, teacherOnly = false) {
+async function itemAccess(req, kind, id, teacherOnly = false, archived = false) {
     const service = req.provider.service;
     const item = await get(service, kind, id);
     const { root, teacher } = await membership(req, item.data.classid, teacherOnly);
@@ -20,50 +21,59 @@ async function itemAccess(req, kind, id, teacherOnly = false) {
     if (item.data.subjectid) {
         requireValue(root.data.subjects.includes(item.data.subjectid), 404);
         parent = await get(service, 'subjects', item.data.subjectid);
-        requireValue(parent.data.classid === root.id, 404);
+        requireValue(!parent.data.archived && parent.data.classid === root.id, 404);
     }
     const relation = kind === 'materials' ? 'material' : kind;
-    requireValue(!item.data.archived && parent.data[relation]?.includes(id), 404, 'Item no longer belongs to this class.');
+    requireValue(Boolean(item.data.archived) === archived && (!archived || teacher)
+        && parent.data[relation]?.includes(id), 404, 'Item no longer belongs to this class.');
     if (kind === 'lessons' || kind === 'homework') {
         requireValue(canViewLesson(item.data, req.user.userinfo_id, teacher, root.data.priorityStudents), 404);
     }
     return { item, teacher, parent, root };
 }
 
-async function visibleIds(req, kind, ids = [], teacher, root, parent) {
-    if (teacher || !ids.length) return ids;
-    const visible = [];
-    // Bound fan-out when reopening classes with a long lesson history.
+// A deletion changes just the child's revision. Keeping its original link
+// allows recovery, and a partial network write cannot orphan a class record.
+async function children(service, parent, kind) {
+    const relation = kind === 'materials' ? 'material' : kind;
+    const ids = parent.data[relation] || [];
+    const records = [];
+    const subject = parent.data.classid ? parent.id : null;
+    const classid = parent.data.classid || parent.id;
     for (let start = 0; start < ids.length; start += 8) {
-        const batch = await Promise.all(ids.slice(start, start + 8).map(async id => {
-            try {
-                const { data } = await get(req.provider.service, kind, id);
-                if (data.archived || data.classid !== root.id || (parent && data.subjectid !== parent)) return;
-                if (canViewLesson(data, req.user.userinfo_id, false, root.data.priorityStudents)) return id;
-            } catch (error) {
-                if (error.status !== 404) throw error;
-            }
-        }));
-        visible.push(...batch.filter(Boolean));
+        const batch = await Promise.all(ids.slice(start, start + 8).map(id => readPrivate(service, kind, identifier(id))));
+        for (const record of batch) {
+            if (record?.data.classid === classid && (record.data.subjectid || null) === subject) records.push(record);
+        }
     }
-    return visible;
+    return records;
+}
+
+async function visibleIds(req, parent, kind, teacher, root) {
+    const rows = await children(req.provider.service, parent, kind);
+    return rows.filter(({ data }) => !data.archived && (
+        !['lessons', 'homework'].includes(kind)
+        || canViewLesson(data, req.user.userinfo_id, teacher, root.data.priorityStudents)
+    )).map(item => item.id);
 }
 
 async function present(req, record, kind, teacher) {
     const service = req.provider.service;
     const { lastEdit, administration, priorityStudents, ...data } = versioned(record);
     if (kind === 'lessons' || kind === 'homework') return visibleLesson(data, teacher);
-    if (!teacher && (kind === 'subjects' || kind === 'classes')) {
-        const root = kind === 'classes' ? record : (await membership(req, data.classid)).root;
-        const parent = kind === 'subjects' ? record.id : null;
-        data.lessons = await visibleIds(req, 'lessons', data.lessons, teacher, root, parent);
-        data.homework = await visibleIds(req, 'homework', data.homework, teacher, root, parent);
+    if (kind === 'subjects' || kind === 'classes') {
+        const root = kind === 'classes' || teacher ? record : (await membership(req, data.classid)).root;
+        data.lessons = await visibleIds(req, record, 'lessons', teacher, root);
+        data.homework = await visibleIds(req, record, 'homework', teacher, root);
+        data.material = await visibleIds(req, record, 'materials', teacher, root);
     }
     if (kind === 'classes') {
+        data.subjects = await visibleIds(req, record, 'subjects', teacher, record);
+        data.comunications = await visibleIds(req, record, 'comunications', teacher, record);
         const names = async ids => Promise.all(ids.map(id => memberName(service, id)));
         [data.teachers, data.students] = await Promise.all([names(data.teachers), names(data.students)]);
     }
     return data;
 }
 
-module.exports = { membership, itemAccess, present };
+module.exports = { membership, itemAccess, present, children };
