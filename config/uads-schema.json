@@ -98,7 +98,16 @@
         "serverSwitcher",
         "chat",
         "scheduledExams",
-        "verification"
+        "verification",
+        "study",
+        "notifications",
+        "resources",
+        "guestClass",
+        "administration",
+        "family",
+        "recoverableDeletion",
+        "appearance",
+        "sidebar"
       ],
       "additionalProperties": {
         "type": "object",

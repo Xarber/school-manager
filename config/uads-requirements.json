@@ -1236,7 +1236,8 @@
     "gate": "browser",
     "checks": [
       "app/tests/local-class.test.cjs",
-      "docs/EXPERIENCE.md"
+      "docs/EXPERIENCE.md",
+      "app/scripts/ci/browser-app.test.js"
     ],
     "dependencies": [
       "UADS-UI-017"
@@ -1254,7 +1255,9 @@
     "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
     "gate": "browser",
     "checks": [
-      "docs/TESTING.md"
+      "docs/TESTING.md",
+      "app/scripts/ci/browser-app.test.js",
+      "app/scripts/ci/browser-quality.js"
     ],
     "dependencies": [
       "UADS-UI-018"
@@ -1291,7 +1294,8 @@
     "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
     "gate": "browser",
     "checks": [
-      "app/tests/firstVisit.test.cjs"
+      "app/tests/firstVisit.test.cjs",
+      "app/scripts/ci/browser-app.test.js"
     ],
     "dependencies": [
       "UADS-UI-037"
@@ -1329,7 +1333,8 @@
     "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
     "gate": "browser",
     "checks": [
-      "app/components/MainTabs.web.tsx"
+      "app/components/MainTabs.web.tsx",
+      "app/scripts/ci/browser-app.test.js"
     ],
     "dependencies": [
       "UADS-PLAT-036"
@@ -1422,7 +1427,8 @@
     "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
     "gate": "browser",
     "checks": [
-      "app/components/ReleaseNotes.tsx"
+      "app/components/ReleaseNotes.tsx",
+      "app/scripts/ci/browser-app.test.js"
     ],
     "dependencies": [
       "UADS-REL-016"
@@ -1538,7 +1544,8 @@
     "gate": "browser",
     "checks": [
       "app/public/service-worker.js",
-      "app/scripts/ci/web-shell.js"
+      "app/scripts/ci/web-shell.js",
+      "app/scripts/ci/browser-app.test.js"
     ],
     "dependencies": [
       "UADS-PLAT-032"
@@ -1650,7 +1657,9 @@
     "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
     "gate": "browser",
     "checks": [
-      "config/performance-budgets.json"
+      "config/performance-budgets.json",
+      "app/scripts/ci/browser-app.test.js",
+      "app/scripts/ci/browser-quality.js"
     ],
     "dependencies": [
       "UADS-QA-042"
@@ -1804,6 +1813,65 @@
     "dependencies": [
       "UADS-CI-049",
       "UADS-REL-106"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-DATA-108",
+    "title": "Class recovery and academic records",
+    "section": 21,
+    "description": "Class recovery and academic records",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Test removal, restoration, stale changes, lost membership, protected grades, seats and local storage restarts",
+    "requiredEvidence": "Successful source workflow, exact revision and test or scan results",
+    "gate": "source",
+    "checks": [
+      "server/db/trash.test.js",
+      "app/tests/local-class.test.cjs",
+      "app/tests/record-hooks.test.cjs"
+    ],
+    "dependencies": [
+      "UADS-SEC-108"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-SEC-112",
+    "title": "Account-specific appearance isolation",
+    "section": 43,
+    "description": "Account-specific appearance isolation",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Verify exclusive and optional assignments, access control, account changes, ordinary-user visibility, stale settings and exit",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "server/db/appearance.test.js",
+      "app/tests/appearance.test.cjs",
+      "app/scripts/ci/browser-app.test.js"
+    ],
+    "dependencies": [
+      "UADS-SEC-106"
+    ],
+    "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
+  },
+  {
+    "id": "UADS-UI-107",
+    "title": "Responsive classroom actions",
+    "section": 17,
+    "description": "Responsive classroom actions",
+    "priority": "mandatory",
+    "applicability": "Required in the current School Manager scope.",
+    "verification": "Open a class, edit and delete an item, restore it, check permission boundaries and inspect uncluttered controls on narrow and wide layouts",
+    "requiredEvidence": "Browser, viewport, build identity and observed interaction results",
+    "gate": "browser",
+    "checks": [
+      "app/scripts/ci/browser-app.test.js",
+      "docs/EXPERIENCE.md"
+    ],
+    "dependencies": [
+      "UADS-DATA-108"
     ],
     "exceptionPolicy": "Record explicit, scoped approval and a review condition. Safety boundaries still apply."
   }

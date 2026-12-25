@@ -131,3 +131,11 @@ Run `npm run test:browser-session` from app after installing both packages. This
 The test passed in local Chrome on macOS with a partitioned HttpOnly cookie. It checked the marker, name, surname, username, photo, friend, logout, rejection of a subsequent read and one exchange. A simulated provider cannot attest to the real consent screen, passkey, security key, Safari or another device.
 
 After a web export, `npm run preview -- <output-directory>` serves only the specified export at 127.0.0.1. Choose a directory containing a prepared index and Expo static assets. It does not proxy the API. A user-opened preview uses its compiled server address. The automated lab is separate and always intercepts all hosts inside its isolated browser.
+
+## Browser candidate
+
+After the implementation gate, use both lockfiles, a Chrome installation and a prepared Expo export with the matching build revision. In `app`, `npm run test:web` starts the loopback browser lab for the selected `SCHOOL_EXPORT` (defaults to `dist`). The lab uses a real browser, local Express routes, a temporary test TLS certificate, synthetic records, an in-memory mailbox and a substitute issuer. Never point it at a live account. Origin and callback handling stay active. This is separate from the source-only session test.
+
+`scripts/ci/browser-quality.js` injects the installed test-only [Web Vitals library](https://github.com/GoogleChrome/web-vitals) before first paint. The short guest journey reports a Chromium lab sample, not field percentiles. Gzip sizes sum the initial script resources once each using the local files, excluding the offline worker's background transfers. Compare observations with `config/performance-budgets.json`. The client ships no measurement collector. Axe scans cover WCAG A and AA rules through 2.2. Review incomplete rules, keyboard operation, narrow and wide layouts, contrast, screen readers and physical controls separately.
+
+Run `npm run capture:web -- --from-export` on a clean revision, verify with `npm run screenshots -- --web`, then repeat web export and testing with the new images bundled. Preserve any missing native evidence in the ledger.

@@ -141,6 +141,21 @@
       "required": true,
       "implementation": "source",
       "source": "server/db/routes/family.js"
+    },
+    "recoverableDeletion": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/routes/classes/trash.js"
+    },
+    "appearance": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/AppearanceSettings.tsx"
+    },
+    "sidebar": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/MainTabs.web.tsx"
     }
   },
   "distribution": {
@@ -159,7 +174,7 @@
     "workflow": ".github/workflows/uads-quality.yml",
     "budgets": "config/performance-budgets.json",
     "release": "config/release-metadata.json",
-    "browser": "npm run test:browser-session"
+    "browser": "npm run test:browser-session && npm run test:web"
   },
   "requirements": [
     {
@@ -1008,6 +1023,24 @@
       "state": "blocked",
       "evidence": [],
       "reason": "No new publication authorized."
+    },
+    {
+      "id": "UADS-DATA-108",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-SEC-112",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
+    },
+    {
+      "id": "UADS-UI-107",
+      "applicability": "required",
+      "state": "pending",
+      "evidence": []
     }
   ],
   "exceptions": []

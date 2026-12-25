@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Test-only checks. Never install analytics or send browser measurements
+// from a student's device. Every page here uses the isolated browser lab.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { gzipSync } = require("node:zlib");
+const { web } = require("../../../config/performance-budgets.json");
+
+async function layout(page, name) {
+    await page.evaluate(() => document.fonts.ready);
+    const { width, viewport } = await page.evaluate(() => ({
+        width: document.documentElement.scrollWidth,
+        viewport: document.documentElement.clientWidth,
+    }));
+    assert.ok(width <= viewport + 1, name + " exceeds viewport by " + (width - viewport) + "px");
+}
+
+async function accessibility(page, name) {
+    await layout(page, name);
+    if (!await page.evaluate(() => Boolean(window.axe))) {
+        await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    }
+    const result = await page.evaluate(async () => {
+        const { violations, incomplete } = await window.axe.run(document, {
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+        });
+        return {
+            review: incomplete.map(item => item.id),
+            violations: violations.map(({ id, nodes }) => ({
+                id, count: nodes.length, example: nodes[0].target, reason: nodes[0].failureSummary,
+            })),
+        };
+    });
+    if (result.review.length) console.log(name, "manual checks:", result.review.join(", "));
+    assert.deepEqual(result.violations, [], name + ": " + JSON.stringify(result.violations));
+}
+
+async function measure(page, directory) {
+    const metrics = {};
+    await page.exposeFunction("recordSample", (name, value) => { metrics[name] = value; });
+    const library = path.join(path.dirname(require.resolve("web-vitals")), "web-vitals.iife.js");
+    const start = fs.readFileSync(library, "utf8");
+    // Install observers before the first paint. Final samples are reported
+    // when the document becomes hidden on navigation.
+    await page.addInitScript({ content: start + '\n' + String.raw`
+        if (window === window.top && location.protocol === "https:") {
+            for (const register of [webVitals.onLCP, webVitals.onCLS, webVitals.onINP]) {
+                register(({ name, value }) => window.recordSample(name, value), { reportAllChanges: true });
+            }
+        }
+    ` });
+    let bytes;
+    return {
+        async initialScripts() {
+            const paths = await page.evaluate(() => performance.getEntriesByType("resource")
+                .filter(entry => entry.initiatorType === "script" && entry.name.startsWith(location.origin + "/"))
+                .map(entry => new URL(entry.name).pathname));
+            assert.ok(paths.length, "No startup JavaScript observed.");
+            bytes = 0;
+            for (const file of new Set(paths)) {
+                assert.match(file, /^\/_expo\/static\/js\/[\w./@-]+\.js$/);
+                assert.ok(!file.includes(".."));
+                bytes += gzipSync(fs.readFileSync(path.join(directory, file))).length;
+            }
+        },
+        async finish() {
+            await page.goto("about:blank");
+            console.log("Lab sample, Chromium on loopback:", { ...metrics, initialJsGzipBytes: bytes });
+            for (const [key, limit] of [["INP", web.inpMs], ["LCP", web.lcpMs], ["CLS", web.cls]]) {
+                assert.ok(Number.isFinite(metrics[key]), "Missing " + key + " sample.");
+                assert.ok(metrics[key] <= limit, key + " exceeded " + limit);
+            }
+            assert.ok(bytes <= web.initialJsGzipBytes, "Initial compressed JavaScript exceeded budget.");
+        },
+    };
+}
+
+module.exports = { accessibility, layout, measure };
