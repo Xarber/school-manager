@@ -9,6 +9,12 @@ School Manager keeps its original name and graduation cap. The symbol represents
 - The existing iOS Icon Composer document at `app/assets/icons/icon-default/icon-default.icon` retains its editable layers, material and shadow settings. The Android adaptive layers and the existing alternate icons remain in their corresponding icon folders. The native app uses the platform asset selection in app.json. The Tauri icons are in `app/src-tauri/icons`.
 - From `app`, run `node scripts/ci/brand.js --render` using Chrome or CHROME_PATH. This renders the project vector offline through Playwright. Run the same command without --render to check the embedded vector and the PNG signatures and dimensions. Output includes 48 px favicon, 180 px Apple Touch, 192 and 512 px PWA, 512 px maskable, night and monochrome renditions. Check all existing native exports separately after a design change.
 
+## Theme changes
+
+The original alternative icon resources in `app/app.json` match the corresponding palettes. `app/constants/themeIcons.ts` supplies the in-app logo. The browser tab follows the session. The installed PWA shortcut and manifest keep the shared application identity so a per-account appearance cannot be left on another person's home screen. The bundled Tauri main window requests its window icon from the same local artwork, using raw pixels and releasing the image handle. Some platforms retain the packaged icon.
+
+After account hydration, `LauncherIcons.tsx` synchronizes the native home-screen icon when the app is active. iOS uses the installed Expo alternate-icons module and may report changes through the system. Android keeps both app-link filters on the main activity. `withThemeIcons.js` runs after icon generation to limit aliases to launcher intents. `SchoolLauncher.kt` reads enabled state from the package manager, changes all affected entries together on API 33 and above, and enables the new icon first on earlier versions. A new native build is required to provide this bridge. Expo Go and old binaries without it do not change Android launcher entries.
+
 ## Installation badges
 
 The web app self-hosts two unmodified upstream installation images. Preserve the aspect ratio and clear space. Provide text alternatives, keyboard focus and the repository or release download as a fallback. Only enable the matching installation option for a supported public package.

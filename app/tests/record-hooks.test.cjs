@@ -224,3 +224,73 @@ test("the native background worker registers once and only replays for the activ
         stop();
     }
 });
+
+test("a paused offline appearance exit retries only for its owner and the matching grant", async t => {
+    const f = school();
+    await f.ready;
+    const key = f.outbox.cacheKeyFor(f.keys.userData.app, managed);
+    let grant = { name: "redgradient", id: "original" };
+    let declined = false;
+    f.respond = ({ path, body }) => {
+        if (path === "/api/account/theme/leave") {
+            assert.equal(body.id, "original");
+            assert.equal(f.account.userid, managed.userid);
+            if (!declined) return json({}, 503);
+            grant = null;
+            return json({});
+        }
+        assert.equal(path, "/api/account/get");
+        return json({ data: { _revision: 0, settings: { theme: "system" }, themeGrant: grant, syncOptions: { settings: false } } });
+    };
+    f.storage.set(key, "corrupt");
+    const view = await mount(t, () => read(f, "userData"));
+    assert.equal(view.current.data.themeGrant.id, "original");
+    f.network.serverPath = null;
+    await view.act(() => view.current.save({ ...view.current.data, settings: { theme: "dark" },
+        themeGrant: null, pendingThemeExit: "original" }));
+    await view.act(view.current.load);
+    assert.equal(view.current.data.themeGrant, null);
+    assert.equal(view.current.data.pendingThemeExit, "original");
+    assert.equal(view.current.data.settings.theme, "dark");
+    const [queued] = await f.outbox.pendingChanges(managed);
+    assert.deepEqual(Object.keys(queued.body), ["settings"]);
+    await view.act(() => f.changeAccount({ ...managed, userid: "second", token: "session-b" }));
+    assert.equal(view.current.data.pendingThemeExit, undefined);
+    assert.equal(view.current.data.themeGrant, undefined);
+    f.network.serverPath = origin;
+    await view.act(() => f.changeAccount(managed));
+    assert.equal(view.current.data.pendingThemeExit, "original");
+    assert.equal(view.current.data.themeGrant, null);
+    declined = true;
+    await view.act(view.current.load);
+    assert.equal(view.current.data.pendingThemeExit, undefined);
+    assert.equal(view.current.data.themeGrant, null);
+    assert.equal(view.current.data.settings.theme, "dark");
+    // A disconnected device might deliver the old exit a second time.
+    f.storage.set(key, JSON.stringify({ ...view.current.data, pendingThemeExit: "original" }));
+    grant = { name: "redgradient", id: "later" };
+    await view.act(view.current.load);
+    assert.equal(view.current.data.themeGrant.id, "later");
+    assert.equal(view.current.data.pendingThemeExit, undefined);
+    grant = { name: "rainbow" };
+    await view.act(view.current.load);
+    assert.equal(view.current.data.themeGrant.name, "rainbow");
+    assert.equal(f.requests.filter(row => row.path.endsWith("/leave")).length, 2);
+    await view.act(() => f.changeAccount(guest));
+    assert.equal(view.current.data.themeGrant, undefined);
+});
+
+test("old offline choices are normalized before display and replay without losing the language", async t => {
+    const f = school();
+    await f.ready;
+    f.network.serverPath = null;
+    const key = f.outbox.cacheKeyFor(f.keys.userData.app, managed);
+    const settings = { language: "it", theme: "rainbow" };
+    f.storage.set(key, JSON.stringify({ settings, _revision: 4 }));
+    await f.outbox.enqueue(managed, key, "/api/account", { settings }, 4);
+    const view = await mount(t, () => read(f, "userData"));
+    assert.equal(view.current.data.settings.theme, "system");
+    f.respond = ({ path }) => path.endsWith("/sync") ? json({ data: { settings: true } }) : json({ revision: 5 });
+    await view.act(() => f.sync.syncNow(false));
+    assert.deepEqual(f.requests.find(row => row.path.endsWith("/update")).body.settings, { language: "it", theme: "system" });
+});

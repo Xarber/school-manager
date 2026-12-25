@@ -19,7 +19,7 @@ import { useDeveloper } from "./DeveloperGate";
 const t = (key: string) => i18n.t("developer." + key);
 const version = "School Manager " + buildInfo.version + (buildInfo.number ? " (" + buildInfo.number + ")" : "");
 
-export function DeveloperEntry() {
+export function DeveloperEntry({ onOpen }: { onOpen?: () => void } = {}) {
     const theme = useTheme();
     const enabled = useDeveloper();
     return (
@@ -29,7 +29,7 @@ export function DeveloperEntry() {
                 <Text style={{ color: theme.text, fontSize: 15 }}>{version}</Text>
             </Pressable>
             {enabled && <OptionLine icon="code-slash-outline" title={t("title")}
-                onPress={() => router.push("/profile/settings/developer")} />}
+                onPress={() => { onOpen?.(); router.push("/profile/settings/developer"); }} />}
         </View>
     );
 }

@@ -1,9 +1,27 @@
 import type { Scheme, Theme } from "./colors";
 
-export const schemes = ["light", "dark", "schoolmanager", "rainbow", "exams", "redgradient"] as const;
+export const publicThemes = ["system", "light", "dark", "schoolmanager"] as const;
+export type ThemeGrant = { name: "rainbow" } | { name: "redgradient"; id: string };
+const schemes = [...publicThemes.slice(1), "exams", "rainbow", "redgradient"];
 export type Preference = Scheme | "system";
 export type AppearanceOptions = { theme?: Preference; accent?: string; tintBackground?: boolean };
-export type Palette = Theme & { link: string };
+export type Palette = Theme & { link: string; scheme?: Scheme };
+
+// The private preference is independent of the service assignment. Old
+// versions offered restricted themes as ordinary radio buttons.
+export function activeTheme(preference: unknown, grant?: ThemeGrant | null): Preference {
+    if (grant?.name === "rainbow" || (grant?.name === "redgradient" && grant.id)) return grant.name;
+    return publicThemes.find(key => key === preference) ?? (preference === "exams" ? "exams" : "system");
+}
+
+export function iconName(theme?: Scheme) {
+    switch (theme) {
+        case "rainbow": return "IconRainbow";
+        case "exams": return "IconExams";
+        case "redgradient": return "IconRedgradient";
+        default: return null;
+    }
+}
 
 export const accents = {
     blue: "#135bb6",
@@ -56,9 +74,11 @@ function legible(input: string, against: string, target: number) {
 
 export function palette(base: Theme, options: AppearanceOptions): Palette {
     const dark = base.type === "dark";
-    const color = accentColor(options.accent) ?? accents.blue;
+    const special = options.theme && ["rainbow", "exams", "redgradient"].includes(options.theme);
+    const color = special ? accentColor(base.primary) ?? accents.blue : accentColor(options.accent) ?? accents.blue;
     const primary = legible(color, "#ffffff", 0);
-    const link = dark ? legible(color, "#384e68", 255) : legible(color, "#dce1ea", 0);
+    const link = options.theme === "rainbow" ? legible(color, "#7b7be6", 0)
+        : dark ? legible(color, "#384e68", 255) : legible(color, "#dce1ea", 0);
     const scheme = options.theme;
     const tint = options.tintBackground && (!scheme || ["system", "dark", "light"].includes(scheme));
     const gradient = tint ? {

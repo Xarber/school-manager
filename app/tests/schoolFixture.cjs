@@ -80,6 +80,7 @@ function school(initial = managed, platform = "android") {
     };
     const account = include("utils/accountStorage.ts", "@/utils/accountStorage", "./accountStorage");
     const local = include("data/localClass.ts", "@/data/localClass", "./localClass");
+    include("constants/appearance.ts", "@/constants/appearance");
     const outbox = include("data/outbox.ts", "./outbox");
     const sync = include("data/sync.ts", "./sync");
     const manager = include("data/datamanager.ts", "./datamanager", "@/data/datamanager");

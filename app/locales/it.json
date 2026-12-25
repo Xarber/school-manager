@@ -172,7 +172,7 @@
         },
         "personalize": {
             "title": "Personalizza l’app",
-            "description": "Scegli un tema chiaro o scuro, cambia il colore principale e seleziona un’icona dove disponibile."
+            "description": "Scegli il tema e il colore principale. Sui dispositivi compatibili l’icona segue il tema."
         },
         "privacy": {
             "title": "Gestisci i tuoi dati",
@@ -1548,9 +1548,6 @@
                 "redgradient": {
                     "text": "Sfumatura Rossa"
                 },
-                "rainbow": {
-                    "text": "Arcobaleno"
-                },
                 "exams": {
                     "text": "Interrogazioni",
                     "title": "Evviva!",
@@ -1570,14 +1567,13 @@
                 "apply": "Usa questo colore",
                 "restore": "Ripristina l’aspetto di sistema",
                 "appIcon": "Icona dell’app",
-                "iconDevice": "L’icona cambia solo su questo dispositivo.",
-                "setIcon": "Cambia icona",
-                "iconPrompt": "La schermata Home potrebbe aggiornarsi e chiudere l’app. Prima salva le modifiche in corso.",
-                "reopen": "Riapri School Manager dalla schermata Home prima di scegliere un’altra icona.",
+                "iconDevice": "Sui dispositivi compatibili l’icona dell’app segue il tema.",
                 "iconError": "Impossibile cambiare l’icona. Riprova con l’app in primo piano.",
                 "defaultIcon": {
                     "text": "School Manager"
-                }
+                },
+                "assigned": "L’aspetto di questo account è gestito da un amministratore.",
+                "redExit": "Puoi cambiare tema in qualsiasi momento. Per riattivare questo tema servirà un amministratore."
             }
         },
         "data": {

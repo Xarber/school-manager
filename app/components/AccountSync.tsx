@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import type { OverviewSyncOption } from "@authnjs/expo/account-overview";
 import i18n from "@/constants/i18n";
+import { activeTheme } from "@/constants/appearance";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
@@ -22,7 +23,7 @@ function details(data: Fields) {
         const weekday = new Date(2026, 0, 4 + Number(day.day)).toLocaleDateString(i18n.locale, { weekday: "short" });
         return weekday + " " + day.hours.map((hour: Fields) => [hour.startTime, hour.endTime].join("–")).join(", ");
     }).filter(Boolean).join(" · ") : "";
-    const values = settings ? [settings.theme, settings.language, finished] :
+    const values = settings ? [activeTheme(settings.theme), settings.language, finished] :
         [data.name, data.title, data.description, data.content, data.date, data.time, data.dueDate, data.progress,
             data.target, data.minutes, data.maxgrade, timetable, Array.isArray(data.notes) && data.notes.join(", "),
             data.completed && i18n.t("planner.completed"), data.removed && i18n.t("commonActions.remove")];

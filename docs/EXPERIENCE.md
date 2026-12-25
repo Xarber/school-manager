@@ -54,9 +54,13 @@ The developer changelog shows commit titles and descriptions or a short module l
 
 ## Appearance and language
 
-In Settings → Appearance choose System, Light, Dark or one of four gradients. All users can leave or select an existing theme. The accent control accepts a preset or a six-digit RGB color. It adjusts the rendered shades of text links and primary buttons independently for contrast. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. An invalid older theme follows the device without forcing a write.
+In Settings → Appearance choose System, Light, Dark or App Gradient. Open Accent color for presets and a six-digit RGB color. Links and filled buttons use separate contrast adjustments. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. Accent, tint, language and theme follow the same offline and private preference synchronization policy.
 
-The accent and tint follow the same offline and private preference synchronization policy as language and theme. Existing clients omitting the new fields leave them in place. Launcher icons are different. On supported standalone builds, changing an icon requests the native OS action on this device only. Choosing a color will no longer change an icon by itself. After an Android alias switch, reopen from the launcher before changing again. If native icon support is missing, the control is absent.
+The original 30-point upper-left corner is active only on the focused Appearance screen. It activates the oral-exams artwork and opens a dialog with the Settings version entry. The three-tap gesture and temporary access rules still apply. Selecting a regular theme hides the extra entry again.
+
+Managed appearances are separate from choices and are absent from ordinary selectors, previews, changelogs and diagnostics. A locked assignment has no color, reset or corner controls. The other assignment allows an immediate exit to any ordinary theme. A pending exit is specific to the current account and grant, survives a restart and retries on profile refresh even with preference sync paused. An old saved palette never confers access. See [the administrative contract](API.md#administrator-theme-assignments).
+
+The active appearance selects the [original matching artwork](BRANDING.md) automatically. There is no independent icon picker. Settings reports a failed native change without losing the user's preference.
 
 ## Previous routes and dialogs
 

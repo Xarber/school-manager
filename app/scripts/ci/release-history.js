@@ -31,7 +31,7 @@ function baseline(to, channel, releases = published, related = ancestor) {
 
 function safe(text) {
     const value = text.trim().replace(/\s+/g, " ");
-    if (/(?:xid-db-|bearer\s|[\w.%-]+@[\w.-]+\.|BEGIN [\w ]*PRIVATE KEY|(?:password|secret|token)\s*[=:]|https?:\/\/\S+@|[A-Za-z0-9_-]{48,})/i.test(value)) {
+    if (/(?:rainbow|arcobaleno|xid-db-|bearer\s|[\w.%-]+@[\w.-]+\.|BEGIN [\w ]*PRIVATE KEY|(?:password|secret|token)\s*[=:]|https?:\/\/\S+@|[A-Za-z0-9_-]{48,})/i.test(value)) {
         return "";
     }
     return value;

@@ -13,7 +13,7 @@ import { useDebugData } from "@/data/DebugDataContext";
 import { acknowledgeRelease, pendingAnnouncement, releaseHistory } from "@/data/releaseHistory";
 import { Announcement, mayAnnounce, Release } from "@/data/releasePolicy";
 import icons from "@/data/releaseIcons.json";
-import icon from "@/assets/icons/icon-default/icon-default-light.png";
+import { themeIcon } from "@/constants/themeIcons";
 import { Action, Note, Page, Section } from "./SchoolControls";
 import { OptionLine } from "./OptionList";
 import { useDeveloper } from "./DeveloperGate";
@@ -134,7 +134,7 @@ function AnnouncementContent({ value, dismiss }: { value: Announcement; dismiss:
     return (
         <>
             <View style={styles.row}>
-                <Image accessible={false} source={icon} style={styles.icon} />
+                <Image accessible={false} source={themeIcon(theme)} style={styles.icon} />
                 <View style={styles.label}>
                     <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{t("whatsNew")}</Text>
                     <Note>{release.version} · {releaseLabel(release)}</Note>

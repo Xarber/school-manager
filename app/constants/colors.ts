@@ -151,7 +151,7 @@ export const colors = {
     },
     surface: Platform.OS === "android" ? (Color.android.dynamic.surface ?? "rgba(0, 0, 0, 0.05)") : "rgba(0, 0, 0, 0.3)",
     appThemeGradient: {
-      colors: ["#ffe3e3", "#fff2c5", "#d9f9e6", "#d5f7fb", "#dce6ff", "#f6e2fc", "#ffe3e3"],
+      colors: ["#ff000075", "#ffff0075", "#00ff0075", "#00ffff75", "#0000ff75", "#ff00ff75", "#ff000075"],
       start: { x: 0, y: 0 },
       end: { x: 1, y: 1 },
     }

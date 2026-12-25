@@ -1,9 +1,9 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const load = require("./load.cjs");
-const { schemeFor, accentColor, accents, palette, contrast } = load("constants/appearance.ts");
+const { schemeFor, accentColor, accents, palette, contrast, activeTheme, iconName, publicThemes } = load("constants/appearance.ts");
 
-test("unsupported themes follow the system and all existing schemes remain selectable", () => {
+test("unsupported values follow the system and all original palettes can still render", () => {
     for (const scheme of ["light", "dark", "schoolmanager", "rainbow", "exams", "redgradient"]) {
         assert.equal(schemeFor(scheme, "dark"), scheme);
     }
@@ -35,7 +35,7 @@ test("custom colors normalize safely and preserve contrast for text and filled a
     }
 });
 
-test("all launcher choices refer to configured native resources", () => {
+test("all automatic launcher changes refer to configured native resources", () => {
     const { expo } = require("../app.json");
     const [, options] = expo.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === "expo-alternate-app-icons");
     assert.deepEqual(options.map(row => row.name).sort(), ["IconDefault", "IconExams", "IconRainbow", "IconRedgradient"]);
@@ -44,5 +44,115 @@ test("all launcher choices refer to configured native resources", () => {
             icon.android.backgroundImage, icon.android.monochromeImage]) {
             assert.ok(require("node:fs").existsSync(require("node:path").resolve(__dirname, "..", file)), file);
         }
+    }
+});
+
+test("old preferences grant no special access and assignments take priority over previously saved palettes", () => {
+    assert.deepEqual([...publicThemes], ["system", "light", "dark", "schoolmanager"]);
+    for (const scheme of [...publicThemes, "exams", "redgradient", "rainbow", null, undefined, "__proto__"]) {
+        const personal = [...publicThemes, "exams"].includes(scheme) ? scheme : "system";
+        assert.equal(activeTheme(scheme), personal);
+        assert.equal(activeTheme(scheme, { name: "redgradient" }), personal);
+        assert.equal(activeTheme(scheme, { name: "invalid" }), personal);
+        assert.equal(activeTheme(scheme, { name: "redgradient", id: "red-one" }), "redgradient");
+        assert.equal(activeTheme(scheme, { name: "rainbow" }), "rainbow");
+    }
+    assert.equal(iconName("rainbow"), "IconRainbow");
+    assert.equal(iconName("exams"), "IconExams");
+    assert.equal(iconName("redgradient"), "IconRedgradient");
+    for (const value of [...publicThemes, undefined]) assert.equal(iconName(value), null);
+
+    const { safe } = require("../scripts/ci/release-history");
+    for (const name of ["Rainbow", "Arcobaleno", "ICONRAINBOW"]) assert.equal(safe("fix: " + name), "");
+    for (const locale of ["en", "it"]) {
+        const { management, ...publicStrings } = require("../locales/" + locale + ".json");
+        assert.doesNotMatch(JSON.stringify(publicStrings), /rainbow|arcobaleno/i);
+        assert.ok(management.theme.rainbow);
+    }
+    assert.doesNotMatch(JSON.stringify(require("../data/technicalNotes.json")), /rainbow|arcobaleno/i);
+});
+
+test("special gradients and their accents are unaffected by custom tints", () => {
+    const { colors } = load("constants/colors.ts", new Map(), {
+        "expo-router/react-navigation": {}, "expo-router": {}, "react-native": { Platform: { OS: "web" } },
+    });
+    for (const name of ["exams", "redgradient", "rainbow"]) {
+        const base = colors[name];
+        const plain = palette(base, { theme: name });
+        const tinted = palette(base, { theme: name, tintBackground: true, accent: "#444455" });
+        assert.deepEqual(plain, tinted);
+        assert.equal(tinted.appThemeGradient, base.appThemeGradient);
+        assert.ok(contrast(tinted.primary, "#ffffff") >= 4.5);
+    }
+    assert.equal(colors.rainbow.appThemeGradient.colors.length, 7);
+});
+
+for (const os of ["ios", "android"]) {
+    test(os + " icon changes wait for account hydration, follow the active theme and reset after sign-out", async t => {
+        const { school } = require("./schoolFixture.cjs");
+        const mount = require("./render.cjs");
+        const f = school(undefined, os);
+        await f.ready;
+        const changes = [];
+        let scheme = "exams";
+        let loading = true;
+        let current = null;
+        const setIcon = async name => {
+            if (current !== name) changes.push(name);
+            return current = name;
+        };
+        f.adapters["react-native"].NativeModules = { SchoolLauncher: { select: setIcon } };
+        const { default: Launcher } = f.read("components/LauncherIcons.tsx", {
+            "@/constants/useThemes": { useTheme: () => ({ scheme }) },
+            "@/data/AccountDataContext": { useAccountData: () => ({ loading }) },
+            "./SchoolControls": {},
+            "expo-alternate-app-icons": {
+                supportsAlternateIcons: true,
+                getAppIconName: () => current,
+                setAlternateAppIcon: setIcon,
+            },
+        });
+        const view = await mount(t, Launcher);
+        assert.equal(changes.length, 0);
+        loading = false;
+        await view.render();
+        const state = f.adapters["react-native"].AppState;
+        state.currentState = "background";
+        scheme = "rainbow";
+        await view.render();
+        assert.deepEqual(changes, ["IconExams"]);
+        state.currentState = "active";
+        await view.act(f.foreground);
+        await view.act(f.foreground);
+        scheme = "redgradient";
+        await view.render();
+        scheme = "light";
+        await view.render();
+        assert.deepEqual(changes, ["IconExams", "IconRainbow", "IconRedgradient", null]);
+    });
+}
+
+test("the browser tab follows the account without changing the shared installation", async t => {
+    const mount = require("./render.cjs");
+    let Launcher;
+    let art = "regular";
+    const view = await mount(t, () => {
+        if (!document.querySelector("link[rel=manifest]")) {
+            document.head.innerHTML = '<link rel="icon" href="/default.ico"><link rel="manifest" href="/manifest.webmanifest">';
+        }
+        Launcher ??= load("components/LauncherIcons.web.tsx", new Map(), {
+            react: require("react"),
+            "expo-asset": { Asset: { fromModule: name => ({ uri: "/" + name + ".png" }) } },
+            "@/constants/useThemes": { useTheme: () => art },
+            "@/constants/themeIcons": { themeIcon: value => value },
+        }, { document }).default;
+        return Launcher();
+    });
+    for (const value of ["special", "regular"]) {
+        art = value;
+        await view.render();
+        assert.equal(document.querySelectorAll("link[rel=icon]").length, 1);
+        assert.equal(document.querySelector("link[rel=icon]").getAttribute("href"), "/" + art + ".png");
+        assert.equal(document.querySelector("link[rel=manifest]").getAttribute("href"), "/manifest.webmanifest");
     }
 });

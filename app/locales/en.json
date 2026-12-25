@@ -172,7 +172,7 @@
         },
         "personalize": {
             "title": "Make it yours",
-            "description": "Choose a light or dark theme, change the accent color and select an app icon where supported."
+            "description": "Choose a theme and accent color. The app icon follows the theme on supported devices."
         },
         "privacy": {
             "title": "Control your data",
@@ -1552,9 +1552,6 @@
                 "redgradient": {
                     "text": "Red Gradient"
                 },
-                "rainbow": {
-                    "text": "Rainbow"
-                },
                 "exams": {
                     "text": "Exams",
                     "title": "Hooray!",
@@ -1574,14 +1571,13 @@
                 "apply": "Use this color",
                 "restore": "Restore system appearance",
                 "appIcon": "App icon",
-                "iconDevice": "The icon changes only on this device.",
-                "setIcon": "Change app icon",
-                "iconPrompt": "Your home screen may refresh or close the app. Save any open work first.",
-                "reopen": "Open School Manager again from your home screen before choosing another icon.",
+                "iconDevice": "The app icon follows the theme on supported devices.",
                 "iconError": "Couldn’t change the app icon. Try again with the app in the foreground.",
                 "defaultIcon": {
                     "text": "School Manager"
-                }
+                },
+                "assigned": "This account’s appearance is managed by an administrator.",
+                "redExit": "You can switch at any time. An administrator will need to reapply this theme if you want it back."
             }
         },
         "data": {

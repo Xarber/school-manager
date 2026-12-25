@@ -1,4 +1,4 @@
-import type { Preference } from "@/constants/appearance";
+import { activeTheme, type Preference, type ThemeGrant } from "@/constants/appearance";
 import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
@@ -110,7 +110,11 @@ const defaultUserData = {
     addedAt: "" as string,
     editedAt: 0 as number
 };
-export type UserData = typeof defaultUserData;
+export type UserData = typeof defaultUserData & {
+    _revision?: number;
+    themeGrant?: ThemeGrant | null;
+    pendingThemeExit?: string;
+};
 
 const defaultClassData = {
     _id: "" as string,
@@ -437,6 +441,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const generation = useRef(0);
     const accountKey = DataManager.accountData.app;
     const isAccount = appkey === accountKey;
+    const isProfile = appkey === DataManager.userData.app;
     const local = isLocalClassKey(appkey);
     const identity = useRef<string | null>(null);
 
@@ -446,6 +451,9 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         let cached;
         let key: string | null = null;
         const show = (value: any, onlineOnly = false) => {
+            if (isProfile && value?.settings) {
+                value = { ...value, settings: { ...value.settings, theme: activeTheme(value.settings.theme) } };
+            }
             if (generation.current === run) setData(value, onlineOnly);
             return value;
         };
@@ -480,6 +488,27 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     if (key) await AsyncStorage.removeItem(key);
                     return show(stored.data, true);
                 }
+                // Leaving Red works even while offline or with preference sync
+                // paused. Retry only the original grant, scoped to this account.
+                let localUser: UserData | undefined;
+                if (isProfile && cached) {
+                    try { localUser = JSON.parse(cached); } catch { /* A fresh profile can repair an invalid cache. */ }
+                }
+                if (account.xcenter && localUser?.pendingThemeExit) {
+                    const pendingExit = localUser.pendingThemeExit;
+                    if (stored.data?.themeGrant?.name === "redgradient"
+                        && pendingExit === stored.data.themeGrant.id) {
+                        stored.data.themeGrant = null;
+                        try {
+                            await post(network.serverPath + "/api/account/theme/leave", account.token, { id: pendingExit });
+                        } catch {
+                            stored.data.pendingThemeExit = pendingExit;
+                        }
+                        // watchAccount starts a fresh generation before React
+                        // re-renders. Compare with this load, not the last render.
+                        if (generation.current !== run) return;
+                    }
+                }
                 const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
                 if (generation.current !== run) return;
                 if (pending && pending.issue !== "access") {
@@ -488,11 +517,10 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     return show(next);
                 }
                 if (generation.current !== run) return;
-                if (stored.data?.syncOptions?.settings === false && cached) {
-                    const localUser = JSON.parse(cached);
+                if (stored.data?.syncOptions?.settings === false && localUser?.settings) {
                     stored.data._revision = localUser._revision ?? stored.data._revision;
                     stored.data.settings = localUser.settings;
-                    stored.data.completedhomework = localUser.completedhomework;
+                    stored.data.completedhomework = localUser.completedhomework ?? stored.data.completedhomework;
                 }
                 if (key && stored.data !== undefined) await AsyncStorage.setItem(key, JSON.stringify(stored.data));
                 return show(stored.data);
@@ -501,7 +529,9 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
                 return show({ ...defaultUserData, settings: { ...defaultUserSettings, activeClassId: localClassId } });
             }
-            return show(cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false });
+            const restored = cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false };
+            if (isProfile && !account.xcenter) delete restored.themeGrant;
+            return show(restored);
         } catch (cause) {
             if (generation.current !== run) return;
             setError(cause instanceof Error ? cause.message : "Load failed");

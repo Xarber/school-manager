@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { Appearance, Platform, useColorScheme } from "react-native";
 import { useUserData } from "@/data/UserDataContext";
-import { palette, schemeFor } from "./appearance";
+import { activeTheme, palette, schemeFor } from "./appearance";
 import { colors } from "./colors";
 
 const ThemeContext = createContext(palette(colors.light, {}));
@@ -19,9 +19,10 @@ function setMeta(name: string, value: string) {
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const system = useColorScheme() === "dark" ? "dark" : "light";
     const { data, loading } = useUserData();
-    const { theme, accent, tintBackground } = data.settings || {};
+    const { accent, tintBackground } = data.settings || {};
+    const theme = activeTheme(data.settings?.theme, data.themeGrant);
     const scheme = schemeFor(theme, system);
-    const current = useMemo(() => palette(colors[scheme], { theme, accent, tintBackground }),
+    const current = useMemo(() => ({ ...palette(colors[scheme], { theme, accent, tintBackground }), scheme }),
         [theme, scheme, accent, tintBackground]);
 
     useEffect(() => {

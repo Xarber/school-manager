@@ -1,6 +1,7 @@
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 import { AppState, Platform } from "react-native";
+import { activeTheme } from "@/constants/appearance";
 import { apiFetch } from "@/utils/apiFetch";
 import { readAccount, watchAccount } from "@/utils/accountStorage";
 import { restoreServer } from "./serverProfiles";
@@ -23,13 +24,19 @@ export function refreshData(key?: string) {
 }
 
 export async function sendChange(edit: Change, token: string) {
+    let body = edit.body;
+    // A queued edit from an older client can still carry a managed palette.
+    // Send the other preferences without trying to assign an appearance.
+    if (edit.path === "/api/account" && body.settings && typeof body.settings === "object" && "theme" in body.settings) {
+        body = { ...body, settings: { ...body.settings, theme: activeTheme(body.settings.theme) } };
+    }
     const response = await apiFetch(dbpaths.use + edit.path + "/update", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ ...edit.body, _revision: edit.revision, _mutation: edit.id }),
+        body: JSON.stringify({ ...body, _revision: edit.revision, _mutation: edit.id }),
     });
-    const body = await response.json().catch(() => ({}));
-    return { status: response.status, revision: body.revision, data: body.data };
+    const result = await response.json().catch(() => ({}));
+    return { status: response.status, revision: result.revision, data: result.data };
 }
 
 export async function syncNow(refresh = true) {

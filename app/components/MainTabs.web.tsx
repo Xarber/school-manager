@@ -6,7 +6,7 @@ import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
 import i18n from "@/constants/i18n";
 import { isDesktop } from "@/utils/desktop";
-import icon from "@/assets/icons/icon-default/icon-default-light.png";
+import { themeIcon } from "@/constants/themeIcons";
 
 const sections = [
     ["home", "home-outline", "home"],
@@ -20,7 +20,7 @@ function Sidebar(props: BottomTabBarProps) {
     const theme = useTheme();
     const logo = (
         <View style={styles.logo}>
-            <Image source={icon} accessible={false} style={{ width: 35, height: 35, borderRadius: 9 }} />
+            <Image source={themeIcon(theme)} accessible={false} style={{ width: 35, height: 35, borderRadius: 9 }} />
             <Text style={{ color: theme.text, fontSize: 17, fontWeight: "700", flexShrink: 1 }}>School Manager</Text>
         </View>
     );

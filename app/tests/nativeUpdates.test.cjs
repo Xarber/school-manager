@@ -169,3 +169,34 @@ test("Expo updates use the running native runtime, matching channel and reviewed
     item.extra.expoClient.extra.build.channel = "alpha";
     await assert.rejects(client.discover(), { code: "E_CHANGED" });
 });
+
+test("alternate Android launchers preserve sign-in links and register alongside the updater", () => {
+    const icon = require("../plugins/withThemeIcons");
+    const main = execFileSync("tar", ["xOf", path.join(__dirname, "../node_modules/expo/template.tgz"),
+        "package/android/app/src/main/java/com/helloworld/MainApplication.kt"], { encoding: "utf8" });
+    for (const variant of ["direct", "store", "development"]) {
+        const registered = icon.application(plugin.application(main, variant));
+        assert.equal((registered.match(/SchoolLauncherPackage\(\)/g) || []).length, 1);
+        assert.equal(registered.includes("SchoolUpdatePackage()"), variant !== "development");
+        assert.equal(icon.application(registered), registered);
+    }
+    assert.throws(() => icon.application("Unknown template"));
+    const named = name => ({ $: { "android:name": name } });
+    const launcher = { action: [named("android.intent.action.MAIN")], category: [named("android.intent.category.LAUNCHER")] };
+    const custom = { action: [named("android.intent.action.VIEW")], data: [{ $: { "android:scheme": "schoolmanager" } }] };
+    const https = { ...custom, data: [{ $: { "android:scheme": "https" } }] };
+    const app = { ...named(".MainApplication"), activity: [{ ...named(".MainActivity"), "intent-filter": [launcher, https, custom] }],
+        "activity-alias": ["Default", "Exams", "Rainbow", "Redgradient"].map(name => ({
+            $: { "android:name": ".MainActivityIcon" + name, "android:targetActivity": ".MainActivity" },
+            "intent-filter": [launcher, https],
+        })) };
+    const document = { manifest: { $: {}, application: [app] } };
+    icon.manifest(document);
+    assert.deepEqual(app.activity[0]["intent-filter"], [https, custom]);
+    for (const item of app["activity-alias"]) {
+        assert.deepEqual(item["intent-filter"], [launcher]);
+        assert.equal(item.$["android:enabled"], String(item.$["android:name"].endsWith("Default")));
+    }
+    app["activity-alias"].pop();
+    assert.throws(() => icon.manifest(document));
+});

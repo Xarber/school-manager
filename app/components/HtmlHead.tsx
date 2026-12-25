@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { isDesktop } from "@/utils/desktop";
 import Head from 'expo-router/head';
 import { Platform } from 'react-native';
@@ -9,7 +10,6 @@ type Props = {
     site_name?: string;
     title?: string;
     description?: string;
-    icon?: string;
     image?: string;
     imageAlt?: string;
     locales?: string[];
@@ -34,7 +34,6 @@ export default function HtmlHead({
     site_name,
     title,
     description,
-    icon,
     image,
     imageAlt,
     locales = [],
@@ -51,22 +50,22 @@ export default function HtmlHead({
     lastName,
     username,
 }: Props) {
+    useEffect(() => {
+        if (Platform.OS !== "web" || isDesktop || !manifest) return;
+        // Update the pre-rendered link. Multiple manifests can make the
+        // browser install the app in the wrong language.
+        const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]') || document.createElement("link");
+        link.rel = "manifest";
+        link.href = manifest;
+        if (!link.parentElement) document.head.appendChild(link);
+    }, [manifest]);
     if (Platform.OS !== "web" || isDesktop) return null;
 
     return (
         <Head>
-            {manifest !== undefined && <link rel="manifest" href={manifest} />}
-
             <meta property="og:type" content={type} />
             {title && <title>{title}</title>}
             {description && <meta name="description" content={description} />}
-            {icon && (
-                <>
-                    <link rel="icon" href={icon} />
-                    <link rel="apple-touch-icon" href="/icons/school-apple-touch.png" />
-                    <link rel="shortcut icon" href={icon} />
-                </>
-            )}
 
             {/* Open Graph */}
             {title && <meta property="og:title" content={title} />}

@@ -1,6 +1,7 @@
 import { DeveloperLifecycle } from "@/components/DeveloperGate";
 import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
 import { UpdateChecks } from "@/components/UpdateControls";
+import LauncherIcons from "@/components/LauncherIcons";
 import DeviceShortcuts from "@/components/DeviceShortcuts";
 import { writeAccount } from "@/utils/accountStorage";
 import HtmlHead from "@/components/HtmlHead";
@@ -160,11 +161,11 @@ function AppLayout() {
             title={i18n.t("components.rootlayout.title")}
             description={i18n.t("components.rootlayout.description")}
             site_name={i18n.t("components.rootlayout.sitename")}
-            icon={i18n.t("components.rootlayout.icon")}
             image={i18n.t("components.rootlayout.banner")}
           />
           <StatusBar style={theme.type === "dark" ? "light" : "dark"} />
           <DeveloperLifecycle />
+          <LauncherIcons />
           <SyncBootstrap />
           <DeviceShortcuts />
           <Stack screenOptions={{
