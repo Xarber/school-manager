@@ -100,6 +100,8 @@ class AndroidPackages(unittest.TestCase):
             package="{INFO["packageIdentifier"]}" android:versionCode="20" android:versionName="1.1.0">
             <uses-sdk android:minSdkVersion="24"/>{self.permission}
             <application>
+                <meta-data android:name="expo.modules.updates.UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY"
+                           android:value="{{&quot;expo-channel-name&quot;:&quot;release&quot;}}"/>
                 <meta-data android:name="it.xcenter.schoolmanager.variant" android:value="sm-direct"/>
                 <meta-data android:name="it.xcenter.schoolmanager.channel" android:value="sm-stable"/>
                 <meta-data android:name="it.xcenter.schoolmanager.revision" android:value="sm-{INFO["commit"]}"/>
@@ -113,6 +115,21 @@ class AndroidPackages(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "permission"):
             android_metadata(store, files, "aab", INFO)
         self.assertEqual(android_metadata(store.replace(self.permission, ""), files, "aab", INFO)["minSdk"], 24)
+
+    def test_apkanalyzer_prints_literal_quotes_in_the_expo_header(self):
+        printed = self.xml.replace("&quot;", '"')
+        self.assertEqual(android_metadata(printed, self.files, "apk", INFO)["minSdk"], 24)
+        with self.assertRaisesRegex(ValueError, "update channel"):
+            android_metadata(self.xml.replace("release", "beta"), self.files, "apk", INFO)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            android_metadata(self.xml.replace("<application>", '<application><meta-data '
+                             'android:name="it.xcenter.schoolmanager.channel" android:value="sm-beta"/>'),
+                             self.files, "apk", INFO)
+
+    def test_unrelated_malformed_android_xml_still_fails(self):
+        from xml.etree.ElementTree import ParseError
+        with self.assertRaises(ParseError):
+            android_metadata(self.xml.replace("sm-direct", '{"other":"value"}'), self.files, "apk", INFO)
 
     def test_architecture_revision_and_debug_mismatches(self):
         with self.assertRaisesRegex(ValueError, "architectures"):

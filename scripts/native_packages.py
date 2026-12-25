@@ -51,13 +51,26 @@ def sdk_tool(name):
 
 
 def android_metadata(xml, files, kind, info):
+    channel = "release" if info["channel"] == "stable" else info["channel"]
+    headers = json.dumps({"expo-channel-name": channel}, separators=(",", ":"))
+    if kind == "apk":
+        # apkanalyzer prints embedded JSON quotes literally. Escape only the
+        # exact request header emitted by app.config.js, never arbitrary XML.
+        literal = 'android:value="' + headers + '"'
+        xml = xml.replace(literal, literal.replace(headers, headers.replace('"', "&quot;")))
     doc = ET.fromstring(xml)
     require(doc.get("package") == info["packageIdentifier"], "Wrong Android package")
     require(doc.get(ANDROID + "versionCode") == str(info["number"])
             and doc.get(ANDROID + "versionName") == info["version"], "Wrong Android version")
     application = doc.find("application")
     require(application is not None, "Missing application")
-    metadata = {node.get(ANDROID + "name"): node.get(ANDROID + "value") for node in application.findall("meta-data")}
+    metadata = {}
+    for node in application.findall("meta-data"):
+        name = node.get(ANDROID + "name")
+        require(name and name not in metadata, "Missing or duplicate Android metadata name")
+        metadata[name] = node.get(ANDROID + "value")
+    require(metadata.get("expo.modules.updates.UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY") == headers,
+            "Incorrect Android update channel")
     dev = info["channel"] == "development"
     variant = "development" if dev else "store" if kind == "aab" else "direct"
     for field, value in (("revision", info["commit"]), ("channel", info["channel"]), ("variant", variant)):
