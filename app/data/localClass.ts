@@ -9,7 +9,7 @@ export function isLocalClassKey(key: string | null) {
 
 type LocalType = "subject" | "lesson" | "homework";
 type Store = { app: string | null; default: object };
-type LocalStores = { classData: Store; subjectData: Store; lessonData: Store; homeworkData: Store };
+export type LocalStores = { classData: Store; subjectData: Store; lessonData: Store; homeworkData: Store };
 type LocalRecord = { _id?: string; [key: string]: unknown };
 
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -20,8 +20,32 @@ export function watchLocalClass(listener: (key: string) => void) {
     return () => { listeners.delete(listener); };
 }
 
+// All writes to offline parents share one queue. In particular a timetable
+// edit must not bring back a subject removed while the editor was open.
+export function changeLocalClass<T>(change: () => Promise<T>): Promise<T> {
+    const operation = writeQueue.then(change);
+    writeQueue = operation.catch(() => {});
+    return operation;
+}
+
+export async function publishLocalChange(key: string, value: object) {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+    for (const listener of listeners) listener(key);
+}
+
+export function saveLocalRecord(key: string, value: LocalRecord, expected: number) {
+    return changeLocalClass(async () => {
+        if (!isLocalClassKey(key)) return null;
+        const current = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
+        if (!current || current._id !== value._id || current.editedAt !== expected) return null;
+        const next = { ...value, editedAt: Math.max(Date.now(), expected + 1) };
+        await publishLocalChange(key, next);
+        return next;
+    });
+}
+
 export function createLocalClassItem(kind: LocalType, input: LocalRecord, stores: LocalStores) {
-    const write = writeQueue.then(async () => {
+    return changeLocalClass(async () => {
         const classKey = stores.classData.app + ":" + localClassId;
         const classData = JSON.parse((await AsyncStorage.getItem(classKey)) ?? "{}");
         const subjectId = input.subjectid;
@@ -37,7 +61,7 @@ export function createLocalClassItem(kind: LocalType, input: LocalRecord, stores
             : JSON.parse((await AsyncStorage.getItem(parentKey)) ?? "null");
         if (!parent) throw new Error("The subject could not be opened.");
         const id = localClassId + "-" + randomUUID();
-        const timestamp = Date.now();
+        const timestamp = Math.max(Date.now(), (parent.editedAt || 0) + 1);
         const { classid, subjectid, isScheduled, audience, ...fields } = input;
         const store = stores[kind + "Data" as "subjectData" | "lessonData" | "homeworkData"];
         const itemKey = store.app + ":" + id;
@@ -49,27 +73,21 @@ export function createLocalClassItem(kind: LocalType, input: LocalRecord, stores
         // Write the child first. A failed parent write cannot leave a
         // reference to a nonexistent subject, lesson or assignment.
         await AsyncStorage.setItem(itemKey, JSON.stringify(item));
-        await AsyncStorage.setItem(parentKey, JSON.stringify(updatedParent));
-        for (const listener of listeners) listener(parentKey);
+        await publishLocalChange(parentKey, updatedParent);
         return id;
     });
-    writeQueue = write.catch(() => {});
-    return write;
 }
 
 // Local homework belongs to this device even if a managed account is open.
 // Keep its completion flag out of the signed-in student's settings.
 export function setLocalHomeworkDone(prefix: string, id: string, completed: boolean) {
-    const operation = writeQueue.then(async () => {
+    return changeLocalClass(async () => {
         if (!id.startsWith(localClassId + "-")) throw new Error("Not an offline assignment");
         const key = prefix + ":" + id;
         const item = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
         if (item?._id !== id) throw new Error("Assignment unavailable");
-        await AsyncStorage.setItem(key, JSON.stringify({ ...item, completed, editedAt: Math.max(Date.now(), (item.editedAt || 0) + 1) }));
-        for (const listener of listeners) listener(key);
+        await publishLocalChange(key, { ...item, completed, editedAt: Math.max(Date.now(), (item.editedAt || 0) + 1) });
     });
-    writeQueue = operation.catch(() => {});
-    return operation;
 }
 
 export type AssignmentChanges = { title: string; description: string } & (
@@ -79,7 +97,7 @@ export type AssignmentChanges = { title: string; description: string } & (
 // Keep the existing identity, attachments and completion state. This shares
 // the local creation queue so an old form cannot undo a later change.
 export function editLocalAssignment(prefix: string, id: string, editedAt: number, patch: AssignmentChanges) {
-    const operation = writeQueue.then(async () => {
+    return changeLocalClass(async () => {
         if (!id.startsWith(localClassId + "-")) return false;
         const key = prefix + ":" + id;
         const current = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
@@ -91,10 +109,7 @@ export function editLocalAssignment(prefix: string, id: string, editedAt: number
             next.date = patch.date;
             next.time = patch.time;
         } else return false;
-        await AsyncStorage.setItem(key, JSON.stringify(next));
-        for (const listener of listeners) listener(key);
+        await publishLocalChange(key, next);
         return true;
     });
-    writeQueue = operation.catch(() => {});
-    return operation;
 }

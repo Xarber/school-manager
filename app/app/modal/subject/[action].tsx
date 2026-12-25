@@ -1,3 +1,4 @@
+import { DeleteRecord } from "@/components/ClassTrash";
 import { OptionsList } from "@/components/OptionList";
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
@@ -77,6 +78,7 @@ function SubjectForm({ group, self, initial, save }: Props) {
             {!initial && !local && serverReachable === false && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
             <Action label={i18n.t(initial ? "commonActions.save" : "modal.subject.create.confirm")} primary busy={busy}
                 onPress={submit} disabled={!allowed || !name.trim() || !valid} icon="checkmark-outline" />
+            {initial && <DeleteRecord classid={group._id} kind="subjects" name={initial.name} record={initial} disabled={busy} />}
         </>
     );
 }

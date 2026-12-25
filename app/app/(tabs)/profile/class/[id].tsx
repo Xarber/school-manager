@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { DeleteRecord, DeletedItems } from "@/components/ClassTrash";
 import ClassDirectory, { useClassDirectory } from "@/components/ClassDirectory";
 import { Disclosure, OptionLine } from "@/components/OptionList";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
@@ -128,6 +129,13 @@ function Details({ group, local, teacher }: Access) {
                     {teacher && <PriorityRoster key={id} classid={id} students={students} />}
                 </Section>
             )}
+            <Section>
+                {teacher && <DeletedItems classid={id} />}
+                {!local && (!teacher || group.teachers.length > 1) && (
+                    <DeleteRecord classid={id} kind="classes" name={group.name} record={group} leave />
+                )}
+                {teacher && <DeleteRecord classid={id} kind="classes" name={group.name} record={group} />}
+            </Section>
         </>
     );
 }

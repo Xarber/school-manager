@@ -2475,5 +2475,42 @@
         "unavailable": "Pagina non disponibile",
         "missing": "Il link potrebbe essere incompleto o non più valido.",
         "returnHome": "Vai alla Home"
+    },
+    "trash": {
+        "classes": "Elimina classe",
+        "subjects": "Elimina materia",
+        "lessons": "Elimina lezione",
+        "exam": "Elimina verifica",
+        "homework": "Elimina compito",
+        "comunications": "Elimina comunicazione",
+        "materials": "Elimina materiale",
+        "leave": "Abbandona classe",
+        "leavePrompt": "Vuoi lasciare “%{name}”? Per accedere di nuovo servirà un invito valido. La scuola conserva il registro.",
+        "classPrompt": "Vuoi eliminare “%{name}” per tutti? I membri perderanno l’accesso. I docenti potranno recuperare la classe, il registro e le prenotazioni da Classi eliminate.",
+        "localPrompt": "Vuoi eliminare la classe offline e ricominciare con una classe vuota? Puoi recuperare l’originale su questo dispositivo da Elementi eliminati.",
+        "itemPrompt": "Vuoi eliminare “%{name}” per tutta la classe? I docenti potranno ripristinarlo da Elementi eliminati.",
+        "offlinePrompt": "Vuoi eliminare “%{name}” su questo dispositivo? Puoi recuperarlo da Elementi eliminati nella classe offline.",
+        "deletedClasses": "Classi eliminate",
+        "deletedItems": "Elementi eliminati",
+        "empty": "Nessun elemento da ripristinare.",
+        "restore": "Ripristina",
+        "restorePrompt": "Vuoi ripristinare “%{name}” con le autorizzazioni originali?",
+        "swapPrompt": "Vuoi ripristinare questa classe offline? Il lavoro nella classe attuale verrà spostato in Elementi eliminati per poterlo recuperare.",
+        "manage": "Gestisci classe",
+        "close": "Elimina date di prenotazione",
+        "closePrompt": "Vuoi eliminare tutte le date e chiudere le prenotazioni? La verifica resterà nel registro.",
+        "seats": "Prima di eliminare le date, annulla tutte le prenotazioni.",
+        "localSave": "Impossibile salvare su questo dispositivo. L’ultima copia salvata è intatta.",
+        "errors": {
+            "STALE_RECORD": "L’elemento è cambiato. Riaprilo e riprova.",
+            "LAST_TEACHER": "Invita un altro docente prima di lasciare la classe.",
+            "ASSIGNED_TEACHER": "Assegna prima le tue materie a un altro docente.",
+            "RESERVED_SEAT": "Annulla le prenotazioni future prima di lasciare la classe.",
+            "OPEN_BOOKING": "Rimuovi prima le date nelle opzioni di prenotazione della verifica.",
+            "TIMETABLE": "Rimuovi prima la materia dall’orario scolastico.",
+            "SUBJECT_IN_USE": "La materia contiene ancora lezioni, compiti o materiali. Rimuovi prima questi elementi.",
+            "ISSUED_GRADE": "Un voto nel registro fa ancora riferimento a questo elemento.",
+            "TEACHER_LEFT": "Invita nuovamente i docenti della materia prima di ripristinarla."
+        }
     }
 }

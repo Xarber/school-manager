@@ -75,3 +75,68 @@ test("editing classwork keeps completion and related IDs and refuses stale or cr
     assert.equal(JSON.parse(storage.get("lesson:" + lesson)).time, "16:00");
     assert.equal(await local.editLocalAssignment("homework", "shared", 0, patch), false);
 });
+
+function offlineBin(storage) {
+    const local = localClass(storage);
+    return { ...local, ...load("data/classTrash.ts", storage, { "./localClass": local }) };
+}
+
+test("deletion and recovery retain progress and refuse stale saves, unknown links and active timetable use", async () => {
+    const storage = new Map();
+    const local = offlineBin(storage);
+    const subjectid = await local.createLocalClassItem("subject", { name: "Music" }, stores);
+    const id = await local.createLocalClassItem("homework", { subjectid, title: "Sing", completed: true }, stores);
+    const group = "class:" + local.localClassId;
+    const editable = () => JSON.parse(storage.get("subject:" + subjectid));
+    const subject = () => ({ kind: "subjects", id: subjectid, name: "Music", _revision: editable().editedAt });
+    const target = { kind: "homework", id, subjectid, name: "Sing",
+        _revision: JSON.parse(storage.get("homework:" + id)).editedAt };
+    const change = (item, restore) => local.changeLocalTrash(stores, item, restore);
+    assert.equal(await change(subject()), "SUBJECT_IN_USE");
+    assert.equal(await change({ ...target, id: "shared" }), "STALE_RECORD");
+    assert.equal(await change({ ...target, subjectid: "other" }), "STALE_RECORD");
+    assert.equal(await change({ ...target, _revision: 0 }), "STALE_RECORD");
+    const old = editable();
+    assert.deepEqual(await Promise.all([change(target), change(target)]), [undefined, "STALE_RECORD"]);
+    assert.equal(await local.saveLocalRecord("subject:" + subjectid, old, old.editedAt), null);
+    assert.equal(await local.saveLocalRecord("shared", old, old.editedAt), null);
+    assert.deepEqual(editable().homework, []);
+    const [work] = await local.localTrash(stores);
+    const initial = JSON.parse(storage.get(group));
+    const linked = await local.saveLocalRecord(group, { ...initial,
+        schedule: [{ day: 3, hours: [{ subjects: [subjectid] }] }] }, initial.editedAt);
+    assert.equal(await change(subject()), "TIMETABLE");
+    await local.saveLocalRecord(group, { ...linked, schedule: [] }, linked.editedAt);
+    assert.equal(await change(subject()), undefined);
+    assert.equal(await change(work, true), "STALE_RECORD");
+    const [parent] = await offlineBin(storage).localTrash(stores);
+    assert.equal(parent.id, subjectid);
+    assert.equal(await change(parent, true), undefined);
+    assert.equal(await change(work, true), undefined);
+    assert.equal(await change(work, true), "STALE_RECORD");
+    assert.equal(JSON.parse(storage.get("homework:" + id)).completed, true);
+    assert.deepEqual(editable().homework, [id]);
+});
+
+test("restoring an offline class preserves the replacement class, even after restarting", async () => {
+    const storage = new Map();
+    const local = offlineBin(storage);
+    const group = () => JSON.parse(storage.get("class:" + local.localClassId));
+    const first = await local.createLocalClassItem("subject", { name: "Music" }, stores);
+    const id = await local.createLocalClassItem("lesson", { subjectid: first, title: "Jazz" }, stores);
+    const remove = { kind: "classes", id: local.localClassId, name: "Offline", _revision: group().editedAt };
+    assert.equal(await local.changeLocalTrash(stores, { ...remove, _revision: 0 }), "STALE_RECORD");
+    assert.equal(await local.changeLocalTrash(stores, remove), undefined);
+    assert.deepEqual(group().subjects, []);
+    const second = await local.createLocalClassItem("subject", { name: "Biology" }, stores);
+    const again = offlineBin(storage);
+    const [previous] = await again.localTrash(stores);
+    assert.equal(previous.snapshot, undefined);
+    assert.equal(await again.changeLocalTrash(stores, previous, true), undefined);
+    assert.deepEqual(group().subjects, [first]);
+    assert.deepEqual(JSON.parse(storage.get("subject:" + first)).lessons, [id]);
+    const [newer] = await again.localTrash(stores);
+    assert.equal(await again.changeLocalTrash(stores, previous, true), "STALE_RECORD");
+    assert.equal(await again.changeLocalTrash(stores, newer, true), undefined);
+    assert.deepEqual(group().subjects, [second]);
+});

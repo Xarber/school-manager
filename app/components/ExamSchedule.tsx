@@ -202,7 +202,7 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
         await request(route, { lessonid, ...fields });
         refreshData(DataManager.lessonScheduleData.app + ":" + lessonid);
         refreshData(DataManager.lessonData.app + ":" + lessonid);
-        refresh();
+        if (route !== root + "delete") refresh();
     }, cause => {
         refresh();
         if (cause.status === 409) return t("conflict");
@@ -247,6 +247,13 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
                                         onPress={() => change("classes/lessons/update", {
                                             _revision: lesson._revision, hidden: !lesson.hidden,
                                         })} />
+                                    {!!lesson.schedule && (schedule.dates.some(slot => slot.students.length) ? (
+                                        <Note>{i18n.t("trash.seats")}</Note>
+                                    ) : (
+                                        <ConfirmAction label={i18n.t("trash.close")} prompt={i18n.t("trash.closePrompt")}
+                                            icon="trash-outline" danger disabled={disabled}
+                                            onPress={() => change(root + "delete", { _revision: schedule._revision })} />
+                                    ))}
                                 </Disclosure>
                             </>
                         )}

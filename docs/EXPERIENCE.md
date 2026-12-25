@@ -91,3 +91,9 @@ An ordinary lesson, exam or homework starts with the next matching subject perio
 Open the homework or lesson and select **Edit**. A teacher or the owner of an offline class can change the title, description and ordinary date. A booked exam keeps its dates in Manage bookings. A local edit keeps completion and attachments, and an older form cannot replace a more recent edit. Shared edits require the current record revision.
 
 The timetable can reuse a period on several weekdays. The ordinary assignment editor suggests the subject's first upcoming period and allows a different period or a manual date. Suggestions stay fixed while the user is typing.
+
+### Deleting and recovering work
+
+Open a class in Profile to delete it as a teacher or leave it as a member. For subjects, select the subject to open its editor. For lessons, exams and assignments, open the detail page and choose Edit. Notices have a teacher-only delete action in their detail view. A second press confirms the named item and the consequences. Scheduled exams require teachers to clear seats and then remove booking dates under Manage bookings before deleting. Issued grades, timetable references and nonempty subjects are protected.
+
+Expand Deleted items inside a class to recover work. Restore a deleted subject before its contents. For a shared class use Profile → Manage classes → Deleted classes. Administrator holds stay with administration. Removing the offline class creates an empty one on the same device. The device keeps its previous roots in the local class record and the original subject and work IDs remain intact. Returning to a previous class also saves any work in the replacement. No local recovery data is uploaded. All offline parent changes, including timetable edits, use the same serialized writer. A failed storage write leaves the previous root intact.

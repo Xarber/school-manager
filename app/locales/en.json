@@ -2479,5 +2479,42 @@
         "unavailable": "This page is unavailable",
         "missing": "The link may be incomplete or out of date.",
         "returnHome": "Go to Home"
+    },
+    "trash": {
+        "classes": "Delete class",
+        "subjects": "Delete subject",
+        "lessons": "Delete lesson",
+        "exam": "Delete exam",
+        "homework": "Delete assignment",
+        "comunications": "Delete announcement",
+        "materials": "Delete material",
+        "leave": "Leave class",
+        "leavePrompt": "Leave “%{name}”? You’ll lose access and need a valid invitation to rejoin. Your school keeps the class register.",
+        "classPrompt": "Delete “%{name}” for everyone? Members will lose access. Teachers can restore the class, its records and reservations from Deleted classes.",
+        "localPrompt": "Delete the offline class and start with an empty one? You can recover the original on this device under Deleted items.",
+        "itemPrompt": "Delete “%{name}” for the whole class? Teachers can restore it from Deleted items.",
+        "offlinePrompt": "Delete “%{name}” on this device? You can recover it from Deleted items in your offline class.",
+        "deletedClasses": "Deleted classes",
+        "deletedItems": "Deleted items",
+        "empty": "Nothing to restore.",
+        "restore": "Restore",
+        "restorePrompt": "Restore “%{name}” with its original access settings?",
+        "swapPrompt": "Restore this offline class? Any work in your current class will move to Deleted items so you can switch back.",
+        "manage": "Manage class",
+        "close": "Remove booking dates",
+        "closePrompt": "Remove all dates and stop bookings? The exam will stay in the register.",
+        "seats": "Clear all reservations before removing these dates.",
+        "localSave": "Couldn’t save on this device. Your last saved copy is unchanged.",
+        "errors": {
+            "STALE_RECORD": "This record changed. Reopen it and try again.",
+            "LAST_TEACHER": "Invite another teacher before leaving.",
+            "ASSIGNED_TEACHER": "Assign your subjects to another teacher first.",
+            "RESERVED_SEAT": "Cancel upcoming exam reservations before leaving.",
+            "OPEN_BOOKING": "Remove booking dates in the exam’s booking options first.",
+            "TIMETABLE": "Remove this subject from the school timetable first.",
+            "SUBJECT_IN_USE": "This subject still has lessons, assignments or materials. Remove those first.",
+            "ISSUED_GRADE": "A grade in the register still refers to this item.",
+            "TEACHER_LEFT": "Invite the original subject teachers back before restoring this subject."
+        }
     }
 }

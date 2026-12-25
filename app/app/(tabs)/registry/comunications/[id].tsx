@@ -1,3 +1,4 @@
+import { DeleteRecord } from "@/components/ClassTrash";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -105,7 +106,7 @@ export default function Noticeboard() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const group = useClassData();
     const feed = useComunicationData();
-    const { classid, local } = useRoster();
+    const { classid, local, teacher } = useRoster();
     const post: ComunicationData | undefined = feed.comunicationMap[id];
     const [refreshing, setRefreshing] = useState(false);
 
@@ -141,6 +142,7 @@ export default function Noticeboard() {
                         <Note>{post.content}</Note>
                     </Section>
                     {post.requiresConfirmation && <Replies key={id} id={id} />}
+                    {teacher && <DeleteRecord classid={classid} kind="comunications" name={post.title} record={post} />}
                 </>
             ) : <Note alert>{t("warn.notfound.text")}</Note>}
         </Page>

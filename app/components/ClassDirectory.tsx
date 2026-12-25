@@ -10,6 +10,7 @@ import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import { localClassId } from "@/data/localClass";
 import { normalizeText } from "@/data/agenda";
 import { Action, Field, Note, Row, Section } from "./SchoolControls";
+import { DeletedItems } from "./ClassTrash";
 import { OptionLine } from "./OptionList";
 
 const t = (key: string) => i18n.t("profile.class." + key);
@@ -85,6 +86,7 @@ export default function ClassDirectory({ directory, full = false }: {
                         {teacher && <Action label={t("newClass")} icon="add-outline" disabled={!serverReachable}
                             onPress={() => router.push("/modal/class/create")} />}
                     </Row>
+                    {teacher && <DeletedItems />}
                     {!serverReachable && <Note>{i18n.t("commonActions.unavailable")}</Note>}
                 </>
             ) : (

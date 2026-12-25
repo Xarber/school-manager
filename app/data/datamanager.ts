@@ -3,7 +3,7 @@ import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayD
 import { refreshData, syncNow, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
-import { createLocalClassItem, isLocalClassKey, localClassId, watchLocalClass } from "@/data/localClass";
+import { createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
 import { accountVersion, readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
@@ -128,7 +128,7 @@ const defaultClassData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type ClassData = typeof defaultClassData;
+export type ClassData = typeof defaultClassData & { _revision?: number };
 
 const defaultScheduleHour = {
     subjects: [] as string[] | SubjectData[], // _id rel
@@ -158,7 +158,7 @@ const defaultSubjectData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type SubjectData = typeof defaultSubjectData;
+export type SubjectData = typeof defaultSubjectData & { _revision?: number };
 
 const defaultGradeData = {
     _id: "" as string,
@@ -266,7 +266,7 @@ const defaultComunicationData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type ComunicationData = typeof defaultComunicationData;
+export type ComunicationData = typeof defaultComunicationData & { _revision?: number };
 
 const defaultSchoolData = {
     _id: "" as string,
@@ -555,6 +555,10 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                     if (Number.isSafeInteger(result.revision)) next._revision = result.revision;
                     if (key && !state.onlineOnly) await AsyncStorage.setItem(key, JSON.stringify(next));
                 }
+            } else if (local && key) {
+                const saved = await saveLocalRecord(key, next, data.editedAt);
+                if (!saved) throw new Error("Offline data changed. Reopen this record.");
+                next = saved;
             } else if (key) {
                 await AsyncStorage.setItem(key, JSON.stringify(next));
             }

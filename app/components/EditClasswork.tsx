@@ -10,12 +10,13 @@ import { ApiError } from "@/utils/useSchoolApi";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Field, Note, Row } from "./SchoolControls";
 import { OptionLine } from "./OptionList";
+import { DeleteRecord } from "./ClassTrash";
 import DateField from "./DateField";
 
 type Props = { item: Activity; record: HomeworkData | LessonData };
 const t = (key: string) => i18n.t("commonActions." + key);
 
-function Form({ item, record, local, close }: Props & { local: boolean; close: () => void }) {
+function Form({ item, record, local, classid, close }: Props & { classid: string; local: boolean; close: () => void }) {
     const { request, run, error, busy } = useSchoolAction();
     const [original] = useState(record);
     const [title, setTitle] = useState(original.title);
@@ -61,14 +62,16 @@ function Form({ item, record, local, close }: Props & { local: boolean; close: (
                 <Action label={t("cancel")} onPress={close} disabled={busy} />
                 <Action label={t("save")} onPress={save} primary busy={busy} disabled={!current || !changed || !title.trim()} />
             </Row>
+            <DeleteRecord classid={classid} kind={homework ? "homework" : "lessons"} name={original.title}
+                subjectid={item.subjectid} record={original} disabled={busy || !current} />
         </>
     );
 }
 
 export default function EditClasswork({ item, record }: Props) {
-    const { teacher, local } = useRoster();
+    const { teacher, local, classid } = useRoster();
     const [open, setOpen] = useState(false);
     if ((!local && !teacher) || item.personal || item.id !== record._id) return null;
-    return open ? <Form item={item} record={record} local={local} close={() => setOpen(false)} />
+    return open ? <Form classid={classid} item={item} record={record} local={local} close={() => setOpen(false)} />
         : <OptionLine icon="pencil-outline" title={t("edit")} onPress={() => setOpen(true)} />;
 }
