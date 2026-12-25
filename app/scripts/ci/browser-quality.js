@@ -59,7 +59,7 @@ async function measure(page, directory) {
             assert.ok(paths.length, "No startup JavaScript observed.");
             bytes = 0;
             for (const file of new Set(paths)) {
-                assert.match(file, /^\/_expo\/static\/js\/[\w./@-]+\.js$/);
+                assert.match(file, /^\/_expo\/static\/js\/[\w./@+\[\]-]+\.js$/);
                 assert.ok(!file.includes(".."));
                 bytes += gzipSync(fs.readFileSync(path.join(directory, file))).length;
             }

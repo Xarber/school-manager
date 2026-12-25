@@ -21,7 +21,7 @@ const always = [
 function publicAsset(filename) {
     if (filename.includes("..") || /[?#\\%]/.test(filename) || filename.split("/").some(part => part.startsWith("."))) return false;
     return always.includes(filename) || filename === "favicon.ico"
-        || /^_expo\/static\/(?:js|css)\/[\w./@-]+\.(?:js|css)$/.test(filename)
+        || /^_expo\/static\/(?:js|css)\/[\w./@+\[\]-]+\.(?:js|css)$/.test(filename)
         || /^assets\/[\w./@+-]+\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(filename);
 }
 
@@ -89,6 +89,11 @@ function write(directory) {
         if (!entry.isFile()) continue;
         const full = path.join(entry.parentPath, entry.name);
         const filename = path.relative(root, full).split(path.sep).join("/");
+        // Router splits dynamic paths into [id], [page] and [action] files.
+        // Fail the export if Expo ever emits a new, unrecognized route name.
+        if (filename.startsWith("_expo/static/") && /\.(js|css)$/.test(filename)) {
+            assert.ok(publicAsset(filename), "Uncached Expo route " + filename);
+        }
         if (publicAsset(filename)) files.set(filename, fs.readFileSync(full));
     }
     const result = prepare(files, {

@@ -13,6 +13,10 @@ function fixture() {
     assets.set("index.html", Buffer.from('<html><head><title>Expo</title></head><body><script src="/' + entry + '"></script></body></html>'));
     assets.set(entry, Buffer.from("Start the app"));
     assets.set("_expo/static/css/style-123.css", Buffer.from("body { color: azure }"));
+    assets.set("_expo/static/js/web/[action]-abcd.js", Buffer.from("Open the editor"));
+    assets.set("_expo/static/js/web/[id]-1234.js", Buffer.from("Open an assignment"));
+    assets.set("_expo/static/js/web/[page]-1234.js", Buffer.from("Read the release notes"));
+    assets.set("_expo/static/js/web/+not-found-1234.js", Buffer.from("Missing route"));
     assets.set("assets/abc.ttf", Buffer.from("A sample font"));
     return { assets, entry };
 }
@@ -101,6 +105,12 @@ test("navigation and authentication never add private addresses or responses to 
         assert.match(await (await app.fetch(target, "navigate")).text(), /<title>School Manager/);
     }
     assert.equal(await (await app.fetch("/assets/abc.ttf")).text(), "A sample font");
+    for (const [chunk, text] of [
+        ["[action]-abcd", "Open the editor"], ["[id]-1234", "Open an assignment"],
+        ["[page]-1234", "Read the release notes"], ["+not-found-1234", "Missing route"],
+    ]) {
+        assert.equal(await (await app.fetch("/_expo/static/js/web/" + chunk + ".js")).text(), text);
+    }
     for (const target of ["/api/me", "/api/account/callback?code=private", "https://elsewhere.test/registry",
         "/.well-known/assetlinks.json", "/assets/abc.ttf?data=personal"]) {
         assert.equal(app.fetch(target, "navigate"), undefined);
@@ -134,6 +144,12 @@ test("restore evicted files with integrity checks and show an explicit offline f
     await app.emit("install");
     app.current().delete("/assets/abc.ttf");
     assert.equal(await (await app.fetch("/assets/abc.ttf")).text(), "A sample font");
+    for (const [chunk, text] of [
+        ["[action]-abcd", "Open the editor"], ["[id]-1234", "Open an assignment"],
+        ["[page]-1234", "Read the release notes"], ["+not-found-1234", "Missing route"],
+    ]) {
+        assert.equal(await (await app.fetch("/_expo/static/js/web/" + chunk + ".js")).text(), text);
+    }
     assert.ok(app.current().has("/assets/abc.ttf"));
     app.current().delete("/index.html");
     offline = true;

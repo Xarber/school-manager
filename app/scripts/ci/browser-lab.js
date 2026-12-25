@@ -23,11 +23,25 @@ const token = () => crypto.randomBytes(32).toString("hex");
 function testCertificate() {
     // An ephemeral leaf trusted by this one Chromium process only. Neither
     // the certificate nor the key is written to a trust store or test log.
-    const pair = execFileSync("openssl", [
-        "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1",
-        "-subj", "/CN=school.test", "-keyout", "-", "-out", "-",
-    ], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    const data = pair.split(/(?=-----BEGIN CERTIFICATE-----)/);
+    const options = { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] };
+    const request = ["req", "-x509", "-days", "1", "-subj", "/CN=school.test"];
+    // macOS LibreSSL treats "-" as a literal output filename. Generate the
+    // key here and let it read the pipe instead. Linux OpenSSL sends both
+    // outputs to stdout and doesn't need to open a /dev/stdin descriptor.
+    let data;
+    if (process.platform === "darwin") {
+        const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+        const key = privateKey.export({ type: "pkcs8", format: "pem" });
+        const cert = execFileSync("openssl", [...request, "-new", "-key", "/dev/stdin"], {
+            ...options, input: key, stdio: ["pipe", "pipe", "ignore"],
+        });
+        data = [key, cert];
+    } else {
+        const pair = execFileSync("openssl", [
+            ...request, "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", "-",
+        ], options);
+        data = pair.split(/(?=-----BEGIN CERTIFICATE-----)/);
+    }
     assert.ok(data.length === 2, "OpenSSL did not return an ephemeral certificate");
     const publicKey = crypto.createPublicKey(data[1]).export({ type: "spki", format: "der" });
     return { key: data[0], cert: data[1], pin: crypto.createHash("sha256").update(publicKey).digest("base64") };
