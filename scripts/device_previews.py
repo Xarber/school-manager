@@ -101,6 +101,11 @@ def installed_app(simctl, uid, bundle):
     js = installed / "main.jsbundle"
     if not js.is_file() or not filecmp.cmp(js, bundle / js.name, shallow=False):
         raise RuntimeError("The simulator did not install the embedded bundle")
+    expected = {"IconDefault", "IconExams", "IconRainbow", "IconRedgradient"}
+    for family in ("CFBundleIcons", "CFBundleIcons~ipad"):
+        icons = info.get(family, {}).get("CFBundleAlternateIcons", {})
+        if not expected.issubset(icons):
+            raise RuntimeError(f"Missing alternate icons in {family}")
     print("Verified installed simulator app and embedded bundle", flush=True)
 
 
@@ -128,7 +133,8 @@ def apple(device, bundle):
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
         # A slow CoreSimulator launch can outlive the simctl client. Only
         # accept output produced by this run, even after a client timeout.
-        if (directory / "screenshots.json").exists() or any(directory.glob("tour-*.png")):
+        launcher = directory / "launcher.txt"
+        if launcher.exists() or (directory / "screenshots.json").exists() or any(directory.glob("tour-*.png")):
             raise RuntimeError("The simulator already contains preview files.")
         try:
             simctl("launch", uid, PACKAGE, timeout=360)
@@ -137,6 +143,11 @@ def apple(device, bundle):
         print("Waiting for the preview to save its captures", flush=True)
         try:
             collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+            result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
+                              "No alternate icon result from UIKit", 60)
+            if result != "IconExams":
+                raise RuntimeError(f"Alternate icon failed on {device}: {result[:70]}")
+            print("Verified alternate icon selection and readback on", device, flush=True)
         except Exception:
             print("Images written before failure:", len(list(directory.glob("tour-*.png"))), flush=True)
             raise

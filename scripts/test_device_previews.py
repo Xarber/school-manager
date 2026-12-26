@@ -70,6 +70,12 @@ class PreviewTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "embedded bundle"):
                     installed_app(simctl, "device", bundle)
             (installed / "main.jsbundle").write_bytes(b"preview")
+            for family in ("CFBundleIcons", "CFBundleIcons~ipad"):
+                with self.assertRaisesRegex(RuntimeError, "Missing alternate icons"):
+                    installed_app(simctl, "device", bundle)
+                icons = {name: {} for name in ("IconDefault", "IconExams", "IconRainbow", "IconRedgradient")}
+                info[family] = {"CFBundleAlternateIcons": icons}
+                (installed / "Info.plist").write_bytes(plistlib.dumps(info))
             installed_app(simctl, "device", bundle)
             info["CFBundleSupportedPlatforms"] = ["iPhoneOS"]
             (installed / "Info.plist").write_bytes(plistlib.dumps(info))
@@ -96,6 +102,7 @@ class PreviewTests(unittest.TestCase):
                 self.assertEqual(device, "ipad")
                 self.assertEqual(read("screenshots.json"), b"")
                 manifest.write_bytes(b'{"captures":[]}')
+                (documents / "launcher.txt").write_text("IconExams")
                 self.assertEqual(read("screenshots.json"), manifest.read_bytes())
 
             with patch("device_previews.run", simulate), patch("device_previews.installed_app"), \
@@ -106,6 +113,7 @@ class PreviewTests(unittest.TestCase):
                 self.assertEqual(collect.call_count, 1)
 
                 manifest.unlink()
+                (documents / "launcher.txt").unlink()
                 collect.side_effect = RuntimeError("No completed screenshot manifest")
                 with self.assertRaisesRegex(RuntimeError, "No completed"):
                     apple("ipad", Path("test.app"))
