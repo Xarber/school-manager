@@ -12,10 +12,15 @@ import { openPlan } from "./PersonalEditor";
 import { Choice } from "./OptionList";
 
 const t = (key: string) => i18n.t("agenda." + key);
-type Mode = "all" | "active" | "completed" | "missed" | "exam" | "lesson" | "scheduled";
-const label = (mode: Mode) => mode === "scheduled" ? i18n.t("booking.oral") : t(mode);
+type Mode = "all" | "active" | "completed" | "missed" | "exam" | "lesson" | "scheduled" | "booked";
+function label(mode: Mode) {
+    if (mode === "booked") return i18n.t("examTools.mine");
+    if (mode === "scheduled") return i18n.t("booking.oral");
+    return t(mode);
+}
 
 function matches(item: Activity, mode: Mode, now: number) {
+    if (mode === "booked") return !!item.booked;
     if (mode === "scheduled") return !!item.scheduled;
     if (mode === "active") return !item.completed && item.date.getTime() >= now;
     if (mode === "completed") return item.completed;
@@ -33,7 +38,10 @@ export default function RegistryList({ kind }: { kind: "homework" | "lessons" })
     const [limit, setLimit] = useState(40);
     const homework = kind === "homework";
     const choices: Mode[] = homework ? ["all", "active", "completed", "missed"] : ["all", "lesson", "exam"];
-    if (!homework && !agenda.local) choices.push("scheduled");
+    if (!homework && !agenda.local) {
+        choices.push("scheduled");
+        if (!agenda.teacher) choices.push("booked");
+    }
     const items = agenda.items.filter(item => (homework ? item.kind === "homework" : ["lesson", "exam"].includes(item.kind))
         && matches(item, mode, now));
     const visible = filterActivities(items, filters.filter, new Date(now));

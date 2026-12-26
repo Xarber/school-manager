@@ -2525,5 +2525,38 @@
             "ISSUED_GRADE": "Un voto nel registro fa ancora riferimento a questo elemento.",
             "TEACHER_LEFT": "Invita nuovamente i docenti della materia prima di ripristinarla."
         }
+    },
+    "examTools": {
+        "title": "Gestisci posti",
+        "fill": "Assegna i posti liberi",
+        "fillRules": "Estrai tra gli studenti ammessi senza prenotazione. I posti già assegnati restano invariati.",
+        "firstOnly": "In questa fase partecipano solo gli studenti con accesso prioritario.",
+        "draw": "Anteprima del sorteggio",
+        "again": "Ripeti sorteggio",
+        "noDraw": "Le regole attuali e i posti disponibili non permettono altre assegnazioni.",
+        "confirmDraw": "Salva queste assegnazioni",
+        "drawPrompt": "Confermi le assegnazioni mostrate? Le altre prenotazioni resteranno invariate.",
+        "swap": "Scambia due studenti",
+        "first": "Primo studente",
+        "second": "Secondo studente",
+        "swapPrompt": "Scambiare gli orari di %{a} e %{b}? Entrambi manterranno un posto.",
+        "noPair": "Servono due studenti prenotati in turni futuri diversi.",
+        "reschedule": "Sposta un turno",
+        "which": "Scegli un turno",
+        "suggestions": "Nuovo turno dall’orario scolastico",
+        "newTime": "Nuova data e ora",
+        "invalidTime": "Scegli un altro orario futuro libero dopo l’apertura delle prenotazioni.",
+        "movePrompt": "Spostare il turno del %{from} al %{to}? Tutte le prenotazioni del turno verranno spostate.",
+        "clear": "Rimuovi prenotazioni",
+        "all": "Tutti i turni futuri",
+        "noSeats": "Non ci sono prenotazioni future da rimuovere.",
+        "clearPrompt": "Rimuovere le prenotazioni selezionate (%{count})? Gli studenti perderanno il posto. Le date e le prenotazioni passate resteranno invariate.",
+        "report": "Copia elenco prenotazioni",
+        "names": "Includi i nomi degli studenti",
+        "private": "Gli appunti potrebbero essere condivisi con altri dispositivi. Mantieni privato questo elenco.",
+        "counts": "Verranno copiati solo gli orari e il numero di posti.",
+        "preview": "Anteprima elenco",
+        "return": "Torna alle opzioni dei posti",
+        "mine": "Le mie prenotazioni"
     }
 }

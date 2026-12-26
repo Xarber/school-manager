@@ -6,7 +6,7 @@ const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
-const { trash, register, management, planner, booking, agenda, examSchedule, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
+const { trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const back = page => page.getByRole("link", { name: /back$/ }).click();
 const prompt = (template, name) => template.replace("%{name}", name);
@@ -416,4 +416,119 @@ test("priority homework and lessons require a current grant even on a previously
     await text(current, agenda.missing).waitFor();
     const cached = await current.evaluate(() => JSON.stringify(localStorage));
     for (const title of [topic, task]) assert.ok(!cached.includes(title));
+});
+
+async function oralExam(env) {
+    const { teacher, classid, subjectid } = env.group;
+    const dates = [9, 12].map(offset => {
+        const date = new Date(Date.now() + offset * 86400_000);
+        date.setUTCHours(10, 0, 0, 0);
+        return { day: date.toISOString(), availability: 1, students: [] };
+    });
+    const title = "Renaissance";
+    const { data: lessonid } = await teacher.request("classes/lessons/add", {
+        classid, subjectid, title, isExam: true, isScheduled: true,
+        date: dates[0].day.slice(0, 10), time: "10:00", booking: { dates, lock: false, exclude: [] },
+    });
+    const staff = await signIn(env, teacher);
+    await staff.goto(env.site + "/registry/lessons/" + lessonid);
+    await button(staff, booking.manage).click();
+    await button(staff, examTools.title).click();
+    const get = async () => (await teacher.request("classes/scheduled/get", { lessonid })).data;
+    const review = async (label, question) => {
+        const receipt = staff.waitForResponse(response => response.url().endsWith("/classes/scheduled/add")
+            && response.request().method() === "POST");
+        await confirm(staff, label, question);
+        const response = await receipt;
+        assert.equal(response.status(), 200);
+        await button(staff, examTools.fill).waitFor();
+        return get();
+    };
+    return { staff, lessonid, title, dates, get, review };
+}
+
+test("teachers preview, swap, move and clear full seats while students can filter their own bookings", async t => {
+    const env = await lab(t, directory);
+    const { staff, title, dates, get, review } = await oralExam(env);
+    const { alice, bob } = env.group;
+    const radio = name => staff.getByRole("radio", { name });
+    await button(staff, examTools.fill).click();
+    await button(staff, examTools.draw).click();
+    await button(staff, examTools.confirmDraw).click();
+    await text(staff, examTools.drawPrompt).waitFor();
+    await button(staff, examTools.again).click();
+    await text(staff, examTools.drawPrompt).waitFor({ state: "hidden" });
+    assert.deepEqual((await get()).dates, dates);
+    const filled = await review(examTools.confirmDraw, examTools.drawPrompt);
+    const seats = filled.dates.flatMap(slot => slot.students);
+    assert.deepEqual(new Set(seats), new Set([alice.member, bob.member]));
+    await button(staff, examTools.swap).click();
+    await button(staff, examTools.first).click();
+    await radio(/^Sample first/).click();
+    await button(staff, examTools.second).click();
+    await radio(/^Sample second/).click();
+    const swapped = await review(examTools.swap, /^Exchange the booked times of/);
+    assert.deepEqual(swapped.dates.flatMap(slot => slot.students), seats.reverse());
+
+    // Preview the exact clipboard text without modifying the host clipboard.
+    await button(staff, examTools.report).click();
+    await button(staff, examTools.preview).click();
+    const report = staff.getByText(/^Renaissance .*1 \/ 1/).last();
+    await report.waitFor();
+    assert.doesNotMatch(await report.textContent(), /Sample/);
+    await staff.getByRole("checkbox", { name: examTools.names }).click();
+    await text(staff, examTools.private).waitFor();
+    const names = await report.textContent();
+    assert.match(names, /Sample first/);
+    assert.match(names, /Sample second/);
+    assert.doesNotMatch(names, /@|priority/i);
+    assert.ok(!names.includes(alice.member) && !names.includes(bob.member));
+    await accessibility(staff, "Private booking list");
+    await button(staff, examTools.return).click();
+
+    await button(staff, examTools.reschedule).click();
+    await button(staff, examTools.which).click();
+    await radio(/./).first().click();
+    await button(staff, examTools.suggestions).click();
+    await radio(/./).first().click();
+    const moved = await review(examTools.reschedule, /^Move .* to /);
+    const updated = moved.dates.find(slot => !dates.some(original => original.day === slot.day));
+    assert.deepEqual(updated.students, swapped.dates[0].students);
+    assert.match(new Date(updated.day).toLocaleString("en-GB", {
+        timeZone: "Europe/Rome", weekday: "short", hour: "2-digit", minute: "2-digit",
+    }), /^(Tue|Thu).*08:00/);
+
+    const student = await signIn(env, alice, mobile);
+    await tab(student, "Registry");
+    await button(student, "Lessons and exams").click();
+    await text(student, "Art history").first().waitFor();
+    await button(student, agenda.filters).click();
+    await button(student, /^Activity/).click();
+    await student.getByRole("radio", { name: examTools.mine }).click();
+    await text(student, title).first().waitFor();
+    await text(student, "Art history").first().waitFor({ state: "hidden" });
+    await text(student, title).first().click();
+    await button(student, "Edit").waitFor({ state: "hidden" });
+    await text(student, examSchedule.title).first().waitFor();
+    assert.equal(await button(student, booking.manage).count(), 0);
+    assert.doesNotMatch(await student.locator("body").innerText(), /Sample second|@second/);
+
+    await button(staff, examTools.clear).click();
+    await button(staff, examTools.which).click();
+    await radio(examTools.all).click();
+    const cleared = await review(examTools.clear, examTools.clearPrompt.replace("%{count}", "2"));
+    assert.deepEqual(cleared.dates.map(slot => slot.students), [[], []]);
+});
+
+test("a stale teacher draw leaves a student's recent booking intact", async t => {
+    const env = await lab(t, directory);
+    const { staff, lessonid, dates, get } = await oralExam(env);
+    const { alice } = env.group;
+    await button(staff, examTools.fill).click();
+    await button(staff, examTools.draw).click();
+    await button(staff, examTools.confirmDraw).waitFor();
+    await alice.request("classes/scheduled/update", { lessonid, day: dates[0].day });
+    await confirm(staff, examTools.confirmDraw, examTools.drawPrompt);
+    await text(staff, examSchedule.conflict).waitFor();
+    assert.deepEqual((await get()).dates.map(slot => slot.students), [[alice.member], []]);
 });

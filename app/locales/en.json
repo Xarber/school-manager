@@ -2529,5 +2529,38 @@
             "ISSUED_GRADE": "A grade in the register still refers to this item.",
             "TEACHER_LEFT": "Invite the original subject teachers back before restoring this subject."
         }
+    },
+    "examTools": {
+        "title": "Manage seats",
+        "fill": "Fill empty seats",
+        "fillRules": "Draw from eligible students without a booking. Existing reservations stay in place.",
+        "firstOnly": "Only students with early access can be drawn right now.",
+        "draw": "Preview draw",
+        "again": "Draw again",
+        "noDraw": "No assignments are available with the current booking rules and free seats.",
+        "confirmDraw": "Save these assignments",
+        "drawPrompt": "Assign the seats shown above? Other bookings will stay the same.",
+        "swap": "Swap two students",
+        "first": "First student",
+        "second": "Second student",
+        "swapPrompt": "Exchange the booked times of %{a} and %{b}? Both will keep a seat.",
+        "noPair": "Students need bookings at two different upcoming times to swap.",
+        "reschedule": "Move a time slot",
+        "which": "Choose a slot",
+        "suggestions": "New time from the timetable",
+        "newTime": "New date and time",
+        "invalidTime": "Pick a different future time after booking opens. It must be free.",
+        "movePrompt": "Move %{from} to %{to}? Everyone booked in that slot will move with it.",
+        "clear": "Clear reservations",
+        "all": "All upcoming slots",
+        "noSeats": "There are no upcoming reservations to clear.",
+        "clearPrompt": "Remove the selected reservations (%{count})? Those students will lose their seats. Dates and past bookings will stay in place.",
+        "report": "Copy booking list",
+        "names": "Include student names",
+        "private": "The clipboard may be shared with other devices. Keep this list private.",
+        "counts": "Only times and seat counts will be copied.",
+        "preview": "Preview list",
+        "return": "Back to seat options",
+        "mine": "My bookings"
     }
 }

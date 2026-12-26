@@ -52,6 +52,7 @@ Open **Profile → Sign in**. New users can continue with X-Center ID. Existing 
 | Join an existing class | **Profile → Manage or join classes**. Use the invitation from the teacher. |
 | Teach or create a class | Request **Account role** under **Profile → Family, access and feedback**. After approval, create a class and invite the other teachers and students. |
 | Schedule an oral exam | Add periods for the subject on the class timetable. Select **Add lesson → Oral exam with booking**. Review the suggested dates, omit holidays and set seats and opening times if needed. |
+| Rearrange bookings | Open **Manage bookings → Manage seats** to fill available seats, swap two students, move a group or copy a list. Students can find **My bookings** in the lesson filters. |
 | Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |
 | Delete or restore something | Open the class, subject or item. For assignments, open the editor. Confirm the named delete action. Teachers can restore from **Deleted items** or **Deleted classes**. Students can leave a class without removing it for everyone. |
 | Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
@@ -67,7 +68,7 @@ The table tracks code in this branch. See the [verification record](docs/TESTING
 | Area | Available in development | Still to check before release |
 | --- | --- | --- |
 | Daily work | Local class, shared subjects, assignments, notice replies, filters, timetable, personal planner and completion history | Offline recovery and account changes on devices |
-| Exams | Timetable suggestions, seat limits, early and restricted access, changes, cancellations, exclusions and reminders | Multi-device booking and notifications |
+| Exams | Timetable suggestions, seat limits, early and restricted access, draws, swaps, cancellations, exclusions and reminders | Multi-device booking and notifications |
 | Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Real provider consent, hardware keys and full migration reconciliation |
 | Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
 | Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |

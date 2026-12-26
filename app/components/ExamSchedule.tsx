@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { AppState, View } from "react-native";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
 import { Disclosure, OptionLine } from "./OptionList";
+import ExamRosterTools from "./ExamRosterTools";
 import { Priority, StudentChoices } from "./PriorityRoster";
 import { validCampaign } from "@/data/examSlots";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
@@ -185,10 +186,10 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
     const refresh = query.reload;
     const deadline = schedule?.next;
 
-    // Check early opening while the student is waiting, and again at the
-    // actual deadline. The server independently decides every booking.
+    // Recheck early opening and the deadline for students and teacher draws.
+    // The server independently decides every booking.
     useFocusEffect(useCallback(() => {
-        if (!deadline || teacher || busy) return;
+        if (!deadline || busy) return;
         const timer = setInterval(() => {
             if (AppState.currentState === "active") refresh();
         }, 30_000);
@@ -198,7 +199,7 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
         }, delay);
         const listener = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
         return () => { clearInterval(timer); clearTimeout(wake); listener.remove(); };
-    }, [deadline, teacher, busy, refresh]));
+    }, [deadline, busy, refresh]));
 
     const change = (route: string, fields: object) => run(async () => {
         await request(route, { lessonid, ...fields });
@@ -232,6 +233,14 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
                                     count: schedule.total - (schedule.awaiting || 0), total: schedule.total,
                                 })}</Note>}
                                 <Disclosure title={b("manage")} icon="options-outline">
+                                    {!!schedule.dates.length && schedule.classRevision !== undefined && (
+                                        <Disclosure title={i18n.t("examTools.title")} icon="people-outline">
+                                            <ExamRosterTools
+                                                key={[schedule._revision, schedule.classRevision, schedule.lessonRevision, schedule.phase].join(":")}
+                                                title={lesson.title} students={eligible} {...{ subjectid, schedule, now, save }}
+                                                disabled={disabled || !!query.error || !!priority.error || priority.loading} />
+                                        </Disclosure>
+                                    )}
                                     <Disclosure title={t("add")} icon="calendar-outline" initial={!schedule.dates.length}>
                                         <NewSlots key={schedule._revision} {...{ schedule, disabled, save, subjectid }} />
                                     </Disclosure>

@@ -18,6 +18,9 @@ export type Schedule = {
     next?: number;
     total?: number;
     awaiting?: number;
+    classRevision?: number;
+    lessonRevision?: number;
+    fillCandidates?: string[];
 };
 
 export function capacity(input: string) {
