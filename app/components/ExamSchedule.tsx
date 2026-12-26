@@ -5,6 +5,7 @@ import { AppState, View } from "react-native";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
 import { Disclosure, OptionLine } from "./OptionList";
 import ExamRosterTools from "./ExamRosterTools";
+import ExamCalendar from "./ExamCalendar";
 import { Priority, StudentChoices } from "./PriorityRoster";
 import { validCampaign } from "@/data/examSlots";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
@@ -132,7 +133,6 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
     schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void;
 }) {
     const [selected, select] = useState("");
-    const [limit, setLimit] = useState(8);
     const current = schedule.dates.find(slot => slot.students.includes(self));
     const available = schedule.dates.filter(slot => Date.parse(slot.day) > now && slot !== current);
     const closed = schedule.allowed === false || schedule.lock || schedule.exclude.includes(self)
@@ -150,18 +150,19 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
                 <>
                     {available.length ? <Note>{b(hasSpace ? "pick" : "noSpace")}</Note>
                         : !current && <Note>{b("phase.ended")}</Note>}
-                    {available.slice(0, limit).map(slot => (
-                        <View key={slot.day} style={{ gap: 6 }}>
-                            <OptionLine title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
-                                checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
-                                onPress={() => select(slot.day)} />
-                            {slot === chosen && (
-                                <Action label={i18n.t("booking.confirmTime", { date: when(slot.day) })}
-                                    primary icon="checkmark" disabled={disabled} onPress={() => book(slot.day)} />
-                            )}
-                        </View>
-                    ))}
-                    {available.length > limit && <Action label={i18n.t("management.more")} onPress={() => setLimit(limit + 8)} />}
+                    <ExamCalendar dates={schedule.dates} self={self} now={now} onSelectDay={() => select("")}>
+                        {slot => slot === current ? <Note strong>{when(slot.day)} · {seats(slot)}</Note> : (
+                            <View style={{ gap: 6 }}>
+                                <OptionLine title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
+                                    checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
+                                    onPress={() => select(slot.day)} />
+                                {slot === chosen && (
+                                    <Action label={i18n.t("booking.confirmTime", { date: when(slot.day) })}
+                                        primary icon="checkmark" disabled={disabled} onPress={() => book(slot.day)} />
+                                )}
+                            </View>
+                        )}
+                    </ExamCalendar>
                     {current && <ConfirmAction label={t("cancel")} prompt={t("cancelPrompt")} disabled={disabled}
                         onPress={() => book(null)} danger icon="close-circle-outline" />}
                 </>
@@ -275,11 +276,14 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
             </Section>
             {teacher && schedule && schedule.dates.length > 0 && (
                 <Section title={b("details")} icon="people-outline">
-                    {schedule.dates.map(slot => (
-                        <Disclosure key={slot.day} title={when(slot.day)} detail={seats(slot)}>
-                            <Roster key={schedule._revision} schedule={schedule} save={save} disabled={disabled} slot={slot} students={eligible} />
-                        </Disclosure>
-                    ))}
+                    <ExamCalendar dates={schedule.dates} now={now} students={eligible}>
+                        {slot => (
+                            <Disclosure title={when(slot.day)} detail={seats(slot)}>
+                                <Roster key={schedule._revision} schedule={schedule} save={save}
+                                    disabled={disabled} slot={slot} students={eligible} />
+                            </Disclosure>
+                        )}
+                    </ExamCalendar>
                 </Section>
             )}
         </>

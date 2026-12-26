@@ -2601,5 +2601,20 @@
         "discardTitle": "Scartare le modifiche?",
         "discardHint": "Non hai ancora salvato i nuovi orari e le materie.",
         "discard": "Scarta"
+    },
+    "seatCalendar": {
+        "mine": "Il tuo posto",
+        "taken": "Occupato",
+        "free": "Libero",
+        "open": "Posti disponibili",
+        "full": "Completo",
+        "seat": "Posto %{index}, %{status}",
+        "more": "Mostra altri posti",
+        "empty": "Non ci sono interrogazioni in questo giorno.",
+        "previous": "Data precedente",
+        "next": "Data successiva",
+        "periods": "Orari di interrogazione (%{count})",
+        "unlimited": "Posti illimitati",
+        "selected": "Selezionato"
     }
 }

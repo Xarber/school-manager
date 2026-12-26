@@ -194,3 +194,42 @@ test("publish selected subjects together, keep existing lessons and reject stale
     assert.equal(plan.planWeek([], [row, row], chosen, subjects).error, "duplicate");
     assert.equal(plan.planWeek(saved.schedule, [], {}, subjects).schedule, saved.schedule);
 });
+
+test("booking days use local dates, keep multiple times, and distinguish full, open and reserved days", () => {
+    const slots = load("data/examSeats.ts");
+    const { bookingDays, seatCards } = load("data/seatCalendar.ts", new Map(), {
+        "./examSeats": slots, "@/utils/schoolDates": load("utils/schoolDates.ts"),
+    });
+    const original = process.env.TZ;
+    try {
+        process.env.TZ = "Europe/Rome";
+        const now = Date.parse("2030-10-12T12:00Z");
+        const earlier = { day: "2030-10-12T07:00Z", availability: 5, students: [] };
+        const full = { day: "2030-10-12T22:30Z", availability: 2, students: ["pupil", 1] };
+        const open = { day: "2030-10-13T10:00Z", availability: 1, students: [] };
+        const mine = { day: "2030-10-15T10:00Z", availability: -1, students: ["mine", "other"] };
+        const order = [mine, open, full, earlier, { ...earlier, day: "bad" }];
+        const student = bookingDays(order, now, "mine");
+        assert.deepEqual(Array.from(student.days, day => day.key), ["2030-10-13", "2030-10-15"]);
+        assert.deepEqual(Array.from(student.days[0].slots), [full, open]);
+        assert.equal(student.days[0].status, "open");
+        assert.equal(student.first.status, "mine");
+        assert.equal(bookingDays([mine, full], now, "another").first.status, "open");
+        assert.equal(bookingDays([full], now, "another").first.status, "full");
+        assert.equal(bookingDays([earlier], now, "another").first, undefined);
+        assert.equal(bookingDays([mine], now + 7 * 86400000, "mine").first.status, "mine");
+        const teacher = bookingDays(order, now);
+        assert.equal(teacher.days.length, 3);
+        assert.equal(teacher.first.key, "2030-10-13");
+        assert.equal(bookingDays([earlier], now).first.key, "2030-10-12");
+        assert.deepEqual(Array.from(seatCards(mine, "mine")), ["mine", "taken", "free"]);
+        assert.deepEqual(Array.from(seatCards(full, "other")), ["taken", "taken"]);
+        assert.deepEqual(Array.from(seatCards(open, "other")), ["free"]);
+        assert.equal(seatCards(full)[0].member, "pupil");
+        assert.equal(seatCards({ ...open, availability: 900 }).length, 300);
+        assert.equal(order[0], mine);
+    } finally {
+        if (original === undefined) delete process.env.TZ;
+        else process.env.TZ = original;
+    }
+});

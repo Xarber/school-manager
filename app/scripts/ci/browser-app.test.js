@@ -407,8 +407,19 @@ test("a teacher creates timetable bookings, a priority student books and a class
     await student.goto(url);
     const seats = student.getByRole("radio");
     await seats.first().waitFor();
-    assert.equal(await seats.count(), count - 1);
+    assert.equal(await seats.count(), 1);
     assert.equal((await seats.first().innerText()).split("\n")[0], day.split("\n")[0]);
+    const choices = new Set();
+    for (let index = 0; index < count - 1; index++) {
+        if (index) await button(student, en.seatCalendar.next).click();
+        choices.add(await seats.first().innerText());
+    }
+    assert.equal(choices.size, count - 1);
+    assert.equal(await button(student, en.seatCalendar.next).count(), 0);
+    await seats.first().click();
+    await button(student, /^Confirm /).waitFor();
+    await button(student, en.seatCalendar.previous).click();
+    assert.equal(await button(student, /^Confirm /).count(), 0);
     await seats.first().click();
     assert.equal(await seats.first().getAttribute("aria-checked"), "true");
     await accessibility(student, "Student booking");

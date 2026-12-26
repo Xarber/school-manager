@@ -70,7 +70,7 @@ export function SlotSelection({ value }: { value: ReturnType<typeof useSlotSelec
                     ) : !value.error && <Note>{t("noPeriods")}</Note>}
                 </>
             )}
-            <OptionLine title={t("custom")} checked={manual} onPress={() => setManual(!manual)} />
+            <OptionLine title={t("custom")} icon="calendar-outline" checked={manual} onPress={() => setManual(!manual)} />
             {manual && <DateField label={i18n.t("examSchedule.date")} value={value.date} onChange={value.setDate} />}
             {(!!options.length || manual) && (
                 <Field label={i18n.t("examSchedule.capacity")} value={value.limit} keyboardType="number-pad" maxLength={3}

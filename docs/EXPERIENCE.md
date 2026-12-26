@@ -143,3 +143,9 @@ When the browser selects the [window-controls-overlay display mode](https://deve
 From Registry → Schedule, choose **Plan the week**. Add a standard period and tick the days it applies to, or copy just the time ranges and weekdays of the current timetable. You can save the template before assigning any subjects. Pick a subject and day, then tap free periods to assign them. Tap again to undo, or expand the pending list to undo choices on other days. Use **Save week** to apply all changes together.
 
 To change an already scheduled class, open that period in Schedule. This preserves subject combinations and avoids moving existing lessons when you change the template. The same screen works offline for a personal class. Shared timetables are editable by the class teachers when the server supports weekly templates. Each scheduled exam keeps its own reservations and times.
+
+### Exam seat calendar
+
+Open a scheduled exam from Registry or the calendar. The month opens at your reservation or the first open time. Marked days have exam times, with the selected day's availability shown below or alongside the calendar. Use Previous date and Next date to skip to an exam day, including across months. A free place is a blank outlined card. A single blank card with “No seat limit” represents unlimited places.
+
+Choose a time and confirm to reserve or move your own seat. Changing the displayed day clears the unconfirmed choice. Students see their own place and anonymous occupied cards. Teachers see the names they are allowed to manage and expand a time to change capacity or move an individual. Rules and group operations remain under Manage bookings.

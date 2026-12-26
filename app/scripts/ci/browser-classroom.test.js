@@ -764,3 +764,72 @@ test("a teacher copies standard hours, fills the week and preserves an existing 
     assert.deepEqual(updated.standardPeriods, []);
     assert.deepEqual(updated.schedule.map(entry => entry.hours), result.data.schedule.map(entry => entry.hours));
 });
+
+test("a day shows free seats, anonymises classmates and allows a different time on the same day", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob, classid, subjectid } = env.group;
+    const date = new Date(Date.now() + 11 * 86400_000);
+    const day = date.toISOString().slice(0, 10);
+    const dates = ["08:00", "09:00"].map(time => ({ day: day + "T" + time + ":00.000Z", availability: 2, students: [] }));
+    const { data: lessonid } = await teacher.request("classes/lessons/add", {
+        classid, subjectid, title: "Two sessions", isExam: true, isScheduled: true,
+        date: day, time: "08:00", booking: { dates, lock: false, exclude: [] },
+    });
+    await bob.request("classes/scheduled/update", { lessonid, day: dates[0].day });
+    const target = env.site + "/registry/lessons/" + lessonid;
+    const first = await signIn(env, alice, mobile);
+    await first.goto(target);
+    await first.getByRole("img", { name: "Seat 1, Taken" }).waitFor();
+    assert.equal(await first.getByRole("img", { name: /, Free$/ }).count(), 3);
+    assert.doesNotMatch(await first.locator("body").innerText(), /Sample second|@second/);
+    const choices = first.getByRole("radio");
+    assert.equal(await choices.count(), 2);
+    await choices.last().click();
+    await button(first, /^Confirm /).click();
+    await first.getByRole("img", { name: "Seat 1, Your seat" }).waitFor();
+    await choices.first().click();
+    await button(first, /^Confirm /).click();
+    await first.getByRole("img", { name: "Seat 2, Your seat" }).waitFor();
+    const staff = await signIn(env, teacher);
+    await staff.goto(target);
+    await staff.getByRole("img", { name: /Seat 1, Sample second/ }).waitFor();
+    await staff.getByRole("img", { name: /Seat 2, Sample first/ }).waitFor();
+    await accessibility(staff, "Class seat calendar");
+    const result = await teacher.request("classes/scheduled/get", { lessonid });
+    assert.deepEqual(result.data.dates.map(slot => slot.students), [[bob.member, alice.member], []]);
+});
+
+test("regular lessons and homework propose the next subject period and allow a manual override", async t => {
+    const env = await lab(t, directory);
+    const staff = await signIn(env, env.group.teacher);
+    await tab(staff, "Home");
+    for (const [kind, path, manual] of [
+        ["Add lesson", "lessons", false], ["Add homework", "homework", false], ["Add homework", "homework", true],
+    ]) {
+        await button(staff, agenda.addWork).click();
+        await button(staff, kind).click();
+        await field(staff, "Title").fill(kind + (manual ? " by hand" : " from timetable"));
+        const picker = button(staff, /^Choose from the timetable /);
+        await picker.waitFor();
+        assert.match(await picker.innerText(), /8:00 AM/);
+        if (manual) {
+            await picker.click();
+            await staff.getByRole("radio", { name: booking.custom, exact: true }).click();
+            await staff.locator("input[type=date]").fill("2035-02-23");
+            await staff.locator("input[type=time]").fill("14:25");
+        }
+        const sent = staff.waitForRequest(request => request.method() === "POST"
+            && request.url().endsWith("/classes/" + path + "/add"));
+        await button(staff, "Create").click();
+        const body = (await sent).postDataJSON();
+        const instant = body.dueDate || body.date + "T" + body.time;
+        const saved = new Date(instant);
+        if (manual) assert.equal(saved.toISOString(), "2035-02-23T13:25:00.000Z");
+        else {
+            assert.match(saved.toLocaleString("en-GB", { timeZone: "Europe/Rome",
+                weekday: "short", hour: "2-digit", minute: "2-digit" }), /^(Tue|Thu).*08:00/);
+            assert.ok(saved.getTime() < Date.now() + 6 * 86400_000);
+        }
+        await staff.waitForURL(env.site + "/home");
+    }
+});

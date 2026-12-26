@@ -456,3 +456,7 @@ The nested provider test in `app/tests/agenda-hooks.test.cjs` reproduced eight u
 ### Standard school periods
 
 The server test for empty templates initially found the field missing. The revised code passed 83 isolated API tests including permission, overlap, outdated revision, independent clearing and same-revision publication. The 228 client tests passed, including legacy seconds, separate weekday hours, atomic assignments, removed subjects, offline edit serialization and draft selection. Local changed-line and changed-branch coverage measured 88.88% and 78.94% on the server and 89.38% and 84.08% in the app. TypeScript and Expo lint passed without warnings after removing one unused type import. Browser interaction and physical picker evidence are separate.
+
+### Exam day selection
+
+Client tests on macOS group instants across local midnight in Europe/Rome, keep multiple times, select a current seat, skip past times for a new reservation and mask classmates even when input includes a raw member ID. They cover full and unlimited capacity. The 229-test run measured 89.46% changed-line and 84.21% changed-branch coverage. Lint and type checks passed. Browser checks for choosing across days, same-day moves, named teacher seats and the existing regular assignment date picker are queued for the next export.

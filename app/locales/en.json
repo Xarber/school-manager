@@ -2601,5 +2601,20 @@
         "discardTitle": "Discard your changes?",
         "discardHint": "The new times and subjects haven’t been saved yet.",
         "discard": "Discard"
+    },
+    "seatCalendar": {
+        "mine": "Your seat",
+        "taken": "Taken",
+        "free": "Free",
+        "open": "Seats available",
+        "full": "Full",
+        "seat": "Seat %{index}, %{status}",
+        "more": "Show more seats",
+        "empty": "No exam times on this day.",
+        "previous": "Previous date",
+        "next": "Next date",
+        "periods": "Exam times (%{count})",
+        "unlimited": "No seat limit",
+        "selected": "Selected"
     }
 }
