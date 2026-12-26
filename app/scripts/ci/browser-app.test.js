@@ -253,6 +253,30 @@ async function createWork(page, kind, value) {
     await page.waitForURL(/\/(home|registry)$/);
 }
 
+test("a cold sign-in installs every offline route without a burst of file requests", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    const requests = [];
+    page.context().on("request", request => {
+        const url = new URL(request.url());
+        if (url.origin === site && request.serviceWorker()) requests.push(url.pathname);
+    });
+    await page.goto(site + "/welcome/account/migrate");
+    await page.getByRole("textbox").first().waitFor();
+    await readyWorker(page);
+    const paths = await page.evaluate(async () => {
+        const name = (await caches.keys()).find(key => key.startsWith("school-manager-shell-"));
+        return (await (await caches.open(name)).keys()).map(item => new URL(item.url).pathname);
+    });
+    const worker = await readFile(directory + "/service-worker.js", "utf8");
+    const shell = JSON.parse(/^const SHELL = (.+);$/m.exec(worker)[1]);
+    assert.deepEqual(paths.sort(), shell.files.map(([path]) => path).sort());
+    assert.ok(shell.packs.length && shell.packs.every(pack => requests.includes(pack.url)));
+    const { web } = require("../../../config/performance-budgets.json");
+    assert.ok(requests.length <= web.offlineInstallRequests, "The offline install exceeded its request budget");
+    t.diagnostic(requests.length + " worker requests for " + paths.length + " cached files");
+});
+
 test("a guest can create and reopen work with the network disconnected", async t => {
     const { browser, site, events } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });

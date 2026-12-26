@@ -6,13 +6,7 @@ const http = require("node:http");
 const { once } = require("node:events");
 
 const { callback } = require("./account-return");
-
-const types = {
-    js: "text/javascript", css: "text/css", html: "text/html", json: "application/json",
-    webmanifest: "application/manifest+json", png: "image/png", svg: "image/svg+xml",
-    jpg: "image/jpeg", jpeg: "image/jpeg", ico: "image/x-icon", webp: "image/webp",
-    woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf", wasm: "application/wasm",
-};
+const { types } = require("./offline-assets");
 
 function exportedFiles(directory) {
     const root = fs.realpathSync(directory);

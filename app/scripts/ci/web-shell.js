@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
 const { writeAccountReturn } = require("./account-return");
+const { offlineAssets } = require("./offline-assets");
 const { releaseSummary } = require("./release-data");
 const draft = require("../../data/releaseDraft.json");
 
@@ -93,10 +94,14 @@ function prepare(input, identity = {}) {
         }
     }
     const notes = releaseSummary();
-    const manifest = { notes, files, assigned };
+    const { packs, downloads } = offlineAssets(files, input);
+    const requests = files.length + packs.length - packs.reduce((sum, pack) => sum + pack.members.length, 0);
+    const { web } = require("../../../config/performance-budgets.json");
+    assert.ok(requests <= web.offlineInstallRequests, "Review the PWA installation request budget");
+    const manifest = { notes, files, assigned, packs };
     const id = digest(worker + JSON.stringify(manifest)).digest("hex").slice(0, 24);
     const code = worker.replace(marker, () => "const SHELL = " + JSON.stringify({ id, ...manifest }) + ";");
-    return { html, code, id, files, total };
+    return { html, code, id, files, total, downloads, requests };
 }
 
 function readAssets(directory) {
@@ -132,9 +137,10 @@ function write(directory) {
         revision: process.env.BUILD_COMMIT || process.env.GITHUB_SHA, deployment: process.env.SCHOOL_DEPLOYMENT,
     });
     writeAccountReturn(root);
+    for (const [url, bytes] of result.downloads) fs.writeFileSync(path.join(root, url.slice(1)), bytes);
     fs.writeFileSync(path.join(root, "index.html"), result.html);
     fs.writeFileSync(path.join(root, "service-worker.js"), result.code);
-    console.log(JSON.stringify({ shell: result.id, files: result.files.length, bytes: result.total }));
+    console.log(JSON.stringify({ shell: result.id, files: result.files.length, bytes: result.total, requests: result.requests }));
 }
 
 if (require.main === module) write(process.argv[2] || path.join(app, "dist"));

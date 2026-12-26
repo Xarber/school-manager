@@ -23,9 +23,10 @@ function fixture() {
     return { assets, entry };
 }
 
-function browser(blocked, windows = []) {
+function browser(blocked, windows = [], adjust = () => {}) {
     const { assets } = fixture();
-    const { code, id } = prepare(assets);
+    adjust(assets);
+    const { code, id, downloads } = prepare(assets);
     const handlers = {};
     const caches = new Map([["school-manager-shell-obsolete", new Map()], ["another-app", new Map()]]);
     const requests = [];
@@ -40,15 +41,16 @@ function browser(blocked, windows = []) {
         registration: { update: async () => { update = true; } },
     };
     vm.runInNewContext(code, {
-        self, URL, Response,
+        self, URL, Response, crypto: crypto.webcrypto, btoa,
         fetch: async (target, options) => {
             requests.push(target);
             assert.equal(options.credentials, "omit");
             assert.equal(options.redirect, "error");
             if (blocked?.(target)) throw new Error("Offline");
-            const bytes = assets.get(target.slice(1));
+            const bytes = downloads.get(target) || assets.get(target.slice(1));
             if (options.integrity) {
-                assert.equal(options.integrity, "sha256-" + crypto.createHash("sha256").update(bytes).digest("base64"));
+                assert.equal(options.integrity, "sha256-" + crypto.createHash("sha256").update(bytes).digest("base64"),
+                    "Integrity mismatch");
             }
             return new Response(bytes);
         },
@@ -79,7 +81,7 @@ function browser(blocked, windows = []) {
     function fetch(target, mode, headers, method = "GET") {
         return emit("fetch", { request: { url: new URL(target, origin).href, mode, method, headers: new Headers(headers) } });
     }
-    return { id, code, emit, fetch, caches, requests, current: () => caches.get("school-manager-shell-" + id),
+    return { id, code, emit, fetch, caches, requests, downloads, assets, current: () => caches.get("school-manager-shell-" + id),
         status: () => ({ activated, claim, update }) };
 }
 
@@ -99,11 +101,48 @@ test("single-page export prepares metadata, versions cache by content and refuse
 });
 
 test("incomplete install preserves the active release and discards the partial copy", async () => {
-    const app = browser(target => target.endsWith(".js"));
-    await assert.rejects(app.emit("install"), /Incomplete/);
+    const app = browser(target => target.endsWith(".bin"));
+    await assert.rejects(app.emit("install"), /Offline/);
     assert.equal(app.current(), undefined);
     assert.equal(app.caches.has("school-manager-shell-obsolete"), true);
     assert.equal(app.status().activated, false);
+});
+
+test("a cold install groups small files without caching the archive, private artwork or account URLs", async () => {
+    const large = Buffer.alloc(250_000, 42);
+    const app = browser(undefined, [], assets => {
+        for (let i = 0; i < 160; i++) assets.set("assets/tour-" + i + ".png", Buffer.alloc(28_000, i));
+        assets.set("assets/large.wasm", large);
+        assets.set("api/account/callback", Buffer.from("Must never leave the server"));
+    });
+    await app.emit("install");
+    assert.equal(app.requests[0], "/index.html");
+    assert.equal(app.downloads.size, 3);
+    assert.equal(app.requests.length, 5);
+    assert.ok(app.requests.includes("/assets/large.wasm"));
+    for (const [url, bytes] of app.downloads) {
+        assert.ok(!app.current().has(url));
+        assert.ok(!bytes.includes("Must never leave the server") && !bytes.includes("Alternate icon"));
+        assert.ok(bytes.length <= 2 * 1024 * 1024);
+    }
+    for (const [name, bytes] of app.assets) {
+        if (!publicAsset(name) || name === artwork.slice(1)) continue;
+        const cached = app.current().get("/" + name);
+        assert.ok(cached, name);
+        assert.deepEqual(Buffer.from(await cached.clone().arrayBuffer()), bytes);
+    }
+    assert.equal(app.current().get("/assets/tour-1.png").headers.get("Content-Type"), "image/png");
+    assert.equal(app.current().get("/_expo/static/js/web/[id]-1234.js").headers.get("Content-Type"), "text/javascript");
+});
+
+test("a corrupt offline group stops installation without a burst of individual fallback requests", async () => {
+    const app = browser();
+    const bytes = app.downloads.values().next().value;
+    bytes[0] ^= 1;
+    await assert.rejects(app.emit("install"), /Integrity mismatch/);
+    assert.equal(app.requests.length, 2);
+    assert.equal(app.current(), undefined);
+    assert.ok(app.caches.has("school-manager-shell-obsolete"));
 });
 
 test("installation omits assigned artwork, verifies it on use and keeps it available offline", async () => {

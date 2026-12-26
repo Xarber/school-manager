@@ -24,6 +24,7 @@ function setup(channel = "development") {
     input.set(script, Buffer.from("the browser application"));
     input.set("index.html", Buffer.from('<html><head></head><body><script src="/' + script + '"></script></body></html>'));
     const output = prepare(input, { revision: info.commit, deployment: dest.id });
+    for (const [url, bytes] of output.downloads) input.set(url.slice(1), bytes);
     input.set("service-worker.js", Buffer.from(output.code));
     const files = assets(info, name => input.get(name));
     const group = randomUUID();
@@ -139,6 +140,16 @@ test("a stale branch, paused channel or bad preview cannot move an alias", async
         assert.equal(f.count("deploy:alias"), 0);
         assert.equal(f.count("update"), 0);
     }
+});
+
+test("a missing offline group prevents promotion even when the entry and scripts match", async () => {
+    const f = setup("development");
+    const pack = Object.keys(f.files).find(url => url.startsWith("/offline-"));
+    assert.ok(pack);
+    f.afterStage = () => f.input.set(pack.slice(1), Buffer.from("Incomplete download"));
+    await assert.rejects(f.run(), /Unverified web asset/);
+    assert.equal(f.count("deploy:alias"), 0);
+    assert.equal(f.count("update"), 0);
 });
 
 test("bad live files restore the exact previous web deployment, without replacing an unrelated promotion", async () => {

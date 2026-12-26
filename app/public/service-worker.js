@@ -8,30 +8,66 @@ const files = new Map(SHELL?.files);
 const assigned = new Map(SHELL?.assigned);
 const index = "/index.html";
 
-async function populate(cache, path, key = path, integrity = files.get(path)) {
+async function download(path, integrity) {
   // Reject missing files that a SPA host rewrites to index.html. Integrity
   // also prevents a partially published bundle replacing a working version.
   const response = await fetch(path, {
-    credentials: "omit", redirect: "error", cache: "no-store",
+    credentials: "omit", redirect: "error", cache: path === index ? "no-store" : "default",
     integrity,
   });
   if (!response.ok || response.type === "opaque" || response.redirected ||
       response.headers.get("Cache-Control")?.includes("no-store")) {
     throw new Error("Offline file unavailable");
   }
+  return response;
+}
+
+async function populate(cache, path, key = path, integrity = files.get(path)) {
+  const response = await download(path, integrity);
   await cache.put(key, response.clone());
   return response;
+}
+
+async function matches(bytes, integrity) {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "sha256-" + btoa(String.fromCharCode(...hash)) === integrity;
+}
+
+async function unpack(cache, pack) {
+  const response = await download(pack.url, pack.integrity);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let offset = 0;
+  // Paths, sizes and MIME types come from the installed worker, never
+  // from the downloaded bytes. Verify each member before exposing it.
+  for (const { url, size, type } of pack.members) {
+    const body = bytes.subarray(offset, offset + size);
+    const integrity = files.get(url);
+    if (size !== body.length || !await matches(body, integrity)) throw new Error("Invalid offline file");
+    const headers = { "Content-Type": type, "X-Content-Type-Options": "nosniff", "X-School-Asset": integrity };
+    await cache.put(url, new Response(body, { headers }));
+    offset += size;
+  }
+  if (offset !== bytes.length) throw new Error("Unexpected offline data");
 }
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     if (!SHELL || !files.has(index)) throw new Error("Missing School Manager export");
     const cache = await caches.open(CACHE);
-    const paths = [...files.keys()];
     try {
+      // Check the entry first so an interrupted deployment fails before
+      // downloading the rest of the app. Unpack one bounded group at a time.
+      await populate(cache, index);
+      const remaining = new Set(files.keys());
+      remaining.delete(index);
+      for (const pack of SHELL.packs) {
+        await unpack(cache, pack);
+        for (const file of pack.members) remaining.delete(file.url);
+      }
+      const paths = [...remaining];
       // Cap the number of outstanding transfers on small devices.
-      for (let i = 0; i < paths.length; i += 5) {
-        const batch = await Promise.allSettled(paths.slice(i, i + 5).map(path => populate(cache, path)));
+      for (let i = 0; i < paths.length; i += 3) {
+        const batch = await Promise.allSettled(paths.slice(i, i + 3).map(path => populate(cache, path)));
         if (batch.some(result => result.status === "rejected")) throw new Error("Incomplete School Manager export");
       }
     } catch (error) {
@@ -63,8 +99,13 @@ async function keepOpenTabs(names) {
   for (const request of await source.keys()) {
     if (!oldAsset(new URL(request.url))) continue;
     const response = await source.match(request);
-    if (!response?.ok || response.type !== "basic" || response.redirected ||
-        response.url !== request.url || response.headers.get("Cache-Control")?.includes("no-store")) continue;
+    if (!response?.ok || response.redirected || response.headers.get("Cache-Control")?.includes("no-store")) continue;
+    // A Response built from a pack has no network URL. Only carry it over
+    // for an older tab if the bytes still match the recorded digest.
+    if (response.type === "default" && !response.url) {
+      const integrity = response.headers.get("X-School-Asset");
+      if (!integrity || !await matches(await response.clone().arrayBuffer(), integrity)) continue;
+    } else if (response.type !== "basic" || response.url !== request.url) continue;
     const fallback = await caches.open(PREVIOUS);
     await fallback.put(request, response);
   }

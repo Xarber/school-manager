@@ -263,6 +263,7 @@ function webUpdate(directory) {
     revise("index.html", html => html.replaceAll(path.basename(entry), nextEntry)
         .replace("</head>", '<meta name="school-lab" content="next"></head>'));
     const next = prepare(files);
+    for (const [url, bytes] of next.downloads) replaced.set(url, bytes);
     replaced.set("/service-worker.js", next.code);
     let status = "original";
 
@@ -279,7 +280,8 @@ function webUpdate(directory) {
             // Serve the old document with the new worker on the first attempt.
             if (req.url === "/index.html" && status !== "complete") return false;
             if (!replaced.has(req.url)) return false;
-            const type = req.url === "/index.html" ? "text/html" : "text/javascript";
+            const type = req.url === "/index.html" ? "text/html"
+                : req.url.endsWith(".bin") ? "application/octet-stream" : "text/javascript";
             res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" }).end(replaced.get(req.url));
             return true;
         },

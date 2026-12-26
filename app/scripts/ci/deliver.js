@@ -44,6 +44,14 @@ function assets(info, read) {
     const scripts = [...html.matchAll(/<script\b[^>]*src="\/(_expo\/static\/js\/[\w./-]+\.js)"/g)].map(hit => hit[1]);
     assert.ok(scripts.length && scripts.every(file => !file.includes("..")), "Missing Expo scripts.");
     const files = { "/": digest(index) };
+    const worker = read("service-worker.js").toString("utf8");
+    const { packs } = JSON.parse(/^const SHELL = (.+);$/m.exec(worker)[1]);
+    for (const { url } of packs) {
+        assert.match(url, /^\/offline-[a-f0-9]{64}\.bin$/);
+        const hash = digest(read(url.slice(1)));
+        assert.equal(url, "/offline-" + hash + ".bin", "Invalid offline download");
+        files[url] = hash;
+    }
     for (const file of ["service-worker.js", "manifest.webmanifest", ...scripts]) {
         const bytes = read(file);
         assert.ok(bytes.length > 0, "Empty file in web export.");
