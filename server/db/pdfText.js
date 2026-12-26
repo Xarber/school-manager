@@ -22,7 +22,9 @@ async function extract(bytes) {
             const content = await page.getTextContent();
             for (const item of content.items) {
                 if (!('str' in item)) continue;
-                text += item.str.replace(/\p{Cc}/gu, ' ') + (item.hasEOL ? '\n' : ' ');
+                // PDF.js already emits spaces. A single word can span several
+                // fragments when the font uses a ligature or changes style.
+                text += item.str.replace(/\p{Cc}/gu, ' ') + (item.hasEOL ? '\n' : '');
                 if (text.length > maxCharacters) break;
             }
             text += '\n';

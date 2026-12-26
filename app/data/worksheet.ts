@@ -1,4 +1,6 @@
-import { PDFDocument, PDFFont, rgb } from "pdf-lib";
+// Metro selects the broken default import in tslib 1.14's ESM wrapper
+// for pdf-lib 1.17. Its published CommonJS entry uses named helpers.
+import { PDFDocument, PDFFont, rgb } from "pdf-lib/cjs";
 import fontkit from "@pdf-lib/fontkit";
 
 const margin = 52;
