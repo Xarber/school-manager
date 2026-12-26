@@ -164,12 +164,13 @@ function StudyDocument({ scope, item }: { scope: Scope; item: Resource }) {
     );
 }
 
-type LibraryProps = Scope & { canEdit: boolean; refreshSchool?: () => void };
+type LibraryProps = Scope & { canEdit: boolean; refreshSchool?: () => void; resourceId?: string };
 
-export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: LibraryProps) {
+export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ...scope }: LibraryProps) {
     const account = useAccountData().data;
     const { serverPath } = useNetworkContext();
-    const first = useSchoolQuery<Results>("resources/list", scope);
+    const [selected, setSelected] = useState(resourceId);
+    const first = useSchoolQuery<Results>("resources/list", { ...scope, resourceId: selected });
     const [pages, setPages] = useState<{ first: Results; rest: Results }>();
     const [editor, setEditor] = useState<"new" | Resource>();
     const supportsMaterials = !!(scope.classid && first.data?.classMaterials);
@@ -180,10 +181,10 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
     const { run, busy, error, request } = useSchoolAction();
     const school = scope.schoolId;
     const rest = pages && pages.first === first.data ? pages.rest : undefined;
-    const cursor = rest ? rest.nextCursor : first.data?.nextCursor;
+    const cursor = selected ? undefined : rest ? rest.nextCursor : first.data?.nextCursor;
     const items = [...(first.data?.resources ?? []), ...(rest?.resources ?? [])];
     const visible = [...new Map(items.map(item => [item.id, item])).values()].filter(item =>
-        [item.title, item.description, item.name, names.get(item.subjectid || "")].join(" ")
+        selected ? item.id === selected : [item.title, item.description, item.name, names.get(item.subjectid || "")].join(" ")
             .toLocaleLowerCase().includes(filter.toLocaleLowerCase().trim()),
     );
 
@@ -194,6 +195,7 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
     });
     const remove = (resource: Resource) => run(async () => {
         await request("resources/delete", { ...scope, id: resource.id, revision: resource.revision });
+        setSelected(undefined);
         first.reload();
     });
     const open = (resource: Resource) => run(async () => {
@@ -231,16 +233,17 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
                 <Row>
                     <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline"
                         onPress={() => { refreshSchool?.(); first.reload(); }} />
-                    {canEdit && <Action label={t("add")} primary icon="add-outline" disabled={!first.data} onPress={() => setEditor("new")} />}
+                    {selected && <Action label={t("all")} icon="list-outline" onPress={() => setSelected(undefined)} />}
+                    {canEdit && !selected && <Action label={t("add")} primary icon="add-outline" disabled={!first.data} onPress={() => setEditor("new")} />}
                 </Row>
-                {items.length > 0 && <Field label={i18n.t("commonActions.search")} value={filter} onChangeText={setFilter} />}
+                {!selected && items.length > 0 && <Field label={i18n.t("commonActions.search")} value={filter} onChangeText={setFilter} />}
                 <QueryStatus query={first} />
                 {!!error && <Note alert>{error}</Note>}
-                {first.data && !visible.length && <Note>{items.length ? i18n.t("commonActions.noResults") : t("empty")}</Note>}
+                {first.data && !visible.length && <Note>{selected ? i18n.t("study.missing") : items.length ? i18n.t("commonActions.noResults") : t("empty")}</Note>}
             </Section>
             {visible.map(item => (
                 <Section key={item.id + ":" + item.revision}>
-                    <Disclosure keepDraft title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
+                    <Disclosure keepDraft initial={!!selected} title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
                         detail={[school && t(item.category || "document"), names.get(item.subjectid || ""),
                             item.type === "link" && linkAddress(item.url || "")?.host,
                             item.size && Math.ceil(item.size / 1024) + " KB"].filter(Boolean).join(" · ")}>

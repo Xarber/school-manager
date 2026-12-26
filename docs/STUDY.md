@@ -6,6 +6,12 @@ The Search tab works without a connection. Enter a subject, title, phrase or dat
 
 `app/data/search.ts` follows the signed-in user's class references, rechecks cached membership and reads linked subject, announcement, material, lesson, homework, exam and personal register entries. It also reads the device's offline class and private planner and study store. The index lives in memory and is recreated on focus or relevant changes. Invalid JSON, unmatched IDs, hidden records, priority-only and named audiences are skipped. Classroom access changes require a refresh to reach an offline device. Protected resources, conversations, staff reports and restricted work are deliberately absent from persistent search. A result link carries a key and resolves again against the current owner. The service never receives search strings.
 
+### Active class resources
+
+While signed in and connected, entering a search fetches the active class library through `resources/list`. Only a class in the user's membership-checked index qualifies. Matching stays on the device. The request sends a class identifier, a summary flag and, on subsequent pages, the service cursor. Opening a result looks up only its resource ID and checks membership again. From there, **Open original** goes to that expanded resource. **All resources** returns to the list.
+
+`app/data/librarySearch.ts` keeps titles, short descriptions, subject references and dates in memory. Links, file locations, attachments and PDF contents stay out of the index. The current list supersedes older cached entries for the active class. Duplicate IDs collapse to one row. A repeated cursor, malformed page, more than 100 pages or more than 5,000 resources stops the read with a retry option. Other matches stay available. `app/data/useLibraryResults.ts` cancels outstanding requests when the screen loses focus, the query is cleared or the account, server or active class changes. Guests and offline sessions search available local records only.
+
 ## Actions in Search
 
 With no type filter, enter “Open timetable” or “Aggiungi i compiti di Musica domani alle 14:30: pagina 16”. The colon separates the scheduling words from the title. Type a weekday, today, tomorrow, a local day/month/year or an ISO date. A weekday alone means its next occurrence, a date alone proposes 09:00 and a clock alone means the next occurrence of that time. A subject without a date can propose the next class period. Ambiguous subjects remain for review. The information row in Search gives short examples.

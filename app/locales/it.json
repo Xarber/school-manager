@@ -1786,7 +1786,8 @@
         "integrity": "Il file scaricato non corrisponde all’originale. Scaricalo di nuovo.",
         "editLink": "Modifica link",
         "subject": "Materia",
-        "general": "Tutta la classe"
+        "general": "Tutta la classe",
+        "all": "Tutte le risorse"
     },
     "chat": {
         "title": "Messaggi",
@@ -2120,7 +2121,7 @@
     "study": {
         "search": "Cerca tra le tue attività",
         "hint": "Materie, date, argomenti…",
-        "local": "La ricerca include i dati disponibili sul dispositivo. Le attività riservate restano nel registro.",
+        "local": "I termini di ricerca restano sul dispositivo. Quando sei online, la ricerca include le risorse della classe attiva. Le attività riservate restano nel registro.",
         "workspace": "Studia un argomento",
         "open": "Apri gli strumenti di studio",
         "progress": "Diario di studio",
@@ -2193,7 +2194,8 @@
             "summary": "Riassunto",
             "exercise": "Scheda",
             "resource": "Risorsa"
-        }
+        },
+        "libraryFailed": "Non è stato possibile caricare le risorse della classe. Gli altri risultati restano disponibili."
     },
     "alerts": {
         "title": "Promemoria di classe",

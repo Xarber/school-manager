@@ -5,6 +5,7 @@ import { openPlan } from "@/components/PersonalEditor";
 import StudyEditor from "@/components/StudyEditor";
 import { useUserData } from "@/data/UserDataContext";
 import { useSearch } from "@/data/useSearch";
+import { useLibraryResults } from "@/data/useLibraryResults";
 import type { Source } from "@/data/search";
 import i18n from "@/constants/i18n";
 
@@ -19,7 +20,7 @@ function original(source: Source, active: string) {
         homework: { pathname: "/registry/homework", params: { id: source.id } },
         announcement: { pathname: "/registry/comunications/[id]", params: { id: source.id } },
         attendance: "/registry/attendance", grade: "/registry/grades",
-        resource: { pathname: "/registry/resources/[id]", params: { id: active } },
+        resource: { pathname: "/registry/resources/[id]", params: { id: active, resourceId: source.id } },
         class: { pathname: "/profile/class/[id]", params: { id: active } },
     };
     const href = routes[source.kind];
@@ -28,9 +29,14 @@ function original(source: Source, active: string) {
 
 function RecordPage({ id, active }: { id: string; active: string }) {
     const index = useSearch();
-    const source = index.rows.find(item => item.key === id);
+    const resourceId = id.startsWith("resource-") ? id.slice("resource-".length) : undefined;
+    const library = useLibraryResults(index.rows, resourceId !== undefined, resourceId);
+    const source = library.rows.find(item => item.key === id);
     if (index.loading || index.failed) {
         return <QueryStatus query={{ ...index, error: index.failed ? i18n.t("commonActions.unavailable") : undefined }} />;
+    }
+    if (library.loading || library.failed) {
+        return <QueryStatus query={{ ...library, error: library.failed ? t("libraryFailed") : undefined }} />;
     }
     if (!source) return <Note alert>{t("missing")}</Note>;
     const open = original(source, active);

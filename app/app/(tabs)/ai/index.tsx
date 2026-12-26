@@ -8,6 +8,7 @@ import { searchAction } from "@/data/searchActions";
 import { nearbyTitles, searchIndex, Source } from "@/data/search";
 import { studyPrompt, suggestedTerms } from "@/data/study";
 import { useSearch } from "@/data/useSearch";
+import { useLibraryResults } from "@/data/useLibraryResults";
 import { useStudyModel } from "@/utils/useStudyModel";
 import { useLanguage } from "@/constants/LanguageContext";
 import i18n from "@/constants/i18n";
@@ -51,13 +52,14 @@ function SearchContent() {
     const [filter, setFilter] = useState<Source["kind"] | "all">("all");
     const [alternatives, setAlternatives] = useState<string[]>();
     const phrase = useDeferredValue(query.trim());
-    const kinds = [...new Set(index.rows.map(row => row.kind))];
+    const library = useLibraryResults(index.rows, !!phrase);
+    const kinds = [...new Set(library.rows.map(row => row.kind))];
     const current = filter !== "all" && kinds.includes(filter) ? filter : "all";
-    const rows = current === "all" ? index.rows : index.rows.filter(row => row.kind === current);
+    const rows = current === "all" ? library.rows : library.rows.filter(row => row.kind === current);
     const matches = searchIndex(rows, phrase, label);
     const action = current === "all" && !index.loading && phrase === query.trim()
         ? searchAction(phrase, subjects, new Date()) : null;
-    const empty = !!phrase && !action && !index.loading && !index.failed && !matches.length;
+    const empty = !!phrase && !action && !index.loading && !index.failed && !library.loading && !library.failed && !matches.length;
     const similar = empty ? nearbyTitles(rows, phrase) : [];
     const related = empty ? alternatives?.flatMap(term => searchIndex(rows, term, label)) || [] : [];
     const suggestions = [...new Map(related.map(item => [item.key, item])).values()];
@@ -79,6 +81,7 @@ function SearchContent() {
                         change={value => { clear(); setFilter(value); }} />
                 ) : null}
                 <QueryStatus query={{ ...index, error: index.failed ? i18n.t("commonActions.unavailable") : undefined }} />
+                <QueryStatus query={{ ...library, error: library.failed ? t("libraryFailed") : undefined }} />
                 {!phrase && (
                     <Disclosure title={i18n.t("searchActions.examples")} icon="information-circle-outline">
                         <Note>{i18n.t("searchActions.hint")}</Note>

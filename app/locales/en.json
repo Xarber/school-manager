@@ -1786,7 +1786,8 @@
         "integrity": "The downloaded file doesn’t match the original. Download it again.",
         "editLink": "Edit link",
         "subject": "Subject",
-        "general": "Whole class"
+        "general": "Whole class",
+        "all": "All resources"
     },
     "chat": {
         "title": "Messages",
@@ -2120,7 +2121,7 @@
     "study": {
         "search": "Search your schoolwork",
         "hint": "Subjects, dates, topics…",
-        "local": "Search includes available records on this device. Restricted work stays in the class register.",
+        "local": "Search terms stay on this device. When online, Search includes the active class library. Restricted work stays in the register.",
         "workspace": "Study a topic",
         "open": "Open study tools",
         "progress": "Your study journal",
@@ -2193,7 +2194,8 @@
             "summary": "Summary",
             "exercise": "Worksheet",
             "resource": "Resource"
-        }
+        },
+        "libraryFailed": "Couldn’t load class resources. Your other results are still available."
     },
     "alerts": {
         "title": "Class reminders",
