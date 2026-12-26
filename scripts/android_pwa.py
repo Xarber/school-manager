@@ -132,6 +132,28 @@ def startup_dialog(nodes):
     return match_node(system, "Wait")
 
 
+class ChromeStalled(RuntimeError):
+    """Chrome showed its system responsiveness dialog again after Wait."""
+
+
+def open_for_install(shell, find):
+    # Chrome can stall while Play services initialize on an empty phone.
+    # Only restart before loading the landing page. Never retry a failed
+    # installation, an offline launch or an ordinary missing control.
+    for attempt in range(2):
+        shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d",
+              f"http://127.0.0.1:{PORT}/", "-p", CHROME)
+        try:
+            find(r"^Open web app", seconds=120, welcome=True)
+            return
+        except ChromeStalled:
+            if attempt:
+                raise
+            print("Restarting the stalled browser before installation", flush=True)
+            shell("am", "force-stop", CHROME)
+            time.sleep(5)
+
+
 def check_window(adb, phase):
     # The forward connects only to the new emulator's local test socket.
     # It cannot provide web content when the reverse tunnel has been closed.
@@ -160,10 +182,10 @@ def exercise(adb, screen, coordinates):
         shell("input", "tap", *coordinates(node))
         time.sleep(0.7)
 
-    waited = False
+    waited_for = None
 
     def controls():
-        nonlocal waited
+        nonlocal waited_for
         nodes = screen(adb)
         wait = startup_dialog(nodes)
         if wait is None:
@@ -171,10 +193,15 @@ def exercise(adb, screen, coordinates):
         message = next((node.get("text") for node in nodes if node.get("package") == "android"
                         and "responding" in node.get("text", "").lower()), "no process name")
         print("Android responsiveness dialog:", message[:90], flush=True)
-        if waited:
+        if waited_for is not None:
+            if waited_for == message and re.fullmatch(r"Chrome (?:isn['’]t|is not) responding\.?", message):
+                waited_for = None
+                raise ChromeStalled(message)
             raise RuntimeError("The Android browser environment did not recover")
-        waited = True
+        waited_for = message
         press(wait)
+        # Give the first process time to return before polling its UI again.
+        time.sleep(5)
         return []
 
     def find(pattern, seconds=38, welcome=False, native=False):
@@ -193,7 +220,8 @@ def exercise(adb, screen, coordinates):
                           if n.get("clickable") == "true" and (n.get("text") or n.get("content-desc"))]
             if welcome:
                 # Never sign in or enable browser synchronization.
-                decline = match_node(nodes, re.compile(r"^(Use without an account|No thanks|Not now|Skip|Got it)$", re.I))
+                decline = match_node(browser_actions(nodes),
+                                     re.compile(r"^(Use without an account|No thanks|Not now|Skip|Got it)$", re.I))
                 if decline is not None:
                     press(decline)
                     continue
@@ -226,9 +254,7 @@ def exercise(adb, screen, coordinates):
     adb("reverse", tunnel, tunnel)
     try:
         with serve():
-            shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d",
-                  f"http://127.0.0.1:{PORT}/", "-p", CHROME)
-            find(r"^Open web app", seconds=120, welcome=True)
+            open_for_install(shell, find)
             print("Loaded School Manager on the emulator", flush=True)
             press(find(MENU, native=True))
             press(find(r"^(Add to Home screen|Install app|Install and create shortcut)$", native=True))

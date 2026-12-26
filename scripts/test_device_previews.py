@@ -12,14 +12,39 @@ from xml.etree import ElementTree
 from simulator_ui import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
-from android_pwa import (CHROME, IMAGE, MENU, browser_actions, check_window, disconnect, find_on_launcher,
-                         installation_action, installation_state, require_phone, school_icon, startup_dialog,
-                         web_packages)
+from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
+                         find_on_launcher, installation_action, installation_state, open_for_install,
+                         require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (apple, choose_simulator, coordinates, create_emulator,
                              installed_app, launch_preview, screen, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
+    @patch("android_pwa.time.sleep")
+    def test_only_a_stalled_browser_can_restart_before_installation(self, sleep):
+        shell = Mock()
+        find = Mock(side_effect=[ChromeStalled(), object()])
+        open_for_install(shell, find)
+        first, stop, second = shell.call_args_list
+        self.assertEqual(first, second)
+        self.assertEqual(stop.args, ("am", "force-stop", CHROME))
+        self.assertEqual(find.call_count, 2)
+        find.assert_called_with("^Open web app", seconds=120, welcome=True)
+        sleep.assert_called_once()
+
+        shell.reset_mock()
+        with self.assertRaisesRegex(RuntimeError, "Missing control"):
+            open_for_install(shell, Mock(side_effect=RuntimeError("Missing control")))
+        self.assertEqual(shell.call_count, 1)
+
+    @patch("android_pwa.time.sleep")
+    def test_a_persistently_unresponsive_browser_fails_the_job(self, sleep):
+        find = Mock(side_effect=ChromeStalled())
+        with self.assertRaises(ChromeStalled):
+            open_for_install(Mock(), find)
+        self.assertEqual(find.call_count, 2)
+        sleep.assert_called_once()
+
     @patch("android_pwa.subprocess.run")
     def test_installed_window_uses_one_temporary_port_even_on_failure(self, process):
         adb = Mock(return_value=b"44123\n")
