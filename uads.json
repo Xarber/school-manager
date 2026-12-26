@@ -619,15 +619,16 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:47:27.000Z",
-        "platform": "Ubuntu with isolated test data",
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:14:00Z",
+        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
         "method": "UADS source quality workflow",
-        "scope": "Audit both dependency trees, SDK digests, lockfile consistency and committed secrets",
-        "run": 51372824795
+        "run": 51875846458,
+        "scope": "Locked installs, dependency audits, tracked source checks, workflow validation and secret scan for this source range"
       }
     },
     {
@@ -749,8 +750,19 @@
     {
       "id": "UADS-UI-101",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Started without an account, created a subject, lesson and homework offline, reloaded, removed and restored a lesson and searched while disconnected"
+      }
     },
     {
       "id": "UADS-UI-102",
@@ -768,8 +780,19 @@
     {
       "id": "UADS-UI-104",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Keyboard tour, Back, finish, touch skip, manual replay, returning visitor and direct routes"
+      }
     },
     {
       "id": "UADS-UI-105",
@@ -781,8 +804,19 @@
     {
       "id": "UADS-UI-106",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Sidebar stays in its column at 1366x830 and 1060x500, accessible tabs navigate, active screen survives mobile resizing"
+      }
     },
     {
       "id": "UADS-DEV-101",
@@ -851,8 +885,19 @@
     {
       "id": "UADS-REL-102",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Version history, gated technical notes, skipped releases, deferral to Home, dismissal persistence and developer stack expiry"
+      }
     },
     {
       "id": "UADS-REL-103",
@@ -891,8 +936,19 @@
     {
       "id": "UADS-PLAT-101",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Checked service worker control and cache scope, reopened content offline and confirmed account paths and API responses stayed out of shell cache"
+      }
     },
     {
       "id": "UADS-PLAT-102",
@@ -926,22 +982,34 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:47:27.000Z",
-        "platform": "Ubuntu with isolated test data",
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:14:00Z",
+        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
         "method": "UADS source quality workflow",
-        "scope": "Enforce both changed-line and changed-branch thresholds in app and server",
-        "run": 51372824795
+        "run": 51875846458,
+        "scope": "170 app tests, 63 server tests. Changed lines and branches were 87.79% and 82.17% for the client and 85.78% and 75.48% for the server"
       }
     },
     {
       "id": "UADS-QA-102",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Mobile loopback sample LCP 480 ms, INP 16 ms, CLS 0, initial gzip JavaScript 1102301 bytes"
+      }
     },
     {
       "id": "UADS-QA-103",
@@ -968,8 +1036,19 @@
     {
       "id": "UADS-QA-105",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:14:00Z",
+        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
+        "method": "UADS source quality workflow",
+        "run": 51875846458,
+        "scope": "Malformed records, downgrade, cyclic requirements, proof without references, unsafe paths and expired exceptions were rejected"
+      }
     },
     {
       "id": "UADS-OPS-101",
@@ -1006,15 +1085,16 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:47:27.000Z",
-        "platform": "Ubuntu with isolated test data",
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:14:00Z",
+        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
         "method": "UADS source quality workflow",
-        "scope": "Verify required triggers, pinned actions and absence of release builds on testing",
-        "run": 51372824795
+        "run": 51875846458,
+        "scope": "All three quality jobs passed on a push to testing without an automatic package, OTA update or deployment"
       }
     },
     {
@@ -1027,20 +1107,53 @@
     {
       "id": "UADS-DATA-108",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:14:00Z",
+        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
+        "method": "UADS source quality workflow",
+        "run": 51875846458,
+        "scope": "Server and offline archive, restoration, concurrent edits, class membership, grades, blocked seats, timetable references and reopen after reload"
+      }
     },
     {
       "id": "UADS-SEC-112",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Ordinary and privileged accounts, hidden choices, restricted controls, per-account icons, second grant rejected and voluntary exit"
+      }
     },
     {
       "id": "UADS-UI-107",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
+        "measuredAt": "2026-12-26T01:15:01Z",
+        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
+        "method": "Exported PWA and isolated browser and classroom tests",
+        "scope": "Guest and teacher removal and restore, timetable protection, role checks and responsive controls on mobile and desktop"
+      }
     }
   ],
   "exceptions": []

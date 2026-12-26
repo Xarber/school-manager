@@ -360,6 +360,62 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.open).waitFor();
 });
 
+test("the download cards use verified package links and explain stale or unavailable releases", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    const labels = en.introduction.landing;
+    const repository = "https://github.com/Xarber/school-manager";
+    const source = repository + "/releases/download/0.0/apps.json";
+    const releases = "https://api.github.com/repos/Xarber/school-manager/releases?per_page=50";
+    const stable = require("../../data/publishedReleases.json").find(item => item.tag === "v1.0.5");
+    // Replay the established legacy package contract. The browser never
+    // fetches a real APK, opens a store or leaves the isolated test origin.
+    const assets = Object.entries(stable.legacyAssets).map(([platform, info]) => {
+        const name = "school-manager-" + stable.tag + (platform === "ios" ? "-ios.ipa" : "-android.apk");
+        return { name, state: "uploaded", digest: "sha256:" + info.sha256, size: info.size,
+            browser_download_url: repository + "/releases/download/" + stable.tag + "/" + name };
+    });
+    const good = { tag_name: stable.tag, draft: false, prerelease: false, published_at: "2026-08-19T22:35:50Z", assets };
+    const catalog = [{ ...good, tag_name: "0.0" }, { ...good, draft: true }, good];
+    let offline = false;
+    await page.route(releases, route => route.fulfill({
+        status: offline ? 503 : 200, json: offline ? {} : catalog, headers: { "Access-Control-Allow-Origin": "*" },
+    }));
+    await page.goto(site);
+    await button(page, labels.install).click();
+    await text(page, labels.debug).waitFor();
+    const links = page.locator(".sm-packages .sm-download");
+    assert.equal(await links.count(), 2);
+    for (const asset of assets) {
+        const link = page.locator('a[href="' + asset.browser_download_url + '"]');
+        assert.match(await link.innerText(), /Download v1\.0\.5/);
+        assert.ok(!(await link.innerText()).includes(asset.name));
+    }
+    const add = page.getByRole("link", { name: labels.alt });
+    assert.equal(await add.getAttribute("href"), "https://altdirect.app/?url=" + encodeURIComponent(source));
+    assert.equal(await page.getByRole("link", { name: labels.obtainium }).getAttribute("href"),
+        "obtainium://add/" + encodeURIComponent(repository));
+    assert.equal(await page.getByRole("link", { name: "AltSource JSON" }).getAttribute("href"), source);
+    await page.waitForFunction(() => Array.from(document.querySelectorAll(".sm-badges img")).every(img => img.naturalWidth));
+    await accessibility(page, "Mobile download cards");
+    await page.setViewportSize(desktop);
+    await accessibility(page, "Desktop download cards");
+
+    offline = true;
+    await page.evaluate(() => {
+        const key = "schoolmanager.public.releases.v1";
+        const cached = JSON.parse(localStorage.getItem(key));
+        localStorage.setItem(key, JSON.stringify({ ...cached, checked: Date.now() - 3_700_000 }));
+    });
+    await page.reload();
+    await text(page, labels.stale).waitFor();
+    assert.equal(await links.count(), 2);
+    await page.evaluate(() => localStorage.removeItem("schoolmanager.public.releases.v1"));
+    await page.reload();
+    await text(page, labels.unavailable).waitFor();
+    assert.equal(await links.count(), 0);
+});
+
 test("Chrome accepts the installable manifest and offers its own installation event", async t => {
     const { context, site } = await lab(t, directory, { regular: true });
     const page = context.pages()[0] || await context.newPage();
