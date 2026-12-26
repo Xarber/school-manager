@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Chrome's launcher flow on a disposable phone, with no external network."""
+"""Install from Chrome on an empty phone, then relaunch after disconnecting it."""
 # SPDX-License-Identifier: AGPL-3.0-only
 import os
 import re
@@ -20,7 +20,8 @@ def require_phone(emulator, app, env):
 
 
 MENU = r"^(More options|Customize and control Google Chrome)$"
-INSTALL = r"^(Install|Install app|Add|Add automatically|Create shortcut|Add to Home screen)$"
+INSTALL = r"^(Install|Install app|Add|Add automatically|Add shortcut|Create shortcut|Add to Home screen)$"
+WEBAPK = "org.chromium.webapk."
 
 
 def browser_actions(nodes):
@@ -29,6 +30,57 @@ def browser_actions(nodes):
     content = {child for node in nodes if node.get("class") == "android.webkit.WebView"
                for child in node.iter("node")}
     return [node for node in nodes if node not in content and node.get("package") in LAUNCHERS | {CHROME, "android"}]
+
+
+def installation_action(nodes):
+    # A sheet's title can also say "Install app". Prefer the action
+    # inside a button, even if the passive heading comes first.
+    candidates = browser_actions(nodes)
+    buttons = [node for node in candidates if node.get("clickable") == "true"
+               or node.get("class") == "android.widget.Button"]
+    pattern = re.compile(INSTALL, re.I)
+    action = match_node(buttons, pattern)
+    if action is not None:
+        return action
+    nested = {node for parent in buttons for node in parent.iter("node")}
+    return match_node([node for node in candidates if node in nested], pattern)
+
+
+def web_packages(shell):
+    # No account, external application or imported profile on this AVD.
+    # A web app minted during this test may have its own Android process.
+    raw = shell("pm", "list", "packages", WEBAPK)
+    return {match[1] for line in raw.splitlines()
+            if (match := re.fullmatch(r"package:(org\.chromium\.webapk\.[\w.]+)", line.strip()))}
+
+
+def disconnect(shell, before):
+    installed = web_packages(shell) - before
+    if len(installed) > 1:
+        raise RuntimeError("Cannot identify a unique new WebAPK")
+    shell("cmd", "connectivity", "airplane-mode", "enable")
+    shell("svc", "wifi", "disable")
+    if shell("settings", "get", "global", "airplane_mode_on") != "1":
+        raise RuntimeError("Expected airplane mode before reopening Chrome")
+    for package in [*installed, CHROME]:
+        shell("am", "force-stop", package)
+    print("Disconnected the test device. New WebAPK count:", len(installed), flush=True)
+
+
+def installation_state(nodes):
+    # Only emit known dialog states. Never dump a WebView, notifications
+    # or generic system text into the public job log.
+    labels = {"install", "install app", "installing", "installing…", "cancel", "add", "add shortcut",
+              "create shortcut", "add to home screen", "add automatically", "school manager", "school",
+              "try again", "close", "view details", "got it", "more options", "ok", "dismiss"}
+    visible = set()
+    for node in browser_actions(nodes):
+        for attr in ("text", "content-desc"):
+            label = node.get(attr, "").strip().lower()
+            if label in labels:
+                group = "launcher" if node.get("package") in LAUNCHERS else "browser"
+                visible.add(group + "/" + label + ("*" if node.get("clickable") == "true" else ""))
+    return ", ".join(sorted(visible)) or "no known controls"
 
 
 def school_icon(nodes):
@@ -61,6 +113,7 @@ def find_on_launcher(shell, controls):
         elif location in {"app drawer", "remaining apps"}:
             swipe(0.5, 0.79, 0.5, 0.21)
         nodes = controls()
+        print("Launcher check:", location, installation_state(nodes), flush=True)
         icon = school_icon(nodes)
         if icon is not None:
             print("Located School Manager on", location, flush=True)
@@ -82,10 +135,9 @@ def exercise(adb, screen, coordinates):
         return adb("shell", *args).decode(errors="replace").strip()
 
     require_phone(shell("getprop", "ro.kernel.qemu"), shell("pm", "path", CHROME), os.environ)
-    shell("cmd", "connectivity", "airplane-mode", "enable")
-    shell("svc", "wifi", "disable")
-    if shell("settings", "get", "global", "airplane_mode_on") != "1":
-        raise RuntimeError("Expected airplane mode before opening Chrome")
+    # The site is loopback-only. Let a stock Play image reach its normal
+    # installer service before the separate offline cold-launch check.
+    before = web_packages(shell)
     print("Bundled browser", next((line.strip() for line in shell("dumpsys", "package", CHROME).splitlines()
                                     if "versionName=" in line), "version unavailable"), flush=True)
 
@@ -115,7 +167,10 @@ def exercise(adb, screen, coordinates):
         labels = []
         while time.monotonic() < deadline:
             nodes = controls()
-            item = match_node(browser_actions(nodes) if native else nodes, re.compile(pattern, re.I))
+            if native and pattern == INSTALL:
+                item = installation_action(nodes)
+            else:
+                item = match_node(browser_actions(nodes) if native else nodes, re.compile(pattern, re.I))
             if item is not None:
                 return item
             if nodes:
@@ -162,24 +217,32 @@ def exercise(adb, screen, coordinates):
             # confirmation. Only click installer actions on this empty AVD.
             # Do not dismiss a pending Android pin dialog by going
             # home immediately after Chrome's asynchronous request.
-            deadline = time.monotonic() + 35
+            deadline = time.monotonic() + 105
+            last_state = None
             while time.monotonic() < deadline:
                 nodes = controls()
+                state = installation_state(nodes)
+                if state != last_state:
+                    print("Installation state:", state, flush=True)
+                    last_state = state
                 if school_icon(nodes) is not None:
                     break
-                action = match_node(browser_actions(nodes), re.compile(INSTALL, re.I))
+                action = installation_action(nodes)
                 if action is not None:
                     print("Installation prompt:", action.get("package"), action.get("text"), flush=True)
                     press(action)
                     if action.get("package") in LAUNCHERS:
                         break
-                time.sleep(0.6)
+                elif web_packages(shell) - before:
+                    print("Chrome installed a new WebAPK", flush=True)
+                    break
+                time.sleep(0.8)
             launch()
             press(find(r"^Open web app", seconds=60))
             press(find(r"^Skip$"))
             find(r"^Add subject$")
             print("Launched from the Home Screen and skipped the guest tour", flush=True)
-            shell("am", "force-stop", CHROME)
+            disconnect(shell, before)
     finally:
         adb("reverse", "--remove", tunnel)
     launch()

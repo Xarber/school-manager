@@ -12,8 +12,9 @@ from xml.etree import ElementTree
 from simulator_ui import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
-from android_pwa import (CHROME, IMAGE, MENU, browser_actions, find_on_launcher, require_phone,
-                         school_icon, startup_dialog)
+from android_pwa import (CHROME, IMAGE, MENU, browser_actions, disconnect, find_on_launcher,
+                         installation_action, installation_state, require_phone, school_icon, startup_dialog,
+                         web_packages)
 from device_previews import (apple, choose_simulator, coordinates, create_emulator,
                              installed_app, screen, validate_runner, wake_emulator)
 
@@ -36,6 +37,40 @@ class PreviewTests(unittest.TestCase):
         self.assertRegex("Customize and control Google Chrome", MENU)
         self.assertRegex("More options", MENU)
         self.assertNotRegex("More options for School", MENU)
+
+    def test_installation_selects_buttons_not_headings_or_page_content(self):
+        title = ElementTree.Element("node", text="Install app", package=CHROME)
+        web = ElementTree.Element("node", {"class": "android.webkit.WebView", "package": CHROME})
+        action = ElementTree.SubElement(web, "node", text="Install", clickable="true", package=CHROME)
+        dialog = ElementTree.Element("node", text="Install", clickable="true", package=CHROME)
+        prompt = ElementTree.Element("node", clickable="true", package="com.android.launcher3")
+        option = ElementTree.SubElement(prompt, "node", text="Add automatically", package="com.android.launcher3")
+        unknown = ElementTree.Element("node", text="private data", package="android")
+        self.assertIsNone(installation_action([title, web, action]))
+        self.assertIs(installation_action([title, web, action, dialog]), dialog)
+        self.assertIs(installation_action([prompt, option, unknown]), option)
+        self.assertEqual(installation_state([web, action, dialog, unknown]), "browser/install*")
+
+    def test_cold_launch_disconnects_and_closes_only_the_new_web_package(self):
+        existing = "package:org.chromium.webapk.old"
+        other = "package:com.example.unrelated"
+        added = "package:org.chromium.webapk.a1"
+        listing = [existing, other, "package:org.chromium.webapk.invalid value"]
+        shell = Mock(return_value="\n".join(listing))
+        before = web_packages(shell)
+        self.assertEqual(before, {"org.chromium.webapk.old"})
+        for installed in (False, True):
+            shell.reset_mock()
+            shell.side_effect = ["\n".join([*listing, added] if installed else listing), "", "", "1", "", ""]
+            disconnect(shell, before)
+            stops = [item.args[-1] for item in shell.call_args_list if item.args[:2] == ("am", "force-stop")]
+            self.assertEqual(stops, ["org.chromium.webapk.a1", CHROME] if installed else [CHROME])
+        shell.side_effect = ["\n".join([added, added + "2"])]
+        with self.assertRaisesRegex(RuntimeError, "unique"):
+            disconnect(shell, before)
+        shell.side_effect = ["", "", "", "0"]
+        with self.assertRaisesRegex(RuntimeError, "airplane mode"):
+            disconnect(shell, before)
 
     def test_mobile_browser_needs_a_disposable_profile_and_a_real_launcher_icon(self):
         env = {"PREVIEW_IMAGE": IMAGE, "EXPO_PUBLIC_API_URL": "https://school.invalid"}

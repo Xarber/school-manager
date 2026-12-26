@@ -61,7 +61,7 @@ jobs:
           npm ci --prefix ../server --ignore-scripts
           npm run export:web
           xvfb-run -a node --test scripts/ci/install-pwa.test.js
-      - name: Install from Chrome on an offline Pixel emulator
+      - name: Install from Chrome on a Pixel emulator and reopen offline
         if: matrix.target == 'pwa-android'
         env:
           EXPO_PUBLIC_API_URL: https://school.invalid
