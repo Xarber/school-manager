@@ -171,3 +171,16 @@ test("deployment is a gated child of the candidate workflow and has no independe
     assert.match(releases, /npm run capture:web -- --from-export/);
     assert.match(updates, /node scripts\/ci\/deliver.js/);
 });
+
+test("Metro keeps the same public manifest cacheable and separates build revisions and channels", () => {
+    const { execFileSync } = require("node:child_process");
+    const cache = (commit, channel) => execFileSync(process.execPath, ["-p", "require('./metro.config.js').cacheVersion"], {
+        cwd: path.join(__dirname, ".."), encoding: "utf8",
+        env: { ...process.env, APP_CHANNEL: channel, BUILD_COMMIT: commit, BUILD_DATE: "" },
+    }).trim();
+    const commit = "a".repeat(40);
+    const key = cache(commit, "development");
+    assert.equal(cache(commit, "development"), key);
+    assert.notEqual(cache("b".repeat(40), "development"), key);
+    assert.notEqual(cache(commit, "beta"), key);
+});

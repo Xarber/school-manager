@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
+const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
 const { record, imageName, inspect } = require("./screenshots");
 const { version } = require("../../package.json");
@@ -50,7 +51,9 @@ async function openStudio(page, origin, strings) {
     const button = name => page.getByRole("button", { name, exact: true });
     await button(strings.developer.title).click();
     // Reject a stale dev server before associating images with this checkout.
-    await page.getByText(strings.developer.source + " · " + revision, { exact: true }).waitFor();
+    const source = strings.developer.source + " · ";
+    const label = await page.getByText(new RegExp("^" + RegExp.escape(source))).innerText();
+    assert.equal(label, source + revision, "Export another preview before capturing a different revision.");
     await page.getByRole("checkbox", { name: strings.samples.enable, exact: true }).check();
     await button(strings.samples.title).click();
 }

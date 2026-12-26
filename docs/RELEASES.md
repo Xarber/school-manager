@@ -53,6 +53,8 @@ The landing page and native updater share data/releaseCatalog.ts and data/distri
 
 ## PWA delivery and app updates
 
+Keep the same public build variables across both web exports. Metro caches transforms by the resolved public configuration. `capture:web` checks the revision shown in Developer Options against the current commit. A mismatch stops the job before the screenshot manifest can be overwritten.
+
 Use `npm run export:web` inside app when ready to build. Expo produces a single-page export. The subsequent `scripts/ci/web-shell.js` adds initial HTML metadata, both note translations and a list of public files with SHA-256 integrity values. The workflow uses this command. Serve static files unchanged over HTTPS or loopback, rewrite application navigation to index.html, and let the browser revalidate /service-worker.js. Never rewrite a missing script to an HTML response. An unprepared worker refuses installation. The web client bypasses worker registration on desktop Tauri and in development mode.
 
 The worker downloads just the public entry, assets, fonts, browser scripts, styles, badges, icons and manifests without credentials. A missing, private or mismatched response aborts installation. It discards the incomplete cache. Cache keys never contain school records, route parameters or credentials. Only the canonical entry is returned for offline navigation. Private data has its separate application storage policy in SYNC.md. If the current cache is evicted, the worker can restore individual files from the same export. Offline recovery of the missing entry gives instructions to reconnect.
