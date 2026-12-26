@@ -105,10 +105,22 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(preview, /device_previews.py androidPhone .*\.apk guest/);
     assert.match(preview, /!cancelled\(\) && contains\(fromJSON\('\["android","ios","desktop"\]'\), matrix.target\) }}\s+uses: actions\/upload-artifact/);
     assert.match(preview, /if: matrix.target == 'pwa'\s+run: \|\s+npm ci[\s\S]*?npm run export:web\s+xvfb-run -a node --test scripts\/ci\/install-pwa\.test\.js/);
-    assert.match(preview, /matrix.target == 'pwa-ios'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
+    const steps = preview.split("\n      - ");
+    const hostless = steps.filter(step => step.includes("simulator_target.rb"));
+    assert.equal(hostless.length, 1);
+    assert.match(hostless[0], /id: simulator\s+if: matrix.target == 'pwa-ios' \|\| matrix.target == 'ios'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
+    const safari = steps.filter(step => step.includes("id: safari"));
+    assert.equal(safari.length, 1);
+    assert.match(safari[0], /if: matrix.target == 'pwa-ios' && steps.simulator.outcome == 'success'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid\s+run: npm run export:web/);
+    const launches = steps.filter(step => step.includes("safari_pwa.py"));
+    assert.equal(launches.length, 2);
+    for (const step of launches) {
+        assert.match(step, /steps.safari.outcome == 'success'/);
+        assert.match(step, /env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
+    }
     assert.match(preview, /matrix.target == 'pwa-android'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
     for (const family of ["iphone", "ipad"]) assert.ok(preview.includes("safari_pwa.py " + family));
-    const emulators = preview.split("\n      - ").filter(block => block.includes("device_previews.py android"));
+    const emulators = steps.filter(block => block.includes("device_previews.py android"));
     assert.equal(emulators.length, 4);
     for (const step of emulators) {
         assert.match(step, /sudo setfacl -m "u:\$USER:rw" \/dev\/kvm\s+"\$ANDROID_HOME\/emulator\/emulator" -accel-check\s+python3/);
