@@ -725,3 +725,69 @@ test("the desktop content policy permits app styles and icons but blocks unrelat
     });
     assert.equal(accepted, false);
 });
+
+test("a verified campus is local to the signed-out tab and never receives account credentials", async t => {
+    const env = await lab(t, directory, { campus: true });
+    const { site, group, api, campus } = env;
+    const label = en.hosting;
+    const common = en.commonActions;
+    async function settings(page) {
+        await page.goto(site + "/profile/settings/all");
+        await page.getByTestId("school-version").click({ clickCount: 3, delay: 75 });
+        await button(page, en.developer.title).click();
+        await button(page, label.title).click();
+        await text(page, label.active).waitFor();
+    }
+    const signedIn = await signIn(env, group.alice);
+    await settings(signedIn);
+    await button(signedIn, label.new).click();
+    await field(signedIn, label.name).fill("Classroom");
+    await field(signedIn, label.code).fill(campus.code);
+    await button(signedIn, label.test).click();
+    await text(signedIn, label.verified).waitFor();
+    await text(signedIn, label.signedIn).waitFor();
+    assert.equal(await button(signedIn, label.switch).count(), 0);
+
+    // These two tabs share local storage while keeping their own server.
+    const context = await env.browser.newContext({ viewport: desktop, locale: "en-GB", reducedMotion: "reduce" });
+    context.setDefaultTimeout(10000);
+    const page = await context.newPage();
+    await settings(page);
+    await button(page, label.new).click();
+    await field(page, label.name).fill("School lab");
+    await field(page, label.code).fill(campus.code.replace(campus.origin, "https://unavailable.test"));
+    await button(page, label.test).click();
+    await text(page, label.failed).waitFor();
+    assert.equal(await button(page, label.switch).count(), 0);
+    assert.ok(await button(page, common.save).isDisabled());
+    await field(page, label.code).fill(campus.code);
+    await button(page, label.test).click();
+    await text(page, label.verified).waitFor();
+    await text(page, /^Campus lab ·/).waitFor();
+    await button(page, label.fingerprint).click();
+    await text(page, "xid-campus-test").waitFor();
+    await button(page, common.save).click();
+    await button(page, /^School lab/).click();
+    await button(page, label.test).click();
+    const checks = page.waitForResponse(response => response.url() === campus.origin + "/");
+    await confirm(page, label.switch, label.warn + " " + campus.origin);
+    assert.ok((await checks).ok());
+    await settings(page);
+    await text(page, label.override + " · " + common.online).waitFor();
+    assert.ok(campus.requests.filter(item => item.path === "/.well-known/school-manager").length >= 3);
+    assert.ok(campus.requests.some(item => item.path === "/"));
+    const other = await context.newPage();
+    await settings(other);
+    await text(other, label.default + " · " + common.online).waitFor();
+    await text(other, api).first().waitFor();
+    const restored = page.waitForResponse(response => response.url() === api + "/");
+    await confirm(page, label.reset, label.warn + " " + api);
+    assert.ok((await restored).ok());
+    await settings(page);
+    await text(page, label.default + " · " + common.online).waitFor();
+    await button(page, /^School lab/).click();
+    await confirm(page, common.remove, label.remove);
+    await button(page, label.new).waitFor();
+    assert.equal(await button(page, /^School lab/).count(), 0);
+    assert.ok(campus.requests.every(item => !item.credentials));
+});

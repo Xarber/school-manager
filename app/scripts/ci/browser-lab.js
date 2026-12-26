@@ -178,14 +178,40 @@ async function classroom(t) {
     } };
 }
 
-async function lab(t, directory, { regular = false, headless = true } = {}) {
+// A second isolated origin exposes only the identity and reachability
+// routes. Record whether credentials arrived, never their values.
+function campusServer() {
+    const { serverIdentity } = require("../../../server/db/serverIdentity");
+    const { createApp } = require("../../../server");
+    const origin = "https://campus.test";
+    const hosting = serverIdentity({
+        SCHOOL_SERVER_NAME: "Campus lab", APP_ENV: "staging", XCENTER_CLIENT_ID: "xid-campus-test",
+        XCENTER_REDIRECT_URI: origin + "/api/account/callback",
+    }, crypto.generateKeyPairSync("ed25519").privateKey);
+    const handler = createApp({ hosting });
+    const requests = [];
+    return {
+        origin, code: hosting.code, requests,
+        handle(req, res) {
+            const path = new URL(req.url, origin).pathname;
+            const credentials = ["cookie", "authorization", "x-school-session"].some(name => Boolean(req.headers[name]));
+            requests.push({ path, credentials });
+            if (credentials || !["/", "/.well-known/school-manager"].includes(path)) return res.writeHead(403).end();
+            return handler(req, res);
+        },
+    };
+}
+
+async function lab(t, directory, { regular = false, headless = true, campus = false } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
     const instance = await classroom(t);
+    if (campus) instance.campus = campusServer();
     const credentials = testCertificate();
     const tls = https.createServer(credentials, (req, res) => {
         const host = "https://" + req.headers.host;
         if (host === api) return instance.handler(req, res);
+        if (host === instance.campus?.origin) return instance.campus.handle(req, res);
         if (host === provider && req.url.startsWith("/auth?")) {
             const state = new URL(req.url, provider).searchParams.get("state");
             return res.writeHead(303, { Location: callback + "?code=local-test&state=" + encodeURIComponent(state) }).end();

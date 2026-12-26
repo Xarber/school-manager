@@ -879,15 +879,16 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-lab.js"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:47:27.000Z",
-        "platform": "Ubuntu with isolated test data",
-        "method": "UADS source quality workflow",
-        "scope": "Check signed challenge, client binding and no credential reuse",
-        "run": 51372824795
+        "revision": "61ca09972fb3b78474198e403fcdd1acffd0c05f",
+        "measuredAt": "2026-12-26T03:43:45Z",
+        "platform": "Chrome 159 on macOS, two simulated HTTPS origins running the Express API",
+        "method": "Signed identity, unavailable destination, per-tab switch and credential absence checks plus unit tests",
+        "scope": "A signed-in learner could inspect a signed code but could not switch. A guest rejected an unavailable campus, verified the genuine lab server, switched one tab without sending credentials, reset and removed the saved code."
       }
     },
     {
