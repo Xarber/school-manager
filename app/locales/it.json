@@ -1692,7 +1692,11 @@
         "sessionFailed": "Impossibile salvare la sessione sul dispositivo. Controlla i permessi di archiviazione.",
         "confirmReturn": "Completa l’accesso",
         "desktop": "Completa l’accesso nel browser. Questa sessione termina alla chiusura di School Manager.",
-        "startFailed": "School Manager non ha potuto avviare l’accesso con X-Center ID. Riprova tra poco."
+        "startFailed": "School Manager non ha potuto avviare l’accesso con X-Center ID. Riprova tra poco.",
+        "moveTogether": "La tua classe usa ancora la versione precedente o ha un invito aperto. Continua a usare quella versione finché la classe non potrà trasferirsi insieme.",
+        "finishSaving": "Completa il salvataggio nella versione precedente, poi riprova.",
+        "chooseMigration": "Per mantenere le tue classi e impostazioni, scegli di trasferire un account School Manager esistente e verifica prima il tuo vecchio account.",
+        "cancelled": "Accesso annullato. Puoi riprovare quando vuoi."
     },
     "school": {
         "title": "Scuole",

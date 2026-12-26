@@ -57,3 +57,43 @@ test('the Expo callback still returns Android to the API App Link and independen
         assert.equal(androidReturn(), expected && expected + '/welcome/account/login');
     }
 });
+
+test('staged startup checks both data sources and reports the deployed Render revision', async () => {
+    const { checkRollout, sourceRevision } = require('./accountEndpoints');
+    const school = require('../../app/constants/xcenter.json');
+    const config = {
+        LEGACY_ROLLOUT: 'parallel', MONGODB_URI: 'configured', BRANCH: 'sample',
+        XCENTER_CLIENT_ID: school.clientId, XCENTER_REDIRECT_URI: school.callback,
+        XCENTER_DATABASE_KEY: 'test-only', XCENTER_CLIENT_SECRET: 'test-only',
+    };
+    assert.equal(sourceRevision({ RENDER_GIT_COMMIT: 'b'.repeat(40), BUILD_COMMIT: 'c'.repeat(40) }), 'b'.repeat(40));
+    assert.equal(sourceRevision({ BUILD_COMMIT: 'branch-name' }), null);
+    await checkRollout({}, null);
+    for (const key of Object.keys(config)) {
+        await assert.rejects(checkRollout({ ...config, [key]: key === 'LEGACY_ROLLOUT' ? 'unknown' : '' }, null), /configuration/);
+    }
+    const calls = [];
+    const storage = async () => ({ list: async name => calls.push(name) });
+    await checkRollout(config, { serviceRecords: storage, oidc: async () => calls.push('issuer') });
+    assert.deepEqual(calls, ['health', 'issuer']);
+    await assert.rejects(checkRollout(config, { serviceRecords: async () => { throw new Error('unavailable'); } }), /unavailable/);
+});
+
+test('the managed web service accepts only the nearest forwarded address', () => {
+    const previous = { ...process.env };
+    try {
+        process.env.RENDER = 'true';
+        process.env.RENDER_SERVICE_TYPE = 'web';
+        const trust = createApp().get('trust proxy fn');
+        assert.equal(trust('127.0.0.1', 0), true);
+        assert.equal(trust('192.0.2.3', 1), false);
+        process.env.RENDER = 'false';
+        delete process.env.TRUST_LOCAL_PROXY;
+        assert.equal(createApp().get('trust proxy'), false);
+    } finally {
+        for (const key of ['RENDER', 'RENDER_SERVICE_TYPE', 'TRUST_LOCAL_PROXY']) {
+            if (previous[key] === undefined) delete process.env[key];
+            else process.env[key] = previous[key];
+        }
+    }
+});

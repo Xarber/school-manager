@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const { accountOrigin } = require('./accountEndpoints');
+const { accountOrigin, sourceRevision } = require('./accountEndpoints');
 
 const environments = ['production', 'beta', 'staging', 'development'];
 
@@ -19,7 +19,7 @@ function serverIdentity(config, key) {
     const jwk = crypto.createPublicKey(key).export({ format: 'jwk' });
     const publicKey = Buffer.from(jwk.x, 'base64url').toString('hex');
     const code = ['SM1', origin, clientId, publicKey].join(' ');
-    const revision = /^[0-9a-f]{40}$/i.test(config.BUILD_COMMIT || '') ? config.BUILD_COMMIT : null;
+    const revision = sourceRevision(config);
     const identity = { origin, clientId, environment, name, revision, version: require('../package.json').version };
 
     return {

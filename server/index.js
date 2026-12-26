@@ -30,6 +30,9 @@ const paths = require('./db/routes/paths.js');
 const auth = require("./db/middleware/auth");
 const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
+const { legacyWrite } = require('./db/legacyRollout');
+const { fromPreview, approvePreview } = require('./db/previewAccess');
+const { checkRollout, sourceRevision } = require('./db/accountEndpoints');
 const debugTest = require("./db/middleware/test");
 const locales = require("./db/middleware/locales.js");
 
@@ -78,6 +81,8 @@ async function connectDB() {
     await mongoose.connect(mongoDBuri, {
         dbName: `schoolmanager-${branch}`,
         appName: "SchoolManager-API",
+        // An API preview must not modify indexes on the original database.
+        ...(process.env.LEGACY_ROLLOUT ? { autoCreate: false, autoIndex: false } : {}),
     });
 }
 
@@ -97,12 +102,16 @@ async function disconnectDB() {
 
 function createApp({ authenticate = auth, hosting = configuredServer(), identity = require('./db/xcenter'), sendMail = require('./db/mail').sendMail } = {}) {
     const app = express();
+    const revision = sourceRevision();
     app.locals.identity = identity;
     app.locals.metrics = requestMetrics();
     app.locals.hosting = hosting;
     app.locals.sendMail = sendMail;
     app.disable('x-powered-by');
-    if (process.env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 'loopback');
+    // Use the nearest forwarded address on Render's managed ingress. Never
+    // use an arbitrary client-supplied prefix as the rate-limit identity.
+    if (process.env.RENDER === 'true' && process.env.RENDER_SERVICE_TYPE === 'web') app.set('trust proxy', 1);
+    else if (process.env.TRUST_LOCAL_PROXY === 'true') app.set('trust proxy', 'loopback');
     app.use((req, res, next) => {
         const finishRequest = app.locals.metrics.start();
         const requestId = crypto.randomUUID();
@@ -117,7 +126,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
             console.info(JSON.stringify({
                 time: new Date().toISOString(), level: res.statusCode >= 500 ? 'error' : 'info',
                 service: 'school-manager', version: require('./package.json').version,
-                deployment: process.env.BUILD_COMMIT || 'local', requestId,
+                deployment: revision || 'local', requestId,
                 operation: req.method + ' ' + (req.route?.path || 'other'),
                 status: res.statusCode, durationMs: Date.now() - started,
             }));
@@ -130,8 +139,11 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     app.use(cors((req, done) => {
         const origin = req.get('Origin');
         const desktop = desktopOrigin(origin);
-        done(null, { origin: !origin || desktop || allowedOrigin(origin), credentials: !desktop });
+        done(null, { origin: !origin || desktop || allowedOrigin(origin) || fromPreview(req), credentials: !desktop });
     }));
+    const previewLimit = limit(240);
+    app.use((req, res, next) => fromPreview(req)
+        ? previewLimit(req, res, () => approvePreview(req, res, next).catch(next)) : next());
     app.use((req, res, next) => {
         if (desktopOrigin(req.get('Origin')) && req.get('X-School-Client') !== 'web') return next();
         if ((req.get('Origin') || req.get('X-School-Client') === 'web') && !trustedOrigin(req)) {
@@ -144,7 +156,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     app.use(debugTest);  // Debug middleware for metrics and testing
     app.use('/api/account', xcenterRoutes);
     app.get('/health/live', (req, res) => res.json({ ok: true, service: 'school-manager',
-        version: require('./package.json').version, commit: process.env.BUILD_COMMIT || null }));
+        version: require('./package.json').version, commit: revision }));
     app.get('/health/ready', limit(15), async (req, res) => {
         try {
             const { serviceRecords } = app.locals.identity;
@@ -172,9 +184,8 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
         if (req.path.endsWith('/get') && /^\/api\/(?:classes|users|upload)\//.test(req.path) &&
             !validLegacyRead(req.body)) return res.status(400).json({ error: req.t('errors.bad_request') });
         if (req.user.parent && !req.path.endsWith('/get')) return res.sendStatus(403);
-        if (process.env.XCENTER_DATABASE_KEY && !req.path.endsWith('/get') &&
-            !req.path.startsWith('/api/account/sessions')) {
-            return res.status(403).json({ error: 'Link X-Center ID before changing records.' });
+        if (!req.path.endsWith('/get') && !req.path.startsWith('/api/account/sessions')) {
+            return legacyWrite(req, res, next);
         }
         next();
     });
@@ -209,8 +220,10 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
 
 async function startServer() {
     if (!process.env.JWT_SECRET) throw new Error('Missing product signing configuration.');
+    const app = createApp();
+    await checkRollout(process.env, app.locals.identity);
     await connectDB();
-    return createApp().listen(paths.dbPort, () => {
+    return app.listen(paths.dbPort, () => {
         console.warn(`Server is running on port ${paths.dbPort}.`);
     });
 }
@@ -222,9 +235,10 @@ if (require.main === module) {
         for (const signal of ['SIGINT', 'SIGTERM']) {
             process.once(signal, () => server.close(() => void disconnectDB()));
         }
-    }).catch(() => {
+    }).catch(async () => {
         console.error('School Manager startup failed. Check service and legacy database configuration.');
         process.exitCode = 1;
+        await disconnectDB();
     });
 }
 

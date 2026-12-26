@@ -27,7 +27,7 @@ async function legacySource(identity, accountId) {
         requireValue(!accountId, 403, 'Verify your legacy account again.');
         const email = identity.email.toLowerCase().replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&');
         requireValue(!await UserInfo.exists({ email: new RegExp('^' + email + '$', 'i') }),
-            409, 'Choose Migrate an existing School Manager account to keep your data.');
+            409, 'Choose Migrate an existing School Manager account to keep your data.', 'LEGACY_REQUIRED');
         return null;
     }
     requireValue(account.active && !account.locked && (!account.xcenterSubject

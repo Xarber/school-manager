@@ -1,4 +1,5 @@
 import { trackRequest } from "@/data/diagnostics";
+import { previewHeaders } from "@/utils/previewAccess";
 import { isDesktop } from "@/utils/desktop";
 import { Platform } from "react-native";
 import { dbpaths, verifyDeployment } from "@/data/db";
@@ -39,6 +40,11 @@ export async function apiFetch(url: string, init: RequestInit = {}) {
     const record = trackRequest(target, init.method);
     let response: Response;
     try {
+        if (Platform.OS === "web" && !isDesktop) {
+            const preview = await previewHeaders(target.origin, timeout.signal);
+            for (const [name, value] of Object.entries(preview)) headers.set(name, value);
+        }
+        if (target.origin !== dbpaths.use) throw new Error("School Manager server changed.");
         response = await fetch(url, {
             ...init, headers, signal: timeout.signal, credentials: Platform.OS === "web" && !isDesktop ? "include" : "omit",
             redirect: "error", cache: "no-store",

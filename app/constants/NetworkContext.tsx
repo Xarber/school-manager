@@ -1,4 +1,5 @@
 import { dbpaths, verifyDeployment, watchServer } from "@/data/db";
+import { previewHeaders } from "@/utils/previewAccess";
 import { restoreServer } from "@/data/serverProfiles";
 import * as NetInfo from "@react-native-community/netinfo";
 import { AppState } from "react-native";
@@ -22,7 +23,8 @@ const NetworkContext = createContext<(NetworkState & { refresh: () => void }) | 
 
 export async function checkServer(origin: string, signal?: AbortSignal) {
     if (!origin || !await verifyDeployment(origin, true)) return null;
-    const response = await fetch(origin + "/", { signal, redirect: "error", credentials: "omit", cache: "no-store" });
+    const headers = await previewHeaders(origin, signal);
+    const response = await fetch(origin + "/", { headers, signal, redirect: "error", credentials: "omit", cache: "no-store" });
     if (!response.ok) return null;
     const body = await response.json();
     return body.success && typeof body.serverTime === "number" && typeof body.uploadsEnabled === "boolean"

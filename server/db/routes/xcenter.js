@@ -7,6 +7,8 @@ const { limit } = require('../middleware/limits');
 const { RequestError } = require('../records');
 const { Session } = require('../models/Session');
 const authenticate = require('../middleware/auth');
+const { canMove, transfer } = require('../legacyRollout');
+const { approvedPreview } = require('../previewAccess');
 const { canStartLegacyLink, migrationWindow } = require('../legacyMigration');
 const { seal, unseal, hash, validateIdentity } = require('../xcenter');
 
@@ -14,8 +16,8 @@ const router = express.Router();
 const transactions = 'login-transactions';
 const maxAge = migrationWindow;
 
-function fail(res, status, error) {
-    return res.status(status).json({ success: false, error });
+function fail(res, status, error, code) {
+    return res.status(status).json({ success: false, error, code });
 }
 
 function completePage(res, message, returnUrl) {
@@ -24,11 +26,12 @@ function completePage(res, message, returnUrl) {
     return res.type('text/plain').send(message);
 }
 
-function appReturn(value) {
+function appReturn(value, req) {
     if (!value) return undefined;
     if (value === androidReturn()) return value;
     const url = new URL(value);
-    if (!allowedOrigin(url.origin) || url.pathname !== returnPath || value !== url.origin + returnPath
+    const local = approvedPreview(req) && url.origin === req.get('Origin');
+    if ((!local && !allowedOrigin(url.origin)) || url.pathname !== returnPath || value !== url.origin + returnPath
         || url.search || url.hash || url.username || url.password) throw new Error('Invalid web return');
     return url.href;
 }
@@ -49,6 +52,7 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
             if (!canStartLegacyLink(req.user, req.session)) {
                 return fail(res, 403, 'Verify your legacy account with an email code or a passkey before linking.');
             }
+            await canMove(req.user.account_id);
             legacyLink = { accountId: String(req.user.account_id), sessionId: req.session.tokenId,
                 verifiedAt: req.session.legacyProofAt.getTime() };
         }
@@ -57,7 +61,7 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
         }
         let redirect;
         try {
-            redirect = appReturn(returnUrl);
+            redirect = appReturn(returnUrl, req);
         } catch {
             return fail(res, 400, 'Invalid sign-in destination.');
         }
@@ -76,6 +80,7 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
         }, { revision: 0 });
         res.json({ success: true, id: login.transaction.state, browserUrl: login.url.href });
     } catch (error) {
+        if (error instanceof RequestError) return fail(res, error.status, error.message, error.code);
         console.error('X-Center start failed:', error.name);
         fail(res, 503, 'Sign-in is temporarily unavailable.');
     }
@@ -148,7 +153,7 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         // Closing a Custom Tab can mean cancellation or a completed sign-in
         // whose App Link was disabled. A probe must never consume the grant.
         if (req.body.checkOnly === true) return res.json({ success: true, ready: data.status === 'ready' });
-        if (data.status === 'cancelled') return fail(res, 400, 'Sign-in was cancelled. You can try again.');
+        if (data.status === 'cancelled') return fail(res, 400, 'Sign-in was cancelled. You can try again.', 'CANCELLED');
         if (data.status === 'pending' || data.status === 'processing') {
             return res.status(202).json({ success: false, pending: true });
         }
@@ -174,7 +179,8 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
             prior = await productSession(data.prior, { service });
         }
         const client = await req.app.locals.identity.userClient(tokens.access_token);
-        const account = await accountFor(service, client, validateIdentity(identity), data.legacyLink?.accountId);
+        const original = data.legacyLink?.accountId;
+        const account = await transfer(service, original, () => accountFor(service, client, validateIdentity(identity), original));
         const session = await issueSession(req, service, account, identity, tokens, data.issuedAt);
         if (prior) {
             // Retire only the old product session. Revoking the entire
@@ -184,7 +190,7 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         const token = deliverToken(req, res, session.token, session.expiresAt, Boolean(tokens.refresh_token));
         res.json({ success: true, token, userid: account.data.userid, persistent: Boolean(tokens.refresh_token) });
     } catch (error) {
-        if (error instanceof RequestError) return fail(res, error.status, error.message);
+        if (error instanceof RequestError) return fail(res, error.status, error.message, error.code);
         if ([404, 409, 412].includes(error.status)) return fail(res, 409, 'Sign-in expired or already used.');
         console.error('X-Center pickup failed:', error.name);
         fail(res, 409, 'Sign-in could not be completed. If you already have an account, link it from your existing session.');

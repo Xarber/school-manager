@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// While the old client is still public, an account can opt in only if it
+// cannot put a shared class under two independent writers. A normal cutover
+// (or a new installation) keeps the source read-only.
+const { randomUUID } = require('node:crypto');
+const { Account } = require('./models/Account');
+const { UserInfo, UserData } = require('./models/User');
+const { Class } = require('./models/Class');
+const { Invitation } = require('./models/Invitation');
+const { readPrivate } = require('./privateData');
+const { ensure, amend, requireValue, RequestError } = require('./records');
+
+const parallel = () => Boolean(process.env.XCENTER_DATABASE_KEY && process.env.LEGACY_ROLLOUT === 'parallel');
+const busy = 'Finish saving in the previous version and try again.';
+const shared = 'Keep using your existing account until the class can move together.';
+
+async function canMove(accountId) {
+    if (!parallel()) return;
+    const source = await Account.findById(accountId).select('userid').lean();
+    requireValue(source, 403, 'Verify your legacy account again.');
+    const [info, user] = await Promise.all([
+        UserInfo.findOne({ userid: source.userid }).select('_id').lean(),
+        UserData.findOne({ userid: source.userid }).select('userInfo classes').lean(),
+    ]);
+    requireValue(info && user && String(user.userInfo) === String(info._id), 409, 'Account needs repair.');
+    const groups = await Class.find({
+        $or: [{ teachers: info._id }, { students: info._id }, { _id: { $in: user.classes || [] } }],
+    }).select('teachers students').lean();
+
+    for (const group of groups) {
+        const members = [...group.students, ...group.teachers];
+        requireValue(members.length && members.every(id => String(id) === String(info._id)), 409, shared, 'LEGACY_SHARED');
+    }
+    const ids = groups.map(group => group._id);
+    requireValue(!ids.length || !await Invitation.exists({ for: 'class', targetid: { $in: ids } }), 409, shared, 'LEGACY_SHARED');
+}
+
+// Old writes can overlap. A handoff must see all earlier edits, including a
+// classmate who already redeemed an invitation but is still joining the list.
+// The private revision check works across overlapping Render deployments.
+async function reserve(service, account, kind, now = Date.now()) {
+    const key = randomUUID();
+    const bucket = 'legacy-activity';
+    const name = 'requests';
+    await ensure(service, bucket, name, () => ({ active: [] }));
+    await amend(service, bucket, name, previous => {
+        const active = previous.active.filter(item => item.until > now);
+        const conflict = active.some(item => (kind === 'transfer' || item.kind === 'transfer') &&
+            (item.account === account || item.kind === 'join' || kind === 'join'));
+        requireValue(!conflict && active.length < 128, 409, busy, 'LEGACY_BUSY');
+        active.push({ key, account, kind, until: now + 15 * 60_000 });
+        return { active };
+    }, 8);
+    return async () => {
+        try {
+            await amend(service, bucket, name, previous => ({
+                active: previous.active.filter(item => item.key !== key),
+            }), 8);
+        } catch {
+            // Leases also expire if a process dies or a response is lost.
+            console.warn('Legacy operation will expire on its own.');
+        }
+    };
+}
+
+async function transfer(service, accountId, run) {
+    if (!accountId || !parallel()) return run();
+    const release = await reserve(service, accountId, 'transfer');
+    try {
+        await canMove(accountId);
+        return await run();
+    } finally {
+        await release();
+    }
+}
+
+async function legacyWrite(req, res, next) {
+    if (!process.env.XCENTER_DATABASE_KEY) return next();
+    if (!parallel()) return res.status(403).json({ error: 'Link X-Center ID before changing records.' });
+    if (!req.user || req.provider || req.user.parent) return res.sendStatus(403);
+    try {
+        const service = { records: await req.app.locals.identity.serviceRecords() };
+        const account = req.user.account_id;
+        const joining = /^\/api\/invitation\/update\/?$/i.test(req.path);
+        const release = await reserve(service, account, joining ? 'join' : 'write');
+        // A prematurely closed socket does not prove that the database write
+        // stopped. In that case the lease remains until its deadline.
+        res.once('finish', release);
+        const owner = await readPrivate(service, 'legacy-owners', account);
+        if (owner) return res.status(401).json({ code: 'SESSION_EXPIRED' });
+        return next();
+    } catch (error) {
+        if (error instanceof RequestError) return res.status(error.status).json({ code: error.code, error: error.message });
+        next(error);
+    }
+}
+
+module.exports = { parallel, canMove, transfer, legacyWrite, reserve };

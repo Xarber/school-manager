@@ -31,9 +31,19 @@ function exportedFiles(directory) {
     return files;
 }
 
-async function preview(directory, port = 0) {
+async function preview(directory, port = 0, access = null) {
     const files = exportedFiles(directory);
     const server = http.createServer((req, res) => {
+        if (access && req.url === "/.well-known/school-preview") {
+            res.setHeader("Cache-Control", "private, no-store");
+            res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+            if (req.method !== "POST" || req.headers.host !== "127.0.0.1:" + port ||
+                req.headers.origin !== "http://" + req.headers.host || req.headers["x-school-client"] !== "web" ||
+                req.headers["sec-fetch-site"] !== "same-origin") return res.writeHead(403).end();
+            return access.proof().then(value => res.writeHead(200, {
+                "Content-Type": "text/plain", "X-Content-Type-Options": "nosniff",
+            }).end(value)).catch(() => res.writeHead(503).end());
+        }
         if (!/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(req.headers.host || "") ||
             !["GET", "HEAD"].includes(req.method)) return res.writeHead(403).end();
         let name;

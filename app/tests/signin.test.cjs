@@ -23,6 +23,9 @@ function client(os, result, values = new Map(), initial = null) {
     const apiFetch = async (url, init) => {
         const body = init.body && JSON.parse(init.body);
         calls.push({ url, headers: init.headers, body });
+        if (result?.blocked && url.endsWith(result.blocked)) {
+            return Response.json({ code: result.code, error: "technical details" }, { status: 409 });
+        }
         if (url.endsWith("/start")) return Response.json({ success: true, browserUrl: result?.browserUrl ?? browserUrl, id: "state-".repeat(5) });
         if (body?.checkOnly) return Response.json({ success: true, ready: result?.ready === true });
         if (url.endsWith("/profile")) return result?.probe || Response.json({ success: true });
@@ -212,4 +215,43 @@ test("School Manager only accepts its registered Expo callback on the production
         await assert.rejects(rejected.startXCenterLogin(api, assert.fail), /finishLogin/);
         assert.equal(rejected.redirects.length, 0);
     }
+});
+
+test("migration and cancellation explain the next action without displaying server details", async () => {
+    for (const [blocked, code, label] of [
+        ["/start", "LEGACY_SHARED", "moveTogether"], ["/pickup", "LEGACY_SHARED", "moveTogether"],
+        ["/pickup", "LEGACY_BUSY", "finishSaving"], ["/pickup", "LEGACY_REQUIRED", "chooseMigration"],
+        ["/pickup", "CANCELLED", "cancelled"], ["/pickup", "UNEXPECTED", "finishLogin"],
+    ]) {
+        const app = client("desktop", { blocked, code });
+        await assert.rejects(app.startXCenterLogin(server, assert.fail), { message: "accountSync." + label });
+        assert.equal(app.redirects.length, blocked === "/start" ? 0 : 1);
+    }
+});
+
+test("only the exact paired preview asks for a temporary proof and only School Manager receives it", async () => {
+    const { api } = require("../constants/xcenter.json");
+    const location = { origin: "http://127.0.0.1:4173" };
+    const sent = [];
+    const proof = "a".repeat(64);
+    const loadPreview = () => load("utils/previewAccess.ts", new Map(), {}, {
+        window: { location }, fetch: async (target, options) => {
+            sent.push([target, options]);
+            return new Response(proof);
+        },
+    });
+    const module = loadPreview();
+    assert.deepEqual(Object.keys(await module.previewHeaders("https://school.test")), []);
+    assert.equal(sent.length, 0);
+    assert.equal((await module.previewHeaders(api))["X-School-Preview"], proof);
+    const [[path, init]] = sent;
+    assert.equal(path, "/.well-known/school-preview");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.credentials, "omit");
+    assert.equal(init.mode, "same-origin");
+    for (const other of ["http://localhost:4173", "http://127.0.0.1:4174", "https://schoolmanager.expo.app"]) {
+        location.origin = other;
+        assert.deepEqual(Object.keys(await module.previewHeaders(api)), []);
+    }
+    assert.equal(sent.length, 1);
 });

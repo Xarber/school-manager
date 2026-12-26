@@ -404,3 +404,114 @@ test('legacy passkeys require a recent proof for management and bind browser han
     await call('passkeys/rename', changes, 403, headers);
     assert.equal((await Passkey.findById(own.id)).name, 'Travel key');
 });
+
+test('parallel rollout preserves old edits and rejects a shared or changed class before taking ownership', async t => {
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    t.after(() => { delete process.env.LEGACY_ROLLOUT; });
+    const { account, info, group } = await sourceRecords(t, identity.email);
+    const { call, begin, service, log } = await start(t);
+    const email = identity.email;
+    await call('auth/send', { email });
+    const code = log.mail[0].text.match(/\b\d{6}\b/)[0];
+    const login = await call('auth/verify', { email, code });
+    const proof = { Authorization: 'Bearer ' + login.token };
+    const update = { settings: { theme: 'light' } };
+    await call('account/update', update, 200, proof);
+    await call('auth/me/update', { name: 'Updated', surname: 'Name' }, 200, proof);
+    assert.equal((await UserInfo.findById(info.id)).name, 'Updated');
+
+    const pickup = await begin(proof, true);
+    await call('account/callback?code=sample&state=' + pickup.id, null);
+    const classmate = new Types.ObjectId();
+    await Class.updateOne({ _id: group.id }, { $push: { students: classmate } });
+    const changed = await call('account/xcenter/pickup', pickup, 409);
+    assert.equal(changed.code, 'LEGACY_SHARED');
+    const before = await call('account/xcenter/start', { challenge: hash(opaque()), migrate: true }, 409, proof);
+    assert.equal(before.code, 'LEGACY_SHARED');
+    await assert.rejects(get(service, 'legacy-owners', account.id), { status: 404 });
+    await assert.rejects(get(service, 'principals', principalId(identity.sub)), { status: 404 });
+    await call('account/update', update, 200, proof);
+
+    await Class.updateOne({ _id: group.id }, { $pull: { students: classmate } });
+    const { Invitation } = require('./models/Invitation');
+    const invite = await Invitation.create({
+        for: 'class', joinAs: 'student', code: 'SAMPLE-INVITE', targetid: group.id, author: info.id,
+    });
+    await call('account/xcenter/start', { challenge: hash(opaque()), migrate: true }, 409, proof);
+    await invite.deleteOne();
+
+    const next = await begin(proof, true);
+    await call('account/callback?code=sample&state=' + next.id, null);
+    const linked = await call('account/xcenter/pickup', next);
+    const migrated = await call('account/get', {}, 200, { Authorization: 'Bearer ' + linked.token });
+    assert.equal(migrated.data.settings.theme, 'light');
+    assert.ok(migrated.data.classes.includes(group.id));
+    await call('account/update', update, 401, proof);
+    assert.ok(await Account.exists({ _id: account.id }));
+});
+
+test('ongoing legacy edits, concurrent handoffs and a class join cannot cross a transfer', async () => {
+    const { reserve } = require('./legacyRollout');
+    const service = container();
+    const [first, second] = await Promise.all(['write', 'write'].map(kind => reserve(service, 'one', kind)));
+    await assert.rejects(reserve(service, 'one', 'transfer'), { code: 'LEGACY_BUSY' });
+    await first();
+    await assert.rejects(reserve(service, 'one', 'transfer'), { code: 'LEGACY_BUSY' });
+    await second();
+    const joining = await reserve(service, 'two', 'join');
+    await assert.rejects(reserve(service, 'one', 'transfer'), { code: 'LEGACY_BUSY' });
+    await joining();
+    const finish = await reserve(service, 'one', 'transfer');
+    for (const kind of ['join', 'write', 'transfer']) {
+        await assert.rejects(reserve(service, 'one', kind), { code: 'LEGACY_BUSY' });
+    }
+    const other = await reserve(service, 'two', 'write');
+    await finish();
+    await other();
+    await reserve(service, 'one', 'write', 100);
+    const retry = await reserve(service, 'one', 'transfer', 100 + 16 * 60_000);
+    await retry();
+    assert.deepEqual((await get(service, 'legacy-activity', 'requests')).data.active, []);
+});
+
+test('a paired web preview can return to its own port without authorizing other local origins or sharing a session', async t => {
+    const { previewAccess, origin: loopback } = require('./previewAccess');
+    const { call, service, begin } = await start(t);
+    const access = previewAccess(service.records);
+    const [proof, second] = await Promise.all([access.proof(), access.proof()]);
+    assert.equal(proof, second);
+    assert.ok(!JSON.stringify([...service.store]).includes(proof));
+    const local = { Origin: loopback, 'X-School-Client': 'web', 'X-School-Preview': proof };
+    const returnUrl = loopback + '/welcome/account/login';
+    const body = { returnUrl, challenge: hash(opaque()) };
+    const action = 'account/xcenter/start';
+    await call(action, body, 403, local);
+    process.env.SCHOOL_PAIRED_PREVIEW = 'true';
+    t.after(() => { delete process.env.SCHOOL_PAIRED_PREVIEW; });
+    await call(action, body, 403, { ...local, 'X-School-Preview': opaque() });
+    await call(action, body, 403, { ...local, Origin: 'http://localhost:4173' });
+    await call(action, body, 403, { Origin: loopback, 'X-School-Preview': proof });
+    await call(action, body, 400, { Origin: origin, 'X-School-Client': 'web' });
+    await call(action, { ...body, returnUrl: returnUrl.replace('4173', '4174') }, 400, local);
+    const pickup = await begin(local, false, returnUrl);
+    const done = await call('account/callback?state=' + pickup.id + '&code=sample', null, 303);
+    assert.equal(done.headers.get('location'), returnUrl);
+    const result = await call('account/xcenter/pickup', pickup, 200, local);
+    assert.match(result.token, /^web\.[a-f0-9]{64}$/);
+    const cookie = result.headers.get('set-cookie').split(';')[0];
+    const signed = { ...local, Cookie: cookie, 'X-School-Session': result.token.slice(4) };
+    await call('account/xcenter/profile', null, 401, local);
+    await call('account/xcenter/profile', null, 200, signed);
+
+    await access.close();
+    await call('account/xcenter/profile', null, 403, signed);
+    let time = Date.now() - 700_000;
+    const past = previewAccess(service.records, () => time);
+    const old = await past.proof();
+    await call(action, body, 403, { ...local, 'X-School-Preview': old });
+    time = Date.now();
+    const next = await past.proof();
+    assert.notEqual(next, old);
+    await call(action, body, 200, { ...local, 'X-School-Preview': next });
+    await past.close();
+});

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { hash } = require('./xcenter');
+const { approvedPreview, origin: previewOrigin } = require('./previewAccess');
 
 const name = '__Host-schoolmanager';
 // The established Expo web host and API are on different sites. Bind the
@@ -13,7 +14,7 @@ function desktopOrigin(origin) {
 }
 
 function allowedOrigin(origin) {
-    if (desktopOrigin(origin)) return false;
+    if (desktopOrigin(origin) || origin === previewOrigin) return false;
     const allowed = (process.env.XCENTER_WEB_ORIGINS || 'https://schoolmanager.expo.app')
         .split(',').map(value => value.trim());
     return Boolean(origin && allowed.includes(origin));
@@ -21,7 +22,7 @@ function allowedOrigin(origin) {
 
 function trustedOrigin(req) {
     const origin = req.get('Origin');
-    if (origin) return allowedOrigin(origin);
+    if (origin) return allowedOrigin(origin) || approvedPreview(req);
     // Browsers omit Origin on same-origin GETs. Require Fetch Metadata
     // and an exact configured HTTPS host in that case, never Referer alone.
     return ['GET', 'HEAD'].includes(req.method) && req.get('Sec-Fetch-Site') === 'same-origin'

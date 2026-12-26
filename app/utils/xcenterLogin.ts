@@ -19,6 +19,14 @@ type Pending = { id: string; verifier: string; server: string; expiresAt: number
 type Proof = { token: string; purpose: "migrate" | "reauthorize" };
 type SaveSession = (token: string, userid: string, persistent: boolean, origin: string) => Promise<void>;
 
+// Keep the explanation stable across both sides of the browser handoff.
+function checkLoginReason(code: unknown) {
+    if (code === "LEGACY_SHARED") throw new Error(i18n.t("accountSync.moveTogether"));
+    if (code === "LEGACY_BUSY") throw new Error(i18n.t("accountSync.finishSaving"));
+    if (code === "LEGACY_REQUIRED") throw new Error(i18n.t("accountSync.chooseMigration"));
+    if (code === "CANCELLED") throw new Error(i18n.t("accountSync.cancelled"));
+}
+
 async function begin(server: string, proof?: Proof, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
     if (dbpaths.use !== server || !server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
     const bytes = await Crypto.getRandomBytesAsync(32);
@@ -34,6 +42,7 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success || typeof result.browserUrl !== "string") {
+        checkLoginReason(result?.code);
         if (proof?.purpose === "migrate" && response.status === 403) throw new Error(i18n.t("accountSync.migrationFailed"));
         throw new Error(i18n.t("accountSync.startFailed"));
     }
@@ -73,7 +82,10 @@ async function redeem(pending: Pending, save: SaveSession, signal?: AbortSignal)
         if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true, pending.server);
         return true;
     }
-    if (response.status !== 202) throw new Error(result.error ?? "Sign-in failed.");
+    if (response.status !== 202) {
+        checkLoginReason(result?.code);
+        throw new Error(i18n.t("accountSync.finishLogin"));
+    }
     return false;
 }
 

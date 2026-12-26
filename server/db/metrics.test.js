@@ -65,3 +65,16 @@ test('public health is independent of private metrics and fails closed on a serv
     assert.deepEqual(await failed.json(), { ok: false });
     assert.equal((await fetch(base + '/health/live')).status, 200);
 });
+
+test('one application cannot spend another application’s allowance on a shared router', () => {
+    const { limit } = require('./middleware/limits');
+    const admit = limit(2);
+    const first = {};
+    const second = {};
+    const result = app => admit({ app, ip: '127.0.0.1' }, {
+        set(header, seconds) { assert.equal(header, 'Retry-After'); assert.ok(Number(seconds) > 0); },
+        status(code) { return { json: () => code }; },
+    }, () => 200);
+    assert.deepEqual([result(first), result(first), result(first)], [200, 200, 429]);
+    assert.deepEqual([result(second), result(first)], [200, 429]);
+});

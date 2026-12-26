@@ -1,4 +1,5 @@
 const { deliverToken } = require('../webSession');
+const { legacyWrite } = require('../legacyRollout');
 const express = require('express');
 const { codeDigest } = require('../mail');
 const crypto = require('crypto');
@@ -193,14 +194,13 @@ router.post(paths.dbMe, authenticateToken, async (req, res) => {
   }
 });
 
-router.post(paths.dbMe + paths.dbUpdate, authenticateToken, async (req, res) => {
+router.post(paths.dbMe + paths.dbUpdate, authenticateToken, legacyWrite, async (req, res) => {
   if (!req.user) return res.status(401).json({ error: req.t("errors.unauthorized") });
   try {
     if (req.provider || req.user.parent) return res.sendStatus(403);
     const user = await UserInfo.findOne({ _id: req.user.userinfo_id }).lean();
     if (!user) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
-    if (process.env.XCENTER_DATABASE_KEY) return res.sendStatus(403);
     const { name, surname } = req.body;
     if (req.body.email !== undefined) {
       const requestedEmail = normaliseEmail(req.body.email);
