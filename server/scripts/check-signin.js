@@ -7,6 +7,7 @@ const { randomBytes } = require('node:crypto');
 const { accountOrigin } = require('../db/accountEndpoints');
 const { hash, serviceRecords } = require('../db/xcenter');
 const school = require('../../app/constants/xcenter.json');
+const { verifyAccountReturn } = require('../../app/scripts/ci/account-return');
 
 const origin = new URL(school.callback).origin;
 const returnUrl = origin + '/welcome/account/login';
@@ -74,11 +75,9 @@ async function probe(api, { revision, throughWebsite }) {
         const reply = new URL(school.callback);
         reply.search = new URLSearchParams({ error: 'access_denied', state: login.id }).toString();
         const target = new URL('/api/account/callback' + reply.search, api);
-        if (throughWebsite) {
-            const hop = await request(reply);
-            await hop.body?.cancel();
-            check(hop.status === 302 && hop.headers.get('location') === target.href, 'Website return');
-        }
+        // This probe has no browser. Compare the deployed return page with
+        // the reviewed bytes before exercising the API cancellation directly.
+        if (throughWebsite) await verifyAccountReturn(origin);
         const response = await request(target);
         await response.body?.cancel();
         check(response.status === 303 && response.headers.get('location') === returnUrl &&

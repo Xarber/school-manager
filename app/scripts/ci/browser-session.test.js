@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const { lab } = require("./browser-lab");
 
 test("a cross-site browser can collect a grant, read its own profile and sign out", async t => {
-    const { browser, site, api, events } = await lab(t);
+    const { browser, site, api, events } = await lab(t, null, { consent: true });
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(site);
@@ -23,10 +23,21 @@ test("a cross-site browser can collect a grant, read its own profile and sign ou
         });
         return { status: response.status, ...await response.json() };
     }, { api, path, body, marker });
-    const begin = await call("start", { challenge, returnUrl: site + "/welcome/account/login" });
-    assert.equal(begin.status, 200);
-    await page.goto(begin.browserUrl);
-    assert.equal(page.url(), site + "/welcome/account/login");
+    const returnUrl = site + "/welcome/account/login";
+    async function review(choice) {
+        const begin = await call("start", { challenge, returnUrl });
+        assert.equal(begin.status, 200);
+        await page.goto(begin.browserUrl);
+        const arrived = page.waitForURL(returnUrl, { timeout: 5000 });
+        await Promise.all([arrived, page.getByRole("button", { name: choice }).click()]);
+        assert.equal(await page.evaluate(() => document.referrer), "");
+        return begin;
+    }
+
+    const denied = await review("Cancel");
+    assert.equal((await call("pickup", { id: denied.id, verifier })).status, 400);
+    assert.deepEqual(events, []);
+    const begin = await review("Allow");
     const pickup = await call("pickup", { id: begin.id, verifier });
     assert.equal(pickup.status, 200);
     assert.match(pickup.token, /^web\.[0-9a-f]{64}$/);

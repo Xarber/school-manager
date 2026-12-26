@@ -397,6 +397,7 @@ async function verifyOldMail(env, source, page) {
 
 async function linkAndCheckLesson(env, source, page) {
     await button(page, "Continue with X-Center ID").click();
+    await button(page, "Allow").click();
     await page.waitForURL(env.site + "/welcome/account/loggedin");
     await button(page, commonActions.next).click();
     await page.waitForURL(env.site + "/profile");
@@ -418,7 +419,7 @@ async function linkAndCheckLesson(env, source, page) {
 }
 
 test("legacy mail verification links to X-Center ID without changing the existing lesson URL", async t => {
-    const env = await lab(t, directory);
+    const env = await lab(t, directory, { consent: true });
     const source = await env.legacy({ shared: true });
     const page = await openPage(env.browser);
     // A cold health endpoint must not hide a reachable mail verification API.
@@ -431,7 +432,7 @@ test("legacy mail verification links to X-Center ID without changing the existin
 });
 
 test("legacy passkey registration, rename, browser login and linking keep the same class", async t => {
-    const env = await lab(t, directory);
+    const env = await lab(t, directory, { consent: true });
     const source = await env.legacy();
     const page = await openPage(env.browser, mobile);
     const cdp = await page.context().newCDPSession(page);

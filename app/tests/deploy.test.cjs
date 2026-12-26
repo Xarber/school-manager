@@ -191,7 +191,7 @@ test("Metro keeps the same public manifest cacheable and separates build revisio
     assert.notEqual(cache(commit, "beta"), key);
 });
 
-test("a missing callback blocks promotion and a broken live redirect restores the previous web version", async () => {
+test("a missing callback blocks promotion and a broken live return page restores the previous web version", async () => {
     for (const key of ["stage", "live"]) {
         const f = setup("stable");
         f.wrongReturn = f.dest[key];

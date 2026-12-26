@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// This is an Expo Hosting route. The authorization response must never
-// need a React page, browser storage, or a destination supplied in the URL.
+// The issuer permits a form submission to the registered Expo origin. A
+// cross-origin 302 here would still be part of that form submission. Finish
+// it with a standalone document before navigating to the School Manager API.
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const school = require("../../constants/xcenter.json");
@@ -9,25 +11,67 @@ const school = require("../../constants/xcenter.json");
 const callback = new URL(school.callback);
 const destination = school.api + "/api/account/callback";
 const namedRegex = "^/xcenter-id/callback$";
-const redirect = {
-    file: callback.pathname, page: destination, namedRegex, routeKeys: {},
-    methods: ["GET", "HEAD"], permanent: false, generated: true,
+const route = { file: "account-return.html", page: "/account-return", namedRegex, routeKeys: {} };
+
+// The document is byte-identical for every request. Never interpolate a
+// response, load app code or take the destination from the query string.
+const script = `
+const query = location.search;
+const reply = new URLSearchParams(query);
+if (self === top && reply.has("state") && (reply.has("code") || reply.has("error"))) {
+    location.replace(${JSON.stringify(destination)} + query);
+} else {
+    const italian = navigator.language.startsWith("it");
+    document.documentElement.lang = italian ? "it" : "en";
+    document.body.textContent = italian
+        ? "Torna a School Manager e avvia di nuovo l’accesso."
+        : "Return to School Manager and start sign-in again.";
+}
+`;
+const digest = createHash("sha256").update(script).digest("base64");
+const headers = {
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; script-src 'sha256-" + digest +
+        "'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
 };
+const returnPage = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>School Manager</title>
+</head>
+<body>
+<noscript>Enable JavaScript and start sign-in again in School Manager.
+<span lang="it">Attiva JavaScript e riavvia l’accesso in School Manager.</span></noscript>
+<script>${script}</script>
+</body>
+</html>
+`;
 
 function withAccountReturn(manifest = {}) {
     assert.equal(callback.origin, "https://schoolmanager.expo.app");
     assert.match(callback.pathname, new RegExp(namedRegex));
-    const redirects = manifest.redirects || [];
-    const matches = rule => rule.namedRegex === namedRegex || rule.file === callback.pathname;
-    for (const rule of redirects.filter(matches)) {
-        assert.deepEqual(rule, redirect, "Conflicting sign-in redirect");
-    }
-    const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+    // Accept only the previous exact redirect when repackaging the existing site.
+    const redirects = (manifest.redirects || []).filter(rule => {
+        if (rule.namedRegex !== namedRegex && rule.file !== callback.pathname) return true;
+        assert.deepEqual(rule, {
+            file: callback.pathname, page: destination, namedRegex, routeKeys: {},
+            methods: ["GET", "HEAD"], permanent: false, generated: true,
+        }, "Conflicting sign-in redirect");
+        return false;
+    });
+    if (manifest.htmlRoutes) assert.deepEqual(manifest.htmlRoutes, [route], "Review existing HTML routes");
     const others = (manifest.pageHeaders || []).filter(rule => rule.namedRegex !== namedRegex);
     const previous = (manifest.pageHeaders || []).filter(rule => rule.namedRegex === namedRegex);
     return {
         ...manifest,
-        redirects: [redirect, ...redirects.filter(rule => !matches(rule))],
+        redirects, htmlRoutes: [route],
         pageHeaders: [...others, { namedRegex, headers: Object.assign({}, ...previous.map(rule => rule.headers), headers) }],
     };
 }
@@ -43,18 +87,16 @@ function writeAccountReturn(root) {
     fs.writeFileSync(existing[0] || files[0], JSON.stringify(withAccountReturn(current), null, 2) + "\n");
 }
 
-// Expo Hosting serves the SPA fallback before redirects on a static upload.
-// In the server layout it checks redirects first. Keep the original client
-// tree and supply the same index for every other navigation, without a server
-// function, a second JavaScript bundle or any private configuration.
+// Expo Hosting serves the SPA fallback first on a static upload. In the
+// server layout we can match the registered path before that fallback and
+// leave every client asset unchanged.
 function packageWebsite(root, output) {
     const source = path.resolve(root);
     const target = path.resolve(output);
     assert.ok(!target.startsWith(source + path.sep) && target !== source, "Keep the deployment outside the export");
     const route = path.join(source, "_expo/routes.json");
-    const manifest = JSON.parse(fs.readFileSync(route, "utf8"));
-    assert.deepEqual(manifest, withAccountReturn(manifest));
-    for (const key of ["apiRoutes", "htmlRoutes", "notFoundRoutes", "rewrites", "middleware"]) {
+    const manifest = withAccountReturn(JSON.parse(fs.readFileSync(route, "utf8")));
+    for (const key of ["apiRoutes", "notFoundRoutes", "rewrites", "middleware"]) {
         assert.ok(!Object.hasOwn(manifest, key), "Review server routes before uploading a single-page app");
     }
 
@@ -63,9 +105,11 @@ function packageWebsite(root, output) {
     fs.cpSync(source, path.join(target, "client"), { recursive: true, filter: file => file !== route });
     fs.mkdirSync(path.join(server, "_expo"), { recursive: true });
     fs.copyFileSync(path.join(source, "index.html"), path.join(server, "index.html"));
+    fs.writeFileSync(path.join(server, manifest.htmlRoutes[0].file), returnPage);
+    const index = { file: "index.html", page: "/index", namedRegex: "^/.*$", routeKeys: {} };
     const routes = {
-        htmlRoutes: [{ file: "index.html", page: "/index", namedRegex: "^/.*$", routeKeys: {} }],
         apiRoutes: [], notFoundRoutes: [], rewrites: [], ...manifest,
+        htmlRoutes: [...manifest.htmlRoutes, index],
     };
     fs.writeFileSync(path.join(server, "_expo/routes.json"), JSON.stringify(routes, null, 2) + "\n");
 }
@@ -79,13 +123,14 @@ async function verifyAccountReturn(site, request = fetch) {
         const response = await request(source, {
             redirect: "manual", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(15000),
         });
-        await response.body?.cancel();
-        const expected = new URL(destination);
-        expected.search = source.search;
-        if (response.status !== 302 || response.headers.get("location") !== expected.href) {
+        const protectedPage = response.status === 200 && !response.headers.has("location") &&
+            response.headers.get("content-type")?.startsWith("text/html") &&
+            Object.entries(headers).every(([name, value]) => response.headers.get(name) === value);
+        if (!protectedPage || await response.text() !== returnPage) {
+            if (!response.bodyUsed) await response.body?.cancel();
             throw new Error("Unverified X-Center ID return route.");
         }
     }
 }
 
-module.exports = { callback, destination, withAccountReturn, writeAccountReturn, packageWebsite, verifyAccountReturn };
+module.exports = { callback, destination, returnPage, withAccountReturn, writeAccountReturn, packageWebsite, verifyAccountReturn };

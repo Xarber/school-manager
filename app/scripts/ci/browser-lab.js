@@ -14,7 +14,7 @@ const { preview } = require("./preview");
 
 const site = "https://school.test";
 const school = require("../../constants/xcenter.json");
-const { withAccountReturn } = require("./account-return");
+const { returnPage, withAccountReturn } = require("./account-return");
 const { createRequestHandler } = require("expo-server/adapter/abstract");
 const api = process.env.EXPO_PUBLIC_API_URL || school.api;
 const provider = "https://id.xcenter.it";
@@ -278,7 +278,7 @@ function webUpdate(directory) {
     };
 }
 
-async function lab(t, directory, { regular = false, headless = true, campus = false, webRelease = false, sample = false, administrative = false } = {}) {
+async function lab(t, directory, { regular = false, headless = true, campus = false, webRelease = false, sample = false, administrative = false, consent = false } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
     const instance = await classroom(t, { sample, administrative });
@@ -286,29 +286,48 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
     if (webRelease) instance.release = webUpdate(directory);
     const credentials = testCertificate();
     const manifestFile = directory && path.join(directory, "_expo/routes.json");
-    const manifest = manifestFile ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : withAccountReturn();
+    const manifest = withAccountReturn(manifestFile ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : {});
     const compile = rules => rules.map(rule => ({ ...rule, namedRegex: new RegExp(rule.namedRegex) }));
     const hosted = createRequestHandler({
         getRoutesManifest: () => ({
-            htmlRoutes: [], apiRoutes: [], notFoundRoutes: [],
+            htmlRoutes: compile(manifest.htmlRoutes), apiRoutes: [], notFoundRoutes: [],
             redirects: compile(manifest.redirects), pageHeaders: compile(manifest.pageHeaders),
         }),
+        getHtml: () => returnPage,
     });
     const tls = https.createServer(credentials, (req, res) => {
         const host = "https://" + req.headers.host;
         if (host === api) return instance.handler(req, res);
         if (host === instance.campus?.origin) return instance.campus.handle(req, res);
         if (host === provider && req.url.startsWith("/auth?")) {
-            const state = new URL(req.url, provider).searchParams.get("state");
-            return res.writeHead(303, { Location: callback + "?code=local-test&state=" + encodeURIComponent(state) }).end();
+            const params = new URL(req.url, provider).searchParams;
+            const state = params.get("state");
+            if (consent && !params.has("resume")) {
+                // A form submission stays subject to the issuer's policy across
+                // redirects. A direct visit to the callback cannot test this.
+                if (req.method === "GET") {
+                    return res.writeHead(200, {
+                        "Content-Type": "text/html",
+                        "Content-Security-Policy": "default-src 'none'; form-action 'self' " + new URL(callback).origin,
+                    }).end('<form method="post"><button name="choice" value="allow">Allow</button>' +
+                        '<button name="choice" value="deny">Cancel</button></form>');
+                }
+                let body = "";
+                req.on("data", chunk => { body += chunk; });
+                return req.on("end", () => {
+                    params.set("resume", new URLSearchParams(body).get("choice") === "allow" ? "allow" : "deny");
+                    res.writeHead(303, { Location: "/auth?" + params }).end();
+                });
+            }
+            const result = params.get("resume") === "deny" ? "error=access_denied" : "code=local-test";
+            return res.writeHead(303, { Location: callback + "?" + result + "&state=" + encodeURIComponent(state) }).end();
         }
         if (host === new URL(school.callback).origin) {
             // Exercise the same static hosting rule as the public website.
             // Neither the browser test nor Expo receives the client secret.
-            return hosted(new Request(host + req.url)).then(response => {
-                const location = response.headers.get("location");
-                if (response.status !== 302 || !location) return res.writeHead(404).end();
-                res.writeHead(302, { Location: location }).end();
+            return hosted(new Request(host + req.url, { method: req.method })).then(async response => {
+                const body = await response.text();
+                res.writeHead(response.status, Object.fromEntries(response.headers)).end(body);
             }).catch(() => res.writeHead(500).end());
         }
         if (host !== site) return res.writeHead(404).end();
