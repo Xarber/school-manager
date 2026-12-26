@@ -45,7 +45,9 @@ test("web tabs stay inside their column and keep the active route on resize", as
             else await tab.click();
             await page.waitForURL(site + "/" + routes[index]);
             assert.equal(await tab.getAttribute("aria-selected"), "true");
-            if (index !== 0) assert.equal(await button(page, en.agenda.addSubject).count(), 0);
+            // Registry has its own Add subject action. Check Home's heading instead.
+            await page.getByRole("heading", { name: "Home", exact: true })
+                .waitFor({ state: index === 0 ? "visible" : "hidden" });
         }
         await page.getByText("Your profile", { exact: true }).waitFor();
         await page.setViewportSize(mobile);

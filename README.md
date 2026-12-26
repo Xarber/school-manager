@@ -30,7 +30,7 @@ This guide describes the 1.1.0 development branch. The published app may be olde
 
 1. On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
 2. On **Home**, choose **Add subject**. Try Mathematics or Music. You can also add subjects from **Registry**.
-3. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
+3. Expand **Add a lesson, homework or exam**. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
 4. Open **Calendar** to see the deadlines. Open the homework and mark it complete. **Registry → My planner** keeps your own homework and exams separate from the teacher’s work.
 5. Find the **Offline Class** under **Profile** to edit subjects and the weekly timetable. Change the appearance or language under **Settings**.
 

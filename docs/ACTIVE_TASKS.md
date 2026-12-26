@@ -29,7 +29,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-22 | Keep views clean and focused throughout the overhaul | In Progress | Applies across all UI work. Review existing and new views on mobile and desktop. |
 | SM-23 | Add clear, confirmed delete actions for classes, subjects, lessons and related records | Implemented | c0c8149 added the service checks. Confirmations, filtered trash, restoration, offline recovery and leaving a class now have UI. Check the exported flows with student, teacher and local accounts. Native and live issuer testing remain separate. |
 | SM-24 | Restore and verify special theme behavior | Implemented | 55fa13c and the client changes below. The user clarified that no other user should see any mention of the locked appearance. Verify UI visibility on the export and launcher behavior on physical devices. No real account was selected. |
-| SM-25 | Fix broken web sidebar | Implemented | Chrome reproduced the oversized Expo sidebar. Constrained the tab rail, increased hit height and retained the router. TypeScript and focused lint passed. Run the new browser test on the export for click, keyboard and layout changes. |
+| SM-25 | Fix broken web sidebar | Verified | 345e7ef and ea667c7. Chrome 159 passed the geometry, keyboard, route and resizing checks for click, keyboard and layout changes. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. No production changes or credential rotation authorized.
 
@@ -299,3 +299,9 @@ The existing API host returned HTTP 401 to both anonymous health requests. Issue
 The lab exercised an actual first lesson creation, confirmed removal, restore and reappearance at Home. Three synthetic accounts covered eight Tue/Thu suggestions at 08:00, one eligible reservation, administrative review and denied direct access by the classmate. Observed a decoded 192 px synthetic portrait, name, username and three sync controls inside the SDK overview. Friends imported in both sessions and could send, receive and remove a test message. A wrong school domain could not proceed. Email and 60-second office proofs opened events. Chrome used a loopback API, synthetic provider and mailbox. No live data or physical devices involved.
 
 **§8 recheck.** The fixes, 27 focused tests, source checks and browser regressions for this batch are prepared. TypeScript and focused lint passed. The next step is a replacement local web export to verify the app changes and offline route inclusion. Web images depend on the corrected UI. Native, issuer, release and production dependencies above remain unchanged.
+
+### 26 December UTC · 4868318 browser checks
+
+[Source quality](https://github.com/Xarber/school-manager/actions/runs/51867962539) passed. SM-25 passed the corrected browser test. The other eight browser flows passed, including offline routes, school admission, member restrictions, bookings and chat. See TESTING.md for the stale build identity found during capture. The cache guard, tests, quick start and lab are ready. Seven delivery tests and focused lint passed.
+
+**§8 recheck.** The next step for SM-16/20 is one replacement web export to confirm the revision, render the web assets and exercise the updated client. No independent preparation for it remains. The other checks depend on this export, credentials, devices or deployment authorization.
