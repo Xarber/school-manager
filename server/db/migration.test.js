@@ -3,8 +3,17 @@ const test = require('node:test');
 const { randomBytes } = require('node:crypto');
 const { once } = require('node:events');
 const jwt = require('jsonwebtoken');
+const { Types } = require('mongoose');
 const { sourceRecords } = require('./testLegacy');
+// The relying party is loaded when the router is created. Keep these
+// choices in this isolated test process, separate from any local .env.
+const origin = 'https://app.example.test';
+Object.assign(process.env, {
+    RP_ID: 'app.example.test', RP_ORIGINS: origin, APP_SCHEME: 'schoolmanager',
+    PASSKEY_WEB_ORIGIN: origin, PASSKEY_API_ORIGIN: 'https://api.example.test',
+});
 const { createApp } = require('../index');
+const { Passkey } = require('./models/Passkey');
 const { UserInfo, UserData } = require('./models/User');
 const { Account } = require('./models/Account');
 const { Class } = require('./models/Class');
@@ -18,7 +27,6 @@ const { accountFor, principalId } = require('./principals');
 const { amend, get } = require('./records');
 
 const opaque = () => randomBytes(32).toString('hex');
-const origin = 'https://app.example.test';
 const identity = { sub: 'synthetic', email: 'sample@example.test', email_verified: true,
     given_name: 'Sample', family_name: 'Student', preferred_username: 'learner' };
 
@@ -323,4 +331,76 @@ test('interrupted imports keep IDs, avoid unintended staff grants and publish co
     assert.equal(report.groups.complete, 1);
     assert.equal(report.counts.Grade, 1);
     assert.doesNotMatch(JSON.stringify(report), /example\.test|Teacher|Geometry|legacy-id/);
+});
+
+test('legacy passkeys require a recent proof for management and bind browser handoff to one app', async t => {
+    const { account } = await sourceRecords(t, identity.email);
+    const { call, log } = await start(t);
+    const browser = { Origin: origin };
+    assert.equal((await call('passkeys/get', {}, 200, browser)).data.available, true);
+    assert.equal((await call('passkeys/get')).data.available, true);
+    const callbackUrl = 'schoolmanager://passkeys/login';
+    const startLogin = { action: 'login', codeChallenge: opaque(), callbackUrl };
+    for (const suffix of ['?from=elsewhere', '#extra', '/']) {
+        await call('passkeys/exchange/start', { ...startLogin, callbackUrl: callbackUrl + suffix }, 400);
+    }
+    const registration = { ...startLogin, action: 'add', callbackUrl: 'schoolmanager://passkeys/add' };
+    await call('passkeys/exchange/start', registration, 401);
+    const { browserUrl } = await call('passkeys/exchange/start', startLogin);
+    const page = new URL(browserUrl);
+    assert.equal(page.origin, origin);
+    assert.equal(page.pathname, '/passkeys/login');
+    assert.equal(page.search, '');
+    const fragment = new URLSearchParams(page.hash.slice(1));
+    assert.equal(fragment.get('exchangeApi'), 'https://api.example.test');
+    const options = { mode: 'options', exchangeCode: fragment.get('exchangeCode') };
+    await call('passkeys/update', options, 403);
+    const reply = await call('passkeys/update', options, 200, browser);
+    assert.equal(reply.data.rpId, 'app.example.test');
+    assert.equal(reply.data.userVerification, 'required');
+    await call('passkeys/update', options, 400, browser);
+
+    const email = identity.email;
+    await call('auth/send', { email });
+    const code = log.mail[0].text.match(/\b\d{6}\b/)[0];
+    const verified = await call('auth/verify', { email, code });
+    const headers = { Authorization: 'Bearer ' + verified.token, Origin: origin };
+    await call('passkeys/exchange/start', registration, 200, headers);
+    const add = await call('passkeys/add', { mode: 'options' }, 200, headers);
+    assert.equal(add.data.authenticatorSelection.userVerification, 'required');
+    for (const path of ['passkeys/add', 'passkeys/update']) {
+        await call(path, { mode: 'verify', challengeId: [], credential: {} }, 400, headers);
+    }
+
+    // Only the normal WebAuthn browser tests enroll actual virtual credentials.
+    // These stand-ins let the API check the owner and expiry independently.
+    const addFixture = (id, name) => Passkey.create({
+        account_id: id, credentialId: opaque(), publicKey: randomBytes(32), webauthnUserId: id,
+        name, deviceType: 'singleDevice', backedUp: false, aaguid: 'sample',
+    });
+    const own = await addFixture(account.id, 'Device');
+    const other = await addFixture(new Types.ObjectId().toHexString(), 'Other');
+    const keys = await call('passkeys/get', {}, 200, headers);
+    assert.equal(keys.canManage, true);
+    assert.deepEqual(keys.data.map(key => key.name), ['Device']);
+    assert.equal(keys.data[0].publicKey, undefined);
+    const changes = { passkeyId: own.id, name: ' Travel key ' };
+    for (const path of ['passkeys/rename', 'passkeys/delete']) {
+        await call(path, changes, 401);
+        await call(path, { ...changes, passkeyId: 7 }, 400, headers);
+        await call(path, { ...changes, passkeyId: other.id }, 404, headers);
+    }
+    await call('passkeys/rename', { ...changes, name: '   ' }, 400, headers);
+    assert.equal((await call('passkeys/rename', changes, 200, headers)).name, 'Travel key');
+    const spare = await addFixture(account.id, 'Unused');
+    await call('passkeys/delete', { passkeyId: spare.id }, 200, headers);
+    assert.equal(await Passkey.findById(spare.id), null);
+
+    await Session.updateMany({ account_id: account.id }, { $set: { legacyProofAt: new Date(0) } });
+    assert.equal((await call('passkeys/get', {}, 200, headers)).canManage, false);
+    await call('passkeys/exchange/start', registration, 403, headers);
+    await call('passkeys/add', { mode: 'options' }, 403, headers);
+    await call('passkeys/delete', changes, 403, headers);
+    await call('passkeys/rename', changes, 403, headers);
+    assert.equal((await Passkey.findById(own.id)).name, 'Travel key');
 });

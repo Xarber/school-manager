@@ -24,17 +24,36 @@ const paths = require("./paths");
 const router = express.Router();
 
 const RP_NAME = process.env.RP_NAME || "School Manager";
-const RP_ID = process.env.RP_ID;
-
-const RP_ORIGINS = (process.env.RP_ORIGINS || '')
+const RP_ID = process.env.RP_ID?.trim();
+const RP_ORIGINS = (process.env.RP_ORIGINS || "")
     .split(",")
-    .map(origin => origin.trim())
+    .map(origin => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
 
 const CHALLENGE_TIMEOUT = 1000 * 60 * 5;
 const EXCHANGE_TIMEOUT = 1000 * 60 * 30;
 const APP_SCHEME = process.env.APP_SCHEME || "schoolmanager";
-const PASSKEY_WEB_ORIGIN = (process.env.PASSKEY_WEB_ORIGIN || RP_ORIGINS[0] || '').replace(/\/$/, "");
+const PASSKEY_WEB_ORIGIN = (process.env.PASSKEY_WEB_ORIGIN || RP_ORIGINS[0] || "").replace(/\/$/, "");
+
+// A native exchange opens a browser outside this request. Use the
+// deployment's API origin, never an address taken from the Host header.
+function exchangeOrigin() {
+    try {
+        const url = new URL(process.env.PASSKEY_API_ORIGIN || process.env.XCENTER_REDIRECT_URI);
+        if (url.protocol === "https:" && !url.username && !url.password) return url.origin;
+    } catch {
+        return null;
+    }
+}
+
+function configured(origin) {
+    return !!RP_ID && RP_ORIGINS.includes(origin);
+}
+
+function nativeAvailable() {
+    return configured(PASSKEY_WEB_ORIGIN) && PASSKEY_WEB_ORIGIN.startsWith("https://") && !!exchangeOrigin();
+}
+
 const AAGUID_CATALOG_URL = "https://raw.githubusercontent.com/passkeydeveloper/passkey-authenticator-aaguids/refs/heads/main/aaguid.json";
 const AAGUID_CATALOG_TTL = 1000 * 60 * 60 * 24;
 
@@ -83,14 +102,7 @@ function createExchangeCode() {
 }
 
 function validateCallbackUrl(callbackUrl, action) {
-    try {
-        const parsed = new URL(callbackUrl);
-        return parsed.protocol === `${APP_SCHEME}:`
-            && parsed.hostname === "passkeys"
-            && parsed.pathname === `/${action}`;
-    } catch {
-        return false;
-    }
+    return callbackUrl === `${APP_SCHEME}://passkeys/${action}`;
 }
 
 async function createExchange({ action, purpose, account_id = null, parent = false, callbackUrl = null, codeChallenge, pendingPasskey = null }) {
@@ -125,7 +137,7 @@ async function consumeExchangeCode(code, purpose, action = null, codeChallenge =
     return PasskeyExchange.findOneAndUpdate(
         query,
         { $set: { consumedAt: new Date() } },
-        { new: true },
+        { returnDocument: 'after' },
     );
 }
 
@@ -251,6 +263,7 @@ router.post("/exchange/start", async (req, res) => {
             return res.status(401).json({ error: req.t("errors.not_authenticated") });
         }
 
+        if (!nativeAvailable()) return res.status(503).json({ error: "Passkey exchange unavailable" });
         if (action === "add" && !canStartLegacyLink(req.user, req.session)) {
             return res.status(403).json({ error: "Verify your legacy account before adding a passkey." });
         }
@@ -267,7 +280,7 @@ router.post("/exchange/start", async (req, res) => {
         const browserUrl = new URL(`/passkeys/${action}`, PASSKEY_WEB_ORIGIN);
         browserUrl.hash = new URLSearchParams({
             exchangeCode: code,
-            exchangeApi: process.env.PASSKEY_API_ORIGIN || `${req.protocol}://${req.get("host")}`,
+            exchangeApi: exchangeOrigin(),
         }).toString();
 
         return res.json({
@@ -294,6 +307,11 @@ router.post("/exchange/complete", async (req, res) => {
 
         if (typeof codeVerifier !== "string" || codeVerifier.length < 43) {
             return res.status(400).json({ error: "Invalid code verifier" });
+        }
+        // A phone can spend several minutes in the system browser.
+        // Confirm that the original account proof is still current.
+        if (action === "add" && !canStartLegacyLink(req.user, req.session)) {
+            return res.status(403).json({ error: "Verify your legacy account again." });
         }
         const codeChallenge = hashExchangeCode(codeVerifier);
 
@@ -346,7 +364,7 @@ router.post(paths.dbGet, async (req, res) => {
             return res.json({
                 success: true,
                 data: {
-                    available: true,
+                    available: req.get("Origin") ? configured(req.get("Origin")) : nativeAvailable(),
                     service: `${process.env.APP_NAME} WebAuthn`,
                 }
             });
@@ -367,6 +385,7 @@ router.post(paths.dbGet, async (req, res) => {
         return res.json({
             success: true,
             data: passkeys,
+            canManage: canStartLegacyLink(req.user, req.session),
         });
     } catch(error) {
         console.error('Passkey operation failed.', error.name);
@@ -393,6 +412,7 @@ router.post(paths.dbCreate, async (req, res) => {
         */
 
         if (mode === "options") {
+            if (!configured(req.get("Origin"))) return res.status(403).json({ error: "Unavailable passkey origin" });
             const browserExchange = exchangeCode
                 ? await consumeExchangeCode(exchangeCode, "browser", "add")
                 : null;
@@ -457,8 +477,9 @@ router.post(paths.dbCreate, async (req, res) => {
         */
 
         if (mode === "verify") {
-            if (!challengeId) return res.status(400).json({ error: "challengeId required", });
-            if (!credential) return res.status(400).json({ error: "credential required" });
+            if (typeof challengeId !== "string" || typeof credential?.id !== "string") {
+                return res.status(400).json({ error: req.t("errors.bad_request") });
+            }
 
             const challenge = await consumeChallenge(challengeId, "registration");
             if (!challenge) return res.status(400).json({ error: "Challenge expired" });
@@ -502,7 +523,8 @@ router.post(paths.dbCreate, async (req, res) => {
             const existing = await Passkey.findOne({ credentialId: registration.credential.id });
             if (existing) return res.status(409).json({ error: "Passkey already exists" });
 
-            const suggestedName = await getAuthenticatorName(registration.aaguid);
+            const lookup = req.app.locals.authenticatorName || getAuthenticatorName;
+            const suggestedName = await lookup(registration.aaguid);
 
             const passkeyData = {
                 account_id: user.account_id,
@@ -575,6 +597,7 @@ router.post(paths.dbUpdate, async (req, res) => {
         */
 
         if (mode === "options") {
+            if (!configured(req.get("Origin"))) return res.status(403).json({ error: "Unavailable passkey origin" });
             const browserExchange = exchangeCode
                 ? await consumeExchangeCode(exchangeCode, "browser", "login")
                 : null;
@@ -607,10 +630,11 @@ router.post(paths.dbUpdate, async (req, res) => {
         */
 
         if (mode === "verify") {
-            if (!challengeId) return res.status(400).json({ error: "challengeId required" });
-            if (!credential) return res.status(400).json({ error: "credential required" });
+            if (typeof challengeId !== "string" || typeof credential?.id !== "string") {
+                return res.status(400).json({ error: req.t("errors.bad_request") });
+            }
 
-            const challenge = await consumeChallenge( challengeId, "authentication" );
+            const challenge = await consumeChallenge(challengeId, "authentication" );
             if (!challenge) return res.status(400).json({ error: "Challenge expired" });
 
             const passkey = await Passkey.findOne({ credentialId: credential.id });
@@ -679,15 +703,28 @@ router.post(paths.dbUpdate, async (req, res) => {
     }
 });
 
+// A session alone can list keys. Changes require the same recent proof
+// used for adding one, even if a stale browser still shows the controls.
+router.use(["/rename", paths.dbDelete], (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
+    if (!canStartLegacyLink(req.user, req.session)) {
+        return res.status(403).json({ error: "Verify your legacy account again.", code: "VERIFY_LEGACY" });
+    }
+    const id = req.body?.passkeyId;
+    if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
+        return res.status(400).json({ error: req.t("errors.bad_request") });
+    }
+    next();
+});
+
 // /api/passkeys/rename -> Rename a passkey owned by the current account
 router.post("/rename", async (req, res) => {
     try {
         const user = req.user;
-        if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
-
         const { passkeyId, name } = req.body;
-        if (!passkeyId) return res.status(400).json({ error: "passkeyId required" });
-        if (typeof name !== "string") return res.status(400).json({ error: "name required" });
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+            return res.status(400).json({ error: "Invalid passkey name" });
+        }
 
         const passkey = await Passkey.findOne({
             _id: passkeyId,
@@ -703,7 +740,7 @@ router.post("/rename", async (req, res) => {
         return res.json({ success: true, name: passkey.name });
     } catch(error) {
         console.error('Passkey operation failed.', error.name);
-        return res.status(500).json({ error: req.t("errors.generic").message });
+        return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
 
@@ -711,10 +748,7 @@ router.post("/rename", async (req, res) => {
 router.post(paths.dbDelete, async (req, res) => {
     try {
         const user = req.user;
-        if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
-
         const { passkeyId } = req.body;
-        if (!passkeyId) return res.status(400).json({ error: "passkeyId required" });
 
         const passkey = await Passkey.findOne({
             _id: passkeyId,
@@ -729,7 +763,7 @@ router.post(paths.dbDelete, async (req, res) => {
 
     } catch(error) {
         console.error('Passkey operation failed.', error.name);
-        return res.status(500).json({ error: req.t("errors.generic").message });
+        return res.status(500).json({ error: req.t("errors.generic") });
     }
 });
 

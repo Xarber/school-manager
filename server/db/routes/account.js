@@ -118,7 +118,7 @@ router.post('/sessions/current/metadata', async (req, res) => {
           lastUsedAt: new Date(),
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     if (!session) return res.status(404).json({ error: 'Session not found' });
@@ -193,7 +193,7 @@ router.post('/sessions/revoke', async (req, res) => {
         revokedAt: null,
       },
       { $set: { revokedAt: new Date(), revokedReason: 'user' } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!session) return res.status(404).json({ error: 'Session not found' });
 

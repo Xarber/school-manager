@@ -14,6 +14,14 @@ On the sign-in page, choose **Migrate an existing School Manager account**. Veri
 
 The link preserves the School Manager account ID and membership references. The old sign-up route set the teacher flag for every new account. Import preserves established teaching assignments. Someone with only that flag and no teaching assignment starts as a student and can request staff approval. The authenticated account's settings are copied to its private container on first access, with existing copies taking precedence. The remaining storage migration and real browser/device verification are tracked in the active queue.
 
+### Legacy passkeys
+
+Keep the original relying party in `RP_ID` for the lifetime of the old credentials. Configure exact browser origins in `RP_ORIGINS` and the application's allowed origins. For a phone, set `PASSKEY_WEB_ORIGIN` to an approved HTTPS page for that relying party and `PASSKEY_API_ORIGIN` to the HTTPS API origin. The API can derive the latter from the registered X-Center callback. Never change the relying party to make a local test pass. Keys registered for localhost cannot verify a remote site.
+
+Anonymous `POST /api/passkeys/get` reports whether the legacy service is configured for the browser origin or native flow. Authenticated requests list only the current account's key summaries and return `canManage`. Adding, renaming or deleting a key requires an owner proof less than ten minutes old. A signed-in X-Center account manages keys at the provider. Laptop users can migrate in a normal browser or use email in the packaged desktop app.
+
+The API binds the single-use browser request to the requested action, app callback and a proof generated on the phone. For registration, it also records the source account. The return is a single-use code for exactly `schoolmanager://passkeys/add` or `schoolmanager://passkeys/login`. Only the client with the original verifier completes the exchange. A cancelled flow must restart. An open browser session is never a substitute for this proof.
+
 ## Managed storage and handoff
 
 The API reads the existing registration from its protected environment. Keep `XCENTER_CLIENT_ID`, `XCENTER_CLIENT_SECRET`, `XCENTER_REDIRECT_URI`, `XCENTER_DATABASE_KEY` and a stable, high-entropy `JWT_SECRET` on the server. Loss of the server secret invalidates sealed login transactions and session grants. Set `XCENTER_WEB_ORIGINS` to an exact comma-separated list of trusted browser origins. In production, host the web frontend and API on the same site so that browser cookie protection does not partition or block the session. A load balancer must preserve HTTPS, Origin, cookie and application headers. Enable `TRUST_LOCAL_PROXY=true` only behind a trusted loopback proxy that replaces forwarded IP headers.
