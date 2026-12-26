@@ -9,7 +9,7 @@
   "author": "Xarber <xarber@xcenter.it>",
   "scheme": "school-manager",
   "scripts": {
-    "postinstall": "patch-package && node scripts/patch-models.js && node scripts/patch-pickers.js",
+    "postinstall": "patch-package && node scripts/patch-models.js && node scripts/patch-pickers.js && node scripts/patch-web-images.js",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",

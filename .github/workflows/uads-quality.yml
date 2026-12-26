@@ -70,6 +70,7 @@ jobs:
           npx expo config --type public --json > /dev/null
           node scripts/patch-models.js --check
           node scripts/patch-pickers.js --check
+          node scripts/patch-web-images.js --check
           python3 -B ../scripts/test_native_packages.py
       - name: Check release history, screenshots, icons and web metadata
         if: ${{ !cancelled() && matrix.project == 'app' && steps.install.outcome == 'success' }}

@@ -91,8 +91,10 @@ test("the tour keeps image proportions, keyboard scrolling and navigation on sma
     const tour = en.introduction;
 
     async function fullPreview() {
-        const image = page.getByRole("img", { name: en.samples.agenda, exact: true })
-            .filter({ has: page.locator("img") });
+        const image = page.getByRole("img", { name: en.samples.agenda, exact: true });
+        await image.waitFor();
+        assert.equal(await image.count(), 1);
+        assert.equal(await image.locator("img").getAttribute("alt"), "");
         await image.locator("img").evaluate(node => node.decode());
         const delta = await image.evaluate(node => {
             const img = node.querySelector("img");
@@ -351,6 +353,9 @@ test("account details use the signed-in profile and only imported friends can ex
     await text(sheet, "first@example.test").first().waitFor();
     const photo = sheet.getByRole("img", { name: "Profile photo" });
     await photo.waitFor();
+    assert.equal(await photo.count(), 1);
+    assert.equal(await photo.getAttribute("alt"), "Profile photo");
+    assert.equal(await sheet.locator('div[aria-label="Profile photo"]:not([role])').count(), 0);
     await sender.waitForFunction(() => Array.from(document.querySelectorAll('[role="dialog"] img'))
         .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 192));
     await sheet.getByText("512 KB of 10 MB").first().waitFor();
