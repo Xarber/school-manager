@@ -21,13 +21,13 @@ function requireRunner(env, revision) {
 }
 
 function prepare(type, pkg, config) {
-    assert.ok(["ios", "android", "desktop", "guest"].includes(type));
+    assert.ok(["ios", "android", "desktop", "guest", "guest-ios"].includes(type));
     assert.equal(pkg.main, "expo-router/entry");
     assert.equal(config.expo.android.package, "com.xarber.schoolmanager");
     const expo = config.expo;
     return {
         // Guest exercises use the original Expo Router entry point.
-        pkg: type === "guest" ? pkg : { ...pkg, main: "scripts/ci/device-preview.tsx" },
+        pkg: type === "guest" || type === "guest-ios" ? pkg : { ...pkg, main: "scripts/ci/device-preview.tsx" },
         config: { ...config, expo: {
             ...expo,
             updates: { ...expo.updates, enabled: false },

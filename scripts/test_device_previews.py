@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
 
+from ios_guest import test_passed as guest_passed
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
 from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, validate_runner
 
@@ -117,6 +118,13 @@ class PreviewTests(unittest.TestCase):
 
 
 class GuestTests(unittest.TestCase):
+    def test_simulator_result_needs_an_executed_guest_test(self):
+        title = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed (15 seconds)"
+        self.assertTrue(guest_passed(title + "\n** TEST SUCCEEDED **"))
+        self.assertFalse(guest_passed(title))
+        self.assertFalse(guest_passed("** TEST SUCCEEDED **"))
+        self.assertFalse(guest_passed(title.replace("passed", "failed") + "\n** TEST SUCCEEDED **"))
+
     def test_guest_requires_the_test_only_emulator_and_release_mode(self):
         require_disposable("1", "pkgFlags=[ TEST_ONLY HAS_CODE ]")
         for device, flags in [("0", "TEST_ONLY"), ("1", "HAS_CODE"), ("1", "DEBUGGABLE TEST_ONLY")]:

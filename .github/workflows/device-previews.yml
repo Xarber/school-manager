@@ -16,14 +16,14 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
       github.repository == 'Xarber/school-manager' &&
-      contains(fromJSON('["all","android","ios","desktop","pwa","guest"]'), inputs.target)
+      contains(fromJSON('["all","android","ios","desktop","pwa","guest","guest-ios"]'), inputs.target)
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest"]' || format('["{0}"]', inputs.target)) }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest","guest-ios"]' || format('["{0}"]', inputs.target)) }}
     # Use a second supported runtime for the simulator exercise. The
     # established release workflow still builds its packages on xcode-27.
-    runs-on: ${{ matrix.target == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ (matrix.target == 'ios' || matrix.target == 'guest-ios') && 'macos-26' || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false
@@ -97,6 +97,30 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check
           python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
 
+      - name: Set up the regular app for Simulator UI tests
+        id: guest_ios
+        if: matrix.target == 'guest-ios'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios
+          if ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' 2>/dev/null; then
+            ruby ../scripts/guest_target.rb
+          else
+            GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/guest_target.rb
+          fi
+      - name: Guest work on iPhone
+        if: steps.guest_ios.outcome == 'success'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: python3 -B ../scripts/ios_guest.py iphone
+      - name: Guest work on iPad
+        if: ${{ !cancelled() && steps.guest_ios.outcome == 'success' }}
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: python3 -B ../scripts/ios_guest.py ipad
+
       - name: Prepare the simulator app
         id: ios
         if: matrix.target == 'ios'
@@ -153,7 +177,7 @@ jobs:
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only
-        if: ${{ !cancelled() && matrix.target != 'pwa' && matrix.target != 'guest' }}
+        if: ${{ !cancelled() && matrix.target != 'pwa' && matrix.target != 'guest' && matrix.target != 'guest-ios' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens-${{ matrix.target }}-${{ github.sha }}

@@ -30,6 +30,10 @@ test("only manual checks in a hosted testing checkout can replace the entry poin
         assert.equal(sample.config.expo.updates.enabled, false);
         assert.equal(sample.pkg.main, "scripts/ci/device-preview.tsx");
     }
+    const iosGuest = prepare("guest-ios", pkg, config);
+    assert.equal(iosGuest.pkg.main, "expo-router/entry");
+    assert.equal(iosGuest.config.expo.updates.enabled, false);
+    assert.equal(iosGuest.config.expo.extra.captureTarget, "guest-ios");
     const guest = prepare("guest", pkg, config);
     assert.equal(guest.pkg.main, "expo-router/entry");
     assert.equal(guest.config.expo.updates.enabled, false);
@@ -91,10 +95,10 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(preview, /contents: read/);
     assert.doesNotMatch(preview, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
     assert.match(preview, /persist-credentials: false/);
-    assert.match(release, /options: \['off', all, android, ios, desktop, pwa, guest\]/);
+    assert.match(release, /options: \['off', all, android, ios, desktop, pwa, guest, guest-ios\]/);
     assert.match(preview, /EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
     assert.match(preview, /device_previews.py androidPhone .*\.apk guest/);
-    assert.match(preview, /matrix.target != 'guest' .*\n +uses: actions\/upload-artifact/);
+    assert.match(preview, /matrix.target != 'guest' && matrix.target != 'guest-ios' .*\n +uses: actions\/upload-artifact/);
     assert.match(preview, /if: matrix.target == 'pwa'\s+run: \|\s+npm ci[\s\S]*?npm run export:web\s+xvfb-run -a node --test scripts\/ci\/install-pwa\.test\.js/);
     for (const device of ["androidPhone", "androidTablet"]) {
         const step = preview.split("\n      - ").find(block => block.includes("device_previews.py " + device));
