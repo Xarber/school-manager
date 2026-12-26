@@ -6,6 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { prepare, always, publicAsset } = require("../scripts/ci/web-shell");
 const origin = "https://example.test";
+const artwork = "/assets/assets/icons/icon-private/icon-private-light." + "c".repeat(32) + ".png";
 
 function fixture() {
     const entry = "_expo/static/js/web/entry-1234.js";
@@ -18,6 +19,7 @@ function fixture() {
     assets.set("_expo/static/js/web/[page]-1234.js", Buffer.from("Read the release notes"));
     assets.set("_expo/static/js/web/+not-found-1234.js", Buffer.from("Missing route"));
     assets.set("assets/abc.ttf", Buffer.from("A sample font"));
+    assets.set(artwork.slice(1), Buffer.from("Alternate icon"));
     return { assets, entry };
 }
 
@@ -77,7 +79,7 @@ function browser(blocked, windows = []) {
     function fetch(target, mode, headers, method = "GET") {
         return emit("fetch", { request: { url: new URL(target, origin).href, mode, method, headers: new Headers(headers) } });
     }
-    return { id, emit, fetch, caches, requests, current: () => caches.get("school-manager-shell-" + id),
+    return { id, code, emit, fetch, caches, requests, current: () => caches.get("school-manager-shell-" + id),
         status: () => ({ activated, claim, update }) };
 }
 
@@ -102,6 +104,25 @@ test("incomplete install preserves the active release and discards the partial c
     assert.equal(app.current(), undefined);
     assert.equal(app.caches.has("school-manager-shell-obsolete"), true);
     assert.equal(app.status().activated, false);
+});
+
+test("installation omits assigned artwork, verifies it on use and keeps it available offline", async () => {
+    let offline = false;
+    const app = browser(() => offline);
+    await app.emit("install");
+    assert.doesNotMatch(app.code, /icon-private/);
+    assert.ok(!app.requests.includes(artwork));
+    const image = (path, destination = "image") => app.emit("fetch", { request: {
+        url: new URL(path, origin).href, method: "GET", headers: new Headers(), destination,
+    } });
+    assert.equal(image(artwork, "document"), undefined);
+    assert.equal(image(artwork + "?profile=data"), undefined);
+    assert.equal(image(artwork.replace("c".repeat(32), "d".repeat(32))), undefined);
+    assert.equal(await (await image(artwork)).text(), "Alternate icon");
+    offline = true;
+    assert.equal(await (await image(artwork)).text(), "Alternate icon");
+    assert.equal(app.requests.filter(name => name === artwork).length, 1);
+    assert.ok(![...app.current().keys()].some(key => key.includes("icon-private")));
 });
 
 test("navigation and authentication never add private addresses or responses to the public cache", async () => {

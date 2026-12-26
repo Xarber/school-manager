@@ -282,6 +282,17 @@ test("appearance choices, private assignments and the corner are scoped to one a
     const icon = page => page.locator('link[rel="icon"]').first().getAttribute("href");
 
     const normal = await signIn(env, bob);
+    await readyWorker(normal);
+    const cachePaths = page => page.evaluate(async () => {
+        const paths = [];
+        for (const name of await caches.keys()) {
+            const cache = await caches.open(name);
+            for (const request of await cache.keys()) paths.push(new URL(request.url).pathname);
+        }
+        return paths;
+    });
+    assert.ok((await cachePaths(normal)).some(path => path.includes("icon-default")));
+    assert.doesNotMatch((await cachePaths(normal)).join(" "), /rainbow|redgradient/i);
     assert.equal(await corner(normal).count(), 0);
     await normal.goto(appearance);
     await themeMenu(normal).click();
@@ -306,9 +317,24 @@ test("appearance choices, private assignments and the corner are scoped to one a
     assert.equal(await button(locked, labels.restore).count(), 0);
     const assigned = await icon(locked);
     assert.notEqual(assigned, original);
+    await readyWorker(locked);
+    const decodeIcon = async () => locked.evaluate(async uri => {
+        const image = new Image();
+        image.src = uri;
+        await image.decode();
+        return image.naturalWidth;
+    }, assigned);
+    const width = await decodeIcon();
+    assert.ok(width > 0);
+    const fingerprint = /\.([a-f0-9]{32})\.png$/.exec(assigned)[1];
+    assert.ok((await cachePaths(locked)).includes("/icons/" + fingerprint + ".png"));
+    assert.ok(!(await cachePaths(normal)).includes("/icons/" + fingerprint + ".png"));
+    await locked.context().setOffline(true);
     await locked.reload();
     await text(locked, labels.assigned).waitFor();
     assert.equal(await icon(locked), assigned);
+    assert.equal(await decodeIcon(), width);
+    await locked.context().setOffline(false);
     await normal.goto(appearance);
     await themeMenu(normal).click();
     assert.doesNotMatch(await normal.locator("body").innerText(), /rainbow|arcobaleno/i);

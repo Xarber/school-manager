@@ -25,3 +25,9 @@ The web app self-hosts two unmodified upstream installation images. Preserve the
 | obtainium.png | [Obtainium badge](https://github.com/ImranR98/Obtainium/blob/9f0bb2c82a4d91361f5c2f709a3f730cd9d39629/assets/graphics/badge_obtainium.png) | [GPL 3.0](../app/public/images/obtainium-LICENSE.txt) |
 
 The independent third-party works retain their licenses. Original School Manager code remains AGPL-3.0-only.
+
+## Account-scoped artwork on the web
+
+The offline installer downloads the default artwork and the image available through the theme-screen gesture. Assets reserved for an assigned account are excluded from the initial download. The worker checks the integrity of each image when the app first displays it and stores it under an opaque content key for offline use. The next worker version drops those optional entries. The shared manifest and system shortcut keep the school emblem when accounts change.
+
+Artwork inside an open-source client or a native package can be inspected. Hiding an option in the interface and avoiding unsolicited asset requests do not confer permission to activate it. The API checks grants independently of the client.

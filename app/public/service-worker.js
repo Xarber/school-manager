@@ -5,20 +5,21 @@ const SHELL = null;
 const CACHE = "school-manager-shell-" + SHELL?.id;
 const PREVIOUS = "school-manager-previous-" + SHELL?.id;
 const files = new Map(SHELL?.files);
+const assigned = new Map(SHELL?.assigned);
 const index = "/index.html";
 
-async function populate(cache, path) {
+async function populate(cache, path, key = path, integrity = files.get(path)) {
   // Reject missing files that a SPA host rewrites to index.html. Integrity
   // also prevents a partially published bundle replacing a working version.
   const response = await fetch(path, {
     credentials: "omit", redirect: "error", cache: "no-store",
-    integrity: files.get(path),
+    integrity,
   });
   if (!response.ok || response.type === "opaque" || response.redirected ||
       response.headers.get("Cache-Control")?.includes("no-store")) {
     throw new Error("Offline file unavailable");
   }
-  await cache.put(path, response.clone());
+  await cache.put(key, response.clone());
   return response;
 }
 
@@ -45,6 +46,7 @@ self.addEventListener("install", event => {
 // document, an account URL or a page response.
 function oldAsset(url) {
   if (url.origin !== self.location.origin || url.search || files.has(url.pathname)) return false;
+  if (url.pathname.startsWith("/assets/assets/icons/icon-")) return false;
   return /^\/_expo\/static\/(?:js|css)\/[\w./@+\[\]-]+-[a-f0-9]{32}\.(?:js|css)$/.test(url.pathname)
     || /^\/assets\/[\w./@+-]+\.[a-f0-9]{32}\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(url.pathname);
 }
@@ -90,12 +92,12 @@ self.addEventListener("message", event => {
   }
 });
 
-async function readFile(path) {
+async function readFile(path, key = path, integrity = files.get(path)) {
   const cache = await caches.open(CACHE);
-  const local = await cache.match(path);
+  const local = await cache.match(key);
   if (local) return local;
   try {
-    return await populate(cache, path);
+    return await populate(cache, path, key, integrity);
   } catch {
     // When a browser has evicted this release, ask for a new worker. Only
     // a navigation can recover from the network and it is never cached.
@@ -127,6 +129,13 @@ self.addEventListener("fetch", event => {
   }
   if (!url.search && files.has(url.pathname)) {
     event.respondWith(readFile(url.pathname));
+  } else if (!url.search && request.destination === "image" && url.pathname.startsWith("/assets/assets/icons/icon-")) {
+    // Load only artwork in this build, and only if a view actually
+    // displays it. Never include a theme or account name in the key.
+    const hash = /^\/assets\/assets\/icons\/icon-[a-z]+\/icon-[a-z-]+\.([a-f0-9]{32})\.png$/.exec(url.pathname)?.[1];
+    if (hash && assigned.has(hash)) {
+      event.respondWith(readFile(url.pathname, "/icons/" + hash + ".png", assigned.get(hash)));
+    }
   } else if (event.clientId && ["script", "style", "font", "image"].includes(request.destination) && oldAsset(url)) {
     event.respondWith(caches.match(request, { cacheName: PREVIOUS }).then(found => found || fetch(request)));
   }

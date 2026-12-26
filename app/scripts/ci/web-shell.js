@@ -60,13 +60,23 @@ function prepare(input, identity = {}) {
     assert.ok(html.includes('name="school-manager"') && /<script\b[^>]*src=/i.test(html), "Missing web entry point");
     input.set("index.html", Buffer.from(html));
     const files = [];
+    const assigned = [];
     let total = 0;
     for (const filename of [...input.keys()].filter(publicAsset).sort()) {
         const bytes = input.get(filename);
         const url = new URL("/" + filename, origin);
         assert.equal(url.origin, origin);
+        const integrity = "sha256-" + digest(bytes).digest("base64");
+        // The default and the corner gesture are available offline to
+        // everyone. Do not include account-only filenames in the shell.
+        if (/^assets\/assets\/icons\/icon-(?!default\/|exams\/)/.test(filename)) {
+            const stamp = /\.([a-f0-9]{32})\.png$/.exec(filename);
+            assert.ok(stamp, "Expected a versioned icon asset");
+            assigned.push([stamp[1], integrity]);
+            continue;
+        }
         total += bytes.length;
-        files.push([url.pathname, "sha256-" + digest(bytes).digest("base64")]);
+        files.push([url.pathname, integrity]);
     }
     for (const entry of always) assert.ok(input.get(entry)?.length, "Missing " + entry);
     const allowed = new Set(files.map(item => item[0]));
@@ -77,8 +87,9 @@ function prepare(input, identity = {}) {
         }
     }
     const notes = releaseSummary();
-    const id = digest(worker + JSON.stringify({ notes, files })).digest("hex").slice(0, 24);
-    const code = worker.replace(marker, () => "const SHELL = " + JSON.stringify({ id, notes, files }) + ";");
+    const manifest = { notes, files, assigned };
+    const id = digest(worker + JSON.stringify(manifest)).digest("hex").slice(0, 24);
+    const code = worker.replace(marker, () => "const SHELL = " + JSON.stringify({ id, ...manifest }) + ";");
     return { html, code, id, files, total };
 }
 
