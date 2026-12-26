@@ -599,6 +599,10 @@ test("Chrome accepts the installable manifest and offers its own installation ev
     await page.goto(site);
     await readyWorker(page);
     const manifest = await cdp.send("Page.getAppManifest");
+    for (const meta of ["application-name", "apple-mobile-web-app-title"]) {
+        const label = page.locator('meta[name="' + meta + '"]');
+        assert.equal(await label.getAttribute("content"), "School Manager");
+    }
     assert.equal(manifest.url, site + "/manifest.webmanifest");
     assert.deepEqual(manifest.errors, []);
     const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");

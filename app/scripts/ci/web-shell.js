@@ -40,6 +40,8 @@ function pageMetadata(html, identity) {
         '<title>School Manager</title>',
         '<meta name="description" content="Plan your timetable, homework, lessons and oral exams. Start offline or join a shared class with X-Center ID.">',
         '<meta name="theme-color" content="#5543bd">',
+        '<meta name="application-name" content="School Manager">',
+        '<meta name="apple-mobile-web-app-title" content="School Manager">',
         '<meta name="apple-mobile-web-app-capable" content="yes">',
         '<meta name="mobile-web-app-capable" content="yes">',
         '<meta property="og:title" content="School Manager">',

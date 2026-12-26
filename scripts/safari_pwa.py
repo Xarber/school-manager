@@ -24,9 +24,9 @@ def exercise(uid, case):
         "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
     ], cwd=APP, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1100)
     lines = [line for line in result.stdout.splitlines()
-             if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test"))]
+             if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test", "safari preview "))]
     for line in lines[-22:]:
-        print(line[:490], flush=True)
+        print(line[:1100] if "Safari preview " in line else line[:490], flush=True)
     if result.returncode or not test_passed(result.stdout, case):
         raise RuntimeError("Simulator did not confirm " + case)
 

@@ -131,7 +131,10 @@ test("navigation and authentication never add private addresses or responses to 
     const keys = [...app.current().keys()];
     const count = app.requests.length;
     for (const target of ["/", "/registry/lessons/abc-42?owner=1", "/welcome/account/login?state=sensitive", "/calendar"]) {
-        assert.match(await (await app.fetch(target, "navigate")).text(), /<title>School Manager/);
+        const shell = await (await app.fetch(target, "navigate")).text();
+        assert.match(shell, /<title>School Manager/);
+        assert.match(shell, /name="apple-mobile-web-app-title" content="School Manager"/);
+        assert.match(shell, /name="application-name" content="School Manager"/);
     }
     assert.equal(await (await app.fetch("/assets/abc.ttf")).text(), "A sample font");
     for (const [chunk, text] of [
