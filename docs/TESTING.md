@@ -310,3 +310,7 @@ Two additional choices in the manual `testing` workflow serve the actual export 
 - `pwa-android` uses the bundled Chrome in a new Google Play image on the Linux runner. It uses [reverse port forwarding](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server) to reach only the local server from airplane mode. It checks the launcher icon, guest entry and cold launch after closing both the server and tunnel. A [browser shortcut](https://web.dev/learn/pwa/installation) that opens a tab fails the standalone check. This cannot verify online WebAPK creation or physical launcher behavior.
 
 A local port check on 8402b61 returned the manifest, entry and service worker, rejected missing chunks and an API request, and verified the server closed. The Xcode project and scheme checks use an in-memory object, and the Swift parser on the Mac has no Simulator SDK. Only runtime checks can establish installation.
+
+### Updated worksheet and resource checks
+
+At 1ef0e73 the browser exercised an uploaded synthetic PDF, checked the exact downloaded bytes, saved and expanded a long summary, printed a guided worksheet and compared the saved three-part worksheet with the editor. The saved text fit the mobile page without an inner scrollbar. Chrome captured all 48 web images in both languages and themes. Review of the mobile and wide states confirmed the last exercise is visible. The 24 older iPad captures are tracked separately until refreshed.
