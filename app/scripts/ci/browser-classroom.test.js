@@ -179,6 +179,45 @@ test("teacher approval unlocks class creation in the same session and keeps exis
     await button(applicant, /^Group 4/).waitFor();
 });
 
+test("retrying a class after losing its response opens the saved class once", async t => {
+    const env = await lab(t, directory);
+    const { teacher, classid } = env.group;
+    const staff = await signIn(env, teacher);
+    await button(staff, "Manage or join classes").click();
+    await button(staff, "Create a class").click();
+    await field(staff, "Class Name").fill("Group 6");
+
+    // Drop the first successful response after the real API has written both
+    // records. The browser has no receipt and the teacher can press Create again.
+    const session = await staff.context().newCDPSession(staff);
+    await session.send("Fetch.enable", {
+        patterns: [{ urlPattern: env.api + "/api/classes/add", requestStage: "Response" }],
+    });
+    let lost = false;
+    session.on("Fetch.requestPaused", async ({ requestId, request, responseStatusCode }) => {
+        if (!lost && request.method === "POST" && responseStatusCode === 200) {
+            lost = true;
+            await session.send("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" });
+        } else {
+            await session.send("Fetch.continueRequest", { requestId });
+        }
+    });
+    await button(staff, "Create").click();
+    await text(staff, commonActions.saveFailed).waitFor();
+    assert.ok(lost);
+    await session.detach();
+
+    const classes = async () => (await teacher.request("account/get")).data.classes;
+    const saved = await classes();
+    assert.equal(saved.length, 2);
+    const original = saved.find(id => id !== classid);
+    assert.ok(original);
+    await button(staff, "Create").click();
+    await staff.getByRole("heading", { name: "Group 6", exact: true }).waitFor();
+    assert.deepEqual(await classes(), saved);
+    assert.equal(new URL(staff.url()).pathname, "/profile/class/" + original);
+});
+
 test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
     const env = await lab(t, directory);
     const office = await signIn(env, env.admin);

@@ -1,5 +1,6 @@
 const express = require('express');
 const { announce } = require('../../pushWorker');
+const { createOnce } = require('../../classCreation');
 const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present, children } = require('../../classAccess');
@@ -8,7 +9,7 @@ const { advance } = require('../../bookingPolicy');
 const { memberName } = require('../../principals');
 const { readPrivate } = require('../../privateData');
 const {
-    amend, all, create, replace, objectId, endpoint, requireValue, text, checkRevision, stamped,
+    amend, all, create, ensure, replace, objectId, endpoint, requireValue, text, checkRevision, stamped,
 } = require('../../records');
 
 const router = express.Router();
@@ -89,20 +90,21 @@ async function bookmark(req, classid) {
 }
 
 router.post('/classes/add', endpoint(async req => {
-    const { principal, service } = req.provider;
+    const { principal } = req.provider;
     requireValue(['teacher', 'admin'].includes(principal.data.role) && !req.user.parent, 403, 'Only teachers can create classes.');
     const { name, description, notes } = req.body;
     const items = Array.isArray(notes) ? notes : notes ? [notes] : [];
-    const _id = objectId();
-    const data = {
-        _id, name: text(name, 30), notes: z.array(z.string().max(500)).max(30).parse(description ? [...items, description] : items),
+    const group = await createOnce(req, 'classes', {
+        name: text(name, 30),
+        notes: z.array(z.string().max(500)).max(30).parse(description ? [...items, description] : items),
+    }, {
         teachers: [req.user.userinfo_id], students: [], material: [], files: [],
         subjects: [], lessons: [], homework: [], comunications: [],
-        schedule: [1, 2, 3, 4, 5, 6, 0].map(day => ({ day, hours: [], ...dates() })), ...dates(),
-    };
-    await create(service, 'classes', _id, data);
-    await bookmark(req, _id);
-    return { data: _id };
+        schedule: [1, 2, 3, 4, 5, 6, 0].map(day => ({ day, hours: [], ...dates() })),
+    });
+    requireValue(group.data.teachers.includes(req.user.userinfo_id), 403);
+    await bookmark(req, group.id);
+    return { data: group.id };
 }));
 
 router.post('/classes/get', endpoint(async req => {
@@ -254,30 +256,36 @@ for (const [kind, definition] of Object.entries(definitions)) {
             requireValue(item.data.classid === root.id, 403);
         }
         const data = fieldsFor(kind, req.body, root.data, req.user.userinfo_id);
-        const _id = objectId();
-        // Publish the subject link last. No student can reach half of a
-        // new booking if preparing the dates fails.
+        let schedule;
         if (kind === 'lessons' && req.body.booking != null) {
             requireValue(data.scheduled);
-            const schedule = validateSlots(req.body.booking, data, root.data.students, root.data.priorityStudents);
+            schedule = validateSlots(req.body.booking, data, root.data.students, root.data.priorityStudents);
             requireValue(schedule.dates.length && schedule.dates.every(slot => Date.parse(slot.day) > Date.now()));
-            data.schedule = objectId();
-            const record = advance({
-                ...schedule, _id: data.schedule, classid: root.id, coordinator: req.user.userinfo_id, ...dates(),
-            }, data, root.data);
-            await create(service, 'schedules', _id, record);
         }
-        await create(service, kind, _id, {
-            _id, ...data, classid: root.id, subjectid: subjectid || null, material: [], ...dates(),
-            ...(kind === 'subjects' ? { homework: [], lessons: [] } : {}),
-            ...(kind === 'comunications' ? { responses: [] } : {}),
-        });
+
+        // A student can only open a record once its parent links to it.
+        // On retry, resume the same lesson and preserve every existing seat.
+        const item = await createOnce(req, kind, { ...data, classid: root.id, subjectid: subjectid || null }, {
+            material: [],
+            ...(schedule && { schedule: objectId() }),
+            ...(kind === 'subjects' && { homework: [], lessons: [] }),
+            ...(kind === 'comunications' && { responses: [] }),
+        }, schedule);
+        if (schedule && item.data.schedule) {
+            await ensure(service, 'schedules', item.id, () => advance({
+                ...schedule, _id: item.data.schedule, classid: root.id, coordinator: req.user.userinfo_id, ...dates(),
+            }, item.data, root.data));
+        }
+
+        let published = false;
         await amend(service, subjectid ? 'subjects' : 'classes', subjectid || root.id, parent => {
             requireValue(!parent.archived && (!subjectid || parent.classid === root.id), 403);
-            return { ...parent, [relation]: [...parent[relation], _id], editedAt: Date.now() };
+            published = !parent[relation].includes(item.id);
+            if (!published) return null;
+            return { ...parent, [relation]: [...parent[relation], item.id], editedAt: Date.now() };
         });
-        if (!data.scheduled && !data.hidden) await announce(service, kind, _id, root.id);
-        return { data: _id };
+        if (published && !data.scheduled && !data.hidden) await announce(service, kind, item.id, root.id);
+        return { data: item.id };
     }));
 
     router.post(route + '/update', endpoint(async req => {

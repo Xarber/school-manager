@@ -748,6 +748,7 @@ export function DataLoader({ id, keys, body, onLoad, onUnavailable }: LoaderProp
 export function useDBitem(dbkey: string, defaultData: object, body: object = {}) {
     const version = accountVersion();
     const pending = useRef(false);
+    const submission = useRef<{ key: string; id: string } | null>(null);
     const [data, setData] = useState<any>(defaultData);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -773,8 +774,16 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
             if (version !== accountVersion() || !account.token || !network.serverPath || account.origin !== network.serverPath) {
                 throw new Error(i18n.t("components.saveFailed"));
             }
+            // Keep a retry in this editor only. A lost response must not
+            // duplicate a class or exam, even after a session renewal.
+            if (account.xcenter && operation === "create") {
+                const key = JSON.stringify([ownerScope(account), dbkey, payload]);
+                if (submission.current?.key !== key) submission.current = { key, id: randomUUID() };
+                payload._mutation = submission.current.id;
+            }
             const result = await post(network.serverPath + dbkey + DataManager.db[operation], account.token, payload);
             if (version !== accountVersion()) return null;
+            submission.current = null;
             setData(operation === "delete" ? defaultData : result.data);
             if (dbkey === DataManager.classData.db) refreshData(DataManager.userData.app);
             if (payload.classid) refreshData(DataManager.classData.app + ":" + payload.classid);

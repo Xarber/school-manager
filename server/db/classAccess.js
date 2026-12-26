@@ -59,7 +59,7 @@ async function visibleIds(req, parent, kind, teacher, root) {
 
 async function present(req, record, kind, teacher) {
     const service = req.provider.service;
-    const { lastEdit, administration, priorityStudents, ...data } = versioned(record);
+    const { lastEdit, createdWith, administration, priorityStudents, ...data } = versioned(record);
     if (kind === 'lessons' || kind === 'homework') return visibleLesson(data, teacher);
     if (kind === 'subjects' || kind === 'classes') {
         const root = kind === 'classes' || teacher ? record : (await membership(req, data.classid)).root;

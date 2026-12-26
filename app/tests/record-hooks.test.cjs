@@ -505,3 +505,35 @@ test("a late shared read keeps a newer receipt but uses the fresh roster", async
     assert.equal(view.current.data._revision, 3);
     assert.deepEqual(JSON.parse(f.storage.get(key)).teachers, ["current"]);
 });
+
+test("Create retries keep the submission only for the same owner, form and content", async t => {
+    const f = school();
+    await f.ready;
+    const view = await mount(t, () => f.manager.useDBitem(f.keys.lessonData.db, {}, { classid: "group" }));
+    const submit = (title = "Lenses") => view.act(() => view.current.create({ title, subjectid: "physics" }));
+    const last = () => f.requests.at(-1).body._mutation;
+
+    f.respond = () => { throw new Error("Response interrupted"); };
+    assert.equal(await submit(), null);
+    const attempt = last();
+    assert.match(attempt, /^[0-9a-f-]{36}$/);
+    // A session renewal for the same owner can happen between taps.
+    await f.changeAccount({ ...managed, token: "renewed" });
+    await view.render();
+    await submit();
+    assert.equal(last(), attempt);
+    await submit("Refraction");
+    assert.notEqual(last(), attempt);
+    const changed = last();
+    await f.changeAccount({ ...managed, userid: "second", token: "different" });
+    await view.render();
+    await submit("Refraction");
+    assert.notEqual(last(), changed);
+    const retry = last();
+    f.respond = () => json({ data: "saved" });
+    assert.equal(await submit("Refraction"), "saved");
+    assert.equal(last(), retry);
+    assert.equal(await submit("Refraction"), "saved");
+    assert.notEqual(last(), retry);
+    assert.ok([...f.storage.values()].every(value => !value.includes("Refraction")));
+});
