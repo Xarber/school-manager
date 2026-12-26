@@ -31,7 +31,7 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
         // Stay honest when a platform has not been captured. Render the real
         // sample directly with its own label, without borrowing another device.
         return (
-            <View accessible accessibilityLabel={label} pointerEvents="none" style={{ width: "100%", gap: 8 }}>
+            <View accessible accessibilityRole="image" accessibilityLabel={label} pointerEvents="none" style={{ width: "100%", gap: 8 }}>
                 <Text style={{ color: theme.text, textAlign: "center", fontSize: 13 }}>{i18n.t("samples.reference")}</Text>
                 <View style={{ overflow: "hidden", borderRadius: 18 }}>
                     <Suspense fallback={<Ionicons name="school-outline" size={40} color={theme.text} />}>
@@ -60,7 +60,7 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
                     <View style={{ width: device === "iphone" ? 52 : 8, height: 8, borderRadius: 6, backgroundColor: "#384151" }} />
                 </View>
             )}
-            <Image source={src} accessibilityLabel={label} resizeMode="contain" style={{ width: "100%", aspectRatio }} />
+            <Image accessibilityRole="image" source={src} accessibilityLabel={label} resizeMode="contain" style={{ width: "100%", aspectRatio }} />
         </View>
     );
 }

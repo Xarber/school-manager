@@ -1,5 +1,5 @@
 import { ComponentProps, ReactNode, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
@@ -30,16 +30,16 @@ export function OptionLine({ title, detail, icon, onPress, disabled, checked, ex
     return (
         <Pressable onPress={onPress} disabled={disabled}
             accessibilityRole={checked === undefined ? "button" : radio ? "radio" : "checkbox"}
-            accessibilityState={{ disabled, expanded, checked }}
-            accessibilityLabel={[title, detail].filter(Boolean).join(", ")}
+            accessibilityState={{ disabled, expanded, checked }} aria-checked={checked} aria-expanded={expanded}
+            accessibilityLabel={Platform.OS === "web" ? undefined : [title, detail].filter(Boolean).join(", ")}
             style={({ pressed }) => [styles.line, { opacity: pressed || disabled ? 0.65 : 1 }]}>
-            {icon && <Ionicons accessible={false} name={icon} color={theme.text} size={21} />}
+            {icon && <Ionicons aria-hidden accessible={false} name={icon} color={theme.text} size={21} />}
             <View style={styles.label}>
                 <Text style={{ color: theme.text, fontSize: 16, fontWeight: checked ? "600" : "400" }}>{title}</Text>
                 {!!detail && <Text style={{ color: theme.text, fontSize: 14 }}>{detail}</Text>}
             </View>
             <Ionicons name={indicator} size={checked === undefined ? 18 : 23}
-                accessible={false} color={checked ? accent : theme.text} />
+                aria-hidden accessible={false} color={checked ? accent : theme.text} />
         </Pressable>
     );
 }

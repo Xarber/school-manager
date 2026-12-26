@@ -157,7 +157,7 @@ export function IssueSchoolCode({ schoolId }: { schoolId: string }) {
             <Note>{t("admitInfo")}</Note>
             {ticket && remaining > 0 && (
                 <>
-                    <Image source={{ uri: ticket.qr }} resizeMode="contain" accessibilityLabel={t("qr")}
+                    <Image accessibilityRole="image" source={{ uri: ticket.qr }} resizeMode="contain" accessibilityLabel={t("qr")}
                         style={{ width: "100%", height: 244, backgroundColor: "white", borderRadius: 10 }} />
                     <Note strong>{ticket.code}</Note>
                     <Note>{i18n.t("school.remaining", { seconds: remaining })}</Note>

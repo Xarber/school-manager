@@ -26,12 +26,12 @@ function Preview() {
                 </div>
             </div>
             <figcaption>
-                <button onClick={() => change(-1)} aria-label={t("previous")}><Ionicons name="chevron-back" size={21} /></button>
+                <button onClick={() => change(-1)} aria-label={t("previous")}><Ionicons aria-hidden color="currentColor" name="chevron-back" size={21} /></button>
                 <span aria-live="polite" aria-atomic="true">
                     {i18n.t("samples." + feature)}
                     <small>{index + 1} / {sampleFeatures.length}</small>
                 </span>
-                <button onClick={() => change(1)} aria-label={t("next")}><Ionicons name="chevron-forward" size={21} /></button>
+                <button onClick={() => change(1)} aria-label={t("next")}><Ionicons aria-hidden color="currentColor" name="chevron-forward" size={21} /></button>
             </figcaption>
         </figure>
     );
@@ -46,7 +46,7 @@ function Packages({ build }: { build: Published }) {
                 return (
                     <article key={file.platform}>
                         <h3>
-                            <Ionicons name={apple ? "logo-apple" : "logo-android"} size={24} />
+                            <Ionicons aria-hidden color="currentColor" name={apple ? "logo-apple" : "logo-android"} size={24} />
                             {apple ? "iPhone & iPad" : "Android"}
                             <span className="sm-format">{apple ? t("ipa") : "APK"}</span>
                         </h3>
@@ -55,7 +55,7 @@ function Packages({ build }: { build: Published }) {
                             {!apple && (file.debug ? t("debug") : t("universal"))}
                         </p>
                         <a className="sm-download" href={file.url}>
-                            <Ionicons name="download-outline" size={18} />
+                            <Ionicons aria-hidden color="currentColor" name="download-outline" size={18} />
                             {t("download")} v{build.version}
                             <small>{(file.size / 1e6).toLocaleString(i18n.locale, { maximumFractionDigits: 1 })} MB</small>
                         </a>
@@ -148,7 +148,7 @@ export default function WebLanding({ open }: { open: () => void }) {
                     <nav>
                         <button onClick={showDownloads}>{t("install")}</button>
                         <a href={repository} {...outside} aria-label="GitHub">
-                            <Ionicons name="logo-github" size={22} /><span>GitHub</span>
+                            <Ionicons aria-hidden color="currentColor" name="logo-github" size={22} /><span>GitHub</span>
                         </a>
                     </nav>
                 </header>
@@ -158,16 +158,16 @@ export default function WebLanding({ open }: { open: () => void }) {
                             <h1>{t("title")} <em>{t("accent")}</em></h1>
                             <p>{t("description")}</p>
                             <button className="sm-open" onClick={open}>
-                                {t("open")} <Ionicons name="arrow-forward" size={21} />
+                                {t("open")} <Ionicons aria-hidden color="currentColor" name="arrow-forward" size={21} />
                             </button>
-                            <small><Ionicons name="cloud-offline-outline" size={18} /> {t("guest")}</small>
+                            <small><Ionicons aria-hidden color="currentColor" name="cloud-offline-outline" size={18} /> {t("guest")}</small>
                         </div>
                         <Preview />
                     </div>
                     <section className="sm-features" aria-label={t("features")}>
                         {(["offline", "calendar", "shared"] as const).map((id, index) => (
                             <article key={id}>
-                                <Ionicons name={(["book-outline", "calendar-outline", "people-outline"] as const)[index]} size={26} />
+                                <Ionicons aria-hidden color="currentColor" name={(["book-outline", "calendar-outline", "people-outline"] as const)[index]} size={26} />
                                 <h2>{i18n.t("introduction." + id + ".title")}</h2>
                                 <p>{i18n.t("introduction." + id + ".description")}</p>
                             </article>
@@ -178,7 +178,7 @@ export default function WebLanding({ open }: { open: () => void }) {
                     </section>
                 </main>
                 <footer>
-                    <p><Ionicons name="shield-checkmark-outline" size={18} /> {t("privacy")}</p>
+                    <p><Ionicons aria-hidden color="currentColor" name="shield-checkmark-outline" size={18} /> {t("privacy")}</p>
                     <a href={repository + "#readme"} {...outside}>{t("guide")}</a>
                     <a href={repository + "/blob/master/LICENSE"} {...outside}>AGPL-3.0</a>
                 </footer>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useClock } from "@/utils/useClock";
 import { useFocusEffect } from "expo-router";
-import { AppState } from "react-native";
+import { AppState, View } from "react-native";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
 import { Disclosure, OptionLine } from "./OptionList";
 import { Priority, StudentChoices } from "./PriorityRoster";
@@ -150,15 +150,17 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
                     {available.length ? <Note>{b(hasSpace ? "pick" : "noSpace")}</Note>
                         : !current && <Note>{b("phase.ended")}</Note>}
                     {available.slice(0, limit).map(slot => (
-                        <OptionLine key={slot.day} title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
-                            checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
-                            onPress={() => select(slot.day)} />
+                        <View key={slot.day} style={{ gap: 6 }}>
+                            <OptionLine title={when(slot.day)} detail={remainingSeats(slot) ? seats(slot) : t("full")}
+                                checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
+                                onPress={() => select(slot.day)} />
+                            {slot === chosen && (
+                                <Action label={i18n.t("booking.confirmTime", { date: when(slot.day) })}
+                                    primary icon="checkmark" disabled={disabled} onPress={() => book(slot.day)} />
+                            )}
+                        </View>
                     ))}
                     {available.length > limit && <Action label={i18n.t("management.more")} onPress={() => setLimit(limit + 8)} />}
-                    {chosen && (
-                        <Action label={i18n.t("booking.confirmTime", { date: when(chosen.day) })}
-                            primary icon="checkmark" disabled={disabled} onPress={() => book(chosen.day)} />
-                    )}
                     {current && <ConfirmAction label={t("cancel")} prompt={t("cancelPrompt")} disabled={disabled}
                         onPress={() => book(null)} danger icon="close-circle-outline" />}
                 </>

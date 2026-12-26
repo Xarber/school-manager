@@ -45,6 +45,7 @@ test("web tabs stay inside their column and keep the active route on resize", as
             else await tab.click();
             await page.waitForURL(site + "/" + routes[index]);
             assert.equal(await tab.getAttribute("aria-selected"), "true");
+            if (index !== 0) assert.equal(await button(page, en.agenda.addSubject).count(), 0);
         }
         await page.getByText("Your profile", { exact: true }).waitFor();
         await page.setViewportSize(mobile);
@@ -150,6 +151,32 @@ test("a guest can create and reopen work with the network disconnected", async t
     await createWork(page, "addHomework", "Draw a triangle");
     await page.reload();
     await text(page, "Draw a triangle").first().waitFor();
+    await text(page, "Inscribed angles").first().click();
+    await button(page, en.commonActions.edit).waitFor();
+    await accessibility(page, "Lesson");
+    assert.equal(await button(page, en.agenda.addWork).count(), 0);
+    // A cross-tab deep link must keep the original registry reachable.
+    const tab = name => page.getByRole("tab", { name, exact: true });
+    await tab("Registry").click();
+    await page.waitForURL(site + "/registry");
+    await tab("Home").click();
+    await text(page, "Inscribed angles").first().click();
+    await button(page, en.commonActions.edit).click();
+    await button(page, en.trash.lessons).click();
+    await text(page, en.trash.offlinePrompt.replace("%{name}", "Inscribed angles")).waitFor();
+    await button(page, en.trash.lessons).click();
+    await page.waitForURL(site + "/registry");
+    await tab("Home").click();
+    await text(page, "Draw a triangle").first().waitFor();
+    await text(page, "Inscribed angles").first().waitFor({ state: "hidden" });
+    await tab("Profile").click();
+    await button(page, /^Offline Class Active/).click();
+    await button(page, en.trash.deletedItems).click();
+    await text(page, "Inscribed angles").first().waitFor();
+    await button(page, en.trash.restore).click();
+    await button(page, en.trash.restore).click();
+    await text(page, en.trash.empty).waitFor();
+    await tab("Home").click();
     await text(page, "Inscribed angles").first().waitFor();
     await page.goto(site + "/ai");
     await field(page, en.study.search).first().fill("triangle");
@@ -200,7 +227,7 @@ test("appearance choices, private assignments and the corner are scoped to one a
     const appearance = env.site + "/profile/settings/appearance";
     const labels = en.profile.settings.appearance;
     const corner = page => page.getByTestId("appearance-corner");
-    const themeMenu = page => page.getByRole("button", { name: /^App Theme,/ });
+    const themeMenu = page => page.getByRole("button", { name: /^App Theme / });
     const icon = page => page.locator('link[rel="icon"]').first().getAttribute("href");
 
     const normal = await signIn(env, bob);
@@ -246,4 +273,134 @@ test("appearance choices, private assignments and the corner are scoped to one a
     await themeMenu(normal).click();
     assert.equal(await text(normal, labels.redgradient.text).count(), 0);
     assert.equal((await bob.request("account/get")).data.themeGrant, null);
+});
+
+test("a teacher creates timetable bookings, a priority student books and a classmate cannot open the exam", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob } = env.group;
+    const staff = await signIn(env, teacher);
+    await staff.getByRole("tab", { name: "Home", exact: true }).click();
+    await button(staff, en.agenda.addWork).click();
+    await button(staff, en.booking.scheduled).click();
+    await field(staff, en.commonActions.title).fill("Shading");
+    await button(staff, /^Assign to /).click();
+    await staff.getByRole("radio", { name: en.booking.priorityOnly }).click();
+    const review = button(staff, /^Review selected slots/);
+    await review.click();
+    // Two periods per week for the next four weeks. A period that has
+    // already begun today is intentionally omitted from the first week.
+    const options = staff.getByRole("checkbox", { name: /8:00 AM/ });
+    await options.first().waitFor();
+    const count = await options.count();
+    assert.ok(count === 7 || count === 8);
+    assert.equal(await options.first().getAttribute("aria-checked"), "true");
+    const day = await options.first().innerText();
+    await options.last().click();
+    assert.equal(await options.last().getAttribute("aria-checked"), "false");
+    await accessibility(staff, "Teacher exam form");
+    await review.click();
+    await button(staff, "Create").click();
+    await staff.waitForURL(/\/registry\/lessons\/[0-9a-f]{24}$/);
+    const url = staff.url();
+    await text(staff, "0 of 1 booked").waitFor();
+
+    const student = await signIn(env, alice, mobile);
+    await student.goto(url);
+    const seats = student.getByRole("radio");
+    await seats.first().waitFor();
+    assert.equal(await seats.count(), count - 1);
+    assert.equal((await seats.first().innerText()).split("\n")[0], day.split("\n")[0]);
+    await seats.first().click();
+    assert.equal(await seats.first().getAttribute("aria-checked"), "true");
+    await accessibility(student, "Student booking");
+    await button(student, /^Confirm /).click();
+    await student.getByText(/^Your booking · /).waitFor();
+    await button(staff, en.commonActions.refresh).click();
+    await text(staff, "1 of 1 booked").waitFor();
+
+    const peer = await signIn(env, bob);
+    await peer.goto(url);
+    await text(peer, en.examSchedule.lessonUnavailable).waitFor();
+    assert.equal(await text(peer, "Shading").count(), 0);
+    assert.equal(await peer.getByRole("radio").count(), 0);
+    await peer.goto(env.site + "/home");
+    await text(peer, "Group 4").first().waitFor();
+    assert.doesNotMatch(await peer.locator("body").innerText(), /Shading|Colour theory|Art history/);
+});
+
+test("account details use the signed-in profile and only imported friends can exchange messages", async t => {
+    const env = await lab(t, directory);
+    const { alice, bob } = env.group;
+    const sender = await signIn(env, alice);
+    await button(sender, "Settings").click();
+    await button(sender, /Manage account & data/).click();
+    const sheet = sender.getByRole("dialog");
+    await text(sheet, "Sample first").first().waitFor();
+    await text(sheet, "@first").first().waitFor();
+    await text(sheet, "first@example.test").first().waitFor();
+    const photo = sheet.getByRole("img", { name: "Profile photo" });
+    await photo.waitFor();
+    await sender.waitForFunction(() => Array.from(document.querySelectorAll('[role="dialog"] img'))
+        .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 192));
+    await sheet.getByText("512 KB of 10 MB").first().waitFor();
+    assert.equal(await sheet.getByRole("switch").count(), 3);
+    await button(sender, "Back to settings").click();
+
+    const conversation = async (page, username) => {
+        await page.goto(env.site + "/profile/chat");
+        await button(page, "Import friends").waitFor();
+        assert.equal(await button(page, username).count(), 0);
+        await button(page, "Import friends").click();
+        await button(page, username).click();
+    };
+    const message = "Can we study perspective tomorrow?";
+    await conversation(sender, "@second");
+    await field(sender, "Message").fill(message);
+    await button(sender, en.commonActions.send).click();
+    await text(sender, message).waitFor();
+    await accessibility(sender, "Outgoing message");
+    const receiver = await signIn(env, bob, mobile);
+    await conversation(receiver, "@first");
+    await text(receiver, message).waitFor();
+    assert.equal(await button(receiver, /Message actions/).count(), 0);
+    await button(sender, /Message actions/).click();
+    await button(sender, en.chat.remove).click();
+    await button(sender, en.chat.remove).click();
+    await text(sender, en.chat.removed).waitFor();
+    await button(receiver, en.commonActions.refresh).click();
+    await text(receiver, en.chat.removed).waitFor();
+    assert.equal(await text(receiver, message).count(), 0);
+});
+
+test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {
+    const env = await lab(t, directory);
+    const { school } = en;
+    const { id: schoolId } = await env.admin.request("schools/create", {
+        name: "Evergreen Academy", city: "Sample City", domain: "school.example",
+    });
+    const page = await signIn(env, env.group.alice, mobile);
+    await page.goto(env.site + "/profile/schools");
+    await button(page, school.verify).click();
+    await field(page, school.address).fill("first@other.example");
+    assert.ok(await button(page, school.send).isDisabled());
+    assert.equal(await button(page, school.join).count(), 0);
+    await field(page, school.address).fill("first@school.example");
+    await button(page, school.send).click();
+    await field(page, school.otp).waitFor();
+    assert.equal(env.mailbox.length, 1);
+    // Both proofs belong to this isolated process. Never include them in
+    // assertions, traces or screenshots.
+    await field(page, school.otp).fill(env.mailbox[0].text.match(/\b\d{6}\b/)[0]);
+    await button(page, school.check).click();
+    await field(page, school.manual).waitFor();
+    assert.ok(await button(page, school.join).isDisabled());
+    const ticket = await env.admin.request("schools/verification-code", { schoolId });
+    assert.equal(ticket.expiresIn, 60);
+    await field(page, school.manual).fill(ticket.code);
+    await button(page, school.join).click();
+    await button(page, school.events).waitFor();
+    await button(page, school.documents).click();
+    await accessibility(page, "School documents");
+    await page.reload();
+    await button(page, school.open).waitFor();
 });

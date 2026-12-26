@@ -120,7 +120,7 @@ export default function AppearanceSettings() {
                         <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
                             {Object.entries(accents).map(([name, value]) => (
                                 <Pressable key={name} accessibilityRole="radio" accessibilityLabel={t(name)}
-                                    accessibilityState={{ checked: saved === value, disabled: busy }} disabled={busy}
+                                    aria-checked={saved === value} accessibilityState={{ checked: saved === value, disabled: busy }} disabled={busy}
                                     onPress={async () => { if (await save({ accent: value })) setCustom(undefined); }}
                                     style={({ pressed }) => ({
                                         minWidth: 48, minHeight: 48, justifyContent: "center", alignItems: "center",

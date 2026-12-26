@@ -67,7 +67,7 @@ async function collect(browser, origin, device, locale, theme) {
         const batch = [];
         for (const feature of features) {
             if (feature !== "agenda") {
-                await page.getByRole("button", { name: new RegExp("^" + strings.samples.feature + ",") }).click();
+                await page.getByRole("button", { name: new RegExp("^" + strings.samples.feature + " ") }).click();
                 await page.getByRole("radio", { name: strings.samples[feature], exact: true }).click();
             }
             const preview = page.getByTestId("sample-" + feature + "-" + theme);

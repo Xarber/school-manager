@@ -50,7 +50,7 @@ export function Section({ title, icon, children }: Children & { title?: string; 
         <View style={[styles.section, { backgroundColor: theme.card }]}>
             {!!title && (
                 <View style={styles.row}>
-                    {icon && <Ionicons accessible={false} name={icon} color={theme.text} size={22} />}
+                    {icon && <Ionicons aria-hidden accessible={false} name={icon} color={theme.text} size={22} />}
                     <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
                 </View>
             )}
@@ -106,7 +106,7 @@ export function Action({ label, onPress, icon, primary, danger, disabled, select
     const backgroundColor = primary && !disabled ? (danger ? "#a42c32" : theme.primary) : theme.card;
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label}
-            accessibilityState={{ disabled: disabled || busy, busy, selected }}
+            accessibilityState={{ disabled: disabled || busy, busy, selected }} aria-pressed={selected} aria-busy={busy}
             disabled={disabled || busy} onPress={onPress} pressRetentionOffset={10}
             style={({ pressed }) => [styles.action, {
                 backgroundColor, borderColor: selected ? accent : "transparent",
@@ -114,7 +114,7 @@ export function Action({ label, onPress, icon, primary, danger, disabled, select
                 transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
             }]}>
             {busy ? <ActivityIndicator size="small" color={foreground} /> : icon && (
-                <Ionicons accessible={false} name={icon} size={20} color={foreground} />
+                <Ionicons aria-hidden accessible={false} name={icon} size={20} color={foreground} />
             )}
             <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
         </Pressable>

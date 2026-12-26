@@ -131,7 +131,7 @@ function Renderer() {
                     return (
                         <Disclosure key={details.file} title={t(details.feature)}
                             detail={[t(details.device), t(details.theme), details.width + " × " + details.height].join(" · ")}>
-                            <Image accessibilityLabel={t(details.feature)} source={{ uri: item.image }}
+                            <Image accessibilityRole="image" accessibilityLabel={t(details.feature)} source={{ uri: item.image }}
                                 style={{ width: "100%", aspectRatio: details.width / details.height }} resizeMode="contain" />
                             <Action label={t("save")} icon="download-outline" onPress={() => share(item)} disabled={busy} />
                             <Action label={t("refresh")} icon="refresh-outline" disabled={busy || device !== details.device}

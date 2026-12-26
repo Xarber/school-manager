@@ -17,6 +17,7 @@ export function Bubble({ item, remove, busy }: { item: ChatMessage; remove: () =
     const theme = useTheme();
     const [expanded, setExpanded] = useState(false);
     const color = item.mine ? "#fff" : theme.text;
+    const timestamp = new Date(item.createdAt).toLocaleString(i18n.locale, { dateStyle: "short", timeStyle: "short" });
     return (
         <View style={{ maxWidth: "89%", alignSelf: item.mine ? "flex-end" : "flex-start", gap: 4, marginVertical: 5 }}>
             <View style={{ gap: 5, padding: 14, borderRadius: 18, backgroundColor: item.mine ? "#1556a5" : theme.card }}>
@@ -26,11 +27,12 @@ export function Bubble({ item, remove, busy }: { item: ChatMessage; remove: () =
                 </Text>
                 <Pressable disabled={!item.canRemove} accessibilityRole={item.canRemove ? "button" : "text"}
                     onPress={() => setExpanded(open => !open)}
-                    accessibilityLabel={item.canRemove ? t("options") : undefined}
+                    accessibilityLabel={item.canRemove ? timestamp + " · " + t("options") : undefined}
+                    aria-expanded={item.canRemove ? expanded : undefined}
                     accessibilityState={item.canRemove ? { expanded } : undefined}
-                    style={{ alignSelf: "flex-end", justifyContent: "center", minHeight: item.canRemove ? 44 : 24 }}>
+                    style={{ alignSelf: "flex-end", justifyContent: "center", minHeight: item.canRemove ? 48 : 24 }}>
                     <Text style={{ color, fontSize: 13 }}>
-                        {new Date(item.createdAt).toLocaleString(i18n.locale, { dateStyle: "short", timeStyle: "short" })}
+                        {timestamp}
                         {item.canRemove && "  •••"}
                     </Text>
                 </Pressable>
