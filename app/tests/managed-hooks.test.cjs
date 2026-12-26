@@ -174,3 +174,37 @@ test("late sign-out responses leave the next account and drafts intact", async (
     assert.equal((await account.readAccount(f.keys.accountData.app)).active, false);
     assert.equal(await endSession(guest, null), false);
 });
+
+test("a fresh role triggers a quiet profile refresh without promoting the local user", async t => {
+    const f = school();
+    await f.ready;
+    f.include("utils/useSchoolQuery.ts", "@/utils/useSchoolQuery");
+    const { useSchoolRole } = f.read("data/useSchoolRole.ts");
+    const changes = [];
+    t.after(f.sync.watchRefresh(key => changes.push(key)));
+    f.user.userInfo.role = "student";
+    let enabled = false;
+    let role = "student";
+    f.respond = request => {
+        assert.equal(request.method, "GET");
+        return json({ role });
+    };
+    const view = await mount(t, () => useSchoolRole(enabled));
+    assert.equal(f.requests.length, 0);
+    enabled = true;
+    await view.render();
+    assert.equal(view.current.data.role, "student");
+    assert.deepEqual(changes, []);
+    role = "teacher";
+    await view.act(view.current.reload);
+    assert.deepEqual(changes, [f.keys.userData.app]);
+    assert.equal(f.user.userInfo.role, "student");
+    f.user.userInfo.role = role;
+    await view.render();
+    await view.act(view.current.reload);
+    assert.equal(changes.length, 1);
+    f.respond = () => json({ error: "Access changed" }, 403);
+    await view.act(view.current.reload);
+    assert.equal(view.current.data, undefined);
+    assert.equal(changes.length, 1);
+});

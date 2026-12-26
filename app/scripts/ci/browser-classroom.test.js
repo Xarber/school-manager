@@ -135,6 +135,39 @@ test("grades and attendance are private until the student approves a specific fa
     assert.doesNotMatch(await other.locator("body").innerText(), /Drawing|Present/);
 });
 
+test("teacher approval unlocks class creation in the same session and keeps existing membership", async t => {
+    const env = await lab(t, directory);
+    const applicant = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
+    await button(applicant, "Manage or join classes").click();
+    await button(applicant, "Join a class").waitFor();
+    assert.equal(await button(applicant, "Create a class").count(), 0);
+    await back(applicant);
+    await button(applicant, /^Family, access/).click();
+    await button(applicant, management.access).click();
+    const reason = "Test Academy. Art teacher for group 5.";
+    await field(applicant, management.reason).fill(reason);
+    await button(applicant, management.apply).click();
+    await text(applicant, management.pending).waitFor();
+
+    const office = await signIn(env, env.admin);
+    await button(office, /^Family, access/).click();
+    await button(office, management.adminTitle).click();
+    await text(office, reason).waitFor();
+    await confirm(office, management.approve, management.approvePrompt);
+    await text(office, management.empty).waitFor();
+    await button(applicant, commonActions.refresh).click();
+    await text(applicant, management.approved).waitFor();
+    await back(applicant);
+    await button(applicant, "Manage or join classes").click();
+    await button(applicant, "Create a class").click();
+    await field(applicant, "Class Name").fill("Group 5");
+    await button(applicant, "Create").click();
+    await text(applicant, "Group 5").first().waitFor();
+    await back(applicant);
+    await button(applicant, /^Group 4/).waitFor();
+    await button(applicant, /^Group 5/).waitFor();
+});
+
 test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
     const env = await lab(t, directory);
     const office = await signIn(env, env.admin);
@@ -166,7 +199,9 @@ test("a private edit survives disconnect, conflict review and remote device sign
     await readyWorker(one);
     await tab(one, "Registry");
     await button(one, /^My planner /).click();
-    await button(one, "Homework").waitFor();
+    // Both Registry and My planner have a Homework button. Wait until
+    // the private editor choices have actually replaced the Registry.
+    await one.getByRole("heading", { name: planner.create, exact: true }).waitFor();
     await one.context().setOffline(true);
     await button(one, "Homework").click();
     await field(one, "Title").fill("Linear perspective");

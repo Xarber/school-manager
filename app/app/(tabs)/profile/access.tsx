@@ -1,19 +1,15 @@
 import { useState } from "react";
-import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { useSchoolAction } from "@/utils/useSchoolQuery";
+import { useSchoolRole } from "@/data/useSchoolRole";
 import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
 import HostControls from "@/components/HostControls";
 import Administration from "@/components/Administration";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("management." + key);
-type RoleStatus = {
-    role: "student" | "teacher" | "admin";
-    operator?: boolean;
-    request?: { status: "pending" | "rejected" | "approved"; createdAt: number };
-};
 
 function Access() {
-    const role = useSchoolQuery<RoleStatus>("management/teacher");
+    const role = useSchoolRole();
     const [reason, setReason] = useState("");
     const { request, run, error, busy } = useSchoolAction();
     const send = () => run(async () => {

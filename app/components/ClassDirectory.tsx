@@ -5,6 +5,7 @@ import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
+import { useSchoolRole } from "@/data/useSchoolRole";
 import { DataManager, prepareOfflineData } from "@/data/datamanager";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import { localClassId } from "@/data/localClass";
@@ -48,6 +49,7 @@ export default function ClassDirectory({ directory, full = false }: {
     const shown = full ? sorted.filter(group => normalizeText(group.name).includes(query)) : sorted.slice(0, 4);
     const manage = account.active && account.xcenter;
     const teacher = ["teacher", "admin"].includes(user.data.userInfo?.role);
+    useSchoolRole(full && !!manage && !!serverReachable);
 
     const visit = async (id: string) => {
         setError(false);
