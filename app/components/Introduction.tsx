@@ -1,5 +1,5 @@
 import { ComponentRef, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,8 +24,12 @@ export default function Introduction({ complete }: { complete: () => void }) {
     const { top, bottom, left, right } = useSafeAreaInsets();
     const { width, height, fontScale } = useWindowDimensions();
     const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-    const wide = width / fontScale >= 860;
-    const compact = (height - top - bottom) / fontScale < 440;
+    const bodyHeight = (height - top - bottom) / fontScale;
+    const compact = bodyHeight < 440;
+    const wide = width / fontScale >= (compact ? 620 : 860);
+    // Keep navigation visible in landscape unless large type or the keyboard
+    // would leave too little room to read even a couple of lines.
+    const scrollActions = bodyHeight < 260;
     const step = tourSteps[index];
     const last = index === tourSteps.length - 1;
     const accent = theme.link;
@@ -49,7 +53,7 @@ export default function Introduction({ complete }: { complete: () => void }) {
         <View style={[styles.page, { paddingTop: top + 8, paddingBottom: bottom + 12,
             paddingLeft: left + 20, paddingRight: right + 20 }]}>
             <View style={styles.header}>
-                <Image accessibilityRole="image" source={themeIcon(theme)} accessibilityLabel="School Manager" style={styles.logo} />
+                <Image accessibilityRole="image" source={themeIcon(theme)} accessibilityLabel="School Manager" style={[styles.logo, compact && styles.smallLogo]} />
                 <View style={{ flex: 1, maxWidth: 190, gap: 7 }}>
                     <Text accessibilityLiveRegion="polite" style={{ color: theme.text, textAlign: "center" }}>
                         {i18n.t("introduction.progress", { step: index + 1, total: tourSteps.length })}
@@ -64,11 +68,14 @@ export default function Introduction({ complete }: { complete: () => void }) {
                     <Text style={{ color: accent, fontSize: 16, fontWeight: "600" }}>{t("skip")}</Text>
                 </Pressable>
             </View>
-            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled"
+                {...(Platform.OS === "web" && {
+                    tabIndex: 0 as const, role: "region" as const, accessibilityLabel: t(step.name + ".title"),
+                })}>
                 <Animated.View key={index} entering={appear} style={[styles.content, wide && styles.wide]}>
                     <View style={[styles.copy, wide && { flex: 2 }]}>
                         <Ionicons accessible={false} name={step.icon} size={34} color={accent} />
-                        <Text accessibilityRole="header" style={[styles.title, { color: theme.text, fontSize: wide ? 40 : 30 }]}>
+                        <Text accessibilityRole="header" style={[styles.title, { color: theme.text, fontSize: compact ? 25 : wide ? 40 : 30 }]}>
                             {t(step.name + ".title")}
                         </Text>
                         <Text style={[styles.description, { color: theme.text }]}>{t(step.name + ".description")}</Text>
@@ -77,9 +84,9 @@ export default function Introduction({ complete }: { complete: () => void }) {
                         <ScreenshotFrame feature={step.screen} />
                     </View>
                 </Animated.View>
-                {compact && actions}
+                {scrollActions && actions}
             </ScrollView>
-            {!compact && actions}
+            {!scrollActions && actions}
         </View>
     );
 }
@@ -88,6 +95,7 @@ const styles = StyleSheet.create({
     page: { width: "100%", maxWidth: 1140, alignSelf: "center", flex: 1 },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingVertical: 6 },
     logo: { width: 52, height: 52, borderRadius: 13 },
+    smallLogo: { width: 40, height: 40, borderRadius: 10 },
     track: { height: 4, flex: 1, borderRadius: 2 },
     skip: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center", flexShrink: 1 },
     body: { flexGrow: 1, justifyContent: "center", paddingVertical: 14 },

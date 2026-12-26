@@ -106,6 +106,15 @@ function importZip(input) {
     }));
 }
 
+// The tour and its device frame display already captured images. They
+// are outside the view supplied to captureRef, so changing only the frame
+// calls for a layout check, not recapturing all seven identical sets.
+const viewers = new Set(["components/Introduction.tsx", "components/ScreenshotFrame.tsx"]);
+
+function changesCapture(paths) {
+    return paths.some(file => !viewers.has(file));
+}
+
 const comparison = new Map();
 
 function current(entry, head) {
@@ -118,11 +127,13 @@ function current(entry, head) {
         // A commit embedding the captures cannot itself be their source.
         // Retain a parent capture only if its rendered dependencies agree.
         const dependencies = ["components", "app", "constants", "locales", "utils", "package-lock.json",
-            "data/agenda.ts", "data/study.ts", "data/register.ts", "data/examSlots.ts", "data/samples.ts",
-            "data/screenshots.ts", "scripts/ci/device-preview.tsx"];
-        const diff = execFileSync("git", ["diff", "--name-only", entry.revision, head, "--", ...dependencies], { cwd: app });
-        comparison.set(key, !diff.length);
-        return !diff.length;
+            "app.json", "app.config.js", "assets/fonts", "scripts/ci/device-preview.tsx", "data",
+            ":(exclude)data/captureIndex.ts"];
+        const diff = execFileSync("git", ["diff", "--name-only", "--relative", "--no-renames", "-z",
+            entry.revision, head, "--", ...dependencies], { cwd: app, encoding: "utf8" });
+        const same = !changesCapture(diff.split("\0").filter(Boolean));
+        comparison.set(key, same);
+        return same;
     } catch {
         return false;
     }
@@ -164,4 +175,4 @@ if (require.main === module) {
     inspect(process.argv.includes("--release"), process.argv.includes("--web"));
 }
 
-module.exports = { record, verify, imageName, inspect, current };
+module.exports = { record, verify, imageName, inspect, current, changesCapture };

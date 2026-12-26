@@ -85,6 +85,62 @@ test("the public page opens a keyboard accessible tour and returns to the guest 
     await accessibility(page, "Settings");
 });
 
+test("the tour keeps image proportions, keyboard scrolling and navigation on small screens", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, { width: 320, height: 480 });
+    const tour = en.introduction;
+
+    async function fullPreview() {
+        const image = page.getByRole("img", { name: en.samples.agenda, exact: true })
+            .filter({ has: page.locator("img") });
+        await image.locator("img").evaluate(node => node.decode());
+        const delta = await image.evaluate(node => {
+            const img = node.querySelector("img");
+            return Math.abs(node.clientHeight - node.clientWidth * img.naturalHeight / img.naturalWidth);
+        });
+        assert.ok(delta < 2, "The preview frame must match the captured image ratio");
+    }
+
+    async function visible(name) {
+        const target = await button(page, name).boundingBox();
+        assert.ok(target.height >= 44 && target.y >= 0 && target.y + target.height <= page.viewportSize().height);
+    }
+
+    await page.goto(site);
+    const start = page.getByRole("button", { name: /Open web app/ });
+    await start.waitFor();
+    await fullPreview();
+    await start.press("Enter");
+    await text(page, "Step 1 of 3").waitFor();
+    await fullPreview();
+    await accessibility(page, "320px introduction");
+    const content = page.getByRole("region", { name: tour.offline.title });
+    await button(page, tour.skip).focus();
+    await page.keyboard.press("Tab");
+    assert.ok(await content.evaluate(node => node === document.activeElement));
+    await page.keyboard.press("End");
+    await page.waitForFunction(() => document.activeElement.scrollTop > 0);
+    await visible(tour.continue);
+
+    for (const viewport of [mobile, { width: 700, height: 300 }, desktop]) {
+        await page.setViewportSize(viewport);
+        await fullPreview();
+        await visible(tour.skip);
+        await visible(tour.continue);
+        await layout(page, "Responsive preview");
+    }
+    await page.setViewportSize({ width: 700, height: 300 });
+    await button(page, tour.continue).press("Enter");
+    await text(page, "Step 2 of 3").waitFor();
+    await visible(tour.back);
+    await visible(tour.continue);
+    await accessibility(page, "Short landscape introduction");
+    await button(page, tour.back).press("Enter");
+    await text(page, "Step 1 of 3").waitFor();
+    await button(page, tour.skip).press("Enter");
+    await page.waitForURL(site + "/home");
+});
+
 test("mobile onboarding and guest entry meet the local startup budgets", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true, colorScheme: "dark" });

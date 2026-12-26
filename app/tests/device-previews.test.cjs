@@ -98,3 +98,13 @@ test("the desktop driver can connect late or reject readiness without opening tw
     await assert.rejects(waitForDriver(async () => ({ ready: false }), wait), /did not become ready/);
     await assert.rejects(waitForDriver(async () => ({}), wait), /did not become ready/);
 });
+
+test("changes to the image reader never hide changes inside a capture", () => {
+    const { changesCapture } = require("../scripts/ci/screenshots");
+    const readers = ["components/ScreenshotFrame.tsx", "components/Introduction.tsx"];
+    assert.equal(changesCapture(readers), false);
+    for (const file of ["components/Agenda.tsx", "data/samples.ts", "components/SampleScreen.tsx",
+        "components/ScreenshotStudio.tsx", "app.config.js", "utils/captureScreens.ts", "locales/it.json"]) {
+        assert.equal(changesCapture([...readers, file]), true);
+    }
+});

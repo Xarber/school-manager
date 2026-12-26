@@ -331,3 +331,9 @@ SM-16/19/20/24 now include a manual device preview path on testing. Its purpose 
 [51876016739](https://github.com/Xarber/school-manager/actions/runs/51876016739) on testing skipped all delivery and packaging jobs. The Linux app compiled and the two Rust tests passed. The driver closed the status connection before its WebKit backend was ready (`Connection refused`, curl error 52). No desktop images were accepted. The controller now retries the read-only status check until WebKit positively reports readiness and creates at most one session. All ten sample and driver tests, focused lint and workflow validation passed.
 
 **§8 recheck.** The next desktop step is a manual retry of that platform after the testing source checks. The independent capture and release listing preparation above is complete. Reuse any verified mobile captures from the ongoing run. No separate distribution build is requested.
+
+### Small-screen follow-up
+
+SM-20 and SM-22. Chrome at 320 × 480 reported an unfocusable scrolling area in the tour. The PNG retained its full 774-pixel height at only 204 pixels wide, with the same problem on the landing page. A new browser test failed on the old export at the first ratio check. The shared viewer now uses a proportional frame, a named scroll area on web and short landscape navigation. Previous images are retained when only their surrounding presentation changed. The validator also covers the rest of the data directory, fonts and Expo configuration now. Eleven focused tests, lint and TypeScript passed.
+
+**§8 recheck.** The next verification for this correction requires a fresh web export. The previous [source run](https://github.com/Xarber/school-manager/actions/runs/51876715792) succeeded. Verify the current web and desktop revisions after the source checks. The parallel mobile runs still use the same sample renderer. All remaining checks depend on those outcomes or the existing external requirements.

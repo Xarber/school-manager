@@ -43,7 +43,8 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
     }
 
     const aspectRatio = image.width / image.height;
-    const maxHeight = desktop ? 460 : Math.min(Math.max(height * 0.4, 225), 480);
+    const maxHeight = height < 440 ? Math.max(132, height - 160)
+        : desktop ? 460 : Math.min(Math.max(height * 0.4, 225), 480);
     const frame = theme.type === "light" ? "#d6dfef" : "#374153";
     const rim = web ? 2 : tablet ? 9 : 6;
     const radius = desktop ? 15 : device === "iphone" ? 30 : tablet ? 17 : 23;
@@ -60,7 +61,12 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
                     <View style={{ width: device === "iphone" ? 52 : 8, height: 8, borderRadius: 6, backgroundColor: "#384151" }} />
                 </View>
             )}
-            <Image accessibilityRole="image" source={src} accessibilityLabel={label} resizeMode="contain" style={{ width: "100%", aspectRatio }} />
+            {/* React Native Web adds the PNG's intrinsic height when only width
+                is set. Size the frame first so each device keeps its real ratio. */}
+            <View style={{ width: "100%", aspectRatio }}>
+                <Image accessibilityRole="image" source={src} accessibilityLabel={label}
+                    resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+            </View>
         </View>
     );
 }
