@@ -111,7 +111,7 @@ async function desktopImages() {
             }
             await delay(1000);
         }
-        console.log("The WebView rejected a foreign provider and opened the test URL in Chrome.");
+        console.log("The WebView prepared its local QR reader, rejected a foreign provider and opened the test URL in Chrome.");
         return { entries, read: name => images.get(name) };
     } finally {
         await request(target, "DELETE");

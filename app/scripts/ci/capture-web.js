@@ -58,6 +58,41 @@ async function openStudio(page, origin, strings) {
     await button(strings.samples.title).click();
 }
 
+// Locator screenshots can extend beyond the scroll view. In that case the
+// tab bar replaces real content in the resulting PNG. Keep the same device
+// width and font scale, measuring only the height needed for this sample.
+async function fitSample(page, preview) {
+    await page.evaluate(() => document.fonts.ready);
+    const extra = await preview.evaluate(node => {
+        let room = window.innerHeight;
+        for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+            if (["auto", "scroll"].includes(getComputedStyle(parent).overflowY)) {
+                room = Math.min(room, parent.clientHeight);
+            }
+        }
+        return Math.ceil(node.getBoundingClientRect().height - room);
+    });
+
+    const size = page.viewportSize();
+    if (extra > 0) {
+        assert.ok(extra < 1500, "Review the height of this sample before capturing it.");
+        await page.setViewportSize({ width: size.width, height: size.height + extra + 32 });
+    }
+    const visible = await preview.evaluate(async node => {
+        node.scrollIntoView({ block: "center", behavior: "instant" });
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const box = node.getBoundingClientRect();
+        // Previews do not intercept touches. Their immediate wrapper must
+        // still be under both ends of the sample, including the last row.
+        return [box.top + 2, box.bottom - 2].every(y => {
+            const hit = document.elementFromPoint(box.left + box.width / 2, y);
+            return node.parentElement.contains(hit);
+        });
+    });
+    assert.ok(visible, "Sample is covered by navigation or clipped by its scroll view.");
+    return size;
+}
+
 async function collect(browser, origin, device, locale, theme) {
     const strings = require("../../locales/" + locale + ".json");
     const context = await isolate(browser, origin, locale, viewports[device], theme);
@@ -75,7 +110,7 @@ async function collect(browser, origin, device, locale, theme) {
             }
             const preview = page.getByTestId("sample-" + feature + "-" + theme);
             await preview.waitFor();
-            await page.evaluate(() => document.fonts.ready);
+            const original = await fitSample(page, preview);
             if (feature === "study") {
                 const reading = preview.getByTestId("study-reading");
                 assert.match(await reading.innerText(), /1\..*2\..*3\./s);
@@ -83,6 +118,7 @@ async function collect(browser, origin, device, locale, theme) {
                     "The worksheet must fit its capture without an inner scrollbar");
             }
             const bytes = await preview.screenshot({ animations: "disabled", type: "png" });
+            if (page.viewportSize().height !== original.height) await page.setViewportSize(original);
             if (errors.length) throw new Error(errors.join("\n"));
             const details = {
                 feature, device, locale, theme, source: "browser", version, revision,
@@ -125,4 +161,4 @@ if (require.main === module) main().catch(error => {
     process.exitCode = 1;
 });
 
-module.exports = { localPreview, launch, isolate, openStudio, collect, viewports };
+module.exports = { localPreview, launch, isolate, openStudio, fitSample, collect, viewports };

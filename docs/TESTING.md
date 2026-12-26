@@ -520,3 +520,11 @@ The [Android guest run on 9badc5b](https://github.com/Xarber/school-manager/acti
 | Reopened lesson | 139.68 | 43 | 85.71 | 428.43 | 0.53 | 23.48 | 27.77 |
 
 All three intervals missed the 16.7 ms frame target. These measurements do not identify a single component responsible for the delay. The Android [overdraw guidance](https://developer.android.com/topic/performance/rendering/overdraw) informed the review. The tab inset wrapper was filling the screen between a root background and a page background. Removing this fill keeps the root, stack backgrounds, top inset, navigation colors and all five destinations. The navigation theme now remains stable between palette changes. The regression test detected the redundant fill before the edit. All 12 appearance tests, lint and type checking passed after the edit. Only a new device run can measure its effect.
+
+### 26 December 2026 · Calendar and web preview
+
+All 47 Chrome journeys passed on d74d225 with isolated accounts. They cover the two legacy proofs, QR decoding with a synthetic camera, class and school feeds, teacher approval, subject links, the priority exam roster, weekly planner, search and offline recovery. The hosted [source run](https://github.com/Xarber/school-manager/actions/runs/51934371232) at c5df389 passed 251 app tests and 86 API tests. Changed lines/branches were 90.24% / 85.31% and 89.30% / 79.45% respectively.
+
+The additional keyboard regression passed on c5df389. Manual checks at 320 px confirmed Italian month headings, readable 200% text, a full selection ring and a scrollable week. Simulated horizontal touches moved the week with enlarged text and the month at ordinary size. The grid's two manual axe findings were the decorative arrows. The buttons use localized previous/next labels. This limited review does not certify screen reader behavior.
+
+The browser capture now checks that navigation does not overlap the sample. The original 931 px booking card was cut off inside a 722 px scroll area. The new capture retains the original device width and gives the sample enough height. All 48 web images were captured from c5df389 and the previously clipped Italian booking card now shows all seats. The desktop preview failed its asset check in run 51934638428. Its isolated entry now calls the same badge reader as school admission. The checksum remains mandatory.
