@@ -593,10 +593,10 @@ test("the desktop content policy permits app styles and icons but blocks unrelat
     // style nonce Tauri assigns before opening the window.
     await page.route(site + "/**", async route => {
         if (route.request().resourceType() !== "document") return route.continue();
-        const response = await route.fetch();
-        const body = prepareStyles(await response.text()).replace(/<style /g, '<style nonce="' + nonce + '" ');
+        const source = await readFile(require("node:path").resolve(directory, "index.html"), "utf8");
+        const body = prepareStyles(source).replace(/<style /g, '<style nonce="' + nonce + '" ');
         const policy = csp.replace("style-src 'self'", "style-src 'self' 'nonce-" + nonce + "'");
-        await route.fulfill({ response, body, headers: { ...response.headers(), "content-security-policy": policy } });
+        await route.fulfill({ contentType: "text/html", body, headers: { "content-security-policy": policy } });
     });
     await page.addInitScript(() => {
         window.blockedStyles = [];

@@ -97,6 +97,21 @@ async function desktopImages() {
             entries.push(result.details);
             images.set(result.details.file, Buffer.from(result.image.slice(22), "base64"));
         }
+        // Verify the actual WebView -> Rust -> xdg-open -> Chrome route.
+        // The workflow checks the isolated handler before opening this window.
+        const ready = path.join(process.env.RUNNER_TEMP, "browser-ready");
+        const opened = path.join(process.env.RUNNER_TEMP, "browser-opened");
+        assert.ok(fs.existsSync(ready) && !fs.existsSync(opened));
+        await execute("document.getElementById('desktop-login').click();");
+        for (let attempt = 0; attempt < 30; attempt++) {
+            const state = await execute("return document.getElementById('desktop-login').textContent;");
+            if (state === "Opened" && fs.existsSync(opened)) break;
+            if (attempt === 29 || !["Ready", "Opening", "Opened"].includes(state)) {
+                throw new Error("Browser handoff failed: " + state);
+            }
+            await delay(1000);
+        }
+        console.log("The WebView rejected a foreign provider and opened the test URL in Chrome.");
         return { entries, read: name => images.get(name) };
     } finally {
         await request(target, "DELETE");

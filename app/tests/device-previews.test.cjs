@@ -111,6 +111,13 @@ test("the desktop driver can connect late or reject readiness without opening tw
     await assert.rejects(waitForDriver(async () => ({}), wait), /did not become ready/);
 });
 
+test("the disposable browser handler rejects non-fixture URLs before opening a browser", async () => {
+    const { openPreview, identity } = require("../scripts/ci/desktop-browser");
+    for (const url of [identity + "&extra=1", "https://school.invalid/", "https://example.test", "file:///test"]) {
+        await assert.rejects(openPreview(url), /Unexpected preview URL/);
+    }
+});
+
 test("changes to the image reader never hide changes inside a capture", () => {
     const { changesCapture } = require("../scripts/ci/screenshots");
     const readers = ["components/ScreenshotFrame.tsx", "components/Introduction.tsx"];

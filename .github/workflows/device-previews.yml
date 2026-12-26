@@ -108,7 +108,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev webkit2gtk-driver \
-            libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xauth
+            libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xauth xdg-utils
           cargo install tauri-driver --version 2.2.0 --locked
           npm run export:desktop
           cd src-tauri
@@ -120,6 +120,17 @@ jobs:
           WEBKIT_DISABLE_DMABUF_RENDERER: '1'
         run: |
           xvfb-run -a bash -e <<'SH'
+          # Only this process tree uses the disposable HTTPS handler.
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/desktop-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/desktop-data"
+          export BROWSER="$PWD/scripts/ci/desktop-browser.js"
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/applications"
+          chmod +x "$BROWSER"
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Preview' \
+            "Exec=$BROWSER %u" 'MimeType=x-scheme-handler/https;' > "$XDG_DATA_HOME/applications/preview.desktop"
+          printf '%s\n' '[Default Applications]' 'x-scheme-handler/https=preview.desktop' > "$XDG_CONFIG_HOME/mimeapps.list"
+          xdg-open 'https://school.invalid/preview'
+          test -f "$RUNNER_TEMP/browser-ready"
           tauri-driver &
           driver=$!
           trap 'kill "$driver" || true' EXIT

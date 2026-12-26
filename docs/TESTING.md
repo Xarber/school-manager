@@ -203,3 +203,9 @@ A visual review of [job 160396997883](https://github.com/Xarber/school-manager/a
 ### iPad preview
 
 [Job 160396997422](https://github.com/Xarber/school-manager/actions/runs/51880036281/job/160396997422) verified the installed simulator bundle on an iPad (A16) with iPadOS 26.5. The 24 captures at `cd696a853060caef56ac9ce54cac47da4f16f3c9` passed metadata, archive digest and image validation. The English agenda and all six dark Italian views were visually reviewed. The iPhone boot timed out before installation, so this is tablet-only evidence. The following desktop and browser style changes do not affect the native renderer.
+
+### Linux browser handoff
+
+The desktop check uses [Tauri WebDriver](https://v2.tauri.app/develop/tests/webdriver/) and a temporary XDG HTTPS handler scoped to the hosted Linux job. The browser handles only a reserved preflight address and the exact synthetic authorization link. Requests are intercepted in a temporary Chrome profile with external name resolution disabled. The driver requires a preflight receipt before clicking a control in the isolated renderer, then verifies rejection of another host and receipt by a separate browser. No user data, account or real identity exchange is involved. The handler test rejects all other inputs before launch.
+
+Chrome on macOS opened both intercepted fixtures. The initial local policy test tried to resolve the private test origin outside the Chrome DNS mapping. It now uses the exported HTML directly for the document response. The corrected test passed with empty style violation history during capture and blocked an unapproved style. Separate tour and profile checks passed with one accessible name for each image on 7f7f614.
