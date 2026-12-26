@@ -1,7 +1,8 @@
 const express = require('express');
 const multer = require('multer');
 const crypto = require('node:crypto');
-const { membership } = require('../classAccess');
+const { membership, itemAccess, setArchived } = require('../classAccess');
+const { webAddress, indexedMaterial, libraryMaterial } = require('../materialLinks');
 const { schoolAccess } = require('../schoolAccess');
 const { requireValue, text, endpoint, ensure, get } = require('../records');
 const { limit: rateLimit } = require('../middleware/limits');
@@ -42,20 +43,26 @@ router.post('/list', endpoint(async req => {
     const page = await req.provider.service.records.list(collection, {
         ...(typeof req.body.cursor === 'string' ? { cursor: req.body.cursor } : {}),
     });
-    const resources = page.records.filter(item => !item.data.removing).map(item => {
+    const resources = [];
+    const resolve = item => {
+        if (item.data.removing) return null;
+        if (req.body.classid && indexedMaterial(item)) return libraryMaterial(req, item.id);
         const { fileId, ...data } = item.data;
         return { ...data, id: item.id, revision: item.revision };
-    });
-    return { resources, nextCursor: page.nextCursor, maxBytes: limit };
+    };
+    for (let start = 0; start < page.records.length; start += 8) {
+        const batch = await Promise.all(page.records.slice(start, start + 8).map(resolve));
+        resources.push(...batch.filter(Boolean));
+    }
+    return { resources, nextCursor: page.nextCursor, maxBytes: limit, classMaterials: !!req.body.classid };
 }));
 
 router.post('/link', endpoint(async req => {
     const collection = await scope(req, req.body, true);
     const data = resourceFields(req);
     const link = text(req.body.url, 2048);
-    requireValue(URL.canParse(link));
+    requireValue(webAddress(link));
     const url = new URL(link);
-    requireValue(['https:', 'http:'].includes(url.protocol) && !url.username && !url.password);
     const id = resourceId(req, collection);
     const linkRecord = await ensure(req.provider.service, collection, id, () => ({
         ...data, type: 'link', url: url.href, addedAt: new Date().toISOString(),
@@ -97,6 +104,12 @@ router.post('/delete', endpoint(async req => {
     const collection = await scope(req, req.body, true);
     const { service } = req.provider;
     const resource = await get(service, collection, req.body.id);
+    if (req.body.classid && indexedMaterial(resource)) {
+        const { item } = await itemAccess(req, 'materials', resource.id, true);
+        requireValue(item.revision === req.body.revision, 409);
+        await setArchived(service, 'materials', item, true);
+        return;
+    }
     await removeResource(service, collection, resource, req.body.revision);
 }));
 

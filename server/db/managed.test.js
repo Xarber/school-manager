@@ -368,3 +368,59 @@ test('only teachers can save standard periods and a week in one revision', async
     assert.deepEqual(cleared.data.standardPeriods, []);
     assert.deepEqual(cleared.data.schedule[0].hours, schedule[0].hours);
 });
+
+test('class materials keep one live revision in the register and the resource library', async t => {
+    const { classroom, add, service } = await fixture(t);
+    const { teacher, alice, classid, subjectid } = await classroom();
+    const outsider = await add('outsider');
+    const fields = { classid, title: 'Examples', type: 'link', url: 'https://example.test/one' };
+    const route = 'classes/materials/';
+    const list = async () => {
+        const page = await alice.request('resources/list', { classid });
+        assert.equal(page.classMaterials, true);
+        return page.resources;
+    };
+    const subjects = async () => (await alice.request(route + 'get', { subjectid })).data;
+    await alice.request(route + 'add', fields, 403);
+    await outsider.request(route + 'get', { classid }, 403);
+    await teacher.request(route + 'add', { ...fields, url: 'https://user@example.test/' }, 400);
+    const { data: first } = await teacher.request(route + 'add', fields);
+    const second = { ...fields, subjectid, title: 'The full name of this subject resource is longer than fifty characters',
+        _mutation: randomUUID(), url: 'https://example.test/two' };
+    const { data: materialid } = await teacher.request(route + 'add', second);
+    assert.equal((await teacher.request(route + 'add', second)).data, materialid);
+    assert.deepEqual((await alice.request(route + 'get', { classid })).data.map(row => row._id), [first, materialid]);
+    assert.deepEqual((await subjects()).map(row => row._id), [materialid]);
+    await alice.request(route + 'get', { subjectid, materialid: first }, 404);
+    const before = (await list()).find(row => row.id === materialid);
+    assert.equal(before.url, second.url);
+    assert.equal(before.subjectid, subjectid);
+    assert.equal((await list()).length, 2);
+
+    // Reproduce an old migrated snapshot. Edits and removal must never
+    // show its previous URL or silently overwrite a more recent edit.
+    await amend(service, 'resources-' + classid, materialid, () => ({ ...second, migrated: true }));
+    const url = 'https://example.test/revised';
+    const updated = await teacher.request(route + 'update', { materialid, url, _revision: before.revision });
+    const current = (await list()).find(row => row.id === materialid);
+    assert.equal(current.url, url);
+    assert.equal(current.revision, updated.revision);
+    assert.equal(current._mutation, undefined);
+    const removal = { classid, id: materialid, revision: current.revision };
+    await teacher.request('resources/delete', { ...removal, revision: before.revision }, 409);
+    await alice.request('resources/delete', removal, 403);
+    await teacher.request('resources/delete', removal);
+    assert.deepEqual(await subjects(), []);
+    assert.deepEqual((await list()).map(row => row.id), [first]);
+    await alice.request(route + 'get', { materialid }, 404);
+    const trash = (await teacher.request('classes/trash', { classid })).data;
+    const removed = trash.find(row => row.id === materialid);
+    assert.equal(removed.kind, 'materials');
+    await teacher.request(route + 'restore', { materialid, _revision: removed._revision });
+    assert.equal((await list()).find(row => row.id === materialid).url, url);
+    const restored = (await subjects())[0];
+    await teacher.request(route + 'delete', { materialid, _revision: restored._revision });
+    assert.deepEqual((await list()).map(row => row.id), [first]);
+    await amend(service, 'classes', classid, data => ({ ...data, material: [] }));
+    assert.deepEqual(await list(), []);
+});

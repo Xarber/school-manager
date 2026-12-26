@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { publishFile, oldFileType } = require('./resourceFiles');
 const { verifyFile } = require('./legacyFiles');
+const { indexMaterial, webAddress } = require('./materialLinks');
 const { Class } = require('./models/Class');
 const { UserInfo } = require('./models/User');
 const { Lesson } = require('./models/Lesson');
@@ -110,11 +111,11 @@ async function importClass(service, cls, directory = path.join(__dirname, 'files
     }
     for (const item of await byIds(Material, [...materialIds])) {
         const subjectid = materialParents.get(item._id) || null;
-        await ensure(service, 'materials', item._id, () => ({ ...item, classid, subjectid }));
+        const material = await ensure(service, 'materials', item._id, () => ({ ...item, classid, subjectid }));
         if ((cls.material.includes(item._id) || subjectid) && item.type === 'link' && /^https?:\/\//i.test(item.url)) {
-            const url = new URL(item.url);
-            requireValue(!url.username && !url.password, 409, 'Review legacy links before publication.');
-            await ensure(service, 'resources-' + classid, item._id, () => ({ ...item, migrated: true }));
+            requireValue(material.data.classid === classid && webAddress(material.data.url), 409,
+                'Review legacy links before publication.');
+            await indexMaterial(service, material);
         }
     }
     const files = await byIds(File, cls.files);

@@ -5,13 +5,14 @@ import * as DocumentPicker from "expo-document-picker";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
-import { DataManager } from "@/data/datamanager";
+import { DataManager, type SubjectData } from "@/data/datamanager";
+import { useSubjectData } from "@/data/SubjectMapContext";
 import { readAccount } from "@/utils/accountStorage";
 import { apiFetch } from "@/utils/apiFetch";
 import { ApiError } from "@/utils/useSchoolApi";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { digestBytes, exportFile, linkAddress } from "@/utils/files";
-import { Disclosure } from "./OptionList";
+import { Choice, Disclosure } from "./OptionList";
 import StudyEditor from "./StudyEditor";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 
@@ -22,6 +23,8 @@ export type Resource = {
     revision: number;
     type: "link" | "file";
     category?: Category;
+    subjectid?: string | null;
+    recoverable?: boolean;
     title: string;
     description?: string;
     url?: string;
@@ -30,22 +33,31 @@ export type Resource = {
     sha256?: string;
     mimetype?: string;
 };
-type Results = { resources: Resource[]; nextCursor?: string; maxBytes?: number };
+type Results = { resources: Resource[]; nextCursor?: string; maxBytes?: number; classMaterials?: boolean };
+type SubjectOption = { value: string; title: string };
 
 const t = (key: string) => i18n.t("library." + key);
 const formats = new Map([
     ["application/pdf", ".pdf"], ["image/png", ".png"], ["image/jpeg", ".jpg"],
 ]);
 
-function Editor({ scope, maxBytes, done, cancel }: {
-    scope: Scope; maxBytes?: number; done: () => void; cancel: () => void;
-}) {
+type EditorProps = {
+    scope: Scope;
+    maxBytes?: number;
+    subjects?: SubjectOption[];
+    original?: Resource;
+    done: () => void;
+    cancel: () => void;
+};
+
+function Editor({ scope, maxBytes, subjects, original, done, cancel }: EditorProps) {
     const { request, run, error, busy } = useSchoolAction();
     const network = useNetworkContext();
     const [category, setCategory] = useState<Category>("document");
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [url, setUrl] = useState("");
+    const [subjectid, setSubject] = useState(original?.subjectid ?? "");
+    const [title, setTitle] = useState(original?.title ?? "");
+    const [description, setDescription] = useState(original?.description ?? "");
+    const [url, setUrl] = useState(original?.url ?? "");
     const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset>();
     const [upload, setUpload] = useState(false);
     const [mutation, setMutation] = useState(() => randomUUID());
@@ -75,23 +87,37 @@ function Editor({ scope, maxBytes, done, cancel }: {
                 body.append("file", { uri: file.uri, name: file.name, type: file.mimeType || "application/octet-stream" } as unknown as Blob);
             }
             await request("resources/file", body);
+        } else if (scope.classid && (original || subjects || subjectid)) {
+            // New class links share the register's revision and Deleted items.
+            const link = { ...fields, url: linkAddress(url)?.href, type: "link", subjectid: subjectid || undefined };
+            if (original) {
+                await request("classes/materials/update", { ...link, materialid: original.id, _revision: original.revision });
+            } else {
+                await request("classes/materials/add", link);
+            }
         } else {
             await request("resources/link", { ...fields, url: linkAddress(url)?.href });
         }
         done();
     }, cause => cause.status === 413 ? t("tooLarge") : undefined);
     return (
-        <Section icon="folder-open-outline" title={t("add")}>
+        <Section icon="folder-open-outline" title={original ? t("editLink") : t("add")}>
             {!!scope.schoolId && (
                 <Row>
                     <Action label={t("document")} selected={category === "document"} onPress={() => setCategory("document")} />
                     <Action label={t("form")} selected={category === "form"} onPress={() => setCategory("form")} />
                 </Row>
             )}
-            <Row>
-                <Action label={t("link")} selected={!upload} icon="link-outline" onPress={() => setUpload(false)} />
-                {network.uploadsAllowed && <Action label={t("file")} selected={upload} icon="attach-outline" onPress={() => setUpload(true)} />}
-            </Row>
+            {!original && network.uploadsAllowed && (
+                <Row>
+                    <Action label={t("link")} selected={!upload} icon="link-outline" onPress={() => setUpload(false)} />
+                    <Action label={t("file")} selected={upload} icon="attach-outline" onPress={() => setUpload(true)} />
+                </Row>
+            )}
+            {!original && !upload && !!subjects?.length && (
+                <Choice title={t("subject")} icon="book-outline" value={subjectid} change={setSubject}
+                    options={[{ value: "", title: t("general") }, ...subjects]} disabled={busy} />
+            )}
             {upload ? (
                 <>
                     <Note>PDF · PNG · JPEG{maxBytes ? " · " + maxBytes / 1048576 + " MB" : ""}</Note>
@@ -105,7 +131,8 @@ function Editor({ scope, maxBytes, done, cancel }: {
             {!!error && <Note alert>{error}</Note>}
             <Row>
                 <Action label={i18n.t("commonActions.cancel")} onPress={cancel} disabled={busy} />
-                <Action label={i18n.t("school.publish")} icon="cloud-upload-outline" primary busy={busy} onPress={publish}
+                <Action label={i18n.t(original ? "commonActions.save" : "school.publish")}
+                    icon={original ? "checkmark-outline" : "cloud-upload-outline"} primary busy={busy} onPress={publish}
                     disabled={!title.trim() || (upload ? !file || !network.uploadsAllowed : !linkAddress(url))} />
             </Row>
         </Section>
@@ -144,7 +171,11 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
     const { serverPath } = useNetworkContext();
     const first = useSchoolQuery<Results>("resources/list", scope);
     const [pages, setPages] = useState<{ first: Results; rest: Results }>();
-    const [adding, setAdding] = useState(false);
+    const [editor, setEditor] = useState<"new" | Resource>();
+    const supportsMaterials = !!(scope.classid && first.data?.classMaterials);
+    const { subjects }: { subjects: SubjectData[] } = useSubjectData(supportsMaterials);
+    const subjectOptions = supportsMaterials ? subjects.map(subject => ({ value: subject._id, title: subject.name })) : undefined;
+    const names = new Map(subjectOptions?.map(subject => [subject.value, subject.title]));
     const [filter, setFilter] = useState("");
     const { run, busy, error, request } = useSchoolAction();
     const school = scope.schoolId;
@@ -152,7 +183,8 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
     const cursor = rest ? rest.nextCursor : first.data?.nextCursor;
     const items = [...(first.data?.resources ?? []), ...(rest?.resources ?? [])];
     const visible = [...new Map(items.map(item => [item.id, item])).values()].filter(item =>
-        [item.title, item.description, item.name].join(" ").toLowerCase().includes(filter.toLowerCase().trim()),
+        [item.title, item.description, item.name, names.get(item.subjectid || "")].join(" ")
+            .toLocaleLowerCase().includes(filter.toLocaleLowerCase().trim()),
     );
 
     const loadMore = () => run(async () => {
@@ -188,9 +220,10 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
         await exportFile(bytes, format, base + extension);
     });
 
-    if (adding && canEdit) return (
-        <Editor scope={scope} maxBytes={first.data?.maxBytes}
-            cancel={() => setAdding(false)} done={() => { setAdding(false); first.reload(); }} />
+    if (editor && canEdit) return (
+        <Editor scope={scope} maxBytes={first.data?.maxBytes} subjects={subjectOptions}
+            original={editor === "new" ? undefined : editor}
+            cancel={() => setEditor(undefined)} done={() => { setEditor(undefined); first.reload(); }} />
     );
     return (
         <>
@@ -198,7 +231,7 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
                 <Row>
                     <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline"
                         onPress={() => { refreshSchool?.(); first.reload(); }} />
-                    {canEdit && <Action label={t("add")} primary icon="add-outline" onPress={() => setAdding(true)} />}
+                    {canEdit && <Action label={t("add")} primary icon="add-outline" disabled={!first.data} onPress={() => setEditor("new")} />}
                 </Row>
                 {items.length > 0 && <Field label={i18n.t("commonActions.search")} value={filter} onChangeText={setFilter} />}
                 <QueryStatus query={first} />
@@ -208,13 +241,18 @@ export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: Li
             {visible.map(item => (
                 <Section key={item.id + ":" + item.revision}>
                     <Disclosure keepDraft title={item.title} icon={item.type === "link" ? "link-outline" : "document-outline"}
-                        detail={[school && t(item.category || "document"), item.type === "link" && linkAddress(item.url || "")?.host,
+                        detail={[school && t(item.category || "document"), names.get(item.subjectid || ""),
+                            item.type === "link" && linkAddress(item.url || "")?.host,
                             item.size && Math.ceil(item.size / 1024) + " KB"].filter(Boolean).join(" · ")}>
                         {!!item.description && <Note>{item.description}</Note>}
                         <Row>
                             <Action label={item.type === "file" ? t("download") : t("open")} disabled={busy}
                                 icon={item.type === "file" ? "download-outline" : "open-outline"} onPress={() => open(item)} />
-                            {canEdit && <ConfirmAction label={i18n.t("commonActions.remove")} danger prompt={t("remove")}
+                            {canEdit && item.recoverable && (
+                                <Action label={t("editLink")} icon="pencil-outline" onPress={() => setEditor(item)} disabled={busy} />
+                            )}
+                            {canEdit && <ConfirmAction label={i18n.t("commonActions.remove")} danger
+                                prompt={item.recoverable ? i18n.t("trash.itemPrompt", { name: item.title }) : t("remove")}
                                 onPress={() => remove(item)} icon="trash-outline" disabled={busy} />}
                         </Row>
                         {item.mimetype === "application/pdf" && <StudyDocument scope={scope} item={item} />}

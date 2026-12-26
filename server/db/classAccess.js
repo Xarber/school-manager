@@ -1,4 +1,4 @@
-const { get, identifier, requireValue, versioned } = require('./records');
+const { get, identifier, replace, requireValue, versioned } = require('./records');
 const { readPrivate } = require('./privateData');
 const { canViewLesson, visibleLesson } = require('./examAudience');
 const { memberName } = require('./principals');
@@ -23,6 +23,10 @@ async function itemAccess(req, kind, id, teacherOnly = false, archived = false) 
         requireValue(root.data.subjects.includes(item.data.subjectid), 404);
         parent = await get(service, 'subjects', item.data.subjectid);
         requireValue(!parent.data.archived && parent.data.classid === root.id, 404);
+    }
+    if (kind === 'materials') {
+        requireValue(!req.body.classid || req.body.classid === root.id, 404);
+        requireValue(!req.body.subjectid || req.body.subjectid === item.data.subjectid, 404);
     }
     const relation = kind === 'materials' ? 'material' : kind;
     requireValue(Boolean(item.data.archived) === archived && (!archived || teacher)
@@ -80,4 +84,11 @@ async function present(req, record, kind, teacher) {
     return data;
 }
 
-module.exports = { membership, itemAccess, present, children };
+function setArchived(service, kind, item, archived) {
+    const now = Date.now();
+    return replace(service, kind, item, {
+        ...item.data, archived, removedAt: archived ? now : null, editedAt: now,
+    });
+}
+
+module.exports = { membership, itemAccess, present, children, setArchived };

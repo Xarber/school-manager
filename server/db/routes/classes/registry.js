@@ -1,6 +1,7 @@
 const express = require('express');
 const { announce } = require('../../pushWorker');
 const { createOnce } = require('../../classCreation');
+const { listMaterials, webAddress, indexMaterial } = require('../../materialLinks');
 const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present, children } = require('../../classAccess');
@@ -53,7 +54,7 @@ const definitions = {
     },
     materials: {
         key: 'materialid', schema: z.object({
-            title, description, type: z.literal('link'), url: z.url({ protocol: /^https?$/ }).max(2048),
+            title: z.string().trim().min(1).max(100), description, type: z.literal('link'), url: z.url({ protocol: /^https?$/ }).max(2048),
         }),
     },
 };
@@ -76,10 +77,7 @@ function fieldsFor(kind, body, cls, member, previous = {}) {
         data.scheduled = data.isExam && (body.isScheduled === true || (body.isScheduled === undefined && !!previous.scheduled));
     }
     if (kind === 'comunications') data.sender = previous.sender || member;
-    if (kind === 'materials') {
-        const url = new URL(data.url);
-        requireValue(!url.username && !url.password);
-    }
+    if (kind === 'materials') requireValue(webAddress(data.url));
     return data;
 }
 
@@ -210,6 +208,7 @@ router.post('/classes/comunications/responses/add', endpoint(async req => {
 }));
 
 async function listItems(req, kind) {
+    if (kind === 'materials') return listMaterials(req);
     const { classid, subjectid } = req.body;
     const { service } = req.provider;
     if (subjectid && ['lessons', 'homework'].includes(kind)) {
@@ -243,6 +242,7 @@ for (const [kind, definition] of Object.entries(definitions)) {
         const id = req.body[definition.key];
         if (!id) return { data: await listItems(req, kind) };
         const { item, teacher } = await itemAccess(req, kind, id);
+        if (kind === 'materials') requireValue(webAddress(item.data.url), 404);
         const data = kind === 'comunications' ? await showPost(req, item, teacher) : await present(req, item, kind, teacher);
         const liveReplies = kind === 'comunications' && req.body.summary !== true;
         return { data, onlineOnly: liveReplies || needsLiveAccess(item.data) };
@@ -280,6 +280,8 @@ for (const [kind, definition] of Object.entries(definitions)) {
             }, item.data, root.data));
         }
 
+        if (kind === 'materials') await indexMaterial(service, item);
+
         let published = false;
         await amend(service, subjectid ? 'subjects' : 'classes', subjectid || root.id, parent => {
             requireValue(!parent.archived && (!subjectid || parent.classid === root.id), 403);
@@ -292,7 +294,8 @@ for (const [kind, definition] of Object.entries(definitions)) {
     }));
 
     router.post(route + '/update', endpoint(async req => {
-        const { item, root } = await itemAccess(req, kind, req.body[definition.key], true);
+        const id = req.body[definition.key];
+        const { item, root } = await itemAccess(req, kind, id, true);
         const { service, principal } = req.provider;
         if (!checkRevision(item, req.body, principal.id)) return { revision: item.revision };
         const fields = fieldsFor(kind, req.body, root.data, req.user.userinfo_id, item.data);

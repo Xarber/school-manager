@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const express = require('express');
-const { membership, itemAccess, children } = require('../../classAccess');
+const { membership, itemAccess, children, setArchived } = require('../../classAccess');
 const { readPrivate } = require('../../privateData');
 const { all, endpoint, get, replace, requireValue, identifier } = require('../../records');
 
@@ -145,10 +145,7 @@ for (const [kind, key] of Object.entries(relations)) {
                 if (kind === 'subjects') requireValue(item.data.teacher?.every(id => root.data.teachers.includes(id)),
                     409, 'A teacher is no longer in this class.', 'TEACHER_LEFT');
             }
-            const now = Date.now();
-            await replace(service, kind, item, {
-                ...item.data, archived: !restore, removedAt: restore ? null : now, editedAt: now,
-            });
+            await setArchived(service, kind, item, !restore);
         }));
     }
 }

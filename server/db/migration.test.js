@@ -324,7 +324,13 @@ test('interrupted imports keep IDs, avoid unintended staff grants and publish co
     assert.deepEqual((await get(service, 'classes', group.id)).data.teachers, [staff.id]);
     assert.deepEqual((await get(service, 'schedules', lesson.id)).data.dates[0].students, [info.id]);
     assert.equal((await get(service, 'grades-' + group.id, grade.id)).data.maximum, 10);
-    assert.equal((await get(service, 'resources-' + group.id, material.id)).data.url, material.url);
+    const { libraryMaterial } = require('./materialLinks');
+    const req = { provider: { service }, user: { userinfo_id: info.id }, body: { classid: group.id } };
+    const index = await get(service, 'resources-' + group.id, material.id);
+    assert.deepEqual(index.data, { type: 'link', material: true });
+    const reading = await libraryMaterial(req, index.id);
+    assert.equal(reading.url, material.url);
+    assert.equal(reading.subjectid, subject.id);
     assert.equal((await get(service, 'invitations', invite.code)).data.used, 2);
     assert.deepEqual((await get(client, 'account', 'personal')).data.classes, [group.id]);
     assert.equal((await get(client, 'preferences', 'settings')).data.theme, 'light');
@@ -837,6 +843,29 @@ test('legacy lists and detail views keep the old shapes without loading other pu
     await call('classes/homework/get', { homeworkid: post.id }, 404, pupil);
     // The bridge rejects a contradictory parent before the legacy read.
     await call('classes/comunications/get', { ...postKey, classid: subject.id }, 403, pupil);
+
+    // Older releases stored subject links twice or only on the subject.
+    // A reply attachment must never appear in either public list.
+    const { Material } = require('./models/Material');
+    const material = { ...dates, title: 'Geometry', description: 'Figures', type: 'link' };
+    const [both, onlySubject, privateNote, invalid] = await Material.create([
+        'https://example.test/one', 'https://example.test/two', 'https://example.test/private', 'javascript:void(0)',
+    ].map(url => ({ ...material, url })));
+    await Subject.updateOne({ _id: subject.id }, { material: [both.id, onlySubject.id] });
+    await Class.updateOne({ _id: group.id }, { material: [both.id, invalid.id] });
+    await ComunicationResponse.updateOne({ _id: reply.id }, { material: [privateNote.id] });
+    const materials = async (input, status = 200) => (await call('classes/materials/get', input, status, pupil)).data;
+    assert.deepEqual((await materials(body)).map(item => item._id), [both.id, onlySubject.id]);
+    assert.deepEqual((await materials({ subjectid: subject.id })).map(item => item._id), [both.id, onlySubject.id]);
+    assert.equal((await materials({ materialid: onlySubject.id })).url, onlySubject.url);
+    await materials({ ...body, materialid: privateNote.id }, 404);
+    await materials({ materialid: invalid.id }, 404);
+    await materials({ materialid: [both.id] }, 400);
+    await call('classes/materials/add', { ...body, ...material, url: 'https://user@example.test/' }, 400, teacher);
+    await call('classes/materials/update', { materialid: both.id, url: 'javascript:void(0)' }, 400, teacher);
+    await Class.updateOne({ _id: group.id }, { $pull: { students: info.id } });
+    await materials({ materialid: both.id }, 403);
+    await Class.updateOne({ _id: group.id }, { $push: { students: info.id } });
 
     const responseReads = t.mock.method(ComunicationResponse, 'find');
     const read = async (viewer, params) => (await call('classes/comunications/get', params, 200, viewer)).data;

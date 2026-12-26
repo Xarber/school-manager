@@ -476,3 +476,7 @@ The live association URL returned 200 with an HTML fallback. The Mac had a devel
 ### 2026-12-26 · Saved appearances
 
 The new server regression caught the missing default before implementation. Afterward the tests covered two account containers, older settings writes, explicit removal, stale revisions, duplicate names and attempts to use protected schemes. Client checks rejected invalid names and ignored extra fields when reading a saved theme. TypeScript, lint and all 241 app and 84 API tests passed locally. The changed-logic reports measured 89.91% lines and 84.87% branches in the app, 88.91% lines and 78.94% branches in the service. Cross-device browser verification uses the exported app in a later step.
+
+### Class materials on both sides of migration
+
+A focused regression first returned HTTP 400 for both the original and the X-Center class lists. On macOS with Node, a disposable MongoDB and an isolated service container, both list cases and an interrupted import passed after the repair. The fixtures cover mixed class/subject references, a private reply, invalid addresses, revoked membership, a retried submission, a stale edit and reversible removal through both endpoints. Server lint and 85 server tests passed. Changed logic measured 89.09% lines and 79.35% branches. The browser case in `browser-classroom.test.js` still needs the refreshed export.

@@ -1782,7 +1782,10 @@
         "tooLarge": "The selected file is too large.",
         "failed": "Couldn’t open this resource. Refresh the list and try again.",
         "shareFailed": "File sharing is unavailable on this device.",
-        "integrity": "The downloaded file doesn’t match the original. Download it again."
+        "integrity": "The downloaded file doesn’t match the original. Download it again.",
+        "editLink": "Edit link",
+        "subject": "Subject",
+        "general": "Whole class"
     },
     "chat": {
         "title": "Messages",

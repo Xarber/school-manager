@@ -1782,7 +1782,10 @@
         "tooLarge": "Il file selezionato è troppo grande.",
         "failed": "Impossibile aprire questa risorsa. Aggiorna l’elenco e riprova.",
         "shareFailed": "La condivisione di file non è disponibile su questo dispositivo.",
-        "integrity": "Il file scaricato non corrisponde all’originale. Scaricalo di nuovo."
+        "integrity": "Il file scaricato non corrisponde all’originale. Scaricalo di nuovo.",
+        "editLink": "Modifica link",
+        "subject": "Materia",
+        "general": "Tutta la classe"
     },
     "chat": {
         "title": "Messaggi",

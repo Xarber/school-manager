@@ -86,7 +86,7 @@
         "material_create_teacher_only": "Only teachers can create materials",
         "material_title_required": "Title is required",
         "material_description_required": "Description is required",
-        "material_url_required": "URL is required",
+        "material_url_required": "Use an HTTP or HTTPS address without sign-in details",
         "material_delete_teacher_only": "Only teachers can delete materials",
         "material_update_teacher_only": "Only teachers can update materials",
         "subject_create_teacher_only": "Only teachers can create subjects",

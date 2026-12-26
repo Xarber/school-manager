@@ -928,3 +928,47 @@ test("profiles stay within the class and its conversation requires a real member
     await button(page, chat.all).click();
     await button(page, "Group 4").waitFor();
 });
+
+test("teachers edit subject links in the library and can restore them from Deleted items", async t => {
+    const env = await lab(t, directory);
+    const open = async page => {
+        await tab(page, "Registry");
+        await button(page, "Resources").click();
+    };
+    const staff = await signIn(env, env.group.teacher);
+    await open(staff);
+    await button(staff, library.add).click();
+    await button(staff, /^Subject Whole class/).click();
+    await staff.getByRole("radio", { name: "Art", exact: true }).click();
+    await field(staff, library.url).fill("https://example.test/lesson");
+    await field(staff, commonActions.title).fill("Drawing");
+    await button(staff, "Publish").click();
+    await button(staff, /^Drawing Art/).click();
+    await button(staff, library.editLink).click();
+    await field(staff, commonActions.title).fill("Ink drawing");
+    await button(staff, commonActions.save).click();
+    const ink = page => button(page, /^Ink drawing Art/);
+    await ink(staff).waitFor();
+
+    const student = await signIn(env, env.group.alice, mobile);
+    await open(student);
+    await ink(student).waitFor();
+    await field(student, commonActions.search).fill("art");
+    await ink(student).click();
+    await button(student, library.open).waitFor();
+    assert.equal(await button(student, library.editLink).count(), 0);
+    assert.equal(await button(student, commonActions.remove).count(), 0);
+    await ink(staff).click();
+    await confirm(staff, commonActions.remove, prompt(trash.itemPrompt, "Ink drawing"));
+    await text(staff, library.empty).waitFor();
+    await button(student, commonActions.refresh).click();
+    await text(student, library.empty).waitFor();
+
+    await tab(staff, "Profile");
+    await button(staff, "Group 4 Active").click();
+    await button(staff, trash.deletedItems).click();
+    await confirm(staff, trash.restore, prompt(trash.restorePrompt, "Ink drawing"));
+    await text(staff, trash.empty).waitFor();
+    await button(student, commonActions.refresh).click();
+    await ink(student).waitFor();
+});
