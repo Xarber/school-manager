@@ -1,19 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# A hostless UI test bundle. Safari and the installed web app are the only
-# applications under test. Never build or install the native School Manager.
+# A hostless UI test bundle. The simulator controller selects one test
+# and manages the isolated preview installation separately.
 require 'xcodeproj'
 
-module SafariTarget
-  NAME = 'SchoolWebTests'.freeze
+module SimulatorTarget
+  NAME = 'SchoolPreviewTests'.freeze
 
   def self.configure(project)
     raise 'Expected a new UI test project' unless project.targets.empty?
     target = project.new_target(:ui_test_bundle, NAME, :ios, '16.4', nil, :swift)
-    target.add_file_references([project.new_file(File.expand_path('SafariUITests.swift', __dir__))])
+    ['SafariUITests.swift', 'IconUITests.swift'].each do |source|
+      target.add_file_references([project.new_file(File.expand_path(source, __dir__))])
+    end
     target.build_configurations.each do |config|
       config.build_settings.merge!(
         'PRODUCT_NAME' => NAME,
-        'PRODUCT_BUNDLE_IDENTIFIER' => 'com.xarber.schoolmanager.webtests',
+        'PRODUCT_BUNDLE_IDENTIFIER' => 'com.xarber.schoolmanager.previewtests',
         'GENERATE_INFOPLIST_FILE' => 'YES',
         'SWIFT_VERSION' => '6.0',
         'SUPPORTED_PLATFORMS' => 'iphonesimulator',
@@ -46,4 +48,4 @@ module SafariTarget
   end
 end
 
-SafariTarget.install if __FILE__ == $PROGRAM_NAME
+SimulatorTarget.install if __FILE__ == $PROGRAM_NAME

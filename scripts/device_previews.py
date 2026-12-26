@@ -14,6 +14,8 @@ import sys
 import time
 from xml.etree import ElementTree
 
+from simulator_ui import exercise
+
 PACKAGE = "com.xarber.schoolmanager"
 APP = Path(__file__).resolve().parents[1] / "app"
 DEVICES = {"iphone": "iPhone", "ipad": "iPad", "androidPhone": "pixel_7", "androidTablet": "pixel_tablet"}
@@ -145,6 +147,7 @@ def apple(device, bundle):
         print("Waiting for the preview to save its captures", flush=True)
         try:
             collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+            exercise(uid, "IconUITests", "testConfirmAppearance")
             result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
                               "No alternate icon result from UIKit", 120)
             if result != "IconExams":

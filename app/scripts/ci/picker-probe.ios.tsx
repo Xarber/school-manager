@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // This module is reachable only from the isolated Simulator preview.
-import { useEffect, useRef } from "react";
-import { AppState, Text } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Pressable, Text } from "react-native";
 import * as Device from "expo-device";
 import { File, Paths } from "expo-file-system";
 import { iconName } from "@/constants/appearance";
+import { selectAppleIcon } from "@/utils/appleIcon";
 
 async function checkIcon(progress: File) {
     if (Device.isDevice) throw new Error("Simulator required");
@@ -24,17 +25,20 @@ async function checkIcon(progress: File) {
         }
 
         progress.write("waiting for UIKit");
-        const applied = await icons.setAlternateAppIcon(selected);
+        await selectAppleIcon(icons, selected);
         progress.write("checking result");
-        report.write(applied === selected && icons.getAppIconName() === selected ? selected : "Unexpected icon");
+        report.write(icons.getAppIconName() === selected ? selected : "Unexpected icon");
     } catch {
         report.write("Icon change failed");
     }
 }
 
 export default function LauncherProbe() {
+    const [requested, setRequested] = useState(false);
     const started = useRef(false);
+
     useEffect(() => {
+        if (!requested) return;
         const progress = new File(Paths.document, "launcher-step.txt");
         const start = () => {
             if (started.current) return;
@@ -48,7 +52,17 @@ export default function LauncherProbe() {
         const subscription = AppState.addEventListener("change", start);
         start();
         return () => subscription.remove();
-    }, []);
+    }, [requested]);
 
-    return <Text>Capture complete</Text>;
+    // Give the simulator time to attach XCTest so the system alert can
+    // be acknowledged without bypassing iOS or interrupting a capture.
+    return <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Check launcher icon"
+        disabled={requested}
+        onPress={() => setRequested(true)}
+        style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+    >
+        <Text>Check launcher icon</Text>
+    </Pressable>;
 }

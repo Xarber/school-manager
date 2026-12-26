@@ -92,6 +92,7 @@ for (const os of ["ios", "android"]) {
         const { school } = require("./schoolFixture.cjs");
         const mount = require("./render.cjs");
         const f = school(undefined, os);
+        f.include("utils/appleIcon.ts", "@/utils/appleIcon");
         await f.ready;
         const changes = [];
         let scheme = "exams";
@@ -161,11 +162,17 @@ test("the simulator probe waits for foreground and verifies the icon UIKit retur
     const { school } = require("./schoolFixture.cjs");
     const mount = require("./render.cjs");
     const f = school(undefined, "ios");
+    f.include("utils/appleIcon.ts", "@/utils/appleIcon");
     await f.ready;
     const files = new Map();
     const native = f.adapters["react-native"];
     native.AppState.currentState = "inactive";
     native.Text = "span";
+    let press;
+    native.Pressable = ({ onPress, children }) => {
+        press = onPress;
+        return children;
+    };
     let current = "IconDefault";
     const calls = [];
     const { default: Probe } = f.read("scripts/ci/picker-probe.ios.tsx", {
@@ -186,7 +193,9 @@ test("the simulator probe waits for foreground and verifies the icon UIKit retur
             },
         },
     });
-    const view = await mount(t, Probe);
+    const view = await mount(t, Probe, element => element);
+    assert.equal(files.size, 0);
+    await view.act(press);
     assert.deepEqual(calls, []);
     assert.equal(files.get("launcher-step.txt"), "awaiting foreground");
     assert.equal(files.has("launcher.txt"), false);
@@ -195,4 +204,39 @@ test("the simulator probe waits for foreground and verifies the icon UIKit retur
     await view.act(f.foreground);
     assert.deepEqual(calls, ["IconExams"]);
     assert.equal(files.get("launcher.txt"), "IconExams");
+});
+
+test("a missing Apple callback is bounded and cannot impersonate an applied icon", async () => {
+    let finish;
+    let timerCleared = 0;
+    const { selectAppleIcon } = load("utils/appleIcon.ts", new Map(), {}, {
+        setTimeout(done, delay) {
+            assert.equal(delay, 10_000);
+            finish = done;
+            return 5;
+        },
+        clearTimeout(timer) {
+            assert.equal(timer, 5);
+            timerCleared++;
+        },
+    });
+    let name = "IconDefault";
+    const icons = {
+        getAppIconName: () => name,
+        setAlternateAppIcon: () => new Promise(() => {}),
+    };
+    await selectAppleIcon(icons, null);
+    assert.equal(finish, undefined);
+    const stalled = selectAppleIcon(icons, "IconExams");
+    finish();
+    await assert.rejects(stalled, /did not confirm/);
+    const applied = selectAppleIcon(icons, "IconExams");
+    name = "IconExams";
+    finish();
+    await applied;
+    icons.setAlternateAppIcon = async () => null;
+    await assert.rejects(selectAppleIcon(icons, null), /did not confirm/);
+    icons.setAlternateAppIcon = async () => { throw new Error("system refused"); };
+    await assert.rejects(selectAppleIcon(icons, null), /system refused/);
+    assert.equal(timerCleared, 4);
 });

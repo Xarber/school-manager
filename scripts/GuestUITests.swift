@@ -41,7 +41,10 @@ final class GuestUITests: XCTestCase {
         // Exercise removal on a real guest record. Require both the
         // confirmation and a second cold start before trying to recover it.
         confirm(app, "Delete lesson", message: "Delete “Triangles” on this device")
-        XCTAssertTrue(app.staticTexts["Lessons and exams"].firstMatch.waitForExistence(timeout: 20))
+        // OptionLine exposes one button on iOS, not a separate text label.
+        let listing = app.buttons["Lessons and exams"].firstMatch
+        XCTAssertTrue(listing.waitForExistence(timeout: 20), "Expected the lesson list action after removal")
+        XCTAssertFalse(app.buttons["Delete lesson"].firstMatch.exists)
         tap(app, "Home")
         tap(app, addWork)
         tap(app, "Add homework")
@@ -72,7 +75,8 @@ final class GuestUITests: XCTestCase {
 
         // Also check a single continuous input burst once the keyboard
         // is up. Leave the field unsaved on this disposable installation.
-        title.tap()
+        let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        end.tap()
         title.typeText(" geometry")
         XCTAssertEqual(title.value as? String, topic + " geometry")
     }
@@ -95,7 +99,10 @@ final class GuestUITests: XCTestCase {
     @MainActor
     private func reveal(_ control: XCUIElement, in app: XCUIApplication, name: String) {
         guard control.waitForExistence(timeout: 30) else {
-            XCTFail("Missing action: \(name)")
+            // This process runs only with a fresh guest profile. Record
+            // visible buttons to distinguish a changed label from a lost screen.
+            let labels = app.buttons.allElementsBoundByAccessibilityElement.prefix(18).map { $0.label }
+            XCTFail("Missing action: \(name). Visible buttons \(labels)")
             return
         }
 

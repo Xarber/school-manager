@@ -6,6 +6,7 @@ import { useUserData } from "@/data/UserDataContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import i18n from "@/constants/i18n";
 import { iconName } from "@/constants/appearance";
+import { selectAppleIcon } from "@/utils/appleIcon";
 import { useTheme } from "@/constants/useThemes";
 import { Note } from "./SchoolControls";
 
@@ -53,11 +54,7 @@ export default function LauncherIcons() {
                 }
                 const icons = await import("expo-alternate-app-icons");
                 if (!active || AppState.currentState !== "active" || !icons.supportsAlternateIcons) return;
-                const current = icons.getAppIconName();
-                if ((current === "IconDefault" ? null : current) !== selected) {
-                    const result = await icons.setAlternateAppIcon(selected);
-                    if (result !== selected) throw new Error("Launcher rejected icon");
-                }
+                await selectAppleIcon(icons, selected);
                 if (active) status(false);
             }).catch(() => { if (active) status(true); });
         };

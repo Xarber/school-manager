@@ -7,28 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from device_previews import APP, DEVICES, choose_simulator, run, validate_runner
+from device_previews import DEVICES, choose_simulator, run, validate_runner
 from installation_preview import serve
-from ios_guest import test_passed
-
-SCHEME = "SchoolWebTests"
-
-
-def exercise(uid, case):
-    workspace = Path(os.environ["RUNNER_TEMP"])
-    result = subprocess.run([
-        "xcodebuild", "test", "-project", workspace / (SCHEME + ".xcodeproj"),
-        "-scheme", SCHEME, "-configuration", "Release", "-sdk", "iphonesimulator",
-        "-destination", "platform=iOS Simulator,id=" + uid, "-parallel-testing-enabled", "NO",
-        "-derivedDataPath", workspace / "SafariDerivedData", "-only-testing:" + SCHEME + "/SafariUITests/" + case,
-        "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
-    ], cwd=APP, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1100)
-    lines = [line for line in result.stdout.splitlines()
-             if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test", "safari preview "))]
-    for line in lines[-22:]:
-        print(line[:1100] if "Safari preview " in line else line[:490], flush=True)
-    if result.returncode or not test_passed(result.stdout, case):
-        raise RuntimeError("Simulator did not confirm " + case)
+from simulator_ui import exercise
 
 
 def check(product):
@@ -42,9 +23,9 @@ def check(product):
     try:
         run("xcrun", "simctl", "bootstatus", uid, "-b", timeout=720)
         with serve():
-            exercise(uid, "testInstallFromSafari")
+            exercise(uid, "SafariUITests", "testInstallFromSafari")
         print("Local server offline. Reopening from the Home Screen.", flush=True)
-        exercise(uid, "testReopenWithoutServer")
+        exercise(uid, "SafariUITests", "testReopenWithoutServer")
     finally:
         try:
             run("xcrun", "simctl", "shutdown", uid, timeout=90)

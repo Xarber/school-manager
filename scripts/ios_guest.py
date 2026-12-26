@@ -6,17 +6,11 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 
+from simulator_ui import test_passed
 from device_previews import APP, DEVICES, choose_simulator, run, validate_runner
-
-
-def test_passed(output, case="testReopenLocalLesson"):
-    # A scheme with no scheduled tests can still build successfully.
-    return "** TEST SUCCEEDED **" in output and bool(re.search(
-        rf"Test [Cc]ase .*\b{re.escape(case)}\b.*\bpassed\b", output))
 
 
 def check(product):

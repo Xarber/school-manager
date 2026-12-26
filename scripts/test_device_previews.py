@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
-from ios_guest import test_passed as guest_passed
+from simulator_ui import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
 from android_pwa import (CHROME, IMAGE, MENU, browser_actions, find_on_launcher, require_phone,
@@ -183,16 +183,27 @@ class PreviewTests(unittest.TestCase):
                 self.assertEqual(device, "ipad")
                 self.assertEqual(read("screenshots.json"), b"")
                 manifest.write_bytes(b'{"captures":[]}')
-                (documents / "launcher.txt").write_text("IconExams")
                 self.assertEqual(read("screenshots.json"), manifest.read_bytes())
 
+            def confirm(uid, suite, case):
+                self.assertEqual((uid, suite, case), ("tablet", "IconUITests", "testConfirmAppearance"))
+                self.assertTrue(manifest.is_file())
+                (documents / "launcher.txt").write_text("IconExams")
+
             with patch("device_previews.run", simulate), patch("device_previews.installed_app"), \
+                    patch("device_previews.exercise", side_effect=confirm) as exercise, \
                     patch("device_previews.collect", side_effect=finish) as collect:
                 apple("ipad", Path("test.app"))
+                exercise.assert_called_once()
                 with self.assertRaisesRegex(RuntimeError, "already contains"):
                     apple("ipad", Path("test.app"))
                 self.assertEqual(collect.call_count, 1)
 
+                manifest.unlink()
+                (documents / "launcher.txt").unlink()
+                exercise.side_effect = lambda *_: (documents / "launcher.txt").write_text("Unexpected icon")
+                with self.assertRaisesRegex(RuntimeError, "Alternate icon failed"):
+                    apple("ipad", Path("test.app"))
                 manifest.unlink()
                 (documents / "launcher.txt").unlink()
                 collect.side_effect = RuntimeError("No completed screenshot manifest")
@@ -264,7 +275,7 @@ class GuestTests(unittest.TestCase):
         self.assertFalse(guest_passed(title.replace("passed", "failed") + "\n** TEST SUCCEEDED **"))
 
     def test_offline_web_app_check_requires_a_new_launch(self):
-        title = "Test Case '-[SchoolWebTests.SafariUITests testInstallFromSafari]' passed."
+        title = "Test Case '-[SchoolPreviewTests.SafariUITests testInstallFromSafari]' passed."
         output = title + "\n** TEST SUCCEEDED **"
         self.assertTrue(guest_passed(output, "testInstallFromSafari"))
         self.assertFalse(guest_passed(output, "testReopenWithoutServer"))

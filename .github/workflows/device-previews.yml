@@ -72,19 +72,24 @@ jobs:
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -accel-check
           python3 -B ../scripts/device_previews.py androidPhone pwa
-      - name: Prepare the Safari installation tests
-        id: safari
-        if: matrix.target == 'pwa-ios'
+      - name: Prepare the simulator UI tests
+        id: simulator
+        if: matrix.target == 'pwa-ios' || matrix.target == 'ios'
         env:
           EXPO_PUBLIC_API_URL: https://school.invalid
         run: |
           xcodebuild -version
-          npm run export:web
           if ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' 2>/dev/null; then
-            ruby ../scripts/safari_target.rb
+            ruby ../scripts/simulator_target.rb
           else
-            GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/safari_target.rb
+            GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/simulator_target.rb
           fi
+      - name: Prepare the Safari installation tests
+        id: safari
+        if: matrix.target == 'pwa-ios' && steps.simulator.outcome == 'success'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: npm run export:web
       - name: Install from iPhone Safari and reopen offline
         if: steps.safari.outcome == 'success'
         env:
