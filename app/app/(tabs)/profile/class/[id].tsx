@@ -1,5 +1,6 @@
+import Loading from "@/components/Loading";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { DeleteRecord, DeletedItems } from "@/components/ClassTrash";
 import ClassDirectory, { useClassDirectory } from "@/components/ClassDirectory";
@@ -76,7 +77,7 @@ function Subjects({ group, local, teacher }: Access) {
                     </View>
                 );
             })}
-            {subjects.loading ? <ActivityIndicator /> : subjects.missing.length > 0 ? (
+            {subjects.loading ? <Loading /> : subjects.missing.length > 0 ? (
                 <OptionLine icon="refresh-outline" title={i18n.t("components.unloaded.subject.title")}
                     detail={i18n.t("commonActions.retry")} onPress={subjects.reload} />
             ) : !matches.length && <Note>{search ? i18n.t("commonActions.noResults") : t("noSubjects")}</Note>}
@@ -160,7 +161,7 @@ function ClassPage({ id, subjects }: { id: string; subjects: boolean }) {
     const Screen = subjects ? Subjects : Details;
     return (
         <Page title={t(subjects ? "subjects.header.title" : "stack.stacktitle")} refresh={{ refreshing, reload }}>
-            {source.loading || user.loading ? <ActivityIndicator /> : group._id !== id ? (
+            {source.loading || user.loading ? <Loading /> : group._id !== id ? (
                 <>
                     <Note alert>{t("unavailable")}</Note>
                     <Action icon="refresh-outline" label={i18n.t("commonActions.retry")} onPress={reload} />

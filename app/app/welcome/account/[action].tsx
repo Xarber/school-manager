@@ -1,7 +1,8 @@
+import Loading from "@/components/Loading";
 import { isDesktop } from "@/utils/desktop";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Platform } from "react-native";
+import { Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Action, ConfirmAction, Field, Note, Page, Section } from "@/components/SchoolControls";
 import XCenterAccount from "@/components/XCenterAccount";
@@ -128,7 +129,7 @@ export function LoggedInPage() {
     const router = useRouter();
     const account = useAccountData();
     const user = useUserData();
-    if (account.loading || user.loading) return <ActivityIndicator />;
+    if (account.loading || user.loading) return <Loading />;
     if (!account.data.xcenter) return <XCenterAccount />;
     return (
         <Section title={i18n.t("welcome.account.auth.success.title")} icon="checkmark-circle-outline">
@@ -179,7 +180,7 @@ export default function AccountScreen() {
     return (
         <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
             <Page title={i18n.t("welcome.account.title")}>
-                {account.loading ? <ActivityIndicator /> : action === "logout" ? <LogoutPage />
+                {account.loading ? <Loading /> : action === "logout" ? <LogoutPage />
                     : action === "loggedin" ? <LoggedInPage />
                     : verify ? <LoginPage /> : (
                         <>

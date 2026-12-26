@@ -1,7 +1,8 @@
+import Loading from "@/components/Loading";
 import { apiFetch } from "@/utils/apiFetch";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNetworkContext } from '@/constants/NetworkContext';
-import { Platform, View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Platform, View, Text, TextInput, TouchableOpacity } from 'react-native';
 import * as AuthSession from 'expo-auth-session';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
@@ -387,7 +388,7 @@ export default function PasskeysPage() {
               <TouchableOpacity disabled={!network.ready || !network.isOnline || !network.serverReachable || !healthCheckPassed || !canAdd || !canLogin} style={[welcomeStyles.actionsButton, (!network.ready || !network.isOnline || !network.serverReachable || !healthCheckPassed || !canAdd || !canLogin) ? { backgroundColor: theme.disabled } : null]} onPress={() => runStep()}>
                   {(network.ready && healthCheckPassed !== undefined && !loading) ?
                       <Text style={welcomeStyles.actionsButtonText}>{healthCheckPassed === true && canAdd && canLogin ? i18n.t(`passkeys.${action}.continue`) : i18n.t(`passkeys.unavailable.button`)}</Text>
-                      : <ActivityIndicator size="small" color={theme.text} />
+                      : <Loading size="small" color={theme.text} />
                   }
               </TouchableOpacity>
           </View>
@@ -465,7 +466,7 @@ export default function PasskeysPage() {
                 }
               }}>
                 {loading
-                  ? <ActivityIndicator size="small" color={theme.text} />
+                  ? <Loading size="small" color={theme.text} />
                   : <Text style={welcomeStyles.actionsButtonText}>{i18n.t(`passkeys.${action}.success.continue`)}</Text>}
               </TouchableOpacity>
           </View>

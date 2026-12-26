@@ -1,8 +1,9 @@
+import Loading from "@/components/Loading";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTextColor } from "./dashboardItem";
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect";
@@ -86,7 +87,7 @@ export default function ActionButtons({ items, align, containerStyles, itemStyle
                                 e.styles,
                                 {backgroundColor}
                             ]} onPress={e.onPress}>
-                                {e.buffering ? <ActivityIndicator size="small" color={theme.text} /> : null}
+                                {e.buffering ? <Loading size="small" color={theme.text} /> : null}
                                 {!e.buffering && <Ionicons name={e.iconName} size={e.iconSize ?? 30} color={textColor}></Ionicons>}
                                 {!e.buffering && (e.title && <Text style={{ color: textColor, fontSize: 12, paddingRight: 10 }}>{e.title}</Text>)}
                             </TouchableOpacity>

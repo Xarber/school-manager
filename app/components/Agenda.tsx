@@ -1,5 +1,6 @@
+import Loading from "@/components/Loading";
 import { ReactNode, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "@/constants/useThemes";
@@ -163,7 +164,7 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
 }
 
 export function AgendaStatus({ agenda }: { agenda: Agenda }) {
-    if (agenda.loading) return <ActivityIndicator accessibilityLabel={i18n.t("commonActions.loading")} />;
+    if (agenda.loading) return <Loading />;
     if (!agenda.classid) return (
         <Section title={t("chooseClass")} icon="school-outline">
             <Note>{t("chooseHint")}</Note>

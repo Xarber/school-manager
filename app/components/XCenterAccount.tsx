@@ -1,7 +1,8 @@
+import Loading from "@/components/Loading";
 import { isDesktop } from "@/utils/desktop";
 import { AccountOverview } from "@authnjs/expo/account-overview";
 import { useEffect, useEffectEvent, useState } from "react";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { Platform, View } from "react-native";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
@@ -59,7 +60,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
         }
     };
 
-    if (account.loading) return <ActivityIndicator />;
+    if (account.loading) return <Loading />;
     if (pending) {
         return (
             <View style={{ gap: 8 }}>
@@ -87,7 +88,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
                 <Action label={i18n.t("commonActions.retry")} onPress={reload} />
                 <Action label={i18n.t("welcome.account.logout.continue")} onPress={signOut} />
             </View>
-        ) : <ActivityIndicator />;
+        ) : <Loading />;
     }
 
     return (

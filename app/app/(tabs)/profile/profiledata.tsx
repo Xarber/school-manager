@@ -1,5 +1,6 @@
+import Loading from "@/components/Loading";
 import { useState } from "react";
-import { ActivityIndicator, Image } from "react-native";
+import { Image } from "react-native";
 import { router } from "expo-router";
 import { Action, Field, Note, Page, Row, Section } from "@/components/SchoolControls";
 import i18n from "@/constants/i18n";
@@ -75,7 +76,7 @@ export default function ProfileData() {
     const role = user.data.userInfo?.role || "undefined";
     return (
         <Page title={i18n.t("profile.data.title")}>
-            {account.loading || user.loading ? <ActivityIndicator /> : !account.data.active ? <GuestDetails /> : (
+            {account.loading || user.loading ? <Loading /> : !account.data.active ? <GuestDetails /> : (
                 <>
                     {account.data.xcenter ? <ManagedDetails /> : (
                         <Section title={user.data.name} icon="person-outline">

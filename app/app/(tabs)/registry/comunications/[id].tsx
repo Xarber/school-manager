@@ -1,6 +1,7 @@
+import Loading from "@/components/Loading";
 import { DeleteRecord } from "@/components/ClassTrash";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
 import { Choice, OptionLine } from "@/components/OptionList";
@@ -123,7 +124,7 @@ export default function Noticeboard() {
 
     return (
         <Page title={post?.title || t("stack.title")} refresh={{ refreshing, reload }} managed>
-            {group.loading || (feed.loading && !post) ? <ActivityIndicator /> : !classid || local ? (
+            {group.loading || (feed.loading && !post) ? <Loading /> : !classid || local ? (
                 <Section>
                     <Note>{i18n.t("commonActions.chooseClass")}</Note>
                     <OptionLine title={t("warn.noclass.button")} icon="people-outline"

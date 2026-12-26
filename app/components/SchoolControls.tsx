@@ -1,6 +1,7 @@
+import Loading from "@/components/Loading";
 import { ComponentProps, ReactNode, useState } from "react";
 import {
-    ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
+    Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
 } from "react-native";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,7 +33,7 @@ export function Page({ title, children, managed, wide, refresh }: PageProps) {
             <Stack.Screen options={{ title }} />
             <View key={account.data.userid || "guest"} style={[styles.page, { maxWidth: wide ? 1120 : 740 }]}>
                 {managed && !allowed ? (
-                    account.loading ? <ActivityIndicator /> : (
+                    account.loading ? <Loading /> : (
                         <Section title={i18n.t("commonActions.signInRequired")} icon="lock-closed-outline">
                             <Action label={i18n.t("commonActions.signIn")} icon="person-circle-outline"
                                 primary onPress={() => router.push("/welcome/account/login")} />
@@ -113,7 +114,7 @@ export function Action({ label, onPress, icon, primary, danger, disabled, select
                 opacity: pressed ? 0.75 : disabled ? 0.62 : 1,
                 transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
             }]}>
-            {busy ? <ActivityIndicator size="small" color={foreground} /> : icon && (
+            {busy ? <Loading size="small" color={foreground} /> : icon && (
                 <Ionicons aria-hidden accessible={false} name={icon} size={20} color={foreground} />
             )}
             <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
@@ -136,7 +137,7 @@ export function ConfirmAction({ prompt, ...props }: ActionProps & { prompt: stri
 }
 
 export function QueryStatus({ query }: { query: { loading: boolean; error?: string; reload: () => void } }) {
-    if (query.loading) return <ActivityIndicator accessibilityLabel={i18n.t("commonActions.loading")} />;
+    if (query.loading) return <Loading />;
     if (!query.error) return null;
     return (
         <View style={{ gap: 8 }}>

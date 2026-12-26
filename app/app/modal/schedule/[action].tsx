@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router, useLocalSearchParams } from "expo-router";
 import DateField from "@/components/DateField";
 import { Action, ConfirmAction, Note, Page, Section } from "@/components/SchoolControls";
@@ -116,7 +116,7 @@ export default function ScheduleModal() {
     const cls = useClassData();
     const roster = useRoster();
     const day = Number(params.day) as WeekSchedule["day"];
-    if (cls.loading) return <ActivityIndicator />;
+    if (cls.loading) return <Loading />;
     const original = params.action === "edit" && params.startTime && params.endTime
         ? { startTime: params.startTime, endTime: params.endTime } : undefined;
     if ((!roster.teacher && !roster.local) || (params.classid && params.classid !== roster.classid)

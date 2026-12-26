@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useTheme } from "@/constants/useThemes";
-import { PreviewTheme } from "@/constants/ThemeContext";
+import { SurfaceTheme } from "@/constants/ThemeContext";
 import i18n from "@/constants/i18n";
 import { SampleFeature, samples } from "@/data/samples";
 import { worksheet } from "@/data/study";
@@ -70,5 +70,5 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
 }
 
 export default function SampleScreen({ theme, ...props }: Props) {
-    return <PreviewTheme scheme={theme}><Content {...props} /></PreviewTheme>;
+    return <SurfaceTheme scheme={theme}><Content {...props} /></SurfaceTheme>;
 }

@@ -1,3 +1,4 @@
+import Loading from "@/components/Loading";
 import { apiFetch } from "@/utils/apiFetch";
 import { useAlert } from "@/components/alert/AlertContext";
 import i18n from "@/constants/i18n";
@@ -10,7 +11,7 @@ import { addPasskey } from "@/utils/passkeyLogin";
 import { Feather, Ionicons, Octicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type DeviceSession = SessionData & { current: boolean };
@@ -308,7 +309,7 @@ export default function LegacySecurity() {
                                 }]}
                             >
                                 {adding
-                                    ? <ActivityIndicator size="small" color={theme.primary} />
+                                    ? <Loading size="small" color={theme.primary} />
                                     : <Ionicons name="add" size={22} color={theme.primary} />}
                                 <Text style={[modalStyle.cardEditFieldText, { color: theme.primary }]}>
                                     {i18n.t("profile.settings.security.passkeys.add.button")}
@@ -316,7 +317,7 @@ export default function LegacySecurity() {
                             </TouchableOpacity>
 
                             {loading ? (
-                                <ActivityIndicator size="small" color={theme.primary} />
+                                <Loading size="small" color={theme.primary} />
                             ) : passkeys.length === 0 ? (
                                 <View style={commonStyle.dashboardSectionContainer}>
                                     <Text style={commonStyle.text}>{i18n.t("profile.settings.security.passkeys.empty")}</Text>
@@ -363,7 +364,7 @@ export default function LegacySecurity() {
                                                         style={{ padding: 8 }}
                                                     >
                                                         {renamingId === passkey._id
-                                                            ? <ActivityIndicator size="small" color={theme.primary} />
+                                                            ? <Loading size="small" color={theme.primary} />
                                                             : <Ionicons name="checkmark" size={22} color={theme.primary} />}
                                                     </TouchableOpacity>
                                                     <TouchableOpacity
@@ -391,7 +392,7 @@ export default function LegacySecurity() {
                                                 style={{ padding: 8 }}
                                             >
                                                 {deletingId === passkey._id
-                                                    ? <ActivityIndicator size="small" color={theme.caution} />
+                                                    ? <Loading size="small" color={theme.caution} />
                                                     : <Ionicons name="trash-outline" size={21} color={theme.caution} />}
                                             </TouchableOpacity>
                                         </View>
@@ -402,7 +403,7 @@ export default function LegacySecurity() {
                             <Text style={[commonStyle.headerText, { marginTop: 12 }]}>{i18n.t("profile.settings.security.sessions.title")}</Text>
                             <Text style={commonStyle.text}>{i18n.t("profile.settings.security.sessions.description")}</Text>
                             {sessionsLoading ? (
-                                <ActivityIndicator size="small" color={theme.primary} />
+                                <Loading size="small" color={theme.primary} />
                             ) : sessions.length === 0 ? (
                                 <View style={commonStyle.dashboardSectionContainer}>
                                     <Text style={commonStyle.text}>{i18n.t("profile.settings.security.sessions.empty")}</Text>
@@ -428,7 +429,7 @@ export default function LegacySecurity() {
                                                 style={{ padding: 8 }}
                                             >
                                                 {revokingSessionId === session.tokenId
-                                                    ? <ActivityIndicator size="small" color={theme.caution} />
+                                                    ? <Loading size="small" color={theme.caution} />
                                                     : <Ionicons name="log-out-outline" size={21} color={theme.caution} />}
                                             </TouchableOpacity>
                                         </View>

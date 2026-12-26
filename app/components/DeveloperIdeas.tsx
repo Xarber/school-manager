@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
@@ -106,7 +106,7 @@ function IdeasList({ storage, connected }: { storage: string; connected: boolean
             }} />
         </Section>
     );
-    if (!collection) return <ActivityIndicator />;
+    if (!collection) return <Loading />;
     const error = message && <Note alert>{message}</Note>;
     if (editing) {
         const previous = editing === "new" ? undefined : editing;
@@ -204,7 +204,7 @@ export default function DeveloperIdeas() {
     const key = ideasKey(account.data);
     return (
         <Page title={t("title")}>
-            {account.loading ? <ActivityIndicator /> :
+            {account.loading ? <Loading /> :
                 <IdeasList key={key} storage={key} connected={account.data.xcenter && account.data.active} />}
         </Page>
     );

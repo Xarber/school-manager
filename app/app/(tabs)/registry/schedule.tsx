@@ -1,5 +1,6 @@
+import Loading from "@/components/Loading";
 import { useState } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
+import { RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
 import { router, Stack } from "expo-router";
 import { TabView, TabBar } from "react-native-tab-view";
 import { useReducedMotion } from "react-native-reanimated";
@@ -75,7 +76,7 @@ export default function ScheduleTab() {
     return (
         <View style={{ flex: 1, paddingLeft: left, paddingRight: right }}>
             <Stack.Screen options={{ title: i18n.t("registry.schedule.title") }} />
-            {roster.loading ? <ActivityIndicator /> : !roster.classid ? (
+            {roster.loading ? <Loading /> : !roster.classid ? (
                 <Section>
                     <OptionLine icon="school-outline" title={i18n.t("commonActions.chooseClass")}
                         onPress={() => router.push("/profile/class/all", { withAnchor: true })} />

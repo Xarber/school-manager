@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
+import { useColorScheme, View } from "react-native";
 import type { OverviewSyncOption } from "@authnjs/expo/account-overview";
 import i18n from "@/constants/i18n";
 import { activeTheme } from "@/constants/appearance";
+import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
@@ -15,6 +16,11 @@ type Session = { tokenId: string; deviceName: string; current: boolean; lastUsed
 const categories = ["settings", "planner", "study"] as const;
 const t = (key: string) => i18n.t("accountSync." + key);
 
+function localDate(value: unknown) {
+    if (typeof value !== "string" || !value.includes("T") || !Number.isFinite(Date.parse(value))) return value;
+    return new Date(value).toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
 function details(data: Fields) {
     const settings = data.settings as Fields | undefined;
     const finished = Array.isArray(data.completedhomework) ? data.completedhomework.length : undefined;
@@ -24,7 +30,7 @@ function details(data: Fields) {
         return weekday + " " + day.hours.map((hour: Fields) => [hour.startTime, hour.endTime].join("–")).join(", ");
     }).filter(Boolean).join(" · ") : "";
     const values = settings ? [activeTheme(settings.theme), settings.language, finished] :
-        [data.name, data.title, data.description, data.content, data.date, data.time, data.dueDate, data.progress,
+        [data.name, data.title, data.description, data.content, localDate(data.date), data.time, localDate(data.dueDate), data.progress,
             data.target, data.minutes, data.maxgrade, timetable, Array.isArray(data.notes) && data.notes.join(", "),
             data.completed && i18n.t("planner.completed"), data.removed && i18n.t("commonActions.remove")];
     return values.filter(value => typeof value === "number" || (typeof value === "string" && value))
@@ -157,6 +163,9 @@ function AccountTools({ settings }: { settings?: SyncState }) {
 }
 
 export function useAccountSync(enabled: boolean) {
+    // The official management sheet follows the OS, even when the school
+    // workspace has a different palette. Match its surface inside the slot.
+    const appearance = useColorScheme() === "dark" ? "dark" : "light";
     const api = useSchoolApi();
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
@@ -207,10 +216,12 @@ export function useAccountSync(enabled: boolean) {
     return {
         syncOptions,
         settings: (
-            <View style={{ gap: 12 }}>
-                {!!message && <Note alert>{message}</Note>}
-                <AccountTools settings={state} />
-            </View>
+            <SurfaceTheme scheme={appearance}>
+                <View style={{ gap: 12 }}>
+                    {!!message && <Note alert>{message}</Note>}
+                    <AccountTools settings={state} />
+                </View>
+            </SurfaceTheme>
         ),
     };
 }

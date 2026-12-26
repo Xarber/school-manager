@@ -109,3 +109,7 @@ Leaving or deleting a selected class returns the profile to the first remaining 
 Above 1060 × 500 effective pixels the web client places the five destinations in a 232 px sidebar. Smaller windows use the bottom bar. The same router retains the active tab and its stack. Web tabs outside the foreground are hidden from keyboard and accessibility navigation. Links from the agenda, planner, search and class details use [Expo Router's anchor option](https://docs.expo.dev/router/basics/navigation/) to retain the destination list on first entry. This matters when opening a nested lesson before visiting Registry.
 
 Empty days are direct calendar links. The first empty class reserves the main action for adding a subject. Later actions are under **Add a lesson, homework or exam**. The student's exam confirmation appears at the selected time, so it remains close to the chosen date even in a long list. On the web the shared selection rows expose both checked and expanded states. A selected palette and a message's timestamp have accessible names.
+
+### Loading and account panels
+
+Shared loading indicators use `app/components/Loading.tsx` to announce a translated loading state. The sync and device controls embedded in X-Center ID follow the host sheet's system appearance, including when School Manager itself has a different theme. The scoped color provider does not write a preference or affect the launcher.

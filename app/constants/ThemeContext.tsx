@@ -41,8 +41,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return <ThemeContext.Provider value={current}>{children}</ThemeContext.Provider>;
 }
 
-// Keep content captures independent of the current user's custom colors.
-export function PreviewTheme({ scheme, children }: { scheme: "light" | "dark"; children: React.ReactNode }) {
+// Embedded views can have their own appearance. Keep their foregrounds
+// legible without changing navigation, launchers or the user's preference.
+export function SurfaceTheme({ scheme, children }: { scheme: "light" | "dark"; children: React.ReactNode }) {
     const current = useMemo(() => palette(colors[scheme], {}), [scheme]);
     return <ThemeContext.Provider value={current}>{children}</ThemeContext.Provider>;
 }

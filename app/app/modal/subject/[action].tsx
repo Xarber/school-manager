@@ -1,7 +1,7 @@
 import { DeleteRecord } from "@/components/ClassTrash";
 import { OptionsList } from "@/components/OptionList";
 import { useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router, useLocalSearchParams } from "expo-router";
 import { Action, Field, Note, Page, Row, Section } from "@/components/SchoolControls";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -97,7 +97,7 @@ export default function SubjectModal() {
     const title = i18n.t(action === "create" ? "modal.subject.create.stack.title" : "register.editSubject");
     return (
         <Page title={title}>
-            {group.loading || user.loading || (edit && subject.loading) ? <ActivityIndicator /> : ready && allowed ? (
+            {group.loading || user.loading || (edit && subject.loading) ? <Loading /> : ready && allowed ? (
                 <SubjectForm key={classid + subjectid} group={group.data} self={self}
                     initial={edit ? subject.data : undefined} save={subject.save} />
             ) : <Note alert>{i18n.t("commonActions.unavailable")}</Note>}

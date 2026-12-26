@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router } from "expo-router";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
 import i18n from "@/constants/i18n";
@@ -28,7 +28,7 @@ export default function NewClass() {
 
     return (
         <Page title={t("stack.title")} managed>
-            {user.loading ? <ActivityIndicator /> : !allowed ? (
+            {user.loading ? <Loading /> : !allowed ? (
                 <Section title={i18n.t("management.access")} icon="school-outline">
                     <Note>{t("requiresTeacher")}</Note>
                     <Action label={i18n.t("management.access")} onPress={() => router.replace("/profile/access")} primary />

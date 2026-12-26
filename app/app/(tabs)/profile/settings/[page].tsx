@@ -1,4 +1,5 @@
-import { ActivityIndicator, Platform, View } from "react-native";
+import Loading from "@/components/Loading";
+import { Platform, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
@@ -80,7 +81,7 @@ function AllSettingsTab() {
 
     return (
         <Page title={i18n.t("profile.settings.stack.title")} wide>
-            {loading ? <ActivityIndicator /> : (
+            {loading ? <Loading /> : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
                     <View style={{ flexGrow: 1.2, flexBasis: 390, maxWidth: "100%", gap: 12 }}>
                         {!legacy && <XCenterAccount />}

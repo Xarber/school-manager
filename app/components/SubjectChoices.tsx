@@ -1,4 +1,5 @@
-import { ActivityIndicator, View } from "react-native";
+import Loading from "@/components/Loading";
+import { View } from "react-native";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useSubjectData } from "@/data/SubjectMapContext";
@@ -15,7 +16,7 @@ type Props = {
 
 export default function SubjectChoices({ selected, choose, classid, multiple }: Props) {
     const { subjects, loading }: { subjects: SubjectData[]; loading: boolean } = useSubjectData();
-    if (!subjects.length) return loading ? <ActivityIndicator /> : (
+    if (!subjects.length) return loading ? <Loading /> : (
         <View style={{ gap: 8 }}>
             <Note>{i18n.t("components.noSubjects")}</Note>
             {!!classid && (

@@ -1,4 +1,5 @@
-import { ActivityIndicator, Image, View } from "react-native";
+import Loading from "@/components/Loading";
+import { Image, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
@@ -55,7 +56,7 @@ export default function ProfileTab() {
     const admin = user.data.userInfo?.role === "admin";
     return (
         <Page title={i18n.t("profile.stack.title")} refresh={directory} wide>
-            {account.loading || (user.loading && !directory.refreshing) ? <ActivityIndicator /> : (
+            {account.loading || (user.loading && !directory.refreshing) ? <Loading /> : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
                     <View style={{ flexGrow: 1, flexBasis: 360, maxWidth: "100%", gap: 16 }}>
                         <ProfileSummary />

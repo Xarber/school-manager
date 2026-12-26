@@ -1,5 +1,6 @@
+import Loading from "@/components/Loading";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
 import { Stack, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { randomUUID } from "expo-crypto";
@@ -149,7 +150,7 @@ export default function ChatRoom({ conversation, back }: { conversation: Convers
                     }} />
                 </Row>
                 {!!(failure || error) && <Note alert>{failure || error}</Note>}
-                {loading ? <ActivityIndicator /> : (
+                {loading ? <Loading /> : (
                     <FlatList data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
                         style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                         ListEmptyComponent={failure ? undefined : <Note>{t("empty")}</Note>}

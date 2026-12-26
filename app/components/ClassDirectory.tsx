@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -72,7 +72,7 @@ export default function ClassDirectory({ directory, full = false }: {
                 icon={group._id === localClassId ? "phone-portrait-outline" : "people-outline"}
                 detail={group._id === active ? t("active.title") : undefined} onPress={() => visit(group._id)} />)}
             {!shown.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
-            {loading ? <ActivityIndicator /> : missing.length > 0 && (
+            {loading ? <Loading /> : missing.length > 0 && (
                 <OptionLine icon="refresh-outline" title={i18n.t("components.unloaded.class.title")}
                     detail={i18n.t("commonActions.retry")} onPress={reload} />
             )}

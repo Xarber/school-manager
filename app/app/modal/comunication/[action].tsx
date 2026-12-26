@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ActivityIndicator } from "react-native";
+import Loading from "@/components/Loading";
 import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -67,7 +67,7 @@ export default function NoticeEditor() {
     const roster = useRoster();
     return (
         <Page title={t("stack.title")} managed>
-            {roster.loading ? <ActivityIndicator /> : roster.teacher && action === "create" && roster.classid === classid
+            {roster.loading ? <Loading /> : roster.teacher && action === "create" && roster.classid === classid
                 ? <WriteNotice key={classid} classid={classid} name={roster.name} />
                 : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>
