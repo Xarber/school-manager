@@ -63,6 +63,8 @@ test('grade, attendance and communication responses stay private within a class'
     });
     await alice.request('classes/comunications/responses/add', { comunicationid, message: 'Attending' });
     assert.deepEqual((await bob.request('classes/comunications/get', { comunicationid })).data.responses, []);
+    const flagged = await bob.request('classes/comunications/get', { comunicationid, populate: ['responses.user'] });
+    assert.deepEqual(flagged.data.responses, []);
     const detail = await teacher.request('classes/comunications/get', { comunicationid });
     assert.equal(detail.data.responses.length, 1);
     assert.equal(detail.onlineOnly, true);

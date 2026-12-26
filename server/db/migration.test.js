@@ -783,3 +783,87 @@ test('a reduced grant disables administrative totals on refresh and after restor
     assert.equal(log.refreshes, 1);
     assert.equal((await call('account/xcenter/profile', null, 200, headers)).profile.sub, identity.sub);
 });
+
+test('legacy lists and detail views keep the old shapes without loading other pupils’ replies', async t => {
+    const { addInstructor } = require('./testLegacy');
+    const { Comunication } = require('./models/Comunication');
+    const { ComunicationResponse } = require('./models/ComunicationResponse');
+    const { Homework } = require('./models/Homework');
+    const { ScheduledLesson } = require('./models/Scheduled');
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    t.after(() => { delete process.env.LEGACY_ROLLOUT; });
+    const { info, group, subject, lesson } = await sourceRecords(t, 'pupil@example.test');
+    const staff = await addInstructor(group, subject, lesson);
+    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
+    const peer = await UserInfo.create({
+        ...dates, name: 'Another', surname: 'Pupil', userid: 'peer', email: 'peer@example.test',
+        parentemail: ['family@example.test'],
+    });
+    const work = await Homework.create({ ...dates, title: 'Area', description: 'Squares', dueDate: dates.addedAt });
+    await Subject.updateOne({ _id: subject.id }, { $push: { homework: work.id } });
+    const schedule = await ScheduledLesson.create({ ...dates, exclude: [peer.id],
+        dates: [{ ...dates, day: new Date(), students: [peer.id], availability: 2 }] });
+    await Lesson.updateOne({ _id: lesson.id }, { $set: { scheduled: true, schedule: schedule.id } });
+    const reply = await ComunicationResponse.create({ ...dates, user: peer.id, message: 'Another answer' });
+    const post = await Comunication.create({ ...dates, title: 'Trip', content: 'Send a note', sender: staff.id,
+        requiresConfirmation: true, confirmationType: 'message', responses: [reply.id] });
+    await Class.updateOne({ _id: group.id }, { $push: { students: peer.id, comunications: post.id } });
+    const { call, log } = await start(t);
+    const signIn = async email => {
+        await call('auth/send', { email });
+        const code = log.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+        const { token } = await call('auth/verify', { email, code });
+        return { Authorization: 'Bearer ' + token };
+    };
+    const teacher = await signIn(staff.email);
+    const pupil = await signIn(info.email);
+    const body = { classid: group.id };
+    const postKey = { comunicationid: post.id };
+    const directory = (await call('classes/get', body, 200, pupil)).data;
+    assert.deepEqual(directory.students.map(student => student._id), [info.id, peer.id]);
+    assert.ok(!JSON.stringify(directory).includes('@'));
+    assert.equal((await call('account/get', {}, 200, pupil)).data.userInfo.email, info.email);
+    assert.equal((await call('classes/lessons/get', body, 200, pupil)).data[0].data[0]._id, lesson.id);
+    assert.equal((await call('classes/homework/get', body, 200, pupil)).data[0].data[0]._id, work.id);
+    const booking = (await call('classes/scheduled/get', { lessonid: lesson.id }, 200, pupil)).data;
+    assert.deepEqual(booking.exclude, []);
+    assert.deepEqual(booking.dates[0].students, [1]);
+    const invitation = await call('invitation/add', { targetid: group.id, for: 'class', joinAs: 'student', maxUsage: 2 }, 200, teacher);
+    const preview = (await call('invitation/get', { code: invitation.data }, 200, pupil)).data;
+    assert.equal(preview.author.surname, staff.surname);
+    assert.equal(preview.teachers[0]._id, staff.id);
+    assert.ok(!JSON.stringify(preview).includes('@'));
+    await call('invitation/get', { code: [invitation.data] }, 400, pupil);
+    await call('classes/homework/get', { homeworkid: post.id }, 404, pupil);
+    // The bridge rejects a contradictory parent before the legacy read.
+    await call('classes/comunications/get', { ...postKey, classid: subject.id }, 403, pupil);
+
+    const responseReads = t.mock.method(ComunicationResponse, 'find');
+    const read = async (viewer, params) => (await call('classes/comunications/get', params, 200, viewer)).data;
+    assert.deepEqual((await read(teacher, { ...body, summary: true }))[0].responses, []);
+    assert.equal(responseReads.mock.callCount(), 0);
+    assert.deepEqual((await read(pupil, { ...postKey, populate: ['responses'] })).responses, []);
+    assert.equal(String(responseReads.mock.calls[0].arguments[0].user), info.id);
+    const answer = (message, status, viewer = pupil) =>
+        call('classes/comunications/responses/add', { ...postKey, message }, status, viewer);
+    await answer('No staff replies', 403, teacher);
+    await answer('  ', 400);
+    await answer('a'.repeat(301), 400);
+
+    const conflict = t.mock.method(Comunication, 'updateOne', async () => ({ matchedCount: 0 }));
+    await answer('Try again', 409);
+    conflict.mock.restore();
+    assert.equal(await ComunicationResponse.countDocuments({ user: info.id }), 0);
+    await answer('My answer', 200);
+    const [mine] = await read(pupil, body);
+    assert.equal(mine.responses.length, 1);
+    assert.equal(mine.responses[0].message, 'My answer');
+    const staffCopy = await read(teacher, postKey);
+    assert.deepEqual(staffCopy.responses.map(row => row.user._id), [peer.id, info.id]);
+    assert.ok(!JSON.stringify(staffCopy).includes('@'));
+    await answer('Second answer', 400);
+    await Comunication.updateOne({ _id: post.id }, { $set: { requiresConfirmation: false } });
+    await answer('No replies', 400);
+    await Class.updateOne({ _id: group.id }, { $pull: { students: info.id } });
+    await call('classes/comunications/get', postKey, 403, pupil);
+});

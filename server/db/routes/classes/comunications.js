@@ -6,62 +6,50 @@ const paths = require('../paths.js');
 const { idGenerate } = require('../../idgenerator');
 const { ComunicationResponse } = require('../../models/ComunicationResponse.js');
 
-const { memberFields } = require('../../legacyMigration');
-const participants = [
-  { path: "sender", select: memberFields },
-  { path: "responses", populate: { path: "user", select: memberFields } },
-];
+const { byId, inOrder, members } = require('../../legacyReferences');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
   try {
-    const user = req.user; // Assuming user is set by authentication middleware
-    const { classid, comunicationid } = req.body;
+    const user = req.user;
+    const { classid, comunicationid, summary } = req.body;
     if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
     if (!classid && !comunicationid) return res.status(400).json({ error: req.t("errors.classid_or_comunicationid_required") });
 
-    const userInfo = await UserInfo.findOne({ _id: user.userinfo_id });;
-    if (!userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
-    
-    let classInfo;
-
-    switch (true) {
-      case !!comunicationid:
-        classInfo = await Class.findOne({ comunications: comunicationid });
-        break;
-      case !!classid:
-        classInfo = await Class.findOne({ _id: classid }).populate({
-          path: 'comunications',
-          populate: participants
-        }).lean();
-        break;
-    }
-
+    const viewer = user.userinfo_id;
+    if (!await UserInfo.exists({ _id: viewer })) return res.status(404).json({ error: req.t("errors.user_not_found") });
+    const classInfo = await Class.findOne({
+      ...(classid && { _id: classid }),
+      ...(comunicationid && { comunications: comunicationid }),
+    }).select('teachers students comunications').lean();
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
-    if (
-        !classInfo.students.some(t => t.equals(userInfo._id))
-        && !classInfo.teachers.some(t => t.equals(userInfo._id))
-    ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
-    const isUserTeacher = classInfo.teachers.some(t => t.equals(user.userinfo_id));
 
-    if (comunicationid) {
-      const comunication = await Comunication.findOne({ _id: comunicationid }).populate(participants).lean();
-      if (!isUserTeacher) {
-        const filteredResponses = comunication.responses.filter(r => r.user?._id.equals(user.userinfo_id));
-        comunication.responses = filteredResponses;
-      }
-      return res.json({ success: true, data: comunication });
+    const teacher = !user.parent && classInfo.teachers.some(id => id.equals(viewer));
+    if (!teacher && !classInfo.students.some(id => id.equals(viewer))) {
+      return res.status(403).json({ error: req.t("errors.class_access_denied") });
     }
 
-    if (!isUserTeacher) {
-      classInfo.comunications = classInfo.comunications.map(c => {
-        const filteredResponses = c.responses.filter(r => r.user?._id.equals(user.userinfo_id));
-        c.responses = filteredResponses;
-        return c;
-      }).filter(Boolean);
-    }
+    const ids = comunicationid ? [comunicationid.toLowerCase()] : classInfo.comunications;
+    const posts = inOrder(ids, await byId(Comunication, ids, {
+      fields: summary === true ? '-responses' : undefined,
+    }));
+    if (comunicationid && !posts.length) return res.status(404).json({ error: req.t("errors.comunication_not_found") });
 
-    res.json({ success: true, data: classInfo.comunications });
+    // A summary never queries replies. Student detail reads apply the
+    // ownership check in Mongo, before resolving any names.
+    const replyIds = posts.flatMap(post => post.responses || []);
+    const replies = await byId(ComunicationResponse, replyIds, { where: teacher ? {} : { user: viewer } });
+    const people = await members([...posts.map(post => post.sender), ...Array.from(replies.values(), reply => reply.user)]);
+    const data = posts.map(post => ({
+      ...post,
+      sender: people.get(String(post.sender)) || null,
+      responses: inOrder(post.responses || [], replies).map(reply => ({
+        ...reply,
+        user: people.get(String(reply.user)) || null,
+      })),
+    }));
+
+    res.json({ success: true, data: comunicationid ? data[0] : data });
   } catch {
     res.status(500).json({ error: req.t("errors.request_responses.fail.get_comunications") });
   }
@@ -177,53 +165,52 @@ router.post(paths.dbUpdate, async (req, res) => {
   }
 });
 
-// Custom routes for comunications
 router.post('/responses' + paths.dbCreate, async (req, res) => {
   try {
-    const user = req.user; // Assuming user is set by authentication middleware
-    const { comunicationid } = req.body;
+    const { user } = req;
+    const { comunicationid, state, message } = req.body;
     if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
     if (!comunicationid) return res.status(400).json({ error: req.t("errors.comunicationid_required") });
 
-    const userInfo = await UserInfo.findOne({ _id: user.userinfo_id });
-    if (!userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
-
-    const classInfo = await Class.findOne({ comunications: comunicationid });
+    const viewer = user.userinfo_id;
+    if (!await UserInfo.exists({ _id: viewer })) return res.status(404).json({ error: req.t("errors.user_not_found") });
+    const classInfo = await Class.findOne({ comunications: comunicationid }).select('students teachers').lean();
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
+    if (user.parent || classInfo.teachers.some(id => id.equals(viewer)) || !classInfo.students.some(id => id.equals(viewer))) {
+      return res.status(403).json({ error: req.t("errors.class_access_denied") });
+    }
 
-    if (
-      !classInfo.teachers.some(t => t.equals(user.userinfo_id))
-      && !classInfo.students.some(t => t.equals(user.userinfo_id))
-    ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
-    //todo: school logic
+    const post = await Comunication.findById(comunicationid).select('requiresConfirmation confirmationType responses');
+    if (!post) return res.status(404).json({ error: req.t("errors.comunication_not_found") });
+    if (!post.requiresConfirmation) return res.status(400).json({ error: req.t("errors.bad_request") });
+    const writing = post.confirmationType === 'message';
+    if (writing && (typeof message !== 'string' || !message.trim() || message.length > 300)) {
+      return res.status(400).json({ error: req.t("errors.comunication_reply_message_required") });
+    }
+    if (!writing && typeof state !== 'boolean') return res.status(400).json({ error: req.t("errors.comunication_reply_state_required") });
+    if (await ComunicationResponse.exists({ _id: { $in: post.responses }, user: viewer })) {
+      return res.status(400).json({ error: req.t("errors.comunication_reply_already_replied") });
+    }
 
-    const comunicationInfo = await Comunication.findOne({ _id: comunicationid }).populate({
-      path: 'responses',
-      populate: {
-        path: 'user'
-      },
-    });
-    if (!comunicationInfo) return res.status(404).json({ error: req.t("errors.comunication_not_found") });
-
-    // Update comunication (replace with actual Comunication model)
-    const { state, message } = req.body;
-    if (typeof state === "undefined" && (comunicationInfo.confirmationType ?? "accept") === "accept") return res.status(400).json({ error: req.t("errors.comunication_reply_state_required") });
-    if (typeof message === "undefined" && (comunicationInfo.confirmationType ?? "message") === "message") return res.status(400).json({ error: req.t("errors.comunication_reply_message_required") });
-    if (comunicationInfo.responses && comunicationInfo.responses.some(r => r.user.equals(user.userinfo_id))) return res.status(400).json({ error: req.t("errors.comunication_reply_already_replied") });
-
-    const newResponse = new ComunicationResponse({
-      user: user.userinfo_id,
-      state: state,
-      message: message,
+    const reply = await ComunicationResponse.create({
+      user: viewer,
+      ...(writing ? { message: message.trim() } : { state }),
       addedAt: new Date().toISOString(),
       editedAt: Date.now(),
     });
-    await newResponse.save();
 
-    comunicationInfo.responses ??= [];
-    comunicationInfo.responses.push(newResponse._id);
-
-    await comunicationInfo.save();
+    // A simultaneous reply or a changed question invalidates this snapshot.
+    // Only discard the new, unlinked reply if the database confirms a conflict.
+    const linked = await Comunication.updateOne({
+      _id: post._id,
+      requiresConfirmation: true,
+      confirmationType: post.confirmationType,
+      responses: post.responses,
+    }, { $push: { responses: reply._id } });
+    if (!linked.matchedCount) {
+      await ComunicationResponse.deleteOne({ _id: reply._id, user: viewer });
+      return res.status(409).json({ error: req.t("errors.request_responses.fail.reply_comunication") });
+    }
 
     res.json({ success: true });
   } catch {

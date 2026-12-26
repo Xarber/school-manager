@@ -6,6 +6,7 @@ const { Class } = require("../../models/Class");
 const paths = require('../paths.js');
 const { validateAudience, canViewLesson, visibleLesson } = require('../../examAudience');
 
+const { byId, inOrder } = require('../../legacyReferences');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -60,10 +61,11 @@ router.post(paths.dbGet, async (req, res) => {
       return res.json({ success: true, data: lessons.filter(visible).map(serialize) });
     }
 
-    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } }).populate('lessons').lean();
+    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } }).select('lessons').lean();
+    const items = await byId(Lesson, subjects.flatMap(subject => subject.lessons || []));
     const result = subjects.map(subject => ({
       subjectid: subject._id,
-      data: subject.lessons.filter(visible).map(serialize),
+      data: inOrder(subject.lessons || [], items).filter(visible).map(serialize),
     }));
 
     return res.json({ success: true, data: result });

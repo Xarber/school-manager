@@ -5,6 +5,7 @@ const { Class } = require("../../models/Class");
 const { UserInfo } = require('../../models/User');
 const paths = require('../paths.js');
 
+const { byId, inOrder } = require('../../legacyReferences');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -23,6 +24,7 @@ router.post(paths.dbGet, async (req, res) => {
     switch (true) {
       case !!homeworkid:
         subjectInfo = await Subject.findOne({ homework: homeworkid });
+        if (!subjectInfo) return res.status(404).json({ error: req.t("errors.subject_not_found") });
         classInfo = await Class.findOne({ subjects: subjectInfo._id });
         break;
       case !!subjectid:
@@ -60,13 +62,11 @@ router.post(paths.dbGet, async (req, res) => {
       return res.json({ success: true, data: [] });
     }
 
-    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } })
-      .populate('homework')
-      .lean();
-
+    const subjects = await Subject.find({ _id: { $in: classInfo.subjects } }).select('homework').lean();
+    const items = await byId(Homework, subjects.flatMap(subject => subject.homework || []));
     const result = subjects.map(subject => ({
       subjectid: subject._id,
-      data: subject.homework || []
+      data: inOrder(subject.homework || [], items),
     }));
 
     return res.json({ success: true, data: result });

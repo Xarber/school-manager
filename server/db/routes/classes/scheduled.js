@@ -27,36 +27,28 @@ router.post(paths.dbGet, async (req, res) => {
     classInfo = await Class.findOne({ subjects: subjectInfo._id });
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
 
-    lessonInfo = await Lesson.findOne({ _id: lessonid }).populate('schedule');
-    if (!lessonInfo) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
-
     const isTeacher = !user.parent && classInfo.teachers.some(t => t.equals(user.userinfo_id));
-    if (
-      !classInfo.students.some(t => t.equals(user.userinfo_id))
-      && !isTeacher
-    ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
+    if (!isTeacher && !classInfo.students.some(t => t.equals(user.userinfo_id))) {
+      return res.status(403).json({ error: req.t("errors.class_access_denied") });
+    }
 
+    lessonInfo = await Lesson.findById(lessonid).lean();
+    if (!lessonInfo) return res.status(404).json({ error: req.t("errors.lesson_not_found") });
     if (!lessonInfo.schedule || !canViewLesson(lessonInfo, user.userinfo_id, isTeacher)) return res.sendStatus(404);
 
-    //* Get schedule for lesson (users and teachers)
-    if (isTeacher) {
-      return res.json({ success: true, data: lessonInfo.schedule });
-    } else {
-      let data = lessonInfo.schedule.toObject();
-
-      // Filter out data.dates.students that are not the user
-      const excluded = data.exclude.some(id => String(id) === String(user.userinfo_id));
-      data.exclude = excluded ? [user.userinfo_id] : [];
-      data.dates = data.dates.map(date => {
-        const students = date.students.map(s => {
-          if (String(s) === String(user.userinfo_id)) return s;
-          return 1;
-        });
-        return { ...date, students };
-      });
-
-      return res.json({ success: true, data });
+    const data = await ScheduledLesson.findById(lessonInfo.schedule).lean();
+    if (!data) return res.sendStatus(404);
+    if (!isTeacher) {
+      // Preserve seat counts without returning any classmates' IDs.
+      const mine = id => String(id) === String(user.userinfo_id);
+      data.exclude = (data.exclude || []).filter(mine);
+      data.dates = data.dates.map(date => ({
+        ...date,
+        students: date.students.map(id => mine(id) ? id : 1),
+      }));
     }
+
+    return res.json({ success: true, data });
   } catch {
     res.status(500).json({ error: req.t("errors.request_responses.fail.get_schedule") });
   }

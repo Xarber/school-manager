@@ -3,7 +3,7 @@ const { UserInfo, UserData } = require('../../models/User');
 const { Class } = require('../../models/Class');
 const paths = require('../paths.js');
 
-const { memberFields } = require('../../legacyMigration');
+const { members, inOrder } = require('../../legacyReferences');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -16,7 +16,6 @@ router.post(paths.dbGet, async (req, res) => {
     const userInfo = await UserInfo.findOne({ _id: user.userinfo_id }).lean();
     if (!userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
-    // Fetch class info (replace with actual Class model)
     const classInfo = await Class.findOne({ _id: classid }).lean();
     if (!classInfo) return res.status(404).json({ error: req.t("errors.class_not_found") });
     if (
@@ -24,7 +23,9 @@ router.post(paths.dbGet, async (req, res) => {
         && !classInfo.teachers.some(t => t.equals(userInfo._id))
     ) return res.status(403).json({ error: req.t("errors.class_access_denied") });
 
-    await Class.populate(classInfo, { path: "teachers students", select: memberFields });
+    const roster = await members([...classInfo.teachers, ...classInfo.students]);
+    classInfo.teachers = inOrder(classInfo.teachers, roster);
+    classInfo.students = inOrder(classInfo.students, roster);
 
     res.json({ success: true, data: classInfo });
   } catch {

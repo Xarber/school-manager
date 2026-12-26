@@ -14,22 +14,23 @@ router.post(paths.dbGet, async (req, res) => {
     const user = req.user; // Assuming user is set by authentication middleware
     if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
 
-    let populate = ["userInfo"];
-    const userData = await UserData.findOne({ _id: user.userdata_id }).populate(populate).exec();
+    const userData = await UserData.findOne({ _id: user.userdata_id, userInfo: user.userinfo_id });
     if (!userData) return res.status(404).json({ error: req.t("errors.user_not_found") });
+
+    const result = userData.toObject();
+    result.userInfo = await UserInfo.findById(user.userinfo_id).lean();
+    if (!result.userInfo) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
     if (req.provider) {
       const record = await preferences(req.provider.client, userData.settings);
       const identity = await req.provider.client.userInfo();
       if (identity.sub !== req.provider.subject) return res.status(403).json({ error: 'Invalid identity' });
-      const result = userData.toObject();
       result.settings = record.data;
       result.name = [identity.given_name, identity.family_name].filter(Boolean).join(' ') || identity.name;
       result.userInfo = { ...result.userInfo, name: identity.given_name, surname: identity.family_name,
         email: identity.email, username: identity.preferred_username };
-      return res.json({ success: true, data: result });
     }
-    res.json({ success: true, data: userData });
+    res.json({ success: true, data: result });
   } catch {
     res.status(500).json({ error: req.t("errors.request_responses.fail.get_user") });
   }

@@ -1,11 +1,11 @@
 const express = require('express');
-const { UserData } = require('../models/User');
+const { UserData, UserInfo } = require('../models/User');
 const { Invitation } = require('../models/Invitation');
 const { Class } = require('../models/Class');
 const { invitationGenerate } = require('../idgenerator');
 const paths = require('./paths.js');
 
-const { memberFields } = require('../legacyMigration');
+const { members, inOrder } = require('../legacyReferences');
 const router = express.Router();
 
 router.post(paths.dbGet, async (req, res) => {
@@ -14,22 +14,36 @@ router.post(paths.dbGet, async (req, res) => {
         const user = req.user; // Assuming user is set by authentication middleware
         if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
 
-        const userData = await UserData.findOne({ _id: user.userdata_id }).populate(["userInfo"]).exec();
-        if (!userData) return res.status(404).json({ error: req.t("errors.user_not_found") });
+        const userData = await UserData.findOne({ _id: user.userdata_id, userInfo: user.userinfo_id }).select('classes').lean();
+        const viewer = await UserInfo.findById(user.userinfo_id).select('role').lean();
+        if (!userData || !viewer) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
         const { code } = req.body;
-        if (!code) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
+        if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
 
-        const invitation = await Invitation.findOne({ code: code.toUpperCase() }).populate("author", memberFields);
+        const invitation = await Invitation.findOne({ code: code.toUpperCase() }).lean();
         if (!invitation) return res.status(404).json({ error: req.t("errors.invitation_not_found") });
         if (invitation.maxUsage != -1 && invitation.used >= invitation.maxUsage) return res.status(400).json({ error: req.t("errors.invitation_expired") });
-        if (invitation.joinAs == 'teacher' && userData.userInfo.role == 'student') return res.status(403).json({ error: req.t("errors.invitation_teacher_student") });
+        if (invitation.joinAs === 'teacher' && !['teacher', 'admin'].includes(viewer.role)) return res.status(403).json({ error: req.t("errors.invitation_teacher_student") });
 
         switch (invitation.for) {
             case "class": {
-                const classInfo = await Class.findOne({ _id: invitation.targetid }).populate("teachers", memberFields).exec();
+                const classInfo = await Class.findById(invitation.targetid).select('name notes teachers students').lean();
                 if (!classInfo) return res.status(404).json({ error: req.t("errors.invitation_invalid") });
-                return res.json({ success: true, data: {_id: classInfo._id, for: invitation.for, joinAs: invitation.joinAs, name: classInfo.name, notes: classInfo.notes, teachers: classInfo.teachers, students: classInfo.students.length, author: {name: invitation.author.name, surname: invitation.author.surname}} });
+                const people = await members([...classInfo.teachers, invitation.author]);
+                const author = people.get(String(invitation.author));
+                if (!author) return res.status(404).json({ error: req.t("errors.invitation_invalid") });
+
+                return res.json({ success: true, data: {
+                    _id: classInfo._id,
+                    for: invitation.for,
+                    joinAs: invitation.joinAs,
+                    name: classInfo.name,
+                    notes: classInfo.notes,
+                    teachers: inOrder(classInfo.teachers, people),
+                    students: classInfo.students.length,
+                    author: { name: author.name, surname: author.surname },
+                } });
             }
             default:
                 return res.status(500).json({ error: req.t("errors.invitation_not_supported") });
@@ -93,7 +107,7 @@ router.post(paths.dbDelete, async (req, res) => {
         if (!userData) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
         const { code } = req.body;
-        if (!code) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
+        if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
 
         const invitation = await Invitation.findOne({ code: code.toUpperCase() });
         if (!invitation) return res.status(404).json({ error: req.t("errors.invitation_not_found") });
@@ -114,15 +128,16 @@ router.post(paths.dbUpdate, async (req, res) => {
         const user = req.user; // Assuming user is set by authentication middleware
         if (!user) return res.status(401).json({ error: req.t("errors.not_authenticated") });
 
-        const userData = await UserData.findOne({ _id: user.userdata_id }).populate(["userInfo"]).exec();
-        if (!userData) return res.status(404).json({ error: req.t("errors.user_not_found") });
+        const userData = await UserData.findOne({ _id: user.userdata_id, userInfo: user.userinfo_id }).select('classes').lean();
+        const viewer = await UserInfo.findById(user.userinfo_id).select('role').lean();
+        if (!userData || !viewer) return res.status(404).json({ error: req.t("errors.user_not_found") });
 
         const { code } = req.body;
-        if (!code) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
+        if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ error: req.t("errors.invitation_code_required") });
 
         const invitation = await Invitation.findOne({ code: code.toUpperCase() });
         if (!invitation) return res.status(404).json({ error: req.t("errors.invitation_not_found") });
-        if (invitation.joinAs == 'teacher' && userData.userInfo.role == 'student') return res.status(403).json({ error: req.t("errors.invitation_teacher_student") });
+        if (invitation.joinAs === 'teacher' && !['teacher', 'admin'].includes(viewer.role)) return res.status(403).json({ error: req.t("errors.invitation_teacher_student") });
 
         switch (invitation.for) {
             case "class": {
