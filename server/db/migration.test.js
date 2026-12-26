@@ -3,12 +3,10 @@ const test = require('node:test');
 const { randomBytes } = require('node:crypto');
 const { once } = require('node:events');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
+const { sourceRecords } = require('./testLegacy');
 const { createApp } = require('../index');
 const { UserInfo, UserData } = require('./models/User');
 const { Account } = require('./models/Account');
-const { Debug } = require('./models/Debug');
 const { Class } = require('./models/Class');
 const { Lesson } = require('./models/Lesson');
 const { Subject } = require('./models/Subject');
@@ -23,21 +21,6 @@ const opaque = () => randomBytes(32).toString('hex');
 const origin = 'https://app.example.test';
 const identity = { sub: 'synthetic', email: 'sample@example.test', email_verified: true,
     given_name: 'Sample', family_name: 'Student', preferred_username: 'learner' };
-
-async function sourceRecords() {
-    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
-    const common = { ...dates, userid: 'legacy-id' };
-    const account = await Account.create(common);
-    const info = await UserInfo.create({ ...common, name: 'Previous', surname: 'Name', email: identity.email });
-    const lesson = await Lesson.create({ ...dates, title: 'Geometry', description: 'Circles', teacher: info.id,
-        date: '2027-01-08', time: '10:00' });
-    const subject = await Subject.create({ ...dates, name: 'Mathematics', lessons: [lesson.id], maxgrade: 10 });
-    const group = await Class.create({ ...dates, students: [info.id], subjects: [subject.id], name: 'Group 3' });
-    const user = await UserData.create({ ...common, userInfo: info.id, settings: { theme: 'dark', activeClassId: group.id },
-        classes: [group.id] });
-    await Debug.create(common);
-    return { account, info, lesson, subject, group, user };
-}
 
 async function start(t) {
     // Use an isolated loopback database and synthetic issuer. No .env file is read.
@@ -221,10 +204,7 @@ test('email reauthorization pauses protected reads and can recover only for the 
 });
 
 test('legacy OTP proves ownership, migrates once and keeps class, member and assignment IDs', async t => {
-    const mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.1' } });
-    t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
-    await mongoose.connect(mongo.getUri(), { dbName: 'migration-test' });
-    const { account, user, info, group, lesson } = await sourceRecords();
+    const { account, user, info, group, lesson } = await sourceRecords(t, identity.email);
     const { call, begin, service, client, log } = await start(t);
     await assert.rejects(accountFor(service, client, identity), { status: 409 });
     const email = identity.email;
@@ -287,10 +267,7 @@ test('interrupted imports keep IDs, avoid unintended staff grants and publish co
     const { Invitation } = require('./models/Invitation');
     const { ScheduledLesson } = require('./models/Scheduled');
     const { Material } = require('./models/Material');
-    const mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.1' } });
-    t.after(async () => { await mongoose.disconnect(); await mongo.stop(); });
-    await mongoose.connect(mongo.getUri(), { dbName: 'resume-migration-test' });
-    const { account, info, group, lesson, subject } = await sourceRecords();
+    const { account, info, group, lesson, subject } = await sourceRecords(t, identity.email);
     const { service, client } = await start(t);
     const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
     await UserInfo.updateOne({ _id: info.id }, { role: 'teacher' });

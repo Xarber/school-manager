@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const assert = require("node:assert/strict");
+const en = require("../../locales/en.json");
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const text = (page, value) => page.getByText(value, { exact: true });
+const field = (page, name) => page.getByRole("textbox", { name, exact: true });
+
+const directory = process.env.SCHOOL_EXPORT || "dist";
+const desktop = { width: 1366, height: 830 };
+const mobile = { width: 390, height: 844 };
+
+async function openPage(browser, viewport = desktop, preferences = {}) {
+    const page = await browser.newPage({
+        viewport, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB", ...preferences,
+    });
+    page.setDefaultTimeout(10000);
+    return page;
+}
+
+async function readyWorker(page) {
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 45_000 });
+    const paths = await page.evaluate(async () => {
+        const cache = (await caches.keys()).find(value => value.startsWith("school-manager-shell-"));
+        if (!cache) return [];
+        const entries = await (await caches.open(cache)).keys();
+        return entries.map(item => new URL(item.url).pathname + new URL(item.url).search);
+    });
+    assert.ok(paths.includes("/index.html") && paths.includes("/manifest.webmanifest"));
+    assert.ok(!paths.some(path => path.includes("?") || /^\/(api|welcome|profile|passkeys|registry)\//.test(path)));
+}
+
+async function signIn(env, actor, viewport, preferences) {
+    env.select(actor);
+    const page = await openPage(env.browser, viewport, preferences);
+    await page.goto(env.site + "/welcome/account/login");
+    await button(page, en.welcome.account.migration.entry).waitFor();
+    await button(page, "Continue with X-Center ID").click();
+    await page.waitForURL(env.site + "/welcome/account/loggedin");
+    await button(page, en.commonActions.next).click();
+    await page.waitForURL(env.site + "/profile");
+    await text(page, "Sample " + actor.subject).waitFor();
+    await text(page, "@" + actor.subject).waitFor();
+    return page;
+}
+
+async function confirm(page, name, prompt) {
+    await button(page, name).click();
+    await text(page, prompt).waitFor();
+    await button(page, name).click();
+}
+
+async function assign(env, actor, theme) {
+    const { data } = await env.admin.request("management/directory", { kind: "accounts", query: actor.subject });
+    const principal = data.find(item => item.id === actor.id);
+    assert.ok(principal);
+    await env.admin.request("management/theme", { ...principal, theme });
+}
+
+const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
+
+module.exports = { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, confirm, assign, tab };

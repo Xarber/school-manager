@@ -93,6 +93,8 @@ jobs:
         if: github.ref_name != 'development'
         run: node scripts/ci/screenshots.js --release
       - name: Include captures and exercise the final PWA
+        env:
+          MONGOMS_VERSION: '8.2.1'
         run: |
           npm run export:web
           npm run test:web

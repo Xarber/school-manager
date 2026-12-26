@@ -47,6 +47,30 @@ function testCertificate() {
     return { key: data[0], cert: data[1], pin: crypto.createHash("sha256").update(publicKey).digest("base64") };
 }
 
+// Exercise the service SDK's transfer contract on memory-only files. No
+// upload, download, document extraction or cleanup may use a real bucket.
+function fileStore() {
+    const bytes = new Map();
+    const read = id => {
+        assert.ok(bytes.has(id), "Missing test file");
+        return bytes.get(id);
+    };
+    return {
+        transfers: { start: async () => ({ id: crypto.randomUUID() }), cancel: async () => {} },
+        async uploadChunks(file, get, transfer) {
+            const id = transfer.id;
+            bytes.set(id, Buffer.from(get(0, file.size), "base64"));
+            return { id };
+        },
+        async get(id) {
+            const data = read(id);
+            return { id, size: data.length, sha256: crypto.createHash("sha256").update(data).digest("hex") };
+        },
+        download: async id => new Response(read(id)),
+        delete: async id => { bytes.delete(id); },
+    };
+}
+
 async function classroom(t) {
     // Set before loading the API modules. Never load a local server .env.
     delete process.env.MONGODB_URI;
@@ -54,11 +78,12 @@ async function classroom(t) {
     delete process.env.SCHOOL_ADMIN_SUBJECTS;
     Object.assign(process.env, {
         NODE_ENV: "test", XCENTER_CLIENT_ID: client, XCENTER_WEB_ORIGINS: site, XCENTER_REDIRECT_URI: callback,
-        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false",
+        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false", ALLOW_UPLOADS: "true",
     });
     const { fixture } = require("../../../server/db/testApi");
     const { createApp } = require("../../../server");
     const { service, classroom, mailbox, add } = await fixture(t);
+    service.files = fileStore();
     const group = await classroom();
     const { teacher, alice, bob, classid, subjectid } = group;
     const admin = await add("office", "admin");
@@ -125,13 +150,29 @@ async function classroom(t) {
     };
     const handler = createApp({
         identity: {
+            service,
             serviceRecords: async () => service.records,
             userClient: async access => grants.get(access).client,
             oidc: async () => issuer,
         },
         sendMail: async message => mailbox.push(message),
     });
-    return { handler, group, events, lessonid, admin, mailbox, select(actor) {
+    async function legacy() {
+        const { sourceRecords } = require("../../../server/db/testLegacy");
+        const { container } = require("../../../server/db/testContainer");
+        const profile = { sub: "migrant", email: "legacy@example.test", email_verified: true,
+            given_name: "New", family_name: "Identity", preferred_username: "learner" };
+        const { info, group, lesson } = await sourceRecords(t, profile.email);
+        selected = {
+            profile, member: info.id, subject: profile.sub,
+            client: { ...container(), userInfo: async () => profile,
+                accountOverview: alice.client.accountOverview, avatar: alice.client.avatar },
+        };
+        people.push(selected);
+        return { email: profile.email, classid: group.id, lessonid: lesson.id };
+    }
+
+    return { handler, group, events, lessonid, admin, mailbox, legacy, select(actor) {
         assert.ok(people.includes(actor));
         selected = actor;
     } };

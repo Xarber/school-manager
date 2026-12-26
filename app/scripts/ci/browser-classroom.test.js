@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
+const { PDFDocument } = require("pdf-lib");
+const { lab } = require("./browser-lab");
+const { accessibility } = require("./browser-quality");
+const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
+const { trash, register, management, planner, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
+
+const back = page => page.getByRole("link", { name: /back$/ }).click();
+const prompt = (template, name) => template.replace("%{name}", name);
+
+test("teachers can recover a subject and class without refetching deleted records", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.teacher);
+    const denied = [];
+    page.on("response", response => {
+        const path = new URL(response.url()).pathname;
+        if (path.startsWith("/api/classes/") && path.endsWith("/get") && [403, 404].includes(response.status())) {
+            denied.push(path);
+        }
+    });
+    await button(page, "Group 4 Active").click();
+    await button(page, "Subjects 1 subject").click();
+    await button(page, /^Art Sample/).click();
+    await confirm(page, trash.subjects, prompt(trash.itemPrompt, "Art"));
+    await text(page, trash.errors.TIMETABLE).waitFor();
+    await button(page, "Cancel").click();
+    await button(page, "Add subject").click();
+    await field(page, "Subject Name").fill("Chemistry");
+    await button(page, "Create").click();
+    await button(page, /^Chemistry Sample/).click();
+    await button(page, trash.subjects).waitFor();
+    await accessibility(page, "Edit subject");
+    await confirm(page, trash.subjects, prompt(trash.itemPrompt, "Chemistry"));
+    await button(page, "Add subject").waitFor();
+    assert.equal(await button(page, /^Chemistry Sample/).count(), 0);
+    await back(page);
+    await button(page, trash.deletedItems).click();
+    await confirm(page, trash.restore, prompt(trash.restorePrompt, "Chemistry"));
+    await text(page, trash.empty).waitFor();
+    await button(page, "Subjects 2 subjects").waitFor();
+    await confirm(page, trash.classes, prompt(trash.classPrompt, "Group 4"));
+    await button(page, "Manage or join classes").click();
+    await button(page, trash.deletedClasses).click();
+    await confirm(page, trash.restore, prompt(trash.restorePrompt, "Group 4"));
+    await text(page, trash.empty).waitFor();
+    await button(page, "Group 4 Active").click();
+    await button(page, "Subjects 2 subjects").click();
+    await button(page, /^Chemistry Sample/).waitFor();
+    assert.deepEqual(denied, []);
+});
+
+test("grades and attendance are private until the student approves a specific family member", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob } = env.group;
+    const staff = await signIn(env, teacher);
+    await tab(staff, "Registry");
+    await button(staff, "Add grade").click();
+    await button(staff, "Sample first @first").click();
+    await button(staff, "Choose a subject").click();
+    await staff.getByRole("radio", { name: "Art", exact: true }).click();
+    await button(staff, "Add grade").click();
+    await field(staff, "Assessment title").fill("Drawing");
+    const grade = field(staff, "Grade out of 10");
+    await grade.fill("11");
+    assert.ok(await button(staff, "Publish grade").isDisabled());
+    await grade.fill("8");
+    await confirm(staff, "Publish grade", register.publishPrompt);
+    await text(staff, "Drawing · 8 / 10").waitFor();
+    await back(staff);
+    await button(staff, register.attendance).click();
+    await button(staff, register.present).first().click();
+    await button(staff, register.late).last().click();
+    await accessibility(staff, "Attendance changes");
+    await confirm(staff, "Save changes (2)", register.marksPrompt);
+    await text(staff, "Saved").waitFor();
+
+    const student = await signIn(env, alice, mobile);
+    await tab(student, "Registry");
+    await button(student, /^Grades See/).click();
+    await button(student, "Choose a subject").click();
+    await student.getByRole("radio", { name: "Art", exact: true }).click();
+    await field(student, "Target average out of 10").fill("9");
+    await field(student, register.first).fill("9");
+    await text(student, "Next grade · 10 / 10").waitFor();
+    await text(student, "Two equal grades · 9.5 / 10 each").waitFor();
+    await text(student, "Second grade needed · 10 / 10").waitFor();
+    await accessibility(student, "Grade goal");
+    assert.equal(await button(student, "Edit grade").count(), 0);
+    await back(student);
+    await button(student, register.attendance).click();
+    await student.getByText(/· Present$/).waitFor();
+    assert.doesNotMatch(await student.locator("body").innerText(), /second|Late/);
+
+    const other = await signIn(env, bob);
+    await tab(other, "Registry");
+    await button(other, /^Grades/).click();
+    await text(other, register.noGrades).waitFor();
+    assert.doesNotMatch(await other.locator("body").innerText(), /Drawing|first/);
+    await back(other);
+    await button(other, register.attendance).click();
+    await other.getByText(/· Late$/).waitFor();
+    assert.doesNotMatch(await other.locator("body").innerText(), /first|Present/);
+
+    const openFamily = async page => {
+        await tab(page, "Profile");
+        await button(page, /^Family, access/).click();
+        await button(page, family.title).click();
+    };
+    await openFamily(student);
+    await openFamily(other);
+    await button(student, family.generate).click();
+    const invitation = student.getByText(/^[A-F0-9]{24}$/);
+    await field(other, family.code).fill(await invitation.innerText());
+    await button(other, family.request).click();
+    await button(other, family.decline).waitFor();
+    assert.equal(await button(other, family.report).count(), 0);
+
+    await button(student, commonActions.refresh).click();
+    await button(student, "Group 4").click();
+    await confirm(student, family.approve, prompt(family.confirm, "Sample second @second"));
+    await button(student, family.revoke).waitFor();
+    await button(other, commonActions.refresh).click();
+    await button(other, family.report).click();
+    await text(other, "Drawing · 8 / 10").waitFor();
+    await other.getByText(/· Present$/).waitFor();
+    assert.equal(await button(other, "Edit grade").count(), 0);
+
+    await confirm(student, family.revoke, family.stop);
+    await text(student, family.empty).waitFor();
+    await button(other, commonActions.refresh).first().click();
+    await text(other, family.empty).waitFor();
+    assert.doesNotMatch(await other.locator("body").innerText(), /Drawing|Present/);
+});
+
+test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
+    const env = await lab(t, directory);
+    const office = await signIn(env, env.admin);
+    await button(office, /^Family, access/).click();
+    await button(office, management.adminTitle).click();
+    await button(office, management.accounts).click();
+    const theme = management.theme;
+    const choose = async name => {
+        await field(office, management.filter).fill(name);
+        await button(office, "Search").click();
+        await office.getByRole("heading", { name, exact: true }).waitFor();
+        await button(office, theme.title + " " + theme.none).click();
+        await confirm(office, theme.rainbow, prompt(theme.rainbowPrompt, name));
+    };
+    await choose("first");
+    await button(office, theme.title + " " + theme.rainbow).waitFor();
+    await choose("second");
+    await text(office, theme.taken).waitFor();
+    assert.equal((await env.group.bob.request("account/get")).data.themeGrant, null);
+    await accessibility(office, "Administration");
+});
+
+test("a private edit survives disconnect, conflict review and remote device sign-out", async t => {
+    const env = await lab(t, directory);
+    const { alice } = env.group;
+    // The issuer's dialog follows the dark OS even when the planner has a light appearance.
+    await assign(env, alice, "rainbow");
+    const one = await signIn(env, alice, mobile, { isMobile: true, hasTouch: true, colorScheme: "dark" });
+    await readyWorker(one);
+    await tab(one, "Registry");
+    await button(one, /^My planner /).click();
+    await button(one, "Homework").waitFor();
+    await one.context().setOffline(true);
+    await button(one, "Homework").click();
+    await field(one, "Title").fill("Linear perspective");
+    await button(one, "Choose a subject").click();
+    await one.getByRole("radio", { name: "Art", exact: true }).click();
+    await button(one, "Save").click();
+    await text(one, planner.pending).waitFor();
+    await one.reload();
+    await text(one, "Linear perspective").waitFor();
+    await text(one, planner.pending).waitFor();
+    const update = (page, status) => page.waitForResponse(response =>
+        response.url() === env.api + "/api/personal/update" && response.status() === status);
+    const resumed = update(one, 200);
+    await one.context().setOffline(false);
+    await resumed;
+    await text(one, planner.pending).waitFor({ state: "hidden" });
+    await button(one, "Open").click();
+    await field(one, "Title").waitFor();
+
+    const two = await signIn(env, alice);
+    await tab(two, "Registry");
+    await button(two, /^My planner /).click();
+    await text(two, "Linear perspective").waitFor();
+    await button(two, "Open").click();
+    await field(two, "Title").fill("Desk copy");
+    const saved = update(two, 200);
+    await button(two, "Save").click();
+    await saved;
+    await field(one, "Title").fill("Phone copy");
+    const rejected = update(one, 409);
+    await button(one, "Save").click();
+    await rejected;
+    await text(one, planner.review).waitFor();
+    await tab(one, "Profile");
+    await button(one, "Settings").click();
+    await button(one, /^Manage account/).click();
+    await button(one, accountSync.review).click();
+    await one.getByText(/^Desk copy ·/).waitFor();
+    await one.getByText(/^Phone copy ·/).waitFor();
+    await accessibility(one, "Account conflict comparison");
+    await confirm(one, accountSync.localChoice, accountSync.replace);
+    await text(one, accountSync.inSync).waitFor();
+    await two.reload();
+    await text(two, "Phone copy").waitFor();
+    await button(one, accountSync.devices).click();
+    await confirm(one, accountSync.revoke, accountSync.revokeConfirm);
+    await button(one, accountSync.revoke).waitFor({ state: "hidden" });
+    await two.reload();
+    await text(two, "Session expired").waitFor();
+    assert.doesNotMatch(await two.locator("body").innerText(), /Phone copy|Desk copy/);
+});
+
+async function download(page, label) {
+    const [item] = await Promise.all([page.waitForEvent("download"), button(page, label).click()]);
+    assert.equal(await item.failure(), null);
+    return readFile(await item.path());
+}
+
+test("a class PDF downloads intact and supports saved summaries and printable exercises", async t => {
+    const env = await lab(t, directory);
+    const blank = await env.browser.newPage();
+    await blank.setContent("<p>Light rays meet at the vanishing point. Parallel lines in the real world appear to converge on a horizon line.</p>"
+        + "<p>Perspective drawing can show depth on a flat sheet of paper.</p>");
+    const source = await blank.pdf();
+    await blank.close();
+    const staff = await signIn(env, env.group.teacher);
+    await tab(staff, "Registry");
+    await button(staff, "Resources").click();
+    await button(staff, library.add).click();
+    await button(staff, library.file).click();
+    const [chooser] = await Promise.all([staff.waitForEvent("filechooser"), button(staff, library.choose).click()]);
+    await chooser.setFiles({ name: "perspective.pdf", mimeType: "application/pdf", buffer: source });
+    await button(staff, "perspective.pdf").waitFor();
+    await field(staff, "Title").fill("Vanishing points");
+    await button(staff, "Publish").click();
+    const item = page => button(page, /^Vanishing points /);
+    await item(staff).waitFor();
+
+    const student = await signIn(env, env.group.alice, mobile);
+    await tab(student, "Registry");
+    await button(student, "Resources").click();
+    await item(student).click();
+    assert.equal(await button(student, "Remove").count(), 0);
+    assert.ok(source.equals(await download(student, library.download)));
+    await button(student, study.fromPdf).click();
+    const notes = await field(student, study.source).inputValue();
+    assert.match(notes, /a flat sheet of paper/);
+    await button(student, study.generate).click();
+    assert.match(await field(student, study.summary).inputValue(), /Light rays/);
+    await button(student, study.save).click();
+    await button(student, study.saved).waitFor();
+    await button(student, /^Activity /).click();
+    await student.getByRole("radio", { name: study.exercise }).click();
+    await button(student, study.generate).click();
+    const sheet = await field(student, study.exercise).inputValue();
+    assert.match(sheet, /1\..*2\..*3\./s);
+    await accessibility(student, "Worksheet preview");
+    const pdf = await PDFDocument.load(await download(student, study.download));
+    assert.equal(pdf.getTitle(), "Vanishing points");
+    assert.ok(pdf.getPageCount() > 0);
+    await item(staff).click();
+    await confirm(staff, "Remove", library.remove);
+    await text(staff, library.empty).waitFor();
+    await button(student, "Refresh").click();
+    await text(student, library.empty).waitFor();
+});
+
+test("legacy mail verification links to X-Center ID without changing the existing lesson URL", async t => {
+    const env = await lab(t, directory);
+    const source = await env.legacy();
+    const page = await openPage(env.browser);
+    const { migration, auth } = welcome.account;
+    await page.goto(env.site + "/welcome/account/login");
+    await button(page, migration.entry).click();
+    await field(page, auth.input.email.title).fill(source.email);
+    await button(page, migration.send).click();
+    await field(page, auth.input.otp.title).waitFor();
+    assert.equal(env.mailbox.length, 1);
+    const code = env.mailbox[0].text.match(/\b\d{6}\b/);
+    assert.ok(code);
+    await field(page, auth.input.otp.title).fill(code[0]);
+    await button(page, commonActions.next).click();
+    await text(page, migration.linkTitle).waitFor();
+    await button(page, "Continue with X-Center ID").click();
+    await page.waitForURL(env.site + "/welcome/account/loggedin");
+    await button(page, commonActions.next).click();
+    await page.waitForURL(env.site + "/profile");
+    await text(page, "New Identity").waitFor();
+    await text(page, "@learner").waitFor();
+    await button(page, "Group 3 Active").waitFor();
+    assert.doesNotMatch(await page.locator("body").innerText(), /Previous Name|Session expired/);
+    await button(page, "Settings").click();
+    await button(page, /Manage account & data/).click();
+    const sheet = page.getByRole("dialog");
+    await text(sheet, "New Identity").first().waitFor();
+    await text(sheet, "@learner").first().waitFor();
+    await sheet.getByText("512 KB of 10 MB").first().waitFor();
+    await page.goto(env.site + "/registry/lessons/" + source.lessonid);
+    await text(page, "Circles").waitFor();
+    await text(page, "Mathematics").first().waitFor();
+});
