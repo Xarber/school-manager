@@ -5,6 +5,7 @@ const { z } = require('zod');
 const { validateAudience, needsLiveAccess } = require('../../examAudience');
 const { membership, itemAccess, present, children } = require('../../classAccess');
 const { validateSlots } = require('./bookings');
+const { standardPeriods } = require('../../timetable');
 const { advance } = require('../../bookingPolicy');
 const { memberName } = require('../../principals');
 const { readPrivate } = require('../../privateData');
@@ -164,6 +165,7 @@ router.post('/classes/update', endpoint(async req => {
     const next = { ...root.data, ...stamped(root.data, req.body, principal.id) };
     if (req.body.name !== undefined) next.name = text(req.body.name, 30);
     if (req.body.notes !== undefined) next.notes = z.array(z.string().max(500)).max(30).parse(req.body.notes);
+    if (req.body.standardPeriods !== undefined) next.standardPeriods = standardPeriods(req.body.standardPeriods);
     if (req.body.schedule !== undefined) {
         const subjects = await children(service, root, 'subjects');
         next.schedule = validateWeek(req.body.schedule, subjects.filter(item => !item.data.archived).map(item => item.id));

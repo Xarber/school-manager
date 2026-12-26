@@ -452,3 +452,7 @@ On macOS, 82 server tests passed against isolated records with 88.8% changed lin
 ### Class records on demand
 
 The nested provider test in `app/tests/agenda-hooks.test.cjs` reproduced eight unnecessary class and personal API reads on a synthetic profile. It now observes zero from those providers. It exercises shared subscriptions, account changes, schedule-only and board-only reads, focus loss and a class change with the previous screen still mounted. The directory on the real Profile screen has its own class list. A separate browser regression covers that distinction in the next production export. The local 226-test client run passed with 89.2% changed lines and 83.9% changed branches. TypeScript and Expo lint passed on macOS.
+
+### Standard school periods
+
+The server test for empty templates initially found the field missing. The revised code passed 83 isolated API tests including permission, overlap, outdated revision, independent clearing and same-revision publication. The 228 client tests passed, including legacy seconds, separate weekday hours, atomic assignments, removed subjects, offline edit serialization and draft selection. Local changed-line and changed-branch coverage measured 88.88% and 78.94% on the server and 89.38% and 84.08% in the app. TypeScript and Expo lint passed without warnings after removing one unused type import. Browser interaction and physical picker evidence are separate.

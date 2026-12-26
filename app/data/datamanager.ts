@@ -132,7 +132,10 @@ const defaultClassData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type ClassData = typeof defaultClassData & { _revision?: number };
+export type ClassData = typeof defaultClassData & {
+    _revision?: number;
+    standardPeriods?: StandardPeriod[];
+};
 
 const defaultScheduleHour = {
     subjects: [] as string[] | SubjectData[], // _id rel
@@ -148,6 +151,7 @@ const defaultWeekSchedule = {
     editedAt: 0 as number
 };
 export type WeekSchedule = typeof defaultWeekSchedule;
+export type StandardPeriod = Pick<ScheduleHour, "startTime" | "endTime"> & { days: WeekSchedule["day"][] };
 
 const defaultSubjectData = {
     _id: "" as string,

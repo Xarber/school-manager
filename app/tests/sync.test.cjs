@@ -126,6 +126,10 @@ test("preference drafts preserve up-to-date profile and class membership on refr
     const subject = api.updatePayload("/api/classes/subjects", { subjectid: "a" },
         { ...body, teacher: ["me"], homework: ["peer"], lessons: ["private"] });
     assert.deepEqual(Object.keys(subject).sort(), ["name", "subjectid", "teacher"]);
+    const times = [{ startTime: "08:00", endTime: "09:00", days: [0, 3] }];
+    const change = api.updatePayload(path, { classid: "a" }, { standardPeriods: times, students: ["peer"], schedule: [] });
+    assert.deepEqual(Object.keys(change).sort(), ["classid", "schedule", "standardPeriods"]);
+    assert.equal(api.overlayDraft({}, { path, body: change, revision: 3 }).standardPeriods, times);
 });
 
 test("a sync pause between dispatch and upload keeps private edits for later", async () => {

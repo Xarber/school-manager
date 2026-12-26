@@ -1,4 +1,4 @@
-import type { ScheduleHour, WeekSchedule } from "@/data/datamanager";
+import type { ScheduleHour, StandardPeriod, WeekSchedule } from "@/data/datamanager";
 
 type Original = Pick<ScheduleHour, "startTime" | "endTime">;
 
@@ -65,17 +65,16 @@ export function addPeriods(week: WeekSchedule[], days: WeekSchedule["day"][], pe
 
 // Offer times already in use on another day. Legacy seconds are not
 // meaningful for school periods, and may vary between stored entries.
-export function familiarTimes(week: WeekSchedule[], day: WeekSchedule["day"]) {
+export function familiarTimes(week: WeekSchedule[], day: WeekSchedule["day"], templates: StandardPeriod[] = []) {
     const busy = week.find(entry => entry.day === day)?.hours ?? [];
     const choices = new Map<string, Original>();
-    for (const { hours } of week) {
-        for (const period of hours) {
-            const startTime = period.startTime.slice(0, 5);
-            const endTime = period.endTime.slice(0, 5);
-            if (startTime >= endTime || busy.some(slot =>
-                startTime < slot.endTime.slice(0, 5) && endTime > slot.startTime.slice(0, 5))) continue;
-            choices.set(startTime + "-" + endTime, { startTime, endTime });
-        }
+    const standard = templates.filter(period => period.days.includes(day));
+    for (const period of [...standard, ...week.flatMap(entry => entry.hours)]) {
+        const startTime = period.startTime.slice(0, 5);
+        const endTime = period.endTime.slice(0, 5);
+        if (startTime >= endTime || busy.some(slot =>
+            startTime < slot.endTime.slice(0, 5) && endTime > slot.startTime.slice(0, 5))) continue;
+        choices.set(startTime + "-" + endTime, { startTime, endTime });
     }
     return [...choices.values()].sort((a, b) => a.startTime.localeCompare(b.startTime));
 }

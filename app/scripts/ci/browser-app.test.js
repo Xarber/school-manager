@@ -972,3 +972,34 @@ test("two offline tabs see each other's lessons without losing edits or stale fo
     await peer.goto(site + "/home");
     for (const title of ["Parallel lines", "Bisectors"]) await text(peer, title).first().waitFor();
 });
+
+test("a guest can cancel a period then fill and reopen a week without the network", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });
+    const week = en.weekPlan;
+    await page.goto(site + "/home");
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    await button(page, en.agenda.addSubject).first().click();
+    await field(page, "Subject Name").fill("Music");
+    await button(page, "Create").click();
+    await page.waitForURL(site + "/home");
+    await page.goto(site + "/registry/schedule");
+    await button(page, week.title).first().click();
+    await button(page, week.add).click();
+    await button(page, en.commonActions.cancel).click();
+    assert.ok(await button(page, week.save).isDisabled());
+    await button(page, week.add).click();
+    await button(page, week.apply).click();
+    await button(page, /^Day /).click();
+    await page.getByRole("radio", { name: "Wednesday" }).click();
+    await page.getByRole("checkbox", { name: /Free period/ }).click();
+    await layout(page, "Guest week planner");
+    await button(page, week.save).click();
+    await page.waitForURL(site + "/registry/schedule");
+    await page.reload();
+    await button(page, week.title).first().click();
+    await button(page, /^Day /).click();
+    await page.getByRole("radio", { name: "Wednesday" }).click();
+    await text(page, /08:00 – 09:00 · Music/).first().waitFor();
+});

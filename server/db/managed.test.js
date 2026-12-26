@@ -333,3 +333,38 @@ test('weekly schedules use class subjects, reject overlaps and never replace a n
     await teacher.request('classes/update', change([]), 409);
     assert.equal((await alice.request('classes/get', { classid })).data.schedule[0].hours.length, 2);
 });
+
+test('only teachers can save standard periods and a week in one revision', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, classid, subjectid } = await classroom();
+    const read = async actor => (await actor.request('classes/get', { classid })).data;
+    const initial = await read(teacher);
+    assert.deepEqual(initial.standardPeriods, []);
+    const first = { startTime: '08:00', endTime: '08:55', days: [1, 2, 4] };
+    const next = { startTime: '09:00', endTime: '09:55', days: [1, 2, 3] };
+    const schedule = [{ day: 1, hours: [{ startTime: '08:00', endTime: '08:55', subjects: [subjectid] }] }];
+    const save = standardPeriods => ({
+        classid, _mutation: randomUUID(), _revision: initial._revision, schedule, standardPeriods,
+    });
+    const path = 'classes/update';
+    await alice.request(path, save([first]), 403);
+    for (const invalid of [
+        [{ ...first, days: [] }], [{ ...first, days: [7] }], [{ ...first, days: [1, 1] }],
+        [{ ...first, startTime: '25:01' }], [{ ...first, endTime: first.startTime }],
+        [first, { ...next, startTime: '08:54' }], [first, { ...first, days: [3] }],
+    ]) await teacher.request(path, save(invalid), 400);
+    assert.equal((await read(teacher))._revision, initial._revision);
+
+    const other = { startTime: '08:15', endTime: '09:15', days: [0] };
+    const saved = await teacher.request(path, save([next, first, other]));
+    assert.deepEqual(saved.data.standardPeriods, [first, other, next]);
+    assert.deepEqual((await read(teacher)).standardPeriods, [first, other, next]);
+    assert.equal((await read(alice)).standardPeriods, undefined);
+    assert.deepEqual((await read(alice)).schedule[0].hours, schedule[0].hours);
+    await teacher.request(path, save([]), 409);
+
+    // Clearing the template never removes a published class.
+    const cleared = await teacher.request(path, { classid, _revision: saved.revision, standardPeriods: [] });
+    assert.deepEqual(cleared.data.standardPeriods, []);
+    assert.deepEqual(cleared.data.schedule[0].hours, schedule[0].hours);
+});

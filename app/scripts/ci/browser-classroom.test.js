@@ -724,3 +724,43 @@ test("the class directory, Registry and homework load only their visible lists",
     await text(page, "Art history").first().waitFor();
     assert.deepEqual([...reads].sort(), ["homework", "lessons", "scheduled", "subjects"]);
 });
+
+test("a teacher copies standard hours, fills the week and preserves an existing class", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid, subjectid } = env.group;
+    const week = require("../../locales/en.json").weekPlan;
+    const staff = await signIn(env, teacher);
+    await tab(staff, "Registry");
+    await button(staff, "Schedule").click();
+    await button(staff, week.title).click();
+    await button(staff, /^Use times from/).click();
+    await button(staff, /^08:00 – 09:00/).click();
+    await staff.getByRole("checkbox", { name: "Monday", exact: true }).click();
+    await button(staff, week.apply).click();
+    await button(staff, /^Day /).click();
+    await staff.getByRole("radio", { name: "Tuesday" }).click();
+    await text(staff, /Already scheduled/).first().waitFor();
+    assert.equal(await staff.getByRole("checkbox", { name: /08:00/ }).count(), 0);
+    await button(staff, /^Day /).click();
+    await staff.getByRole("radio", { name: "Monday" }).click();
+    const cell = staff.getByRole("checkbox", { name: /^08:00/ });
+    await cell.click();
+    assert.ok(await cell.isChecked());
+    await accessibility(staff, "Weekly planner");
+    await button(staff, week.save).click();
+    await staff.waitForURL(env.site + "/registry/schedule");
+    const result = await alice.request("classes/get", { classid });
+    assert.equal(result.data.standardPeriods, undefined);
+    for (const day of [1, 2, 4]) {
+        assert.deepEqual(result.data.schedule.find(entry => entry.day === day).hours[0].subjects, [subjectid]);
+    }
+    await button(staff, week.title).click();
+    await button(staff, /^Standard periods 1/).click();
+    await button(staff, /^08:00 – 09:00/).click();
+    await confirm(staff, week.remove, week.removeHint);
+    await button(staff, week.save).click();
+    await staff.waitForURL(env.site + "/registry/schedule");
+    const updated = (await teacher.request("classes/get", { classid })).data;
+    assert.deepEqual(updated.standardPeriods, []);
+    assert.deepEqual(updated.schedule.map(entry => entry.hours), result.data.schedule.map(entry => entry.hours));
+});

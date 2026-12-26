@@ -66,7 +66,7 @@ const editable = new Set([
 // Keep relation arrays, provider data and credentials out of updates.
 const writable: Record<string, string[]> = {
     "/api/account": ["settings", "completedhomework"],
-    "/api/classes": ["name", "notes", "schedule"],
+    "/api/classes": ["name", "notes", "schedule", "standardPeriods"],
     "/api/classes/subjects": ["name", "maxgrade", "gradeType", "teacher", "allowOwnGrades"],
     "/api/classes/lessons": ["title", "description", "date", "time", "room", "isExam", "isScheduled", "audience"],
     "/api/classes/homework": ["title", "description", "points", "dueDate"],

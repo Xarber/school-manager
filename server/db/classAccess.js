@@ -69,6 +69,9 @@ async function present(req, record, kind, teacher) {
         data.material = await visibleIds(req, record, 'materials', teacher, root);
     }
     if (kind === 'classes') {
+        // An empty array also tells new clients this server supports planning.
+        if (teacher) data.standardPeriods ??= [];
+        else delete data.standardPeriods;
         data.subjects = await visibleIds(req, record, 'subjects', teacher, record);
         data.comunications = await visibleIds(req, record, 'comunications', teacher, record);
         const names = async ids => Promise.all(ids.map(id => memberName(service, id)));

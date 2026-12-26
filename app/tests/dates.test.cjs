@@ -140,3 +140,57 @@ test("repeat a timetable period on selected days only, rejecting the entire chan
     assert.equal(week.length, 2);
     assert.equal(result.schedule[1], week[1]);
 });
+
+test("standard periods copy times, not subjects, and allow distinct hours on different days", () => {
+    const periods = load("utils/periods.ts");
+    const plan = load("data/weekPlan.ts", new Map(), { "@/utils/periods": periods });
+    const first = plan.newPeriod([]);
+    assert.equal(first.startTime, "08:00");
+    assert.equal(plan.newPeriod([first]).startTime, "09:00");
+    const monday = { ...first, startTime: "08:00:00", endTime: "09:00:00", subjects: ["art"] };
+    const week = [{ day: 1, hours: [monday] }, { day: 4, hours: [{ ...first, subjects: ["design"] }] }];
+    const copied = plan.readPeriods(week);
+    assert.deepEqual(JSON.parse(JSON.stringify(copied)), [{ startTime: "08:00", endTime: "09:00", days: [1, 4] }]);
+    assert.equal(plan.templateProblem(copied), null);
+    const later = { startTime: "08:30", endTime: "09:30", days: [0] };
+    assert.equal(plan.templateProblem([...copied, later]), null);
+    assert.equal(plan.templateProblem([first, { ...later, days: [1] }]), "overlap");
+    assert.equal(plan.templateProblem([first, first]), "duplicate");
+    assert.equal(plan.templateProblem([{ ...first, days: [] }]), "chooseDays");
+    assert.equal(plan.templateProblem([{ ...first, days: [7] }]), "chooseDays");
+    assert.equal(plan.templateProblem([{ ...first, startTime: "24:00" }]), "invalidTime");
+    assert.equal(plan.templateProblem([{ ...first, startTime: "07:61" }]), "invalidTime");
+    assert.equal(plan.templateProblem(Array.from({ length: 41 }, (_, i) => ({
+        days: [2], startTime: "10:" + String(i).padStart(2, "0"), endTime: "10:" + String(i + 1).padStart(2, "0"),
+    }))), "tooMany");
+    assert.equal(plan.occupied(week, 1, later), monday);
+    assert.equal(plan.occupied(week, 0, later), undefined);
+    assert.equal(periods.familiarTimes([], 1, copied)[0].startTime, "08:00");
+    assert.equal(periods.familiarTimes([], 2, copied).length, 0);
+    assert.equal(periods.familiarTimes(week, 1, copied).length, 0);
+});
+
+test("publish selected subjects together, keep existing lessons and reject stale edits", () => {
+    const plan = load("data/weekPlan.ts", new Map(), { "@/utils/periods": load("utils/periods.ts") });
+    const row = plan.newPeriod([]);
+    const monday = plan.slotKey(1, row);
+    const tuesday = plan.slotKey(2, row);
+    const original = [{ day: 2, hours: [{ startTime: "09:00", endTime: "10:00", subjects: ["maths"] }] }];
+    const subjects = ["art", "maths"];
+    const first = plan.assign({}, monday, "art");
+    const other = plan.assign(first, monday, "maths");
+    assert.equal(first[monday], "art");
+    assert.equal(other[monday], "maths");
+    assert.deepEqual(Object.keys(plan.assign(other, monday, "maths")), []);
+    const chosen = plan.assign(first, tuesday, "art");
+    const saved = plan.planWeek(original, [row], chosen, subjects);
+    assert.deepEqual(Array.from(saved.schedule[0].hours, period => period.subjects[0]), ["art", "maths"]);
+    assert.equal(saved.schedule[1].day, 1);
+    assert.equal(original.length, 1);
+    assert.equal(original[0].hours.length, 1);
+    assert.equal(plan.planWeek(saved.schedule, [row], first, subjects).error, "changed");
+    assert.equal(plan.planWeek([], [row], chosen, ["maths"]).error, "changed");
+    assert.equal(plan.planWeek([], [], chosen, subjects).error, "changed");
+    assert.equal(plan.planWeek([], [row, row], chosen, subjects).error, "duplicate");
+    assert.equal(plan.planWeek(saved.schedule, [], {}, subjects).schedule, saved.schedule);
+});

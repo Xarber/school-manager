@@ -6,6 +6,7 @@ import { Action, ConfirmAction, Note, Page, Section } from "@/components/SchoolC
 import SubjectChoices from "@/components/SubjectChoices";
 import { Disclosure, OptionLine } from "@/components/OptionList";
 import Timeline from "@/components/timeline";
+import WeekPlanner from "@/components/WeekPlanner";
 import i18n from "@/constants/i18n";
 import { useClassData } from "@/data/ClassContext";
 import type { ScheduleHour, WeekSchedule } from "@/data/datamanager";
@@ -23,7 +24,7 @@ function EditSchedule({ day, original }: { day: WeekSchedule["day"]; original?: 
     const week: WeekSchedule[] = cls.data.schedule;
     const hours = week.find(entry => entry.day === day)?.hours ?? [];
     const existing = hours.find(hour => samePeriod(hour, original));
-    const available = original ? [] : familiarTimes(week, day);
+    const available = original ? [] : familiarTimes(week, day, cls.data.standardPeriods);
     const [initial] = useState(() => original || available[0] || nextPeriod(hours));
     const [repeat, setRepeat] = useState<WeekSchedule["day"][]>([]);
     const dayNames = i18n.t("components.calendar.localeconfig.dayNames") as unknown as string[];
@@ -119,9 +120,11 @@ export default function ScheduleModal() {
     if (cls.loading) return <Loading />;
     const original = params.action === "edit" && params.startTime && params.endTime
         ? { startTime: params.startTime, endTime: params.endTime } : undefined;
+    const planner = params.action === "week" && (roster.local || Array.isArray(cls.data.standardPeriods));
     if ((!roster.teacher && !roster.local) || (params.classid && params.classid !== roster.classid)
-        || !/^[0-6]$/.test(params.day) || (params.action !== "create" && !original)) {
+        || !/^[0-6]$/.test(params.day) || (!planner && params.action !== "create" && !original)) {
         return <Note alert>{i18n.t("components.periodChanged")}</Note>;
     }
+    if (planner) return <WeekPlanner key={cls.data._id} initialDay={day} />;
     return <EditSchedule day={day} original={original} key={cls.data._id} />;
 }

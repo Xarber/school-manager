@@ -54,6 +54,11 @@ function ScheduleDay({ day, name }: { day: Day; name: string }) {
                         addItem: ({ startTime, endTime }) => router.push({ pathname: "/modal/schedule/[action]",
                             params: { day, action: "edit", classid, startTime, endTime } }),
                     } : undefined} />
+                    {(local || (teacher && Array.isArray(group.data.standardPeriods))) && (
+                        <OptionLine title={i18n.t("weekPlan.title")} icon="grid-outline"
+                            onPress={() => router.push({ pathname: "/modal/schedule/[action]",
+                                params: { day, action: "week", classid } })} />
+                    )}
                 </Section>
             </View>
         </ScrollView>

@@ -137,3 +137,9 @@ From **Profile → Manage or join classes**, approved teachers can create a clas
 ### Installed desktop window
 
 When the browser selects the [window-controls-overlay display mode](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/display_override), the web shell reserves the title bar height above the controls. Both the landing page and Settings use the same installed-mode query, so neither should ask for another installation. The hosted check records the actual mode, checks a distinct installed window, and tests a second launch offline. A Chrome profile that opens an install in a tab can use [Open as window](https://chromedevtools.github.io/devtools-protocol/tot/PWA/#method-changeAppUserSettings) in the disposable test profile only. The product never changes a user's browser preference.
+
+### Plan a school week
+
+From Registry → Schedule, choose **Plan the week**. Add a standard period and tick the days it applies to, or copy just the time ranges and weekdays of the current timetable. You can save the template before assigning any subjects. Pick a subject and day, then tap free periods to assign them. Tap again to undo, or expand the pending list to undo choices on other days. Use **Save week** to apply all changes together.
+
+To change an already scheduled class, open that period in Schedule. This preserves subject combinations and avoids moving existing lessons when you change the template. The same screen works offline for a personal class. Shared timetables are editable by the class teachers when the server supports weekly templates. Each scheduled exam keeps its own reservations and times.
