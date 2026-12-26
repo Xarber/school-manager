@@ -864,3 +864,46 @@ test("a web update rejects an incomplete release and preserves a lesson draft in
     await text(editor, draftTitle).first().waitFor();
     assert.equal(await editor.locator('meta[name="school-lab"]').getAttribute("content"), "next");
 });
+
+test("two offline tabs see each other's lessons without losing edits or stale form text", async t => {
+    const { browser, site } = await lab(t, directory);
+    const context = await browser.newContext({ viewport: desktop, locale: "en-GB", reducedMotion: "reduce" });
+    context.setDefaultTimeout(12000);
+    const writer = await context.newPage();
+    await writer.goto(site + "/home");
+    await readyWorker(writer);
+    const peer = await context.newPage();
+    await peer.goto(site + "/home");
+    await button(peer, en.agenda.addSubject).first().waitFor();
+    assert.equal(await peer.evaluate(() => !!navigator.locks), true);
+    await context.setOffline(true);
+
+    await button(writer, en.agenda.addSubject).first().click();
+    await field(writer, "Subject Name").fill("Geometry");
+    await button(writer, "Create").click();
+    await writer.waitForURL(site + "/home");
+    await button(peer, en.agenda.addWork).first().waitFor();
+    const tabs = [writer, peer];
+    await Promise.all(tabs.map(async (page, index) => {
+        await button(page, en.agenda.addWork).first().click();
+        await button(page, en.agenda.addLesson).first().click();
+        await field(page, en.commonActions.title).fill(index ? "Bisectors" : "Parallels");
+    }));
+    await Promise.all(tabs.map(page => button(page, "Create").click()));
+    for (const page of tabs) {
+        await page.waitForURL(site + "/home");
+        await text(page, "Bisectors").first().waitFor();
+        await text(page, "Parallels").first().click();
+        await button(page, en.commonActions.edit).click();
+    }
+    const mine = field(peer, en.commonActions.title);
+    await mine.fill("Draft in the other tab");
+    await field(writer, en.commonActions.title).fill("Parallel lines");
+    await button(writer, en.commonActions.save).click();
+    await text(peer, en.booking.assignmentChanged).waitFor();
+    assert.equal(await mine.inputValue(), "Draft in the other tab");
+    assert.ok(await button(peer, en.commonActions.save).isDisabled());
+    await button(peer, en.commonActions.cancel).first().click();
+    await peer.goto(site + "/home");
+    for (const title of ["Parallel lines", "Bisectors"]) await text(peer, title).first().waitFor();
+});

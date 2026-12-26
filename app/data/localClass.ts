@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
+import { storageQueue, watchOtherTabs } from "./storageTransactions";
 
 export const localClassId = "oflclsid";
 
@@ -14,21 +15,19 @@ type Store = { app: string | null; default: object };
 export type LocalStores = { classData: Store; subjectData: Store; lessonData: Store; homeworkData: Store };
 type LocalRecord = { _id?: string; [key: string]: unknown };
 
-let writeQueue: Promise<unknown> = Promise.resolve();
 const listeners = new Set<(key: string) => void>();
 
 export function watchLocalClass(listener: (key: string) => void) {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    const stop = watchOtherTabs(key => {
+        if (isLocalClassKey(key)) listener(key);
+    });
+    return () => { stop(); listeners.delete(listener); };
 }
 
 // All writes to offline parents share one queue. In particular a timetable
 // edit must not bring back a subject removed while the editor was open.
-export function changeLocalClass<T>(change: () => Promise<T>): Promise<T> {
-    const operation = writeQueue.then(change);
-    writeQueue = operation.catch(() => {});
-    return operation;
-}
+export const changeLocalClass = storageQueue("class");
 
 export async function publishLocalChange(key: string, value: object) {
     await AsyncStorage.setItem(key, JSON.stringify(value));

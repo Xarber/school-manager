@@ -29,6 +29,9 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
     };
     runInNewContext(outputText, { exports, __coverage__: globalThis.__coverage__, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,
         require: name => {
+            if (name === "./storageTransactions" && !(name in imports)) {
+                imports[name] = load("data/storageTransactions.ts", storage, modules, globals);
+            }
             if (!(name in imports)) throw new Error("Missing test adapter for " + name);
             return imports[name];
         },

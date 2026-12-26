@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
+import { storageQueue, watchOtherTabs } from "./storageTransactions";
 import type { StoredAccount } from "@/utils/accountStorage";
 
 export type Fields = Record<string, unknown>;
@@ -25,12 +26,16 @@ export function enabledFor(change: Change, settings: SyncSettings) {
 
 type Result = { status: number; revision?: number; data?: Fields };
 const changes = new Set<() => void>();
-let latest = Promise.resolve();
+const queuePrefix = "schoolmanager.changes.v2:";
+const sendQueue = storageQueue("replay");
 const active = new Map<string, Promise<void>>();
 
 export function onQueueChange(listener: () => void) {
     changes.add(listener);
-    return () => { changes.delete(listener); };
+    const stop = watchOtherTabs(key => {
+        if (key.startsWith(queuePrefix)) listener();
+    });
+    return () => { stop(); changes.delete(listener); };
 }
 
 export function ownerScope(account: StoredAccount) {
@@ -47,7 +52,7 @@ export function cacheKeyFor(key: string, account: StoredAccount) {
 
 export function queueKey(account: StoredAccount) {
     const owner = ownerScope(account);
-    return owner && "schoolmanager.changes.v2:" + owner;
+    return owner && queuePrefix + owner;
 }
 
 // Only versioned updates are replayable. Never retry a booking, invitation,
@@ -77,7 +82,7 @@ export function updatePayload(path: string, reference: object, value: Fields) {
 
 export function overlayDraft(remote: Fields, change: Change) {
     const fields = updatePayload(change.path, {}, change.body);
-    return { ...remote, ...fields, _revision: change.revision };
+    return { ...remote, ...fields, _revision: change.revision, _pendingId: change.id };
 }
 
 function stripSecrets(key: string, value: unknown) {
@@ -120,38 +125,54 @@ export async function pendingChanges(account: StoredAccount): Promise<Change[]> 
 
 // Remote reads and acknowledgments share the same local transaction
 // queue. A slower response must not overwrite an edit being saved.
-export function serializeChanges<T>(task: () => Promise<T>) {
-    const operation = latest.then(task);
-    latest = operation.then(() => {}, () => {});
-    return operation;
-}
+export const serializeChanges = storageQueue("drafts");
 
-function mutate(account: StoredAccount, edit: (items: Change[]) => Promise<void> | void) {
+function mutate(account: StoredAccount, edit: (items: Change[]) => Promise<void> | void,
+    copy?: { key: string; value: Fields }) {
     const key = queueKey(account);
     if (!key || !account.xcenter) return Promise.reject(new Error("Sign in again before syncing."));
     return serializeChanges(async () => {
         const items = await pendingChanges(account);
         await edit(items);
         await AsyncStorage.setItem(key, JSON.stringify(items, stripSecrets));
-        for (const listener of changes) listener();
+        // The queue is authoritative. A failed cache write must leave the
+        // change recoverable and still notify mounted readers.
+        try {
+            if (copy) await AsyncStorage.setItem(copy.key, JSON.stringify(copy.value, stripSecrets));
+        } finally {
+            for (const listener of changes) listener();
+        }
     });
 }
 
-export function enqueue(account: StoredAccount, key: string, path: string, body: Fields, revision: number) {
+type EditBase = { pendingId?: string; copy?: Fields };
+
+export function enqueue(account: StoredAccount, key: string, path: string, body: Fields, revision: number, base?: EditBase) {
     if (!editable.has(path) || !key.endsWith(":owner:" + ownerScope(account))
         || !Number.isSafeInteger(revision) || revision < 0) {
         return Promise.reject(new Error("Refresh this item before editing offline."));
     }
-    return mutate(account, items => {
+    const id = randomUUID();
+    const copy = base?.copy && { key, value: { ...base.copy, _pendingId: id } };
+    return mutate(account, async items => {
         const index = items.findIndex(item => item.key === key);
         const previous = items[index];
+        // The remote revision does not change until delivery. Two tabs
+        // editing the same unsent version must also agree on its local ID.
+        if (base) {
+            if (previous?.id !== base.pendingId) throw new Error("Stale local edit");
+            if (!previous) {
+                const raw = await AsyncStorage.getItem(key);
+                if (raw && JSON.parse(raw)._revision > revision) throw new Error("Stale local edit");
+            }
+        }
         const change: Change = {
-            key, id: randomUUID(), path, body, changedAt: Date.now(),
+            key, id, path, body, changedAt: Date.now(),
             revision: previous?.revision ?? revision, issue: previous?.issue,
         };
         if (previous) items[index] = change;
         else items.push(change);
-    });
+    }, copy).then(() => id);
 }
 
 export function resolveChange(account: StoredAccount, id: string, remote: Fields, keepLocal: boolean) {
@@ -209,10 +230,12 @@ async function replay(account: StoredAccount, options: SyncOptions) {
                 // Replaying an older service's bare receipt needs the submitted
                 // body. Merging with the previous entry revives cleared fields.
                 const saved = edit.path === "/api/personal" ? result.data ?? edit.body : {
-                    ...JSON.parse((await AsyncStorage.getItem(edit.key)) ?? "{}"), ...result.data,
+                    ...JSON.parse((await AsyncStorage.getItem(edit.key)) ?? "{}"),
+                    ...updatePayload(edit.path, {}, edit.body),
+                    ...result.data,
                 };
                 await AsyncStorage.setItem(edit.key, JSON.stringify({
-                    ...saved, _revision: result.revision,
+                    ...saved, _revision: result.revision, _pendingId: undefined,
                 }, stripSecrets));
                 items.splice(index, 1);
                 applied = true;
@@ -234,7 +257,9 @@ export function flush(account: StoredAccount, options: SyncOptions) {
     if (!key || !account.xcenter) return Promise.resolve();
     const previous = active.get(key);
     if (previous) return previous;
-    const running = replay(account, options).finally(() => active.delete(key));
+    // Concurrent tabs may have the same cookie. Reread the durable queue
+    // once the prior upload finishes, without blocking edits while offline.
+    const running = sendQueue(() => replay(account, options)).finally(() => active.delete(key));
     active.set(key, running);
     return running;
 }

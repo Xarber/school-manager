@@ -454,3 +454,54 @@ test("overlapping focus events bound live checks and omit unmounted readers", as
     await f.sync.recheckLiveWork();
     assert.equal(visited.length, 9);
 });
+
+test("an interrupted cached copy can reopen the accepted draft before reconnecting", async t => {
+    const f = school();
+    await f.ready;
+    f.network.serverPath = null;
+    const id = "class-local";
+    const key = f.outbox.cacheKeyFor(f.keys.classData.app + ":" + id, managed);
+    const original = { _id: id, name: "Original", _revision: 2, teachers: ["a"] };
+    f.storage.set(key, JSON.stringify(original));
+    const view = await mount(t, () => read(f, "classData", id, { classid: id }));
+    const first = view.current;
+    const put = f.storage.set.bind(f.storage);
+    f.storage.set = (target, value) => {
+        if (target === key) throw new Error("Quota exceeded");
+        return put(target, value);
+    };
+    assert.equal(await view.act(() => first.save({ ...original, name: "Updated" })), null);
+    f.storage.set = put;
+    assert.equal(JSON.parse(f.storage.get(key)).name, "Original");
+    const [queued] = await f.outbox.pendingChanges(managed);
+    await view.act(view.current.load);
+    assert.equal(view.current.data.name, "Updated");
+    assert.equal(view.current.data._pendingId, queued.id);
+    assert.equal(await view.act(() => first.save({ ...original, name: "Stale" })), null);
+    assert.equal((await f.outbox.pendingChanges(managed))[0].id, queued.id);
+
+    f.network.serverPath = origin;
+    f.respond = ({ path }) => path.endsWith("/update") ? json({ revision: 3 }) : json({ data: {
+        ...original, name: "Updated", _revision: 3,
+    } });
+    await view.act(() => f.sync.syncNow());
+    assert.equal(JSON.parse(f.storage.get(key))._pendingId, undefined);
+    assert.equal(f.requests.find(request => request.path.endsWith("/update")).body._pendingId, undefined);
+});
+
+test("a late shared read keeps a newer receipt but uses the fresh roster", async t => {
+    const f = school();
+    await f.ready;
+    const id = "class-room";
+    const key = f.outbox.cacheKeyFor(f.keys.classData.app + ":" + id, managed);
+    const original = { _id: id, name: "Original", _revision: 2, teachers: ["current"] };
+    f.storage.set(key, JSON.stringify(original));
+    f.respond = () => {
+        f.storage.set(key, JSON.stringify({ ...original, name: "Changed", _revision: 3, teachers: ["old"] }));
+        return json({ data: original });
+    };
+    const view = await mount(t, () => read(f, "classData", id, { classid: id }));
+    assert.equal(view.current.data.name, "Changed");
+    assert.equal(view.current.data._revision, 3);
+    assert.deepEqual(JSON.parse(f.storage.get(key)).teachers, ["current"]);
+});

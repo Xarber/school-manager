@@ -7,7 +7,7 @@ import { useNetworkContext } from "@/constants/NetworkContext";
 import { changeLocalTrash, fields, ItemKind, localTrash, TrashEntry, TrashTarget } from "@/data/classTrash";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
-import { localClassId } from "@/data/localClass";
+import { localClassId, watchLocalClass } from "@/data/localClass";
 import { forgetSharedRecord, refreshData } from "@/data/sync";
 import { ApiError } from "@/utils/useSchoolApi";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
@@ -92,7 +92,8 @@ function useOfflineTrash(enabled: boolean) {
         }, () => {
             if (active) setResult({ version, error: i18n.t("commonActions.error") });
         });
-        return () => { active = false; };
+        const stop = watchLocalClass(() => setVersion(previous => previous + 1));
+        return () => { active = false; stop(); };
     }, [enabled, version]));
     return {
         data: result?.data, error: result?.error,

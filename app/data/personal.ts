@@ -25,7 +25,7 @@ export type PersonalEntry = {
     target?: number;
 } & ({ category: "planner"; kind: PlannerKind } | { category: "study"; kind: StudyKind });
 
-export type Draft = PersonalEntry & { pending?: boolean | "review" };
+export type Draft = PersonalEntry & { pending?: boolean | "review"; _pendingId?: string };
 const uid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 export function newEntry(kind: PlannerKind | StudyKind, classid: string, subjectid = "", date = new Date()): PersonalEntry {
@@ -76,9 +76,12 @@ export function personalKey(prefix: string, account: StoredAccount, item: Person
 // that could fail between recording the draft and showing it to the user.
 export async function writeEntry(prefix: string, account: StoredAccount, input: Draft) {
     if (!validEntry(input) || (account.active && !ownerScope(account))) throw new Error("Invalid personal record");
-    const { pending, _revision, ...body } = input;
+    const { pending, _pendingId, _revision, ...body } = input;
     const key = personalKey(prefix, account, input);
-    if (!deviceOnly(account, input)) return enqueue(account, key, "/api/personal", body, _revision);
+    if (!deviceOnly(account, input)) {
+        await enqueue(account, key, "/api/personal", body, _revision, { pendingId: _pendingId });
+        return;
+    }
     return serializeChanges(async () => {
         const previous = await AsyncStorage.getItem(key);
         if ((previous ? JSON.parse(previous)._revision : 0) !== _revision) throw new Error("Stale local edit");
@@ -105,7 +108,7 @@ export function readEntries(prefix: string, account: StoredAccount) {
             if (change.path !== "/api/personal" || change.issue === "access") continue;
             const value = { ...change.body, _revision: change.revision };
             if (validEntry(value) && personalKey(prefix, account, value) === change.key) {
-                records.set(change.key, { ...value, pending: change.issue ? "review" : true });
+                records.set(change.key, { ...value, pending: change.issue ? "review" : true, _pendingId: change.id });
             }
         }
         return [...records.values()].filter(item => !item.removed)

@@ -5,7 +5,8 @@ import { useSchoolApi } from "@/utils/useSchoolApi";
 import { useAccountData } from "./AccountDataContext";
 import { useUserData } from "./UserDataContext";
 import { DataManager } from "./datamanager";
-import { onQueueChange, ownerScope } from "./outbox";
+import { cacheKeyFor, onQueueChange, ownerScope } from "./outbox";
+import { watchOtherTabs } from "./storageTransactions";
 import { Category, Draft, mergeEntries, PersonalEntry, readEntries, writeEntry } from "./personal";
 import { syncNow, watchRefresh } from "./sync";
 
@@ -54,12 +55,16 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
         let active = true;
         queueMicrotask(() => { if (active) void local(); });
         const queue = onQueueChange(() => void local());
+        const suffix = cacheKeyFor("", account);
+        const changed = watchOtherTabs(key => {
+            if (key.startsWith(prefix + ":personal:") && key.endsWith(suffix)) void local();
+        });
         const updates = watchRefresh(key => {
             if (!key) refresh();
             else if (key.startsWith(prefix + ":personal:")) void local();
         });
-        return () => { active = false; queue(); updates(); };
-    }, [local, loading, refresh]);
+        return () => { active = false; queue(); changed(); updates(); };
+    }, [account, local, loading, refresh]);
 
     useEffect(() => {
         if (!online || loading) return;

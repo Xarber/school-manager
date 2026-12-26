@@ -40,7 +40,7 @@ export default function PersonalEditor({ initial, existing, close }: Props) {
         setFailed(false);
         try {
             await save({
-                ...item, _revision: current?._revision ?? item._revision,
+                ...item, _revision: current?._revision ?? item._revision, _pendingId: current?._pendingId,
                 title: removed ? initial.title : item.title.trim(), removed,
                 target: goal && target.trim() ? parseScore(target) ?? undefined : undefined,
                 minutes: session && minutes.trim() ? Number(minutes) : undefined,

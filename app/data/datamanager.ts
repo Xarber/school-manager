@@ -1,9 +1,9 @@
 import { activeTheme, type Preference, type ThemeGrant } from "@/constants/appearance";
-import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
+import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, serializeChanges, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
-import { createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
+import { changeLocalClass, createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
 import { accountVersion, readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
@@ -450,7 +450,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         const run = ++generation.current;
         const live = state.key === appkey && state.onlineOnly;
         if (quiet !== true) setLoading(true);
-        let cached;
+        let cached: string | null = null;
         let key: string | null = null;
         const show = (value: any, onlineOnly = false) => {
             if (isProfile && value?.settings) {
@@ -466,8 +466,20 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (generation.current === run) setData(value, onlineOnly);
             return value;
         };
+        // A crash between saving the queue and updating a downloaded copy
+        // must not hide that edit when reopening the app offline.
+        let owner: StoredAccount | undefined;
+        const restore = async (raw: string) => {
+            const value = JSON.parse(raw);
+            if (isProfile && !owner?.xcenter) delete value.themeGrant;
+            if (local || !key || !owner?.xcenter) return show(value);
+            const pending = (await pendingChanges(owner)).find(edit => edit.key === key);
+            if (pending?.issue === "access") return show({ ...defaultValue, _loaded: false });
+            return show(pending ? overlayDraft(value, pending) : value);
+        };
         try {
             const account = await readAccount(accountKey);
+            owner = account;
             if (generation.current !== run) return;
             identity.current = account.token;
             setError(null);
@@ -519,30 +531,47 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                         if (generation.current !== run) return;
                     }
                 }
-                const pending = key && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === key);
-                if (generation.current !== run) return;
-                if (pending && pending.issue !== "access") {
-                    const next = overlayDraft(stored.data, pending);
-                    await AsyncStorage.setItem(pending.key, JSON.stringify(next));
-                    return show(next);
-                }
-                if (generation.current !== run) return;
-                if (stored.data?.syncOptions?.settings === false && localUser?.settings) {
-                    stored.data._revision = localUser._revision ?? stored.data._revision;
-                    stored.data.settings = localUser.settings;
-                    stored.data.completedhomework = localUser.completedhomework ?? stored.data.completedhomework;
-                }
-                if (key && stored.data !== undefined) await AsyncStorage.setItem(key, JSON.stringify(stored.data));
-                return show(stored.data);
+                // Keep the network wait outside the lock. A draft or a
+                // receipt can arrive in a different tab during the request.
+                const target = key;
+                return await serializeChanges(async () => {
+                    if (generation.current !== run) return;
+                    const pending = target && account.xcenter && (await pendingChanges(account)).find(edit => edit.key === target);
+                    if (generation.current !== run) return;
+                    if (pending && pending.issue !== "access") {
+                        const next = overlayDraft(stored.data, pending);
+                        await AsyncStorage.setItem(pending.key, JSON.stringify(next));
+                        return show(next);
+                    }
+                    if (stored.data?.syncOptions?.settings === false && localUser?.settings) {
+                        stored.data._revision = localUser._revision ?? stored.data._revision;
+                        stored.data.settings = localUser.settings;
+                        stored.data.completedhomework = localUser.completedhomework ?? stored.data.completedhomework;
+                    }
+                    if (target && stored.data !== undefined) {
+                        const latest = await AsyncStorage.getItem(target);
+                        if (generation.current !== run) return;
+                        if (latest && latest !== cached) {
+                            let saved;
+                            try { saved = JSON.parse(latest); } catch { /* Refresh the damaged copy. */ }
+                            if (saved?._revision > stored.data?._revision) {
+                                // Only carry editable fields forward. Current
+                                // roles, membership and grants come from the API.
+                                stored.data = { ...stored.data, ...updatePayload(dbkey, {}, saved), _revision: saved._revision };
+                            }
+                        }
+                        await AsyncStorage.setItem(target, JSON.stringify(stored.data));
+                    }
+                    return show(stored.data);
+                });
             }
             if (!cached && !account.active && appkey === DataManager.userData.app) {
                 await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
                 return show({ ...defaultUserData, settings: { ...defaultUserSettings, activeClassId: localClassId } });
             }
             if (live) return show({ ...defaultValue, _loaded: false }, true);
-            const restored = cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false };
-            if (isProfile && !account.xcenter) delete restored.themeGrant;
-            return show(restored);
+            if (cached) return await restore(cached);
+            return show({ ...defaultValue, _loaded: false });
         } catch (cause) {
             if (generation.current !== run) return;
             setError(cause instanceof Error ? cause.message : "Load failed");
@@ -560,7 +589,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 return show({ ...defaultValue, _loaded: false }, !denied);
             }
             if ((!status || status >= 500) && cached) {
-                try { return show(JSON.parse(cached)); } catch { /* Leave corrupt data recoverable. */ }
+                try { return await restore(cached); } catch { /* Leave corrupt data recoverable. */ }
             }
             return show({ ...defaultValue, _loaded: false });
         } finally {
@@ -587,8 +616,10 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 if (account.xcenter && key && !state.onlineOnly && Number.isSafeInteger(data?._revision)) {
                     // Persist first, including on a connected device. The same mutation
                     // identifier survives lost responses and process restarts.
-                    await enqueue(account, key, dbkey, payload, data._revision);
-                    await AsyncStorage.setItem(key, JSON.stringify(next));
+                    const pendingId = await enqueue(account, key, dbkey, payload, data._revision, {
+                        pendingId: data._pendingId, copy: next,
+                    });
+                    next = { ...next, _pendingId: pendingId };
                     if (network.serverPath && !(dbkey === "/api/account" && data.syncOptions?.settings === false)) {
                         await syncNow(false).catch(() => {});
                         const saved = await AsyncStorage.getItem(key);
@@ -761,25 +792,24 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
     return { data, loading, error, create: (input: object) => update("create", input), remove: () => update("delete", { _id: data._id }) };
 }
 
-export async function prepareOfflineData({userInfo, keys}: {userInfo: UserInfo, keys: { db: string, app: string, default: any, offline: string }}) {
-    const localstored = keys.app ? (await AsyncStorage.getItem(`${keys.app}:${keys.offline}`)) : null;
-    if (!localstored) {
-        let data = keys.default;
-        switch (keys.app) {
-            case DataManager.classData.app: 
-                data = {
-                    ...data,
-                    _id: localClassId,
-                    name: i18n.t("profile.class.offlineclass.name"),
-                    notes: [i18n.t("profile.class.offlineclass.description")],
-                    teachers: [{ ...defaultUserInfo, _id: localClassId, role: "teacher" }]
-                } as ClassData;
-                break;
-            default:
-                break;
-        }
-        await AsyncStorage.setItem(`${keys.app}:${keys.offline}`, JSON.stringify(data));
-    }
+export async function prepareOfflineData({ keys }: {
+    userInfo: UserInfo;
+    keys: { db: string; app: string; default: object; offline: string };
+}) {
+    if (!keys.app) return;
+    const key = keys.app + ":" + keys.offline;
+    await changeLocalClass(async () => {
+        // A second tab may have created its first subject while we waited.
+        if (await AsyncStorage.getItem(key)) return;
+        const initial = keys.app === DataManager.classData.app ? {
+            ...keys.default,
+            _id: localClassId,
+            name: i18n.t("profile.class.offlineclass.name"),
+            notes: [i18n.t("profile.class.offlineclass.description")],
+            teachers: [{ ...defaultUserInfo, _id: localClassId, role: "teacher" }],
+        } : keys.default;
+        await AsyncStorage.setItem(key, JSON.stringify(initial));
+    });
 }
 
 const dmappkey = `@app${devMode ? ":dev" : ""}`

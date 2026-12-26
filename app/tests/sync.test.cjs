@@ -137,3 +137,12 @@ test("a sync pause between dispatch and upload keeps private edits for later", a
     assert.equal(queued.issue, undefined);
     assert.equal(storage.get(key), "private");
 });
+
+test("a bare receipt repairs a missing local write without restoring old permission fields", async () => {
+    const { api, storage, key } = fixture();
+    const before = { name: "Original", teachers: ["current"], _revision: 2 };
+    storage.set(key, JSON.stringify(before));
+    await api.enqueue(account, key, path, { classid: "123", name: "Edited", teachers: ["old"] }, 2);
+    await api.flush(account, { current: live, send: async () => ({ status: 200, revision: 3 }) });
+    assert.deepEqual(JSON.parse(storage.get(key)), { ...before, name: "Edited", _revision: 3 });
+});
