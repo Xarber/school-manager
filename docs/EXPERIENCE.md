@@ -125,3 +125,7 @@ The tour keeps the image at its source ratio by sizing its frame before renderin
 ### Web image descriptions
 
 React Native Web 0.21.4 renders one image as a wrapper and a native image. `app/scripts/patch-web-images.js` checks the two installed entry points at installation. When a role is supplied, the wrapper keeps the description and its child image is decorative. Otherwise the native image owns the description. This covers the official Account Overview avatar without changing the SDK. Check that the open dialog and each introduction step announce one image each after updating React Native Web.
+
+### Creating a shared class
+
+From **Profile → Manage or join classes**, approved teachers can create a class. Opening the directory rechecks an online account's role. Creation opens a sheet in the Profile stack at `/profile/class/create`. On success the new class replaces the form, so Back returns to the list with the existing classes intact. The original `/modal/class/create` address redirects into the same flow and anchors Profile for Back and Cancel. Joining a class continues to use the invitation sheet.

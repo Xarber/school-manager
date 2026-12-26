@@ -86,7 +86,7 @@ export default function ClassDirectory({ directory, full = false }: {
                         <Action label={t("joinClass")} primary icon="enter-outline" disabled={!serverReachable}
                             onPress={() => router.push("/modal/invitation/enter")} />
                         {teacher && <Action label={t("newClass")} icon="add-outline" disabled={!serverReachable}
-                            onPress={() => router.push("/modal/class/create")} />}
+                            onPress={() => router.push("/profile/class/create")} />}
                     </Row>
                     {teacher && <DeletedItems />}
                     {!serverReachable && <Note>{i18n.t("commonActions.unavailable")}</Note>}

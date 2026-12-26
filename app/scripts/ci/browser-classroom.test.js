@@ -162,10 +162,17 @@ test("teacher approval unlocks class creation in the same session and keeps exis
     await button(applicant, "Create a class").click();
     await field(applicant, "Class Name").fill("Group 5");
     await button(applicant, "Create").click();
-    await text(applicant, "Group 5").first().waitFor();
+    await applicant.getByRole("heading", { name: "Group 5", exact: true }).waitFor();
     await back(applicant);
     await button(applicant, /^Group 4/).waitFor();
     await button(applicant, /^Group 5/).waitFor();
+    assert.equal(new URL(applicant.url()).pathname, "/profile/class/all");
+    await applicant.goto(env.site + "/modal/class/create");
+    await applicant.waitForURL(env.site + "/profile/class/create");
+    await field(applicant, "Class Name").waitFor();
+    await button(applicant, commonActions.cancel).click();
+    await applicant.waitForURL(env.site + "/profile");
+    await button(applicant, /^Group 4/).waitFor();
 });
 
 test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
