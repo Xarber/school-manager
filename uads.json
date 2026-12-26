@@ -190,14 +190,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Normalized AGPL text, client, server and Tauri package licenses and the source and license links in the landing page."
       }
     },
@@ -226,14 +226,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The isolated migration, school and first-entry suites exercised old identifiers, enrollment, timetables, priority rules and returning visitors."
       }
     },
@@ -262,14 +262,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Clean npm installs, Expo SDK dependency and config checks, package fingerprints and native integration tests succeeded."
       }
     },
@@ -377,20 +377,52 @@
     {
       "id": "UADS-DEV-015",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/tests/developer.test.cjs"
+      ],
+      "proof": {
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "Signed-in lab session at 1366 by 830, simulated page visibility event, diagnostic output redirected to a test buffer and source boundary tests.",
+        "measuredAt": "2026-12-26T06:19:42Z",
+        "scope": "Triple tap opened the tools. Technical notes omitted the private name. Returning after a simulated hidden interval required re-entry. Fifteen requests contained only duration, time, section, action and status. Tab exit and exact 30-second boundary checked separately."
+      }
     },
     {
       "id": "UADS-REL-016",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "First launch, skipped versions, dismissal, full notes and blocked developer deep links in Chrome. Source tests also covered rebuilt and explicit delivery identities."
+      }
     },
     {
       "id": "UADS-UI-017",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Reviewed the expandable teacher, class, assignment and settings flows using the narrow and desktop browser tests. Native screen reader checks remain separate."
+      }
     },
     {
       "id": "UADS-UI-018",
@@ -405,14 +437,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Grade targets and pairs, invalid scores, missing inputs and unavailable measurements were covered by the source suites."
       }
     },
@@ -423,14 +455,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Sample records were deterministic and gated. Test identifiers were rejected as real records and export checks required real PNG data."
       }
     },
@@ -441,14 +473,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Verified dependency digests, clean installs, locked packages, scoped Gitleaks history, authorization denials and npm audit for both trees."
       }
     },
@@ -465,15 +497,15 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
-        "scope": "The client and server linted and passed 196 and 66 tests respectively. Type checking and the isolated browser session passed."
+        "run": 51907544750,
+        "scope": "Client and server lint passed alongside 207 and 67 tests. Type checking and the isolated Chrome session test also passed."
       }
     },
     {
@@ -549,14 +581,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The vector matched the editable source and seven PNG size checks passed. Offline manifest tests and badge checks are documented separately with the Chrome journey."
       }
     },
@@ -569,8 +601,19 @@
     {
       "id": "UADS-DEV-035",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Browser export and duplicate review offline, persistence after tab changes and expiry. Source tests covered editing, verified status references, reopening and non-destructive merge."
+      }
     },
     {
       "id": "UADS-PLAT-036",
@@ -587,8 +630,19 @@
     {
       "id": "UADS-OPS-038",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
+      ],
+      "proof": {
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Trusted campus setup used a challenge with a verified response. The app refused unavailable endpoints, kept the tab separate, restored defaults and held back credentials in the lab."
+      }
     },
     {
       "id": "UADS-DIST-039",
@@ -609,14 +663,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The manifest and matching registry were checked against the schema, approval rules and real repository configuration."
       }
     },
@@ -651,14 +705,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The validator and negative tests covered missing and unsafe paths, duplicate identifiers, missing control dependencies, cycles and task gaps."
       }
     },
@@ -669,14 +723,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The validator checked the actual platform and source files, scripts, package identities, license data, release inputs and budget settings."
       }
     },
@@ -687,14 +741,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "The eight contract tests included malformed configuration, forged results, nonexistent evidence and missing or expired exceptions."
       }
     },
@@ -705,14 +759,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Workflow syntax and references were checked by actionlint and source validation. All three source jobs ran on the testing push."
       }
     },
@@ -872,14 +926,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "Lockfile and local SDK integrity, history scan and zero reported vulnerabilities for the two npm audits on this run."
       }
     },
@@ -970,14 +1024,17 @@
         "docs/TESTING.md",
         "app/scripts/ci/browser-classroom.test.js",
         "app/tests/examRoster.test.cjs",
-        "server/db/managed.test.js"
+        "server/db/managed.test.js",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "61ca09972fb3b78474198e403fcdd1acffd0c05f",
-        "measuredAt": "2026-12-26T03:36:05Z",
-        "platform": "macOS, Chrome 159, Node, isolated account and service containers",
-        "method": "Browser lab with teacher and student sessions plus managed API and seat allocation tests",
-        "scope": "The teacher can review and swap two full seats, move a group to a matching subject period, copy a count-only preview and clear upcoming reservations. An intervening student booking prevents the older draw from saving. Students can filter their own bookings."
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51907544750,
+        "scope": "The server booking suite covered concurrent assignments, full seats, rebooking, stale previews, priority-only rounds, cancellations and edits. The Chrome suite at 58607d3 also exercised the teacher and student paths."
       }
     },
     {
@@ -1022,11 +1079,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Started without an account, created a subject, lesson and homework offline, reloaded, removed and restored a lesson and searched while disconnected"
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Guest creation of an offline subject, lesson and homework, cold reload, review and removal. Concurrent writes in two separate tabs survived."
       }
     },
     {
@@ -1035,14 +1092,15 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "app/scripts/ci/browser-app.test.js"
+        "app/scripts/ci/browser-app.test.js",
+        "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "ca2667188d87e6b2dba8e2fadeccfe1ed1caa5f8",
-        "measuredAt": "2026-12-26T02:59:17Z",
-        "platform": "macOS, Chrome 159, keyboard, portrait and landscape, 200% page scale",
-        "method": "Exported PWA, browser regressions, visual and icon contrast review",
-        "scope": "320 px through desktop layouts, keyboard and reduced motion. A clipped Continue action was reproduced with page scale 2 and the correction verified for Continue and Back. Manual contrast checks sampled opaque surfaces only."
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Keyboard, resizing through 1060 by 500, landscape, sidebar routing, short screens and 200 percent zoom. Automated checks on selected pages, without claiming complete assistive technology or contrast validation."
       }
     },
     {
@@ -1159,15 +1217,17 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:47:27.000Z",
-        "platform": "Ubuntu with isolated test data",
-        "method": "UADS source quality workflow",
-        "scope": "Verify the git range, translations and compact highlights for each note identity",
-        "run": 51372824795
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51907544750,
+        "scope": "Release history generation and consistency checks, full git identifiers, compact bilingual rows, deep links, no repetition on a rebuild and explicit delivery identities."
       }
     },
     {
@@ -1231,11 +1291,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Checked service worker control and cache scope, reopened content offline and confirmed account paths and API responses stayed out of shell cache"
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Installed the worker, reopened guest routes offline, kept authenticated paths out of cache, retained the prior shell for an open tab and recovered after an interrupted update."
       }
     },
     {
@@ -1265,15 +1325,15 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "https://github.com/Xarber/school-manager/actions/runs/51899204978"
+        "https://github.com/Xarber/school-manager/actions/runs/51907737512"
       ],
       "proof": {
-        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
-        "measuredAt": "2026-12-26T04:55:21Z",
-        "platform": "Ubuntu 24.04 with WebKitGTK and Tauri",
-        "method": "Compiled desktop renderer, WebDriver and disposable browser handoff",
-        "run": 51899204978,
-        "scope": "The pinned desktop shell drew 24 English and Italian captures and handed an isolated authorization link to a test browser."
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:17:21Z",
+        "platform": "Hosted Linux Xvfb, WebKitGTK and Tauri 2.10.2",
+        "method": "Compile and start the desktop shell, use a temporary browser handler for the sign-in URL and capture the Linux views",
+        "run": 51907737512,
+        "scope": "The handoff to the local browser handler succeeded and all 24 captures passed validation. No real user login or second OS was tested."
       }
     },
     {
@@ -1283,15 +1343,15 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
-        "scope": "Against b92291c, changed executable lines and branches were 88.52% and 82.83% in the app, 86.38% and 76.58% on the server."
+        "run": 51907544750,
+        "scope": "Against b92291c, changed executable lines and branches were 88.88% and 83.43% in the app, 86.53% and 76.86% on the server."
       }
     },
     {
@@ -1304,11 +1364,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Mobile loopback sample LCP 480 ms, INP 16 ms, CLS 0, initial gzip JavaScript 1102301 bytes"
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Lab sample LCP 632 ms, INP 40 ms, CLS 0, gzip 1121780 bytes for initial scripts. Sidebar routing, zoom and keyboard tests succeeded. No field performance measurement."
       }
     },
     {
@@ -1401,14 +1461,14 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
       ],
       "proof": {
-        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
-        "measuredAt": "2026-12-26T05:12:35Z",
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:13:33Z",
         "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
         "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51901197848,
+        "run": 51907544750,
         "scope": "All three jobs completed on the testing branch without a publishing or full-build job."
       }
     },
@@ -1446,11 +1506,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Ordinary and privileged accounts, hidden choices, restricted controls, per-account icons, second grant rejected and voluntary exit"
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Ordinary and privileged accounts, one exclusive assignment, optional exit, private logo requests, offline recovery and the appearance-only gesture in Chrome. No actual user was assigned."
       }
     },
     {
@@ -1463,11 +1523,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Guest and teacher removal and restore, timetable protection, role checks and responsive controls on mobile and desktop"
+        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
+        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
+        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
+        "measuredAt": "2026-12-26T06:12:57Z",
+        "scope": "Guest subjects, lessons and homework with recovery. Teacher subject and class removal and restore, student permission boundaries and leaving, with narrow and desktop coverage."
       }
     }
   ],
