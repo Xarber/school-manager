@@ -25,6 +25,16 @@ def memory_mib(report):
 def frame_summary(report):
     """Ignore nonstandard frames and incomplete timestamps from the ring buffer."""
     durations = []
+    # Keep raw intervals separate. Neither an emulator's presentation
+    # delay nor the rendering thread's wait is a JavaScript measurement.
+    offsets = {
+        "intendedToInput": ("IntendedVsync", "HandleInputStart"),
+        "inputToSyncQueue": ("HandleInputStart", "SyncQueued"),
+        "syncWait": ("SyncQueued", "SyncStart"),
+        "syncToSwap": ("SyncStart", "SwapBuffers"),
+        "swapToCompletion": ("SwapBuffers", "FrameCompleted"),
+    }
+    intervals = {name: [] for name in offsets}
     columns = []
     for line in report.splitlines():
         cells = line.strip().rstrip(",").split(",")
@@ -39,13 +49,25 @@ def frame_summary(report):
                 end = int(frame["FrameCompleted"])
             except (ValueError, KeyError):
                 continue
-            if 0 < start < end < 2**63 - 1:
-                durations.append((end - start) / 1_000_000)
+            if not 0 < start < end < 2**63 - 1:
+                continue
+            durations.append((end - start) / 1_000_000)
+            for name, (left, right) in offsets.items():
+                try:
+                    first, last = int(frame[left]), int(frame[right])
+                except (ValueError, KeyError):
+                    continue
+                if start <= first <= last <= end:
+                    intervals[name].append((last - first) / 1_000_000)
     if not durations:
         return None
     durations.sort()
-    return {"frames": len(durations), "medianMs": round(median(durations), 2),
-            "p95Ms": round(durations[math.ceil(0.95 * len(durations)) - 1], 2)}
+    summary = {"frames": len(durations), "medianMs": round(median(durations), 2),
+               "p95Ms": round(durations[math.ceil(0.95 * len(durations)) - 1], 2)}
+    for name, samples in intervals.items():
+        if samples:
+            summary[name] = {"samples": len(samples), "medianMs": round(median(samples), 2)}
+    return summary
 
 
 def match_node(nodes, name, field=False):
@@ -125,6 +147,8 @@ def exercise(adb, package, screen, coordinates):
             data["initialDisplayMs"] = elapsed_ms(activity)
         metrics.append(data)
         print("Guest emulator sample", json.dumps(data), flush=True)
+        # Each next sample should describe only the intervening navigation.
+        shell("dumpsys", "gfxinfo", package, "reset")
 
     def start():
         if running() or shell("settings", "get", "global", "airplane_mode_on") != "1":

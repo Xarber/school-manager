@@ -83,6 +83,19 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(wake_emulator(adb), "Physical size: 1080x2400")
             self.assertEqual(pause.call_count, 3)
 
+    def test_frame_intervals_count_only_complete_ordered_samples(self):
+        frames = """Flags,IntendedVsync,HandleInputStart,SyncQueued,SyncStart,SwapBuffers,FrameCompleted
+0,1000000,2000000,5000000,6000000,7000000,9000000
+0,1000000,3000000,5000000,,12000000,10000000
+0,1000000,0,5000000,4000000,6000000,9000000
+1,1000000,7000000,8000000,9000000,10000000,15000000"""
+        result = frame_summary(frames)
+        self.assertEqual(result["frames"], 3)
+        self.assertEqual(result["intendedToInput"], {"samples": 2, "medianMs": 1.5})
+        self.assertEqual(result["inputToSyncQueue"], {"samples": 2, "medianMs": 2.5})
+        self.assertEqual(result["syncWait"], {"samples": 1, "medianMs": 1})
+        self.assertEqual(result["swapToCompletion"], {"samples": 2, "medianMs": 2.5})
+
     def test_android_profile_is_visible_to_the_same_emulator(self):
         def sdk(command, env, **kwargs):
             folder = Path(env["ANDROID_AVD_HOME"])
