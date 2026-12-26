@@ -28,11 +28,18 @@ test("Chrome launches School Manager as a standalone app with offline navigation
             context.waitForEvent("page", { timeout: 20000 }),
             session.send("PWA.launch", { manifestId }),
         ]);
-        const client = await context.newCDPSession(window);
-        const { targetInfo } = await client.send("Target.getTargetInfo");
-        assert.equal(targetInfo.targetId, target.targetId);
+        // Chrome returns the enclosing tab ID. A session attached to the
+        // document has a different page ID, even in a standalone window.
+        await window.waitForURL(site + "/**");
         await window.waitForFunction(() => matchMedia("(display-mode: standalone)").matches);
         await readyWorker(window);
+        const { targetInfo } = await session.send("Target.getTargetInfo", { targetId: target.targetId });
+        assert.equal(targetInfo.type, "tab");
+        assert.equal(targetInfo.targetId, target.targetId);
+        assert.equal(new URL(targetInfo.url).origin, site);
+        const windows = await Promise.all(context.pages().map(tab =>
+            tab.evaluate(() => matchMedia("(display-mode: standalone)").matches)));
+        assert.equal(windows.filter(Boolean).length, 1);
         return window;
     };
 
@@ -62,5 +69,6 @@ test("Chrome launches School Manager as a standalone app with offline navigation
         await context.setOffline(false);
         await session.send("PWA.uninstall", { manifestId });
     }
-    await assert.rejects(session.send("PWA.getOsAppState", { manifestId }), /not installed|not found|no app/i);
+    await assert.rejects(session.send("PWA.getOsAppState", { manifestId }),
+        /not installed|not found|no app|unknown web-app manifest/i);
 });
