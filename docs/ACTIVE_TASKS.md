@@ -325,3 +325,9 @@ SM-16/19/20/24 now include a manual device preview path on testing. Its purpose 
 ### 26 December UTC · 9438c06 verification
 
 [Source quality](https://github.com/Xarber/school-manager/actions/runs/51875846458) and all 18 browser journeys passed. The subsequent package card check passed against the same export. The 48 refreshed browser images passed validation. See [Testing](TESTING.md) for per-platform details. The current public AltSource is stale while the repository copy agrees with the checked device IPA. Updating a published asset is outside this testing branch assignment. The normal publication workflow validates it separately.
+
+### Manual preview follow-up
+
+[51876016739](https://github.com/Xarber/school-manager/actions/runs/51876016739) on testing skipped all delivery and packaging jobs. The Linux app compiled and the two Rust tests passed. The driver closed the status connection before its WebKit backend was ready (`Connection refused`, curl error 52). No desktop images were accepted. The controller now retries the read-only status check until WebKit positively reports readiness and creates at most one session. All ten sample and driver tests, focused lint and workflow validation passed.
+
+**§8 recheck.** The next desktop step is a manual retry of that platform after the testing source checks. The independent capture and release listing preparation above is complete. Reuse any verified mobile captures from the ongoing run. No separate distribution build is requested.

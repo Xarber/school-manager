@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { prepare, requireRunner, testManifest } = require("../scripts/ci/prepare-capture");
-const { archive, expected } = require("../scripts/ci/device-results");
+const { archive, expected, waitForDriver } = require("../scripts/ci/device-results");
 const { current } = require("../scripts/ci/screenshots");
 const pkg = require("../package.json");
 const config = require("../app.json");
@@ -81,4 +81,20 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
         assert.ok(preview.includes("runner.temp }}/" + device + ".zip"));
     }
+});
+
+test("the desktop driver can connect late or reject readiness without opening two sessions", async () => {
+    let calls = 0;
+    const wait = async () => {};
+    await waitForDriver(async (endpoint, method) => {
+        assert.equal(endpoint, "/status");
+        assert.equal(method, "GET");
+        calls++;
+        if (calls === 1) throw new Error("Connection refused");
+        if (calls === 2) throw new Error("Empty reply");
+        return { ready: calls > 3 };
+    }, wait);
+    assert.equal(calls, 4);
+    await assert.rejects(waitForDriver(async () => ({ ready: false }), wait), /did not become ready/);
+    await assert.rejects(waitForDriver(async () => ({}), wait), /did not become ready/);
 });

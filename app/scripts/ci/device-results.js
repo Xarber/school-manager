@@ -44,19 +44,32 @@ function archive(device, revision, entries, read) {
     return zipSync(files, { level: 0 });
 }
 
+// The proxy binds before WebKitWebDriver is listening. While it starts,
+// /status can refuse a connection, close it early or return ready=false.
+// Retry only this read. Replaying a session request could open two windows.
+async function waitForDriver(request, pause = delay) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+        const status = await request("/status", "GET", undefined, 1500).catch(() => null);
+        if (status?.ready === true) return;
+        await pause(500);
+    }
+    throw new Error("The desktop WebDriver did not become ready.");
+}
+
 // The driver controls a fresh instance of the actual Tauri application.
 // Only this check's standalone renderer keeps images in WebView memory.
 async function desktopImages() {
-    async function request(target, method = "GET", data) {
+    async function request(target, method = "GET", data, timeout = 60000) {
         const response = await fetch("http://127.0.0.1:4444" + target, {
             method, body: data && JSON.stringify(data), headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(60000),
+            signal: AbortSignal.timeout(timeout),
         });
         if (!response.ok) throw new Error("Desktop driver: " + (await response.text()).slice(0, 330));
         return (await response.json()).value;
     }
     const application = path.resolve("src-tauri/target/debug/school-manager");
     assert.ok(fs.existsSync(application));
+    await waitForDriver(request);
     const session = await request("/session", "POST", { capabilities: {
         alwaysMatch: { browserName: "wry", "tauri:options": { application } },
     } });
@@ -103,4 +116,4 @@ if (require.main === module) main(process.argv[2]).catch(error => {
     process.exitCode = 1;
 });
 
-module.exports = { archive, expected };
+module.exports = { archive, expected, waitForDriver };

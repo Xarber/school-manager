@@ -110,7 +110,6 @@ jobs:
           tauri-driver &
           driver=$!
           trap 'kill "$driver" || true' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4444/status
           node scripts/ci/device-results.js desktop
           SH
 
