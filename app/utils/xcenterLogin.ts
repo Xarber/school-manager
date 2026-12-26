@@ -22,6 +22,7 @@ type SaveSession = (token: string, userid: string, persistent: boolean, origin: 
 // Keep the explanation stable across both sides of the browser handoff.
 function checkLoginReason(code: unknown) {
     if (code === "LEGACY_SHARED") throw new Error(i18n.t("accountSync.moveTogether"));
+    if (code === "LEGACY_REVIEW") throw new Error(i18n.t("accountSync.checkRoster"));
     if (code === "LEGACY_BUSY") throw new Error(i18n.t("accountSync.finishSaving"));
     if (code === "LEGACY_REQUIRED") throw new Error(i18n.t("accountSync.chooseMigration"));
     if (code === "CANCELLED") throw new Error(i18n.t("accountSync.cancelled"));

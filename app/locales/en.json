@@ -1694,7 +1694,8 @@
         "confirmReturn": "Finish signing in",
         "desktop": "Finish signing in in your browser. This desktop session ends when you close School Manager.",
         "startFailed": "School Manager couldn’t start X-Center ID sign-in. Please try again in a moment.",
-        "moveTogether": "Your class is still using the previous version or has an open invitation. Keep using that version until the class can move together.",
+        "moveTogether": "The class list changed or an invitation is still open. Check the class in the previous version and try again.",
+        "checkRoster": "A class member’s account needs review. Ask your school administrator to check the roster before you try again.",
         "finishSaving": "Finish saving your changes in the previous version, then try again.",
         "chooseMigration": "To keep your classes and settings, choose Migrate an existing School Manager account and verify your old account first.",
         "cancelled": "Sign-in cancelled. You can try again whenever you’re ready."

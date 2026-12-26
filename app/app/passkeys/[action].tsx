@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
-import { useNetworkContext } from "@/constants/NetworkContext";
+import { dbpaths } from "@/data/db";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
@@ -21,12 +21,12 @@ function appRequest(): AppRequest | undefined {
 }
 
 export default function PasskeysPage() {
-    const network = useNetworkContext();
     const account = useAccountData();
     const { action, autoStart } = useLocalSearchParams();
     const router = useRouter();
     const [request] = useState(appRequest);
     const [service, setService] = useState<{ server: string; ok: boolean }>();
+    const [attempt, setAttempt] = useState(0);
     const [registered, setRegistered] = useState<RegisteredKey>();
     const [name, setName] = useState("");
     const [message, setMessage] = useState("");
@@ -36,23 +36,23 @@ export default function PasskeysPage() {
     const started = useRef(false);
 
     const valid = action === "add" || action === "login";
-    const server = network.serverPath;
-    const online = network.ready && network.isOnline && network.serverReachable && !!server;
+    const server = dbpaths.use;
     const supported = !isDesktop && (Platform.OS !== "web" ||
         (typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined"));
-    const available = !online || !supported ? false : service?.server === server ? service?.ok : undefined;
+    const available = !server || !supported ? false : service?.server === server ? service?.ok : undefined;
     const legacy = account.data.active && !account.data.xcenter;
-    const allowed = !!request || (action === "add" ? legacy : !account.data.xcenter);
+    const allowed = !!request || (action === "add" ? legacy && account.data.origin === server : !account.data.xcenter);
 
     useEffect(() => {
-        if (!online || !server || !supported) return;
-        let active = true;
-        apiFetch(server + "/api/passkeys/get", { method: "POST" })
+        // Probe the passkey service directly, even if the general health check failed.
+        if (!server || !supported) return;
+        const controller = new AbortController();
+        apiFetch(server + "/api/passkeys/get", { method: "POST", signal: controller.signal })
             .then(async response => response.ok && (await response.json()).data?.available === true)
-            .then(ok => { if (active) setService({ server, ok }); })
-            .catch(() => { if (active) setService({ server, ok: false }); });
-        return () => { active = false; };
-    }, [online, server, supported]);
+            .then(ok => { if (!controller.signal.aborted) setService({ server, ok }); })
+            .catch(() => { if (!controller.signal.aborted) setService({ server, ok: false }); });
+        return () => controller.abort();
+    }, [server, supported, attempt]);
 
     function close() {
         if (router.canGoBack()) router.back();
@@ -60,12 +60,12 @@ export default function PasskeysPage() {
     }
 
     async function proceed() {
-        if (working.current || !server || !online || !valid || account.loading || !allowed || !available) return;
+        if (working.current || !server || server !== dbpaths.use || !valid || account.loading || !allowed || !available) return;
         working.current = true;
         setBusy(true);
         setMessage("");
         try {
-            const token = legacy && !request ? account.data.token : undefined;
+            const token = legacy && account.data.origin === server && !request ? account.data.token : undefined;
             if (registered) {
                 // A failed or skipped rename must never create a second credential.
                 const next = name.trim();
@@ -77,6 +77,7 @@ export default function PasskeysPage() {
             const result = Platform.OS === "web"
                 ? await browserPasskey(server, action, token, request)
                 : await runPasskeyExchange(server, action, token);
+            if (server !== dbpaths.use) return;
             if (!result) {
                 if (request) setReturned(true);
                 return;
@@ -106,17 +107,17 @@ export default function PasskeysPage() {
     const startLogin = useEffectEvent(proceed);
     useEffect(() => {
         if (action !== "login" || autoStart !== "true" || started.current || Platform.OS === "web" ||
-            account.loading || !online || !available || !allowed) return;
+            account.loading || !available || !allowed) return;
         const frame = requestAnimationFrame(() => {
             started.current = true;
             void startLogin();
         });
         return () => cancelAnimationFrame(frame);
-    }, [action, autoStart, account.loading, online, available, allowed]);
+    }, [action, autoStart, account.loading, available, allowed]);
 
     const status = valid ? "passkeys." + action + (registered || returned ? ".success" : "") : "passkeys.invalidaction";
     const title = i18n.t(status + ".title");
-    const unavailable = !account.loading && (!online || available === false || !allowed);
+    const unavailable = !account.loading && (available === false || !allowed);
     const warning = allowed ? "unavailable" : action === "add" ? "notloggedin" : "alreadyloggedin";
 
     return (
@@ -130,7 +131,12 @@ export default function PasskeysPage() {
                     )}
                     {valid && !returned && unavailable && <Note alert>{i18n.t("passkeys." + warning + ".warning")}</Note>}
                     {!!message && <Note alert>{message}</Note>}
-                    {valid && !returned && (
+                    {valid && !returned && allowed && supported && service?.ok === false ? (
+                        <Action label={i18n.t("commonActions.retry")} icon="refresh-outline" onPress={() => {
+                            setService(undefined);
+                            setAttempt(value => value + 1);
+                        }} />
+                    ) : valid && !returned && (
                         <Action label={i18n.t(registered && name.trim() ? "commonActions.save" : status + ".continue")} icon={registered ? "checkmark" : "key-outline"}
                             primary busy={busy || account.loading || available === undefined}
                             disabled={unavailable} onPress={proceed} />

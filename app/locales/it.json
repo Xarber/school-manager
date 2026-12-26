@@ -1694,7 +1694,8 @@
         "confirmReturn": "Completa l’accesso",
         "desktop": "Completa l’accesso nel browser. Questa sessione termina alla chiusura di School Manager.",
         "startFailed": "School Manager non ha potuto avviare l’accesso con X-Center ID. Riprova tra poco.",
-        "moveTogether": "La tua classe usa ancora la versione precedente o ha un invito aperto. Continua a usare quella versione finché la classe non potrà trasferirsi insieme.",
+        "moveTogether": "L’elenco della classe è cambiato o c’è un invito in sospeso. Controlla la classe nella versione precedente e riprova.",
+        "checkRoster": "C’è un problema con l’account di un membro della classe. Chiedi all’amministratore della scuola di verificare l’elenco prima di riprovare.",
         "finishSaving": "Completa il salvataggio nella versione precedente, poi riprova.",
         "chooseMigration": "Per mantenere le tue classi e impostazioni, scegli di trasferire un account School Manager esistente e verifica prima il tuo vecchio account.",
         "cancelled": "Accesso annullato. Puoi riprovare quando vuoi."

@@ -6,6 +6,12 @@ import { dbpaths, verifyDeployment } from "@/data/db";
 
 type Listener = (token: string) => void;
 const expired = new Set<Listener>();
+const signInPaths = new Set([
+    "/api/auth/send", "/api/auth/verify",
+    "/api/passkeys/get", "/api/passkeys/add", "/api/passkeys/update",
+    "/api/passkeys/exchange/start", "/api/passkeys/exchange/complete",
+    "/api/account/xcenter/start", "/api/account/xcenter/pickup",
+]);
 
 export function onSessionExpired(listener: Listener) {
     expired.add(listener);
@@ -36,7 +42,9 @@ export async function apiFetch(url: string, init: RequestInit = {}) {
     if (init.signal?.aborted) abort();
     init.signal?.addEventListener("abort", abort, { once: true });
     const upload = typeof FormData !== "undefined" && init.body instanceof FormData;
-    const timer = setTimeout(abort, upload ? 120_000 : 25_000);
+    // A cold sign-in can wake the API. Pickup can also transfer existing
+    // classes. Neither operation is safe to repeat automatically on timeout.
+    const timer = setTimeout(abort, upload || signInPaths.has(target.pathname) ? 120_000 : 25_000);
     const record = trackRequest(target, init.method);
     let response: Response;
     try {

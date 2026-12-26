@@ -10,6 +10,7 @@ import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
+import { dbpaths } from "@/data/db";
 import { useUserData } from "@/data/UserDataContext";
 import { apiFetch } from "@/utils/apiFetch";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
@@ -19,6 +20,9 @@ import { loginWithPasskey } from "@/utils/passkeyLogin";
 function LoginPage() {
     const router = useRouter();
     const network = useNetworkContext();
+    // The health check can time out while the service starts. Every login
+    // request still verifies the selected server before sending credentials.
+    const server = dbpaths.use;
     const account = useAccountData();
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
@@ -30,7 +34,7 @@ function LoginPage() {
     const emailAddress = email.trim().toLowerCase();
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress);
     const submit = async (method: "send" | "verify" | "passkey") => {
-        if (working.current || !network.serverPath || account.data.xcenter) return;
+        if (working.current || !server || server !== dbpaths.use || account.data.xcenter) return;
         working.current = true;
         setLoading(true);
         setMessage("");
@@ -41,12 +45,12 @@ function LoginPage() {
                     router.push("/passkeys/login");
                     return;
                 }
-                session = await loginWithPasskey(network.serverPath);
+                session = await loginWithPasskey(server);
                 if (!session) return;
             } else {
                 const verify = method === "verify";
                 const path = verify ? DataManager.db.authenticateOtp : DataManager.db.authenticate;
-                const response = await apiFetch(network.serverPath + path, {
+                const response = await apiFetch(server + path, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -56,6 +60,8 @@ function LoginPage() {
                     body: JSON.stringify({ email: emailAddress, code: verify ? code : undefined }),
                 });
                 const result = await response.json();
+                if (server !== dbpaths.use) return;
+                if (!network.serverReachable) network.refresh();
                 setCode("");
                 if (!response.ok || !result.success) {
                     setMessage(i18n.t(response.status === 429 ? "welcome.account.migration.limited"
@@ -68,9 +74,10 @@ function LoginPage() {
                 }
                 session = { token: result.token, email: emailAddress };
             }
+            if (server !== dbpaths.use) return;
             if (!session.token || !await account.save({
                 ...DataManager.accountData.default, active: true, username: session.email,
-                token: session.token, origin: network.serverPath,
+                token: session.token, origin: server,
             })) {
                 setMessage(i18n.t("accountSync.sessionFailed"));
                 return;
@@ -104,21 +111,18 @@ function LoginPage() {
                 </>
             )}
             {!!message && <Note alert>{message}</Note>}
-            {network.ready && !network.serverPath ? (
-                <>
-                    <Note alert>{i18n.t("commonActions.unavailable")}</Note>
-                    <Action label={i18n.t("commonActions.retry")} onPress={network.refresh} icon="refresh-outline" />
-                </>
+            {!server ? (
+                <Note alert>{i18n.t("commonActions.unavailable")}</Note>
             ) : (
                 <>
                     <Action primary label={i18n.t(word ? "commonActions.next" : "welcome.account.migration.send")}
                         busy={loading} icon={word ? "checkmark-circle-outline" : "mail-outline"}
-                        disabled={!network.serverPath || !valid || (!!word && code.length !== 6)}
+                        disabled={!valid || (!!word && code.length !== 6)}
                         onPress={() => submit(word ? "verify" : "send")} />
                     {!!word && <Action label={i18n.t("welcome.account.migration.resend")}
                         icon="refresh-outline" disabled={loading} onPress={() => submit("send")} />}
                     {!isDesktop && <Action label={i18n.t("welcome.account.auth.passkey")} icon="key-outline"
-                        disabled={loading || !network.serverPath} onPress={() => submit("passkey")} />}
+                        disabled={loading} onPress={() => submit("passkey")} />}
                 </>
             )}
         </Section>

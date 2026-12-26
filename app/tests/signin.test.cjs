@@ -221,6 +221,7 @@ test("School Manager only accepts its registered Expo callback on the production
 test("migration and cancellation explain the next action without displaying server details", async () => {
     for (const [blocked, code, label] of [
         ["/start", "LEGACY_SHARED", "moveTogether"], ["/pickup", "LEGACY_SHARED", "moveTogether"],
+        ["/start", "LEGACY_REVIEW", "checkRoster"], ["/pickup", "LEGACY_REVIEW", "checkRoster"],
         ["/pickup", "LEGACY_BUSY", "finishSaving"], ["/pickup", "LEGACY_REQUIRED", "chooseMigration"],
         ["/pickup", "CANCELLED", "cancelled"], ["/pickup", "UNEXPECTED", "finishLogin"],
     ]) {
@@ -265,4 +266,28 @@ test("a failed connection stays retryable without showing request details or sen
     await assert.rejects(app.startXCenterLogin(server, assert.fail), failure);
     assert.deepEqual(app.redirects, []);
     assert.deepEqual(app.calls, []);
+});
+
+test("cold sign-in and migration get one longer request, without extending unrelated requests", async () => {
+    const attempts = [];
+    const timers = [];
+    const { apiFetch } = load("utils/apiFetch.ts", new Map(), {
+        "react-native": { Platform: { OS: "web" } },
+        "@/data/db": { dbpaths: { use: server }, verifyDeployment: async () => true },
+    }, {
+        AbortController,
+        setTimeout: (_, ms) => { timers.push(ms); return ms; },
+        clearTimeout: () => {},
+        fetch: async (target, options) => {
+            attempts.push(target);
+            assert.ok(options.signal);
+            throw new Error("offline");
+        },
+    });
+    const paths = ["auth/send", "auth/verify", "passkeys/get", "passkeys/exchange/start",
+        "account/xcenter/start", "account/xcenter/pickup", "account/get", "account/xcenter/pickup-other"];
+    const urls = paths.map(path => server + "/api/" + path);
+    for (const url of urls) await assert.rejects(apiFetch(url, { method: "POST" }), /offline/);
+    assert.deepEqual(attempts, urls);
+    assert.deepEqual(timers, [120000, 120000, 120000, 120000, 120000, 120000, 25000, 25000]);
 });

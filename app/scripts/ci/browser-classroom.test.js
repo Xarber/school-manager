@@ -409,7 +409,9 @@ async function linkAndCheckLesson(env, source, page) {
     const sheet = page.getByRole("dialog");
     await text(sheet, "New Identity").first().waitFor();
     await text(sheet, "@learner").first().waitFor();
-    await sheet.getByText("512 KB of 10 MB").first().waitFor();
+    // Migration grants access to the profile, never to administrative totals.
+    await text(sheet, source.email).first().waitFor();
+    assert.equal(await sheet.getByText("512 KB of 10 MB").count(), 0);
     await page.goto(env.site + "/registry/lessons/" + source.lessonid);
     await text(page, "Circles").waitFor();
     await text(page, "Mathematics").first().waitFor();
@@ -419,7 +421,12 @@ test("legacy mail verification links to X-Center ID without changing the existin
     const env = await lab(t, directory);
     const source = await env.legacy({ shared: true });
     const page = await openPage(env.browser);
+    // A cold health endpoint must not hide a reachable mail verification API.
+    await page.route(env.api + "/", route => route.fulfill({ status: 503 }));
     await verifyOldMail(env, source, page);
+    await page.unroute(env.api + "/");
+    await page.reload();
+    await text(page, welcome.account.migration.linkTitle).waitFor();
     await linkAndCheckLesson(env, source, page);
 });
 
