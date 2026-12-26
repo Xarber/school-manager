@@ -113,9 +113,11 @@ final class SafariUITests: XCTestCase {
     @MainActor
     private func launchFromHome() throws -> XCUIApplication {
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // The test runner also installs an icon named SchoolPreviewTests.
+        // Match only the manifest titles, even when both share one page.
+        let titles = ["School", "School Manager"]
         let icons = home.icons.matching(NSPredicate(
-            format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
-            "School", "School"
+            format: "label IN %@ OR identifier IN %@", titles, titles
         ))
         let icon = icons.firstMatch
         // Installation may take the user straight to the new icon on
@@ -131,6 +133,7 @@ final class SafariUITests: XCTestCase {
             try trace(home, "next page")
         }
         try expect(icon, "installed icon", app: home)
+        XCTAssertEqual(icons.count, 1, "Expected one School Manager icon on this fresh simulator")
         XCTAssertTrue(icon.isHittable, "The installed icon was not visible")
         icon.tap()
         let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")

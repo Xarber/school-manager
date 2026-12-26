@@ -40,3 +40,89 @@ test("the public root has one entry and every editor has a localized title", () 
         }
     }
 });
+
+const load = require("./load.cjs");
+const keys = load("data/firstVisit.ts");
+const acknowledgmentKey = "schoolmanager.release.acknowledged";
+function visit(storage, indexedDB, extra) {
+    return load("data/visitStorage.ts", storage, {
+        "./firstVisit": keys, "./releaseHistory": { acknowledgmentKey }, ...extra,
+    }, { indexedDB });
+}
+
+// Fire completion separately from open. Final storage writes can be lost
+// when an Android browser is stopped immediately after the tour.
+function database() {
+    const values = new Map();
+    const db = {
+        createObjectStore: name => assert.equal(name, "steps"),
+        transaction(name, mode, options) {
+            assert.equal(name, "steps");
+            if (mode === "readwrite") assert.equal(options.durability, "strict");
+            const tx = {
+                objectStore: () => ({
+                    put: (entry, key) => values.set(key, entry),
+                    get: key => ({ result: values.get(key) }),
+                }),
+            };
+            queueMicrotask(() => tx.oncomplete());
+            return tx;
+        },
+        close() {},
+    };
+    return {
+        values,
+        open() {
+            const request = { result: db };
+            queueMicrotask(() => {
+                if (!values.size) request.onupgradeneeded();
+                request.onsuccess();
+            });
+            return request;
+        },
+    };
+}
+
+test("a stopped browser recovers progress without undoing a later visit or a release acknowledgment", async () => {
+    const db = database();
+    const storage = new Map();
+    const app = visit(storage, db);
+    const screen = async () => firstScreen(await app.readVisit(), true, false);
+    assert.equal(await screen(), "landing");
+    await app.recordVisit("opened");
+    storage.clear();
+    assert.equal(await screen(), "tour");
+    await app.recordVisit("finished", "1.1.0");
+    await app.recordVisit("opened");
+    storage.clear();
+    assert.equal(await screen(), "home");
+    assert.equal(storage.get(acknowledgmentKey), "1.1.0");
+    assert.deepEqual([...db.values], [["opened", ""], ["finished", "1.1.0"]]);
+    storage.set(acknowledgmentKey, "1.2.0");
+    assert.equal(await screen(), "home");
+    assert.equal(storage.get(acknowledgmentKey), "1.2.0");
+});
+
+test("older installs and blocked stores retain normal entry and never require a database", async () => {
+    const blocked = () => { throw new Error("blocked"); };
+    for (const db of [undefined, { open: blocked }, { open() {
+        const request = {};
+        queueMicrotask(() => request.onerror());
+        return request;
+    } }]) {
+        const storage = new Map();
+        const app = visit(storage, db);
+        await app.recordVisit("opened");
+        assert.equal((await app.readVisit()).entered, true);
+        await app.recordVisit("finished");
+        assert.equal((await app.readVisit()).introduced, true);
+        storage.set(acknowledgmentKey, "prior");
+        assert.equal((await app.readVisit()).introduced, true);
+    }
+    const fail = async () => { throw new Error("quota"); };
+    const app = visit(new Map(), database(), {
+        "@react-native-async-storage/async-storage": { multiGet: fail, setItem: fail },
+    });
+    await app.recordVisit("finished", "1.1.0");
+    assert.equal((await app.readVisit()).introduced, true);
+});

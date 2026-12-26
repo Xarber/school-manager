@@ -237,6 +237,32 @@ test("the tour keeps image proportions, keyboard scrolling and navigation on sma
     await page.waitForURL(site + "/home");
 });
 
+test("a cold offline launch recovers the tour after a lost browser storage flush", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    const entry = page.getByRole("button", { name: /Open web app/ }).first();
+    await page.goto(site);
+    await entry.waitFor();
+    await readyWorker(page);
+    await entry.click();
+    await button(page, en.introduction.skip).waitFor();
+    // Simulate an interrupted write only in this empty browser context.
+    await page.evaluate(() => localStorage.removeItem("schoolmanager.web.entered"));
+    await page.context().setOffline(true);
+    await page.reload();
+    await button(page, en.introduction.skip).click();
+    await button(page, en.agenda.addSubject).first().waitFor();
+    await page.evaluate(() => {
+        for (const key of ["web.entered", "introduction.completed", "release.acknowledged"]) {
+            localStorage.removeItem("schoolmanager." + key);
+        }
+    });
+    await page.goto(site);
+    await button(page, en.agenda.addSubject).first().waitFor();
+    assert.equal(await button(page, en.introduction.skip).count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem("schoolmanager.release.acknowledged")), draft.identity);
+});
+
 test("keyboard focus reveals the tour controls at double zoom", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);

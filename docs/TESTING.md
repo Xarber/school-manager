@@ -586,3 +586,9 @@ December 26, 23:21 UTC. The owner confirmed success after the transfer. With per
 ### SM-32 • Subject removal
 
 The previous b31af4d export timed out looking for the named trash control in the offline subject list. Existing deletion required opening the editor. The new list action uses the same revision and dependencies as the editor. Six service tests and 24 local class and record lifecycle tests passed, with explicit student rejection for deletion and restoration. TypeScript and focused lint passed. New browser cases exercise the registry shortcut, reload, cancellation, recovery and read-only access.
+
+### SM-20 • Mobile installation recovery
+
+The [Android test](https://github.com/Xarber/school-manager/actions/runs/51934654021) opened the installed window with the server and network off. Its verified failure image shows the landing page after the browser was stopped immediately on reaching Home. [Chromium can defer local storage writes](https://chromium.googlesource.com/chromium/src.git/+/HEAD/components/services/storage/dom_storage/local_storage_impl.cc). Loss of that write is a hypothesis. Removing only the visit flags in an isolated profile reproduced the repeated landing page on b31af4d. Ten visit and release checks cover waiting for completion, two-tab ordering, blocked storage and preservation of later acknowledgments. The browser test and the installed emulator must still reopen after an interrupted write.
+
+Both [iOS failure images](https://github.com/Xarber/school-manager/actions/runs/51934651171) show the installed **School** icon alongside the test runner. The old prefix match allowed either icon. Safari UI tests now use the manifest titles, require a unique match and still require an independent foreground web app with a working agenda after the server stops. Swift parsing passed. A simulator run is needed to verify the result.

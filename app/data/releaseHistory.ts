@@ -5,7 +5,7 @@ import published from "./publishedReleases.json";
 import draft from "./releaseDraft.json";
 import { announcement, Release } from "./releasePolicy";
 
-const acknowledgmentKey = "schoolmanager.release.acknowledged";
+export const acknowledgmentKey = "schoolmanager.release.acknowledged";
 let dismissed = false;
 
 export const releaseHistory: Release[] = published.map(entry => ({

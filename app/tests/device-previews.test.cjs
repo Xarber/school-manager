@@ -218,3 +218,14 @@ test("a background app or ordinary tab cannot stand in for the Android launcher 
     assert.equal(current, installed);
     assert.equal(inspected, false);
 });
+
+test("Safari launches the precise manifest icon instead of the adjacent UI test runner", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "../../scripts/SafariUITests.swift"), "utf8");
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../public/manifest.webmanifest"), "utf8"));
+    const titles = JSON.parse(/let titles = (\[.*\])/.exec(source)[1]);
+    assert.deepEqual(titles, [manifest.short_name, manifest.name]);
+    assert.equal(titles.includes("SchoolPreviewTests"), false);
+    assert.ok(source.includes('format: "label IN %@ OR identifier IN %@", titles, titles'));
+    assert.match(source, /XCTAssertEqual\(icons\.count, 1/);
+    assert.ok(source.includes('web.wait(for: .runningForeground'));
+});
