@@ -1,4 +1,5 @@
 const draft = require("./data/releaseDraft.json");
+const { withHandoff } = require("./scripts/ci/handoff");
 const { releaseSummary } = require("./scripts/ci/release-data");
 const { currentNotes } = require("./scripts/ci/release-history");
 const { execFileSync } = require("node:child_process");
@@ -27,6 +28,7 @@ module.exports = ({ config }) => {
     }
     const delivery = process.env.DELIVERY_ID;
     if (delivery && !/^[a-zA-Z0-9._-]{1,120}$/.test(delivery)) throw new Error("Invalid delivery identifier.");
+    config = withHandoff(config, process.env.SCHOOL_HANDOFF_TEAM_ID);
     const commit = revision();
     const otaChannel = channel === "stable" ? "release" : channel;
     const notes = currentNotes(commit, channel);

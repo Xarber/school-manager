@@ -468,3 +468,7 @@ On the Mac, the new first-visit React check loaded the active class, announcemen
 ### 2026-12-26 · Class display names
 
 Type check, lint, five register checks and 24 React provider and record checks passed on macOS. Projection from an older profile containing contact data, role and priority kept only the identifier, name, surname and username. The directory excluded the current user from classmates while still resolving the author's own name. Missing references returned no profile. The class conversation and teacher profiles have an exported browser regression awaiting a fresh export.
+
+### 2026-12-26 · Apple continuity preparation
+
+The live association URL returned 200 with an HTML fallback. The Mac had a development identity but no verified School Manager entitlement or association. The development and deployed defaults remain off. Sixteen local Handoff, callback and packaging tests passed. A synthetic team ID resolved both associated domains and the correct head origin in Expo config, without selecting a signer. The React fixture verified the opt-in and suppression for an app lock, custom server, individual record, query, hash, draft and callback. These are configuration and component checks. No authorized Handoff site deployment, signed Apple transfer or Spotlight verification occurred.

@@ -17,6 +17,7 @@ import DeveloperReleaseNotes from "@/components/DeveloperReleaseNotes";
 import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
 import AppearanceSettings, { LanguageSettings } from "@/components/AppearanceSettings";
+import { HandoffOption } from "@/components/AppleHandoff";
 import LockSettings from "@/components/LockSettings";
 import UpdateSettings from "@/components/UpdateControls";
 import NotificationSettings from "@/components/NotificationSettings";
@@ -95,6 +96,7 @@ function AllSettingsTab() {
                                 onPress={() => router.push("/profile/settings/security")} />}
                             {Platform.OS !== "web" && <OptionLine icon="lock-closed-outline" title={general("applock")}
                                 onPress={() => router.push("/profile/settings/applock")} />}
+                            <HandoffOption />
                             {account.active && <OptionLine icon="trash-outline" title={i18n.t("accountSync.clear")}
                                 onPress={clearCache} />}
                         </Section>

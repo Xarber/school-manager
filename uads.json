@@ -19,7 +19,7 @@
       "windows",
       "linux"
     ],
-    "hosting": "X-Center API and provider storage, existing Expo web hosting. Production migration pending."
+    "hosting": "Existing Render API and Expo web hosting. X-Center ID service and user containers, with legacy storage retained during explicit transfers."
   },
   "features": {
     "identity": {
@@ -151,6 +151,11 @@
       "required": true,
       "implementation": "source",
       "source": "app/components/AppearanceSettings.tsx"
+    },
+    "appleHandoff": {
+      "required": false,
+      "implementation": "partial",
+      "source": "app/components/AppleHandoff.ios.tsx"
     },
     "sidebar": {
       "required": true,
@@ -1309,7 +1314,7 @@
       "applicability": "required",
       "state": "blocked",
       "evidence": [],
-      "reason": "Needs real platform permissions, test devices and push provider configuration."
+      "reason": "Needs real platform permissions, test devices and push provider configuration. Apple Handoff also requires a matching provisioned app and associated site."
     },
     {
       "id": "UADS-PLAT-104",

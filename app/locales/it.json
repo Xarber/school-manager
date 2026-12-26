@@ -2650,5 +2650,10 @@
         "subjects": "Apri materie",
         "profile": "Apri profilo",
         "study": "Apri strumenti di studio"
+    },
+    "handoff": {
+        "title": "Apple Handoff",
+        "note": "Consenti ai tuoi dispositivi Apple vicini di riaprire questa sezione. Nomi, dati scolastici e bozze restano privati.",
+        "failed": "Non riesco a leggere o salvare la preferenza di Handoff. Controlla l’interruttore e riprova."
     }
 }

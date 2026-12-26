@@ -1585,12 +1585,13 @@
     "description": "Native integration · Mobile integrations",
     "priority": "mandatory",
     "applicability": "Required in the current School Manager scope.",
-    "verification": "Test opt-in, denial and foreground behavior of notifications, calendar and camera",
+    "verification": "Test opt-in, denial and foreground behavior of notifications, calendar and camera. On provisioned Apple targets also verify Handoff with the associated site and a second device.",
     "requiredEvidence": "Target OS, hardware or simulator, release identity and observed outcomes",
     "gate": "native",
     "checks": [
       "app/components/SchoolAdmission.tsx",
-      "app/components/CalendarExport.tsx"
+      "app/components/CalendarExport.tsx",
+      "app/tests/handoff.test.cjs"
     ],
     "dependencies": [
       "UADS-PLAT-011"

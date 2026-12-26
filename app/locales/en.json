@@ -2650,5 +2650,10 @@
         "subjects": "Open subjects",
         "profile": "Open profile",
         "study": "Open study tools"
+    },
+    "handoff": {
+        "title": "Apple Handoff",
+        "note": "Let nearby Apple devices reopen this section. No names, records or drafts are sent.",
+        "failed": "Couldn’t read or save your Handoff preference. Check the switch and try again."
     }
 }

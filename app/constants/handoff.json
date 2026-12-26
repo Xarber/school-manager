@@ -1,0 +1,13 @@
+{
+    "origin": "https://schoolmanager.expo.app",
+    "paths": [
+        "/home",
+        "/calendar",
+        "/registry",
+        "/registry/schedule",
+        "/registry/homework",
+        "/registry/lessons/all",
+        "/registry/planner",
+        "/ai"
+    ]
+}

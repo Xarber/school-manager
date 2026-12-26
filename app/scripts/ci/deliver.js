@@ -9,6 +9,7 @@ const { execFileSync } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 const { webHosting } = require("../../../config/release-metadata.json");
 const { packageWebsite, verifyAccountReturn } = require("./account-return");
+const { packageHandoff, verifyHandoff } = require("./handoff");
 const { check, environment } = require("./web-candidate");
 const root = path.join(__dirname, "../..");
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -208,11 +209,16 @@ async function main() {
     const files = assets(info, file => fs.readFileSync(path.join(root, "dist", file)));
     const receipt = path.join(root, "delivery-receipt.json");
     const result = await deliver(info, files, {
-        wait: delay, checkReturn: verifyAccountReturn,
+        wait: delay,
+        async checkReturn(url) {
+            await verifyAccountReturn(url);
+            await verifyHandoff(url, process.env.SCHOOL_HANDOFF_TEAM_ID);
+        },
         packageSite() {
             const folder = ".expo/hosting-" + target(info).id;
             fs.mkdirSync(path.join(root, ".expo"), { recursive: true });
             packageWebsite(path.join(root, "dist"), path.join(root, folder));
+            packageHandoff(path.join(root, folder), process.env.SCHOOL_HANDOFF_TEAM_ID);
             return folder;
         },
         guard() {
