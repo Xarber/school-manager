@@ -57,6 +57,32 @@ async function waitForDriver(request, pause = delay) {
     throw new Error("The desktop WebDriver did not become ready.");
 }
 
+// On an idle WebKit process the first image sometimes completes but the
+// next frame never arrives. Restart only the disposable sample renderer.
+// The old document and its partial in-memory collection go away together.
+async function waitForCaptures(count, read, restart, pause = delay) {
+    let previous = 0;
+    let idle = 0;
+    let retried = false;
+    for (let second = 0; second < 180; second++) {
+        const [images, failure] = await read();
+        if (failure) throw new Error("Desktop capture failed at " + failure);
+        assert.ok(Number.isInteger(images) && images >= previous && images <= count, "Unexpected desktop capture count");
+        if (images === count) return;
+        idle = images === previous ? idle + 1 : 0;
+        previous = images;
+        if (idle >= 45) {
+            if (retried) break;
+            console.log("Restarting the stalled sample renderer after", images, "captures.");
+            await restart();
+            retried = true;
+            previous = idle = 0;
+        }
+        await pause(1000);
+    }
+    throw new Error("Only " + previous + " desktop captures finished.");
+}
+
 // The driver controls a fresh instance of the actual Tauri application.
 // Only this check's standalone renderer keeps images in WebView memory.
 async function desktopImages() {
@@ -78,13 +104,9 @@ async function desktopImages() {
     const execute = (script, args = []) => request(target + "/execute/sync", "POST", { script, args });
     try {
         const count = expected("desktop").length;
-        for (let attempt = 0; attempt < 120; attempt++) {
-            const state = await execute("return [window.sampleImages?.length || 0, window.sampleFailure || ''];");
-            if (state[1]) throw new Error("Desktop capture failed at " + state[1]);
-            if (state[0] === count) break;
-            if (attempt === 119) throw new Error("Only " + state[0] + " desktop captures finished.");
-            await delay(1000);
-        }
+        await waitForCaptures(count,
+            () => execute("return [window.sampleImages?.length || 0, window.sampleFailure || ''];"),
+            () => request(target + "/refresh", "POST", {}));
         const styles = await execute("return (" + readStyles.toString() + ")();");
         console.log("Desktop styles:", styles);
         checkStyles(styles);
@@ -136,4 +158,4 @@ if (require.main === module) main(process.argv[2]).catch(error => {
     process.exitCode = 1;
 });
 
-module.exports = { archive, expected, waitForDriver };
+module.exports = { archive, expected, waitForDriver, waitForCaptures };

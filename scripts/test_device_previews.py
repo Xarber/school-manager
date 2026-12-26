@@ -11,12 +11,12 @@ from xml.etree import ElementTree
 
 from simulator_ui import test_passed as guest_passed
 from installation_preview import serve
-from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
+from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
 from android_pwa import (CHROME, IMAGE, MENU, browser_actions, check_window, disconnect, find_on_launcher,
                          installation_action, installation_state, require_phone, school_icon, startup_dialog,
                          web_packages)
 from device_previews import (apple, choose_simulator, coordinates, create_emulator,
-                             installed_app, screen, validate_runner, wake_emulator)
+                             installed_app, launch_preview, screen, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -212,6 +212,27 @@ class PreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unexpected simulator"):
                 installed_app(simctl, "device", bundle)
 
+    def test_retry_only_when_a_timed_out_launch_has_produced_nothing(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            delayed = subprocess.TimeoutExpired("launch", 360)
+            simulator = Mock(side_effect=[delayed, b""])
+            with patch("device_previews.wait_for", side_effect=RuntimeError("No output")):
+                launch_preview(simulator, "phone", directory)
+            self.assertEqual(simulator.call_count, 2)
+            self.assertEqual(simulator.call_args.args[:3], ("launch", "--terminate-running-process", "phone"))
+
+            simulator = Mock(side_effect=delayed)
+            def capture_started(check, reason, seconds):
+                (directory / "tour-home-iphone-light-en.png").write_bytes(b"partial")
+                self.assertTrue(check())
+
+            with patch("device_previews.wait_for", side_effect=capture_started):
+                launch_preview(simulator, "phone", directory)
+            simulator.assert_called_once()
+            with self.assertRaisesRegex(RuntimeError, "already contains"):
+                launch_preview(simulator, "phone", directory)
+
     def test_launch_timeout_requires_fresh_output(self):
         with TemporaryDirectory() as root:
             documents = Path(root) / "Documents"
@@ -225,12 +246,16 @@ class PreviewTests(unittest.TestCase):
                     return root.encode()
                 if action == "launch":
                     self.assertGreater(kwargs["timeout"], 120)
+                    # The client stopped waiting after the renderer had
+                    # already started. Do not interrupt the same run.
+                    (documents / "tour-home-ipad-light-en.png").write_bytes(b"partial")
                     raise subprocess.TimeoutExpired(action, kwargs["timeout"])
                 return b""
 
             def finish(device, read):
                 self.assertEqual(device, "ipad")
                 self.assertEqual(read("screenshots.json"), b"")
+                (documents / "tour-home-ipad-light-en.png").unlink()
                 manifest.write_bytes(b'{"captures":[]}')
                 self.assertEqual(read("screenshots.json"), manifest.read_bytes())
 
@@ -298,6 +323,15 @@ class PreviewTests(unittest.TestCase):
         for bounds in ("[0,0][0,0]", "[25,96][5,95]", "[0,0]", "[]", ""):
             with self.assertRaises(ValueError):
                 target(bounds)
+
+    def test_guest_scroll_reverses_for_a_missed_restore_control(self):
+        nodes = [ElementTree.Element("node", scrollable="true")]
+        gestures = [reveal_control(nodes, 1080, 2400, attempt) for attempt in range(10)]
+        self.assertTrue(all(int(move[3]) > int(move[5]) for move in gestures[:5]))
+        self.assertTrue(all(int(move[3]) < int(move[5]) for move in gestures[5:]))
+        self.assertEqual(gestures[0][3], gestures[-1][5])
+        self.assertIsNone(reveal_control(nodes, 1080, 2400, 10))
+        self.assertIsNone(reveal_control([], 1080, 2400, 0))
 
     def test_guest_scroll_skips_a_restore_action_until_it_has_an_area(self):
         labels = [

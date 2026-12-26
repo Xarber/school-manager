@@ -111,6 +111,30 @@ def installed_app(simctl, uid, bundle):
     print("Verified installed simulator app and embedded bundle", flush=True)
 
 
+def launch_preview(simctl, uid, directory):
+    def started():
+        return any(directory.glob("tour-*.png")) or any(
+            (directory / name).exists() for name in ("launcher.txt", "launcher-step.txt", "screenshots.json", "capture-error.txt"))
+
+    if started():
+        raise RuntimeError("The simulator already contains preview files.")
+    try:
+        simctl("launch", uid, PACKAGE, timeout=360)
+    except subprocess.TimeoutExpired:
+        # A client timeout can leave the app running. Give that process
+        # time to produce its first file before trying one fresh launch.
+        print("Launch timed out. Checking for fresh output.", flush=True)
+        try:
+            wait_for(started, "No preview output", 30)
+        except RuntimeError:
+            if not started():
+                print("No files appeared. Relaunching the isolated simulator preview once.", flush=True)
+                try:
+                    simctl("launch", "--terminate-running-process", uid, PACKAGE, timeout=180)
+                except subprocess.TimeoutExpired:
+                    print("Retry timed out. Require fresh captures before accepting the result.", flush=True)
+
+
 def apple(device, bundle):
     def simctl(*args, **kwargs):
         return run("xcrun", "simctl", *args, **kwargs)
@@ -133,17 +157,9 @@ def apple(device, bundle):
         print(f"Simulator booted in {time.monotonic() - started:.1f} seconds", flush=True)
         installed_app(simctl, uid, bundle)
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
-        # A slow CoreSimulator launch can outlive the simctl client. Only
-        # accept output produced by this run, even after a client timeout.
         launcher = directory / "launcher.txt"
         step = directory / "launcher-step.txt"
-        manifest = directory / "screenshots.json"
-        if launcher.exists() or step.exists() or manifest.exists() or any(directory.glob("tour-*.png")):
-            raise RuntimeError("The simulator already contains preview files.")
-        try:
-            simctl("launch", uid, PACKAGE, timeout=360)
-        except subprocess.TimeoutExpired:
-            print("Launch timed out. Checking for fresh captures from the app.", flush=True)
+        launch_preview(simctl, uid, directory)
         print("Waiting for the preview to save its captures", flush=True)
         try:
             collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")

@@ -229,3 +229,21 @@ test("Safari launches the precise manifest icon instead of the adjacent UI test 
     assert.match(source, /XCTAssertEqual\(icons\.count, 1/);
     assert.ok(source.includes('web.wait(for: .runningForeground'));
 });
+
+test("a stalled desktop renderer may restart once and must deliver its own complete set", async () => {
+    const { waitForCaptures } = require("../scripts/ci/device-results");
+    const noDelay = async () => {};
+    let attempts = 0;
+    let images = 0;
+    const restart = async () => { attempts++; };
+    await waitForCaptures(3, async () => [attempts ? images++ : 1, ""], restart, noDelay);
+    assert.equal(attempts, 1);
+    assert.equal(images, 4);
+
+    attempts = 0;
+    await assert.rejects(waitForCaptures(3, async () => [2, ""], restart, noDelay), /Only 2/);
+    assert.equal(attempts, 1);
+    await assert.rejects(waitForCaptures(3, async () => [1, "failed"], restart, noDelay), /failed/);
+    await assert.rejects(waitForCaptures(3, async () => [4, ""], restart, noDelay), /Unexpected/);
+    assert.equal(attempts, 1);
+});

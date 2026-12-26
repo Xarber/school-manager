@@ -91,6 +91,19 @@ def require_disposable(properties, package_dump):
         raise RuntimeError("Expected a test-only optimized build on a fresh emulator")
 
 
+def reveal_control(nodes, width, height, attempt):
+    """Use short, overlapping moves and come back if expansion moved the target above us."""
+    if not any(node.get("scrollable") == "true" for node in nodes):
+        return None
+    if attempt >= 10:
+        return None
+    # Keep the gesture inside the content, clear of the header and tab bar.
+    x = str(width // 2)
+    top, bottom = str(height * 2 // 5), str(height * 2 // 3)
+    start, end = (bottom, top) if attempt < 5 else (top, bottom)
+    return ("input", "swipe", x, start, x, end, "540")
+
+
 def exercise(adb, package, screen, coordinates):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
@@ -119,14 +132,14 @@ def exercise(adb, package, screen, coordinates):
             found = match_node(nodes, label, field)
             if found is not None:
                 return found
-            if scroll and skips < 4 and any(node.get("scrollable") == "true" for node in nodes):
-                x = str(width // 2)
-                shell("input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "390")
+            gesture = reveal_control(nodes, width, height, skips) if scroll else None
+            if gesture:
+                shell(*gesture)
                 skips += 1
             if not running():
                 raise RuntimeError("Guest app exited while looking for " + str(label))
             time.sleep(0.35)
-        raise RuntimeError("Could not find " + str(label) + " in the offline app")
+        raise RuntimeError(f"Could not find {label} in the offline app after {skips} scrolls")
 
     def tap(label, **options):
         shell("input", "tap", *coordinates(node_for(label, **options)))
@@ -211,9 +224,9 @@ def exercise(adb, package, screen, coordinates):
     tap(re.compile(r"^Offline Class,? Active"), scroll=True)
     tap("Deleted items", scroll=True)
     node_for(lesson, scroll=True)
-    tap("Restore", scroll=True)
+    tap("Restore", scroll=True, timeout=60)
     node_for(re.compile(r"^Restore .Triangles. with its original access settings"), scroll=True)
-    tap("Restore", scroll=True)
+    tap("Restore", scroll=True, timeout=60)
     node_for("Nothing to restore.", scroll=True)
     tap("Home")
     node_for(assignment, scroll=True)
