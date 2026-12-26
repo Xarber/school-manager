@@ -93,6 +93,10 @@ When both `LEGACY_ROLLOUT=parallel` and `LEGACY_SHARED_CLASSES=bridge` are enabl
 
 `server/db/legacyClassroom.js` dispatches the previous class, user and invitation operations to the same classroom handlers as X-Center ID once the class has moved. The server checks class membership again and never grants a delegated container or school administration to a legacy session. A legacy reader gets no new privileged routes. Existing clients which omit the revision must have loaded that exact record in the same session and process. A missing or stale receipt requires a refresh. Previously unlinked students can accept an invitation into the moved class. The service roster holds the membership and the previous account receives a bookmark. All new file bytes and all linked class changes go to provider storage. Unlinked accounts keep using their old preferences until each owner verifies the link. Retain the source documents for reconciliation. Never run two independent writable classroom copies.
 
+## Starting sign-in on a slow connection
+
+The configured deployment is resolved before the account screen mounts. The sign-in action may run while the periodic reachability check is pending. The login request independently verifies its destination and any configured pin. Migration and reauthorization use only the saved account origin. An unreachable server leaves the user at sign-in with a retryable message. From the signed-in profile, Retry refreshes the network state if no server is reachable.
+
 ## Pairing a preview on this Mac
 
 The production web allowlist contains deployed origins only. Set `SCHOOL_PAIRED_PREVIEW=true` to allow a separately paired preview. Export the reviewed web app to `app/.expo/preview`. From `server`, run `node scripts/preview-web.js` with the protected service registration. Open `http://127.0.0.1:4173/welcome/account/login`. This is a local preview, separate from the deployed site. Closing the process revokes the active preview grant. The API never sends its registration or service key to the browser. Account login and session checks remain necessary on every device.

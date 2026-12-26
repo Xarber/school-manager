@@ -21,6 +21,7 @@ function client(os, result, values = new Map(), initial = null) {
     const redirects = [];
     const marker = "web." + "a".repeat(64);
     const apiFetch = async (url, init) => {
+        if (result?.offline) throw new TypeError("fetch failed at private location");
         const body = init.body && JSON.parse(init.body);
         calls.push({ url, headers: init.headers, body });
         if (result?.blocked && url.endsWith(result.blocked)) {
@@ -254,4 +255,14 @@ test("only the exact paired preview asks for a temporary proof and only School M
         assert.deepEqual(Object.keys(await module.previewHeaders(api)), []);
     }
     assert.equal(sent.length, 1);
+});
+
+test("a failed connection stays retryable without showing request details or sending proof to a different server", async () => {
+    const app = client("web", { offline: true });
+    const failure = { message: "accountSync.startFailed" };
+    const proof = { token: "proof", purpose: "migrate" };
+    await assert.rejects(app.startXCenterLogin("https://elsewhere.test", assert.fail, proof), failure);
+    await assert.rejects(app.startXCenterLogin(server, assert.fail), failure);
+    assert.deepEqual(app.redirects, []);
+    assert.deepEqual(app.calls, []);
 });

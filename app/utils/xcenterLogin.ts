@@ -28,7 +28,7 @@ function checkLoginReason(code: unknown) {
 }
 
 async function begin(server: string, proof?: Proof, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
-    if (dbpaths.use !== server || !server.startsWith("https://")) throw new Error("Sign-in requires the configured HTTPS API.");
+    if (dbpaths.use !== server || !server.startsWith("https://")) throw new Error(i18n.t("accountSync.startFailed"));
     const bytes = await Crypto.getRandomBytesAsync(32);
     const verifier = Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
     const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier);
@@ -39,7 +39,8 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
             ...(proof ? { Authorization: "Bearer " + proof.token } : {}),
         },
         body: JSON.stringify({ challenge, returnUrl, migrate: proof?.purpose === "migrate", reauthorize: proof?.purpose === "reauthorize" }),
-    });
+    }).catch(() => null);
+    if (!response) throw new Error(i18n.t("accountSync.startFailed"));
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success || typeof result.browserUrl !== "string") {
         checkLoginReason(result?.code);

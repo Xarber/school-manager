@@ -8,6 +8,7 @@ import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { DataManager } from "@/data/datamanager";
+import { dbpaths } from "@/data/db";
 import { endSession } from "@/utils/endSession";
 import { useManagedProfile } from "@/utils/useManagedProfile";
 import { iosBackendSignIn, resumeLogin, startXCenterLogin, xcenterClientId } from "@/utils/xcenterLogin";
@@ -15,7 +16,7 @@ import { useAccountSync } from "./AccountSync";
 import { Action, Note } from "./SchoolControls";
 
 export default function XCenterAccount({ onSignedIn, migrate = false }: { onSignedIn?: () => void; migrate?: boolean }) {
-    const { serverPath: server } = useNetworkContext();
+    const { serverPath: server, ready, refresh } = useNetworkContext();
     const account = useAccountData();
     const user = useUserData();
     const { token, xcenter } = account.data;
@@ -23,6 +24,9 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     const { profile, summary, reauthorize, error, reload } = useManagedProfile();
     const proof = legacy ? { token: legacy, purpose: "migrate" as const }
         : token && xcenter ? { token, purpose: "reauthorize" as const } : undefined;
+    // The health check can still be in flight on the first tap. The login
+    // request verifies the selected server itself, including any school pin.
+    const signInServer = proof && account.data.origin !== dbpaths.use ? "" : dbpaths.use;
     const sync = useAccountSync(!reauthorize && Boolean(profile));
     const [message, setMessage] = useState("");
     const [pending, setPending] = useState<Awaited<ReturnType<typeof startXCenterLogin>>>();
@@ -82,10 +86,10 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     }
     if (migrate && !legacy) return <Note alert>{i18n.t("accountSync.migrationFailed")}</Note>;
     if (token && xcenter && !profile && !reauthorize) {
-        return error || !server ? (
+        return error || (ready && !server) ? (
             <View style={{ gap: 8 }}>
                 <Note alert>{i18n.t("accountSync.profileFailed")}</Note>
-                <Action label={i18n.t("commonActions.retry")} onPress={reload} />
+                <Action label={i18n.t("commonActions.retry")} onPress={server ? reload : refresh} />
                 <Action label={i18n.t("welcome.account.logout.continue")} onPress={signOut} />
             </View>
         ) : <Loading />;
@@ -98,15 +102,15 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
                 profile={profile}
                 accountSummary={summary}
                 accountIssue={reauthorize ? "email_reauthorization_required" : null}
-                iosBackendSignIn={Platform.OS === "ios" && server ? iosBackendSignIn(server, saveSession, proof) : undefined}
-                onSignIn={Platform.OS === "ios" && server ? undefined : async () => {
-                    if (!server) throw new Error(i18n.t("commonActions.unavailable"));
+                iosBackendSignIn={Platform.OS === "ios" && signInServer ? iosBackendSignIn(signInServer, saveSession, proof) : undefined}
+                onSignIn={Platform.OS === "ios" && signInServer ? undefined : async () => {
+                    if (!signInServer) throw new Error(i18n.t("commonActions.unavailable"));
                     setMessage("");
-                    if (!isDesktop) return setPending(await startXCenterLogin(server, saveSession, proof));
+                    if (!isDesktop) return setPending(await startXCenterLogin(signInServer, saveSession, proof));
                     const controller = new AbortController();
                     setDesktopLogin(controller);
                     try {
-                        await startXCenterLogin(server, saveSession, proof, controller.signal);
+                        await startXCenterLogin(signInServer, saveSession, proof, controller.signal);
                     } catch (error) {
                         if (!controller.signal.aborted) throw error;
                     } finally {

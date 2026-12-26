@@ -8,6 +8,28 @@ const en = require("../../locales/en.json");
 const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
+test("the first sign-in works while the connection check is pending", async t => {
+    const { browser, site, api, events } = await lab(t, directory);
+    const page = await openPage(browser);
+    const pending = Promise.withResolvers();
+    const started = page.waitForRequest(api + "/");
+    await page.route(api + "/", async route => {
+        await pending.promise;
+        await route.continue().catch(() => {});
+    });
+
+    try {
+        await page.goto(site + "/welcome/account/login");
+        await started;
+        await button(page, "Continue with X-Center ID").click();
+        await page.waitForURL(site + "/welcome/account/loggedin");
+        assert.equal(events.filter(event => event === "exchange").length, 1);
+    } finally {
+        pending.resolve();
+        await page.close();
+    }
+});
+
 test("web tabs stay inside their column and keep the active route on resize", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);
