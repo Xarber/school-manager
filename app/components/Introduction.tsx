@@ -18,6 +18,21 @@ export const tourSteps = [
 const t = (key: string) => i18n.t("introduction." + key);
 const appear = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
 
+function revealFocus() {
+    const target = document.activeElement;
+    const viewport = window.visualViewport;
+    if (!viewport || viewport.scale <= 1 || !(target instanceof HTMLElement) || !target.matches(":focus-visible")) return;
+
+    // Pinch zoom keeps the full layout width. The browser may scroll just
+    // one edge of a wide button into view while its label stays offscreen.
+    const element = target.querySelector('[role="heading"], h1, h2') ?? target;
+    const rect = element.getBoundingClientRect();
+    if (rect.left < viewport.offsetLeft || rect.right > viewport.offsetLeft + viewport.width ||
+        rect.top < viewport.offsetTop || rect.bottom > viewport.offsetTop + viewport.height) {
+        element.scrollIntoView({ block: "center", inline: "center" });
+    }
+}
+
 export default function Introduction({ complete }: { complete: () => void }) {
     const theme = useTheme();
     const [index, setIndex] = useState(0);
@@ -50,8 +65,9 @@ export default function Introduction({ complete }: { complete: () => void }) {
     );
 
     return (
-        <View style={[styles.page, { paddingTop: top + 8, paddingBottom: bottom + 12,
-            paddingLeft: left + 20, paddingRight: right + 20 }]}>
+        <View onFocus={Platform.OS === "web" ? revealFocus : undefined}
+            style={[styles.page, { paddingTop: top + 8, paddingBottom: bottom + 12,
+                paddingLeft: left + 20, paddingRight: right + 20 }]}>
             <View style={styles.header}>
                 <Image accessibilityRole="image" source={themeIcon(theme)} accessibilityLabel="School Manager" style={[styles.logo, compact && styles.smallLogo]} />
                 <View style={{ flex: 1, maxWidth: 190, gap: 7 }}>

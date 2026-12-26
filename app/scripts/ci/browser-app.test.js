@@ -143,6 +143,44 @@ test("the tour keeps image proportions, keyboard scrolling and navigation on sma
     await page.waitForURL(site + "/home");
 });
 
+test("keyboard focus reveals the tour controls at double zoom", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    const tour = en.introduction;
+    await page.goto(site);
+    const start = page.getByRole("button", { name: /Open web app/ }).first();
+    await start.waitFor();
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    await start.press("Enter");
+    await button(page, tour.skip).focus();
+    await page.keyboard.press("Tab");
+    assert.ok(await page.getByRole("region", { name: tour.offline.title })
+        .evaluate(node => document.activeElement === node));
+
+    async function checkFocus(name) {
+        const bounds = await button(page, name).evaluate(node => {
+            const rect = node.getBoundingClientRect();
+            const { width, height, offsetLeft, offsetTop, scale } = visualViewport;
+            return {
+                focused: node === document.activeElement, scale,
+                visible: rect.left >= offsetLeft && rect.top >= offsetTop
+                    && rect.right <= width + offsetLeft && rect.bottom <= height + offsetTop,
+            };
+        });
+        assert.deepEqual(bounds, { focused: true, scale: 2, visible: true }, name);
+    }
+
+    await page.keyboard.press("Tab");
+    await checkFocus(tour.continue);
+    await page.keyboard.press("Enter");
+    await text(page, "Step 2 of 3").waitFor();
+    await page.keyboard.press("Shift+Tab");
+    await checkFocus(tour.back);
+    await page.keyboard.press("Enter");
+    await text(page, "Step 1 of 3").waitFor();
+});
+
 test("mobile onboarding and guest entry meet the local startup budgets", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true, colorScheme: "dark" });
