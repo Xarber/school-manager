@@ -126,7 +126,14 @@ def apple(device, bundle):
         print(f"Simulator booted in {time.monotonic() - started:.1f} seconds", flush=True)
         installed_app(simctl, uid, bundle)
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
-        simctl("launch", uid, PACKAGE)
+        # A slow CoreSimulator launch can outlive the simctl client. Only
+        # accept output produced by this run, even after a client timeout.
+        if (directory / "screenshots.json").exists() or any(directory.glob("tour-*.png")):
+            raise RuntimeError("The simulator already contains preview files.")
+        try:
+            simctl("launch", uid, PACKAGE, timeout=360)
+        except subprocess.TimeoutExpired:
+            print("Launch timed out. Checking for fresh captures from the app.", flush=True)
         print("Waiting for the preview to save its captures", flush=True)
         try:
             collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")

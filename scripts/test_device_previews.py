@@ -76,6 +76,40 @@ class PreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unexpected simulator"):
                 installed_app(simctl, "device", bundle)
 
+    def test_launch_timeout_requires_fresh_output(self):
+        with TemporaryDirectory() as root:
+            documents = Path(root) / "Documents"
+            documents.mkdir()
+            manifest = documents / "screenshots.json"
+
+            def simulate(_, tool, action, *args, **kwargs):
+                if action == "list":
+                    return b'{"devices":{"test.iOS-26":[{"isAvailable":true,"name":"iPad","udid":"tablet"}]}}'
+                if action == "get_app_container":
+                    return root.encode()
+                if action == "launch":
+                    self.assertGreater(kwargs["timeout"], 120)
+                    raise subprocess.TimeoutExpired(action, kwargs["timeout"])
+                return b""
+
+            def finish(device, read):
+                self.assertEqual(device, "ipad")
+                self.assertEqual(read("screenshots.json"), b"")
+                manifest.write_bytes(b'{"captures":[]}')
+                self.assertEqual(read("screenshots.json"), manifest.read_bytes())
+
+            with patch("device_previews.run", simulate), patch("device_previews.installed_app"), \
+                    patch("device_previews.collect", side_effect=finish) as collect:
+                apple("ipad", Path("test.app"))
+                with self.assertRaisesRegex(RuntimeError, "already contains"):
+                    apple("ipad", Path("test.app"))
+                self.assertEqual(collect.call_count, 1)
+
+                manifest.unlink()
+                collect.side_effect = RuntimeError("No completed screenshot manifest")
+                with self.assertRaisesRegex(RuntimeError, "No completed"):
+                    apple("ipad", Path("test.app"))
+
     def test_shutdown_timeout_preserves_initial_failure(self):
         def simulate(_, tool, action, *args, **kwargs):
             self.assertEqual(tool, "simctl")
