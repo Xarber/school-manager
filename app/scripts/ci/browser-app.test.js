@@ -1014,3 +1014,20 @@ test("a guest can cancel a period then fill and reopen a week without the networ
     await page.getByRole("radio", { name: "Wednesday" }).click();
     await text(page, /08:00 – 09:00 · Music/).first().waitFor();
 });
+
+test("guest Search handles an invalid time and opens a lesson draft while offline", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    await page.goto(site + "/ai");
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    await field(page, en.study.search).fill("New lesson at 33:25: A river");
+    await text(page, en.searchActions.invalidDate).waitFor();
+    await field(page, en.study.search).fill("New lesson at 13:15: A river");
+    await button(page, /^Review for my offline class /).click();
+    await page.waitForURL(site + "/modal/review");
+    assert.equal(await field(page, "Title").inputValue(), "A river");
+    await page.reload();
+    await text(page, en.searchActions.expired).waitFor();
+    assert.equal(await field(page, "Title").count(), 0);
+});

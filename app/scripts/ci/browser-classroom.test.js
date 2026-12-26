@@ -10,6 +10,7 @@ const { accessibility } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
 const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
+const { searchActions } = require("../../locales/en.json");
 const back = page => page.getByRole("link", { name: /back$/ }).click();
 const prompt = (template, name) => template.replace("%{name}", name);
 
@@ -366,6 +367,12 @@ test("a class PDF downloads intact and supports saved summaries and printable ex
     await reading.waitFor();
     assert.equal(await reading.textContent(), sheet);
     assert.ok(await reading.evaluate(node => node.scrollHeight <= node.clientHeight + 1));
+    await button(student, searchActions.worksheet).click();
+    await button(student, /^Review for my planner /).click();
+    await student.waitForURL(env.site + "/modal/review");
+    assert.equal(await field(student, planner.notes).inputValue(), sheet);
+    await button(student, commonActions.cancel).last().click();
+    await student.getByTestId("study-reading").waitFor();
     await item(staff).click();
     await confirm(staff, "Remove", library.remove);
     await text(staff, library.empty).waitFor();
@@ -832,4 +839,56 @@ test("regular lessons and homework propose the next subject period and allow a m
         }
         await staff.waitForURL(env.site + "/home");
     }
+});
+
+test("Search opens an editable draft and only the teacher can post it to the class", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid, subjectid } = env.group;
+    const staff = await signIn(env, teacher);
+    const student = await signIn(env, alice, mobile, { isMobile: true, hasTouch: true });
+    const writes = [];
+    for (const page of [staff, student]) page.on("request", request => {
+        if (request.method() === "POST" && /\/(homework\/add|personal\/update)$/.test(request.url())) writes.push(request);
+    });
+    await tab(staff, "Search");
+    await field(staff, study.search).fill("Add homework for Art on 2035-02-23 at 14:25: Study shadows");
+    await button(staff, /^Review for the class Group 4/).click();
+    await staff.waitForURL(env.site + "/modal/review");
+    assert.equal(await field(staff, "Title").inputValue(), "Study shadows");
+    assert.equal(await staff.locator("input[type=time]").inputValue(), "14:25");
+    await text(staff, searchActions.recipients).waitFor();
+    assert.equal(writes.length, 0);
+    await field(staff, "Title").fill("Sketch the shadows");
+    await button(staff, "Create").click();
+    await staff.waitForURL(env.site + "/ai");
+    assert.equal(writes.length, 1);
+    const body = writes[0].postDataJSON();
+    assert.equal(body.classid, classid);
+    assert.equal(body.subjectid, subjectid);
+    assert.equal(body.title, "Sketch the shadows");
+    assert.equal(body.dueDate, "2035-02-23T13:25:00.000Z");
+
+    await tab(student, "Search");
+    await field(student, study.search).fill("Sketch the shadows");
+    await button(student, /^Sketch the shadows /).waitFor();
+    await field(student, study.search).fill("Aggiungi i compiti di Art domani alle 14:15: Linee di fuga");
+    await button(student, /^Review for my planner /).waitFor();
+    assert.equal(await button(student, /^Review for the class /).count(), 0);
+    await button(student, /^Review for my planner /).click();
+    await student.waitForURL(env.site + "/modal/review");
+    assert.equal(await field(student, planner.name).inputValue(), "Linee di fuga");
+    assert.equal(await student.locator("input[type=time]").inputValue(), "14:15");
+    assert.equal(writes.length, 1);
+    const response = student.waitForResponse(item =>
+        item.url() === env.api + "/api/personal/update" && item.status() === 200);
+    await button(student, commonActions.save).click();
+    await response;
+    await student.waitForURL(env.site + "/ai");
+    assert.equal(writes.length, 2);
+    assert.match(writes[1].url(), /personal\/update$/);
+    await field(student, study.search).fill("Open calendar");
+    await button(student, searchActions.calendar).click();
+    await student.waitForURL(env.site + "/calendar");
+    await student.goto(env.site + "/modal/review");
+    await text(student, searchActions.expired).waitFor();
 });

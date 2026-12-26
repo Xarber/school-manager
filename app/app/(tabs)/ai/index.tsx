@@ -1,7 +1,10 @@
 import { useDeferredValue, useState } from "react";
 import { router } from "expo-router";
 import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
-import { Choice, OptionLine } from "@/components/OptionList";
+import { Choice, Disclosure, OptionLine } from "@/components/OptionList";
+import { ScreenSuggestion, TaskSuggestion } from "@/components/SearchActions";
+import { useSubjectData } from "@/data/SubjectMapContext";
+import { searchAction } from "@/data/searchActions";
 import { nearbyTitles, searchIndex, Source } from "@/data/search";
 import { studyPrompt, suggestedTerms } from "@/data/study";
 import { useSearch } from "@/data/useSearch";
@@ -41,6 +44,7 @@ function Results({ title, rows }: { title: string; rows: Source[] }) {
 
 function SearchContent() {
     const index = useSearch();
+    const { subjects } = useSubjectData();
     const model = useStudyModel();
     const { locale } = useLanguage();
     const [query, setQuery] = useState("");
@@ -51,7 +55,9 @@ function SearchContent() {
     const current = filter !== "all" && kinds.includes(filter) ? filter : "all";
     const rows = current === "all" ? index.rows : index.rows.filter(row => row.kind === current);
     const matches = searchIndex(rows, phrase, label);
-    const empty = !!phrase && !index.loading && !index.failed && !matches.length;
+    const action = current === "all" && !index.loading && phrase === query.trim()
+        ? searchAction(phrase, subjects, new Date()) : null;
+    const empty = !!phrase && !action && !index.loading && !index.failed && !matches.length;
     const similar = empty ? nearbyTitles(rows, phrase) : [];
     const related = empty ? alternatives?.flatMap(term => searchIndex(rows, term, label)) || [] : [];
     const suggestions = [...new Map(related.map(item => [item.key, item])).values()];
@@ -73,7 +79,12 @@ function SearchContent() {
                         change={value => { clear(); setFilter(value); }} />
                 ) : null}
                 <QueryStatus query={{ ...index, error: index.failed ? i18n.t("commonActions.unavailable") : undefined }} />
-                {!phrase && <Note>{t("local")}</Note>}
+                {!phrase && (
+                    <Disclosure title={i18n.t("searchActions.examples")} icon="information-circle-outline">
+                        <Note>{i18n.t("searchActions.hint")}</Note>
+                        <Note>{t("local")}</Note>
+                    </Disclosure>
+                )}
                 {empty && (
                     <>
                         <Note>{i18n.t("commonActions.noResults")}</Note>
@@ -86,6 +97,13 @@ function SearchContent() {
                     </>
                 )}
             </Section>
+            {action && (
+                <Section title={i18n.t("searchActions.heading")} icon="flash-outline">
+                    {"task" in action ? <TaskSuggestion task={action.task} />
+                        : "screen" in action ? <ScreenSuggestion screen={action.screen} />
+                            : <Note alert>{i18n.t("searchActions.invalidDate")}</Note>}
+                </Section>
+            )}
             {!!matches.length && <Results title={t("results")} rows={matches} key={current + phrase} />}
             {!!suggestions.length && <Results title={t("matches")} rows={suggestions} />}
             {!!similar.length && <Results title={t("similar")} rows={similar} />}

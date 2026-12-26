@@ -7,6 +7,7 @@ const editors = ["class", "subject", "homework", "lesson", "material", "schedule
 export default function EditorLayout() {
     return (
         <SchoolStack modal="editor">
+            <Stack.Screen name="review" options={{ title: i18n.t("searchActions.review") }} />
             {editors.map(name => (
                 <Stack.Screen key={name} name={name + "/[action]"} options={{ title: i18n.t("modal." + name + ".stack.title") }} />
             ))}

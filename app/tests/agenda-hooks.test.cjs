@@ -37,7 +37,7 @@ async function install(t, fixture, screen) {
         schedules.LessonScheduleDataProvider, tasks.HomeworkDataProvider,
     ];
     const wrap = child => providers.reduceRight((inside, provider) => React.createElement(provider, {}, inside), child);
-    const view = await mount(t, screen ? () => screen({ useAgenda, user, subjects, notices, tasks, schedules }) : () => ({
+    const view = await mount(t, screen ? () => screen({ useAgenda, useSearch, user, subjects, notices, tasks, schedules }) : () => ({
         agenda: useAgenda(), search: useSearch(), personal: personal.usePersonal(),
         user: user.useUserData(), group: group.useClassData(), classmates: classmates.useClassmateData(),
         notices: notices.useComunicationData(), debug: debug.useDebugData(), account: account.useAccountData(),
@@ -224,4 +224,33 @@ test("a retained assignment tab waits for focus before fetching a newly selected
     await app.render();
     assert.equal(app.current.agenda.items[0].title, "b");
     assert.equal(app.current.agenda.loading, false);
+});
+
+test("opening Search first loads the active class but never indexes a priority task or its roster", async t => {
+    const f = school();
+    const settings = { ...f.keys.userSettings.default, activeClassId: "a" };
+    const student = { _id: managed.userid, name: "Example" };
+    const user = { ...f.keys.userData.default, userid: managed.userid, userInfo: student, classes: ["a"], settings };
+    const group = { ...f.keys.classData.default, _id: "a", students: [student], subjects: ["art"], comunications: ["letter"] };
+    const subject = { ...f.keys.subjectData.default, _id: "art", name: "Art", lessons: ["oral"], homework: ["paint"] };
+    const documents = {
+        "/api/account/get": { data: user },
+        "/api/debug/get": { data: {} },
+        "/api/classes/get": { data: group },
+        "/api/classes/subjects/get": { data: subject },
+        "/api/classes/comunications/get": { data: { _id: "letter", title: "Exhibition" } },
+        "/api/classes/homework/get": { data: { _id: "paint", title: "Colour", dueDate: "2030-10-12" } },
+        "/api/classes/lessons/get": { onlineOnly: true, data: {
+            _id: "oral", title: "Restricted", priorityOnly: true, schedule: "seats", isExam: true, scheduled: true,
+        } },
+        "/api/personal/list": { data: [] },
+        "/api/account/sync": { data: { planner: false, study: false, settings: true } },
+    };
+    f.respond = ({ path }) => documents[path] ? json(documents[path]) : json({}, 404);
+    const app = await install(t, f, ({ useSearch }) => useSearch());
+    assert.equal(app.current.loading, false);
+    assert.deepEqual(Array.from(app.current.rows, item => item.title).sort(), ["Art", "Colour", "Exhibition"]);
+    const queries = f.requests.map(request => request.path);
+    assert.ok(queries.includes("/api/classes/lessons/get"));
+    assert.ok(!queries.some(path => /scheduled|priority|response/.test(path)));
 });

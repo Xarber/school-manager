@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
 import { Choice, Disclosure, OptionLine } from "./OptionList";
+import { TaskSuggestion } from "./SearchActions";
 import { openPlan } from "./PersonalEditor";
 import i18n from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
@@ -132,6 +133,14 @@ function StudyResult({ result, update, source, working, setWorking }: {
                 <Action label={t("download")} icon="download-outline" busy={working === "pdf"}
                     disabled={!!working || !result.content.trim()} onPress={download} />
             </Row>
+            {result.tool === "exercise" && !working && !!result.content.trim() && (
+                <Disclosure title={i18n.t("searchActions.worksheet")} icon="add-circle-outline">
+                    <TaskSuggestion source={source.classid} task={{
+                        kind: "homework", title: result.title, description: result.content,
+                        subjectid: source.subjectid || "",
+                    }} />
+                </Disclosure>
+            )}
         </Section>
     );
 }

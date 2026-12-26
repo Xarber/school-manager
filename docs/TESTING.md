@@ -460,3 +460,7 @@ The server test for empty templates initially found the field missing. The revis
 ### Exam day selection
 
 Client tests on macOS group instants across local midnight in Europe/Rome, keep multiple times, select a current seat, skip past times for a new reservation and mask classmates even when input includes a raw member ID. They cover full and unlimited capacity. The 229-test run measured 89.46% changed-line and 84.21% changed-branch coverage. Lint and type checks passed. Browser checks for choosing across days, same-day moves, named teacher seats and the existing regular assignment date picker are queued for the next export.
+
+### 2026-12-26 · Search actions and first visit
+
+On the Mac, the new first-visit React check loaded the active class, announcement, subject and ordinary homework from empty caches. The restricted exam stayed out of Search and no seats, priority list or response list were fetched. A regression initially failed when the title included another subject and clock. The parser now separates the title before detecting those tokens. Five action checks cover both languages, fixed destinations, review permissions, date parsing, title length and draft removal. All 235 client tests passed with 89.79% changed lines and 84.76% changed branches. TypeScript and Expo lint passed. The new browser cases for creation, reload, private worksheets and offline drafts need the next export.

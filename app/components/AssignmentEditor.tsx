@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
+import { assignmentText, TaskDraft } from "@/data/searchActions";
 import { useRoster } from "@/data/useRegister";
 import { DataManager, SubjectData, useDBitem } from "@/data/datamanager";
 import { Campaign, slotTime } from "@/data/examSeats";
@@ -18,23 +19,24 @@ const t = (key: string) => i18n.t("booking." + key);
 type Mode = "lesson" | "exam" | "scheduled";
 type Audience = "everyone" | "priorityOnly" | "selected";
 
-function Editor({ homework, classid, subject, initial }: {
-    homework: boolean; classid: string; subject?: string; initial: Mode;
+export function AssignmentForm({ homework, classid, subject, initial, prefill }: {
+    homework: boolean; classid: string; subject?: string; initial: Mode; prefill?: TaskDraft;
 }) {
     const { teacher, local, students, name } = useRoster();
     const { subjects }: { subjects: SubjectData[] } = useSubjectData();
     const network = useNetworkContext();
     const store = homework ? DataManager.homeworkData : DataManager.lessonData;
     const record = useDBitem(store.db, store.default);
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
+    const [text] = useState(() => prefill && assignmentText(prefill));
+    const [title, setTitle] = useState(text?.title || "");
+    const [description, setDescription] = useState(text?.description || "");
     const [chosen, setChosen] = useState(subject || "");
     const [fallback] = useState(() => {
         const date = new Date();
         date.setSeconds(0, 0);
         return date;
     });
-    const [manualDate, setManualDate] = useState<Date>();
+    const [manualDate, setManualDate] = useState(prefill?.when);
     const [period, setPeriod] = useState("");
     const [mode, setMode] = useState<Mode>(initial);
     const [recipient, setRecipient] = useState<Audience>("everyone");
@@ -55,7 +57,7 @@ function Editor({ homework, classid, subject, initial }: {
     const requiresPriority = priorityOnly && !priority.query.data?.students.length;
     const connected = local || network.serverReachable === true;
     const validWindow = !scheduled || !slots.dates.length || validCampaign(campaign, slots.dates);
-    const valid = connected && (teacher || local) && title.trim() && subjectid
+    const valid = connected && (teacher || local) && title.trim() && subjectid && description.length <= 8000
         && (!showPriority || (!requiresPriority && !priority.changed && !priority.busy && !priority.query.loading))
         && (recipient !== "selected" || selected.length > 0) && validWindow && (!scheduled || slots.valid);
     const prefix = homework ? "modal.homework.create." : "modal.lesson.create.";
@@ -154,7 +156,7 @@ export default function AssignmentEditor({ homework = false }: { homework?: bool
         <Page title={i18n.t(homework ? "modal.homework.create.stack.title" : "modal.lesson.create.stack.title")}>
             {roster.loading && !roster.classid ? <Note>{i18n.t("commonActions.loading")}</Note>
                 : classid && classid === roster.classid && (roster.teacher || roster.local)
-                    ? <Editor key={classid} homework={homework} classid={classid} subject={subjectid} initial={initial} />
+                    ? <AssignmentForm key={classid} homework={homework} classid={classid} subject={subjectid} initial={initial} />
                     : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>
     );

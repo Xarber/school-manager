@@ -23,6 +23,7 @@ import { HomeworkDataProvider } from "@/data/HomeworkMapContext";
 import { LessonDataProvider } from "@/data/LessonMapContext";
 import { LessonScheduleDataProvider } from "@/data/LessonScheduleContext";
 import { SubjectDataProvider } from "@/data/SubjectMapContext";
+import { SearchDraftProvider } from "@/data/SearchDraftContext";
 import { RecordDemandProvider } from "@/data/recordDemand";
 import { PersonalProvider } from "@/data/PersonalContext";
 import { UserDataProvider } from "@/data/UserDataContext";
@@ -159,10 +160,12 @@ function AppLayout() {
           <LauncherIcons />
           <SyncBootstrap />
           <DeviceShortcuts />
-          <Stack screenOptions={{
-            headerShown: false, contentStyle: { backgroundColor: "transparent" },
-            ...(reduceMotion && { animation: "none" as const }),
-          }} />
+          <SearchDraftProvider>
+            <Stack screenOptions={{
+              headerShown: false, contentStyle: { backgroundColor: "transparent" },
+              ...(reduceMotion && { animation: "none" as const }),
+            }} />
+          </SearchDraftProvider>
           <UpdateChecks />
         </AppLockProvider>
       </ThemeProvider>

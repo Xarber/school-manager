@@ -3,6 +3,11 @@ import { useFocusEffect } from "expo-router";
 import type { StoredAccount } from "@/utils/accountStorage";
 import { useAccountData } from "./AccountDataContext";
 import { useUserData } from "./UserDataContext";
+import { useClassData } from "./ClassContext";
+import { useSubjectData } from "./SubjectMapContext";
+import { useLessonData } from "./LessonMapContext";
+import { useHomeworkData } from "./HomeworkMapContext";
+import { useComunicationData } from "./ComunicationMapContext";
 import { usePersonal } from "./PersonalContext";
 import { DataManager, UserData } from "./datamanager";
 import { ownerScope } from "./outbox";
@@ -20,7 +25,15 @@ export function useSearch() {
     const [revision, setRevision] = useState(0);
     const reload = useCallback(() => setRevision(id => id + 1), []);
     const owner = ownerScope(account);
-    const ready = !loading && !user.loading && !fetching;
+    // A user can go straight from login to Search. Request the lists whose
+    // public records feed the local index, without opening replies or seats.
+    const group = useClassData();
+    const subjects = useSubjectData();
+    const lessons = useLessonData();
+    const homework = useHomeworkData();
+    const notices = useComunicationData();
+    const ready = !loading && !user.loading && !fetching && !group.loading && !subjects.loading
+        && !lessons.loading && !homework.loading && !notices.loading;
 
     useFocusEffect(useCallback(() => {
         if (!ready) return;
