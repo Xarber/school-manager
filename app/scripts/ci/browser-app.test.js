@@ -431,6 +431,8 @@ test("account details use the signed-in profile and only imported friends can ex
     const env = await lab(t, directory);
     const { alice, bob } = env.group;
     const sender = await signIn(env, alice);
+    let totalsRequests = 0;
+    sender.on("request", req => { if (req.url().endsWith("/api/account/overview")) totalsRequests++; });
     await button(sender, "Settings").click();
     await button(sender, /Manage account & data/).click();
     const sheet = sender.getByRole("dialog");
@@ -444,7 +446,8 @@ test("account details use the signed-in profile and only imported friends can ex
     assert.equal(await sheet.locator('div[aria-label="Profile photo"]:not([role])').count(), 0);
     await sender.waitForFunction(() => Array.from(document.querySelectorAll('[role="dialog"] img'))
         .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 192));
-    await sheet.getByText("512 KB of 10 MB").first().waitFor();
+    assert.equal(totalsRequests, 0);
+    assert.equal(await sheet.getByText(/Connected apps/).count(), 0);
     assert.equal(await sheet.getByRole("switch").count(), 3);
     await button(sender, "Back to settings").click();
 
@@ -472,6 +475,14 @@ test("account details use the signed-in profile and only imported friends can ex
     await button(receiver, en.commonActions.refresh).click();
     await text(receiver, en.chat.removed).waitFor();
     assert.equal(await text(receiver, message).count(), 0);
+});
+
+test("a separately granted administration fixture can also show the provider storage total", async t => {
+    const env = await lab(t, directory, { administrative: true });
+    const page = await signIn(env, env.group.alice);
+    await button(page, "Settings").click();
+    await button(page, /Manage account & data/).click();
+    await page.getByRole("dialog").getByText("512 KB of 10 MB").first().waitFor();
 });
 
 test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {

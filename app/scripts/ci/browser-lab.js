@@ -74,7 +74,7 @@ function fileStore() {
     };
 }
 
-async function classroom(t) {
+async function classroom(t, { sample, administrative }) {
     // Set before loading the API modules. Never load a local server .env.
     delete process.env.MONGODB_URI;
     delete process.env.SCHOOL_SERVER_KEY_FILE;
@@ -87,7 +87,7 @@ async function classroom(t) {
     });
     const { fixture } = require("../../../server/db/testApi");
     const { createApp } = require("../../../server");
-    const { service, classroom, mailbox, add } = await fixture(t);
+    const { service, classroom, mailbox, add, base } = await fixture(t);
     service.files = fileStore();
     const group = await classroom();
     const { teacher, alice, bob, classid, subjectid } = group;
@@ -143,7 +143,8 @@ async function classroom(t) {
             grants.set(access, actor);
             events.push("exchange");
             return {
-                tokens: { access_token: access, expires_in: 3600, refresh_token: token() },
+                tokens: { access_token: access, expires_in: 3600, refresh_token: token(),
+                    ...(administrative && { scope: "openid profile account_overview" }) },
                 identity: actor.profile,
             };
         },
@@ -188,7 +189,8 @@ async function classroom(t) {
         return { email: profile.email, classid: group.id, lessonid: lesson.id };
     }
 
-    return { handler, group, events, lessonid, admin, mailbox, legacy, select(actor) {
+    const schoolId = sample ? await require("./sample-school").enroll({ group, admin, mailbox, base }) : undefined;
+    return { handler, group, events, lessonid, admin, mailbox, legacy, schoolId, select(actor) {
         assert.ok(people.includes(actor));
         selected = actor;
     } };
@@ -276,10 +278,10 @@ function webUpdate(directory) {
     };
 }
 
-async function lab(t, directory, { regular = false, headless = true, campus = false, webRelease = false } = {}) {
+async function lab(t, directory, { regular = false, headless = true, campus = false, webRelease = false, sample = false, administrative = false } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
-    const instance = await classroom(t);
+    const instance = await classroom(t, { sample, administrative });
     if (campus) instance.campus = campusServer();
     if (webRelease) instance.release = webUpdate(directory);
     const credentials = testCertificate();
@@ -344,7 +346,7 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
         t.after(() => context.close());
         return { ...instance, context, api, site };
     }
-    const browser = await chromium.launch(options);
+    const browser = await chromium.launch({ ...options, headless });
     t.after(() => browser.close());
     return { ...instance, browser, api, site };
 }

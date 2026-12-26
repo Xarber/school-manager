@@ -116,9 +116,19 @@ function readAssets(directory) {
     return files;
 }
 
+function verifyBadgeReader(files) {
+    const { ZXING_WASM_SHA256 } = require("barcode-detector");
+    const readers = [...files.keys()].filter(file => /(?:^|\/)zxing_reader\.[a-f0-9]{32}\.wasm$/.test(file));
+    assert.equal(readers.length, 1, "Missing or ambiguous local badge reader");
+    assert.equal(digest(files.get(readers[0])).digest("hex"), ZXING_WASM_SHA256,
+        "Badge reader differs from the locked camera dependency");
+}
+
 function write(directory) {
     const root = path.resolve(directory);
-    const result = prepare(readAssets(root), {
+    const files = readAssets(root);
+    verifyBadgeReader(files);
+    const result = prepare(files, {
         revision: process.env.BUILD_COMMIT || process.env.GITHUB_SHA, deployment: process.env.SCHOOL_DEPLOYMENT,
     });
     writeAccountReturn(root);
@@ -128,4 +138,4 @@ function write(directory) {
 }
 
 if (require.main === module) write(process.argv[2] || path.join(app, "dist"));
-module.exports = { prepare, publicAsset, readAssets, always, releaseSummary };
+module.exports = { prepare, publicAsset, readAssets, always, releaseSummary, verifyBadgeReader };

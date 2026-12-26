@@ -27,9 +27,10 @@
     "typecheck": "tsc --noEmit",
     "screenshots": "node scripts/ci/screenshots.js",
     "capture:web": "node scripts/ci/capture-web.js",
-    "test:web": "node --test --test-concurrency=1 scripts/ci/browser-app.test.js scripts/ci/browser-classroom.test.js",
+    "test:web": "node --test --test-concurrency=1 scripts/ci/browser-app.test.js scripts/ci/browser-classroom.test.js scripts/ci/browser-sample.test.js",
     "test:browser-session": "node --test scripts/ci/browser-session.test.js",
-    "preview": "node scripts/ci/preview.js"
+    "preview": "node scripts/ci/preview.js",
+    "preview:school": "node scripts/ci/preview-school.js"
   },
   "expo": {
     "autolinking": {
@@ -55,6 +56,7 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@tauri-apps/api": "2.10.1",
     "@xcenter-id/client": "file:../vendor/xcenter-id-client-0.8.0.tgz",
+    "barcode-detector": "3.2.0",
     "base64-js": "1.5.1",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.1.0",
@@ -121,7 +123,8 @@
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.3",
     "zod": "4.6.7",
-    "zustand": "^5.0.11"
+    "zustand": "^5.0.11",
+    "zxing-wasm": "3.1.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

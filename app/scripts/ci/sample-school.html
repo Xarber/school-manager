@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Evergreen Academy · School Manager</title>
+  <link rel="icon" href="/logo.png">
+  <style nonce="{{nonce}}">
+    :root {
+      --paper: #f3f5f9; --panel: white; --ink: #162033; --muted: #505d71;
+      --line: #d8dee8; --accent: #064da8; --tint: #e9f2ff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #101216; --panel: #1d2027; --ink: #f3f6fc; --muted: #bbc5d8;
+        --line: #39404c; --accent: #98c7ff; --tint: #203659;
+      }
+    }
+    * { box-sizing: border-box }
+    body { font: 1rem/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); margin: 0 }
+    main { width: min(94%, 39rem); margin: clamp(1.25rem, 7vh, 5rem) auto; padding: 0 .45rem }
+    header, button, summary { display: flex; align-items: center; gap: .9rem }
+    header img { border-radius: 22%; height: 3.35rem; width: 3.35rem }
+    h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin: 0; line-height: 1.15; letter-spacing: -.035em }
+    header span { font-size: .88rem; font-weight: 650; color: var(--accent) }
+    p, small, ol { color: var(--muted); font-size: .94rem }
+    p { margin: 1rem 0 1.4rem }
+    section, details { background: var(--panel); border: 1px solid var(--line); border-radius: 1.1rem; margin-top: .9rem }
+    button, summary {
+      font: inherit; font-weight: 610; color: inherit; text-align: left;
+      background: transparent; padding: 1rem; border: 0; width: 100%; cursor: pointer;
+      border-radius: 1rem; transition: background .16s ease, transform .14s ease;
+    }
+    button + button { border-top: 1px solid var(--line); border-radius: 0 }
+    button:last-child { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem }
+    button:hover, summary:hover { background: var(--tint) }
+    button:active { transform: scale(.99) }
+    button:disabled { cursor: progress }
+    button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px }
+    small { display: block; font-weight: 400; margin-top: .1rem }
+    svg { width: 1.6rem; height: 1.6rem; flex-shrink: 0; stroke: var(--accent); fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
+    button::after, summary::after { content: "↗"; margin-left: auto; color: var(--accent) }
+    summary::-webkit-details-marker { display: none }
+    summary::after { content: "+" }
+    details[open] summary::after { content: "−" }
+    ol { margin: .25rem 1rem 1rem .5rem; padding-left: 2rem; overflow-wrap: anywhere }
+    li { margin-bottom: .6rem }
+    #mail, #reset { color: var(--accent); min-height: 2.85rem; width: auto; padding: .6rem 1rem; font-size: .94rem }
+    #mail { margin: .6rem; background: var(--tint) }
+    #mail::after, #reset::after { content: none }
+    output { display: block; margin: .9rem .35rem; font-variant-numeric: tabular-nums; font-weight: 540 }
+    @media (prefers-reduced-motion: reduce) { button, summary { transition: none } button:active { transform: none } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/logo.png" width="54" height="54" alt="">
+      <div><span data-copy="label">School Manager · Local demo</span><h1>Evergreen Academy</h1></div>
+    </header>
+    <p data-copy="intro">Choose a role to open an isolated Chrome window. The windows share one sample school. Use fictional information only.</p>
+    <section>
+      <button data-role="student">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4zM7 8h10M7 12h6"/></svg>
+        <span><span data-copy="student">Student</span><small data-copy="studentHint">Read the feed, switch conversations or import a friend.</small></span>
+      </button>
+      <button data-role="teacher">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg>
+        <span><span data-copy="teacher">Teacher</span><small data-copy="teacherHint">Open the gallery visit and its permission form.</small></span>
+      </button>
+      <button data-role="join">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0m3-14v6m-3-3h6"/></svg>
+        <span><span data-copy="join">New student</span><small data-copy="joinHint">Join with a school email and one-minute badge.</small></span>
+      </button>
+      <button data-role="office">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-3M14 18v3M21 13v1"/></svg>
+        <span><span data-copy="office">School office</span><small data-copy="officeHint">Issue a badge and review members.</small></span>
+      </button>
+    </section>
+    <details>
+      <summary data-copy="steps">How to join the school</summary>
+      <ol>
+        <li><span data-copy="send">In New student, request a code for</span> <strong>second@school.example</strong>.</li>
+        <li data-copy="verify">Open the sample inbox below and enter the six digits in the student window.</li>
+        <li data-copy="badge">Generate a one-time code in School office. Copy it into the student window within one minute. You can try the QR option too.</li>
+      </ol>
+      <button id="mail" data-role="mail" data-copy="mail">Open sample inbox</button>
+    </details>
+    <output role="status" aria-live="polite"></output>
+    <button id="reset" data-role="reset" data-copy="reset">Reset sample school</button>
+  </main>
+  <script nonce="{{nonce}}">
+    const italian = navigator.language.startsWith("it");
+    const labels = {
+      label: "School Manager · Demo locale",
+      intro: "Scegli un ruolo per aprire una finestra isolata di Chrome. Le finestre condividono la stessa scuola di prova. Usa solo dati inventati.",
+      student: "Studente", studentHint: "Leggi la bacheca, cambia conversazione o importa un amico.",
+      teacher: "Docente", teacherHint: "Apri la visita alla galleria e il modulo di autorizzazione.",
+      join: "Nuovo studente", joinHint: "Entra con l’email scolastica e il badge valido un minuto.",
+      office: "Segreteria", officeHint: "Genera un badge e controlla gli iscritti.",
+      steps: "Come entrare nella scuola", send: "In Nuovo studente, richiedi un codice per",
+      verify: "Apri la posta di prova qui sotto e inserisci le sei cifre nella finestra dello studente.",
+      badge: "Genera un codice monouso in Segreteria. Copialo nella finestra dello studente entro un minuto. Puoi provare anche il codice QR.",
+      mail: "Apri la posta di prova", reset: "Reimposta scuola di prova",
+    };
+    if (italian) {
+      document.documentElement.lang = "it";
+      document.querySelectorAll("[data-copy]").forEach(node => { node.textContent = labels[node.dataset.copy]; });
+    }
+    const output = document.querySelector("output");
+    const buttons = document.querySelectorAll("button");
+    const t = (en, it) => italian ? it : en;
+    let hide;
+    for (const button of buttons) button.addEventListener("click", async () => {
+      const role = button.dataset.role;
+      if (role === "reset" && !confirm(t("Close all demo windows and discard sample changes?",
+        "Chiudere le finestre della demo ed eliminare le modifiche di prova?"))) return;
+      clearTimeout(hide);
+      buttons.forEach(item => { item.disabled = true; });
+      output.textContent = t("Opening…", "Apertura…");
+      if (role === "join") document.querySelector("details").open = true;
+      try {
+        const response = await fetch("/" + role, {
+          method: "POST", mode: "same-origin", credentials: "omit", redirect: "error", headers: { "X-School-Sample": "open" },
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (role === "mail") {
+          output.textContent = data.code ? t("Sample code · ", "Codice di prova · ") + data.code
+            : t("No sample email yet.", "Nessun messaggio di prova.");
+          hide = setTimeout(() => { output.textContent = ""; }, 30000);
+        } else if (role === "reset") output.textContent = t("Sample school reset.", "Scuola di prova ripristinata.");
+        else output.textContent = t("Your sample window is open in Chrome.", "La finestra di prova è aperta in Chrome.");
+      } catch {
+        output.textContent = t("Couldn’t open the demo. Check the preview and try again.",
+          "Impossibile aprire la demo. Controlla l’anteprima e riprova.");
+      } finally {
+        buttons.forEach(item => { item.disabled = false; });
+        button.focus({ preventScroll: true });
+      }
+    });
+  </script>
+</body>
+</html>

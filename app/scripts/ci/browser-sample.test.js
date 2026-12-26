@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright-core");
+const { walkthrough, launcher } = require("./preview-school");
+const { directory, button, field, text, openPage, mobile } = require("./browser-helpers");
+const { layout } = require("./browser-quality");
+const { school } = require("../../locales/en.json");
+
+test("only deliberate local actions can open the school or its disposable inbox", async t => {
+    const actions = [];
+    const site = await launcher({
+        open: async role => actions.push(role),
+        reset: async () => actions.push("reset"),
+        mailbox: () => { actions.push("mail"); return null; },
+    }, 0);
+    t.after(() => site.close());
+    for (const action of ["student", "office", "mail", "reset"]) {
+        for (const method of ["GET", "POST"]) {
+            const response = await fetch(site.origin + "/" + action, {
+                method, headers: { Origin: "https://other.example", "X-School-Sample": "open" },
+            });
+            assert.equal(response.status, 403);
+            assert.equal(response.headers.get("access-control-allow-origin"), null);
+        }
+    }
+    assert.equal(actions.length, 0);
+    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || (process.platform === "darwin"
+        ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "/usr/bin/google-chrome") });
+    t.after(() => browser.close());
+    const page = await openPage(browser, mobile, { locale: "it-IT", colorScheme: "dark" });
+    await page.goto(site.origin);
+    await page.getByRole("button", { name: /^Nuovo studente/ }).click();
+    await button(page, "Apri la posta di prova").click();
+    await text(page, "Nessun messaggio di prova.").waitFor();
+    assert.deepEqual(actions, ["join", "mail"]);
+    await layout(page, "Italian school launcher");
+    page.once("dialog", dialog => dialog.accept());
+    await button(page, "Reimposta scuola di prova").click();
+    await text(page, "Scuola di prova ripristinata.").waitFor();
+    assert.deepEqual(actions, ["join", "mail", "reset"]);
+});
+
+// Feed the office's rendered code through a synthetic camera stream. Do
+// not ask for camera access, stub the decoder or print either challenge.
+async function useBadge(page, image) {
+    await page.evaluate(async src => {
+        Object.defineProperty(globalThis, "BarcodeDetector", { value: undefined, configurable: true });
+        const badge = new Image();
+        badge.src = src;
+        await badge.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 480;
+        const drawing = canvas.getContext("2d");
+        const draw = () => {
+            drawing.fillStyle = "white";
+            drawing.fillRect(0, 0, canvas.width, canvas.height);
+            drawing.drawImage(badge, 40, 40);
+        };
+        draw();
+        navigator.mediaDevices.getUserMedia = async () => {
+            const stream = canvas.captureStream(10);
+            const interval = setInterval(() => stream.active ? draw() : clearInterval(interval), 80);
+            return stream;
+        };
+    }, image);
+    await button(page, school.scan).click();
+    await page.waitForFunction(label => !!document.querySelector('input[aria-label="' + label + '"]')?.value,
+        school.manual, { timeout: 8000 });
+}
+
+test("the school office admits a second student by email and an actual QR image", async t => {
+    const guide = walkthrough(directory, true);
+    t.after(() => guide.reset());
+    const [page, office] = await Promise.all([guide.open("join"), guide.open("office")]);
+    assert.notEqual(page.context(), office.context());
+    assert.equal(await guide.open("join"), page);
+    assert.ok(!guide.mailbox());
+    await field(page, school.address).fill("second@school.example");
+    await button(page, school.send).click();
+    await field(page, school.otp).waitFor();
+    await field(page, school.otp).fill(guide.mailbox());
+    await button(page, school.check).click();
+    await field(page, school.manual).waitFor();
+    assert.equal(await button(page, school.feed).count(), 0);
+    const issue = office.waitForResponse(response => response.url().endsWith("/schools/verification-code"));
+    await button(office, school.generate).click();
+    const ticket = await (await issue).json();
+    assert.equal(ticket.expiresIn, 60);
+    await office.getByRole("img", { name: school.qr }).waitFor();
+    await office.waitForFunction(() => Array.from(document.images)
+        .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 400));
+
+    const readers = [];
+    page.on("request", req => {
+        const url = new URL(req.url());
+        if (url.pathname.endsWith(".wasm")) readers.push(url.origin);
+    });
+    try {
+        await useBadge(page, ticket.qr);
+    } finally {
+        assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
+            "The QR decoder must load locally. Observed origins " + readers.join(", "));
+    }
+    assert.ok(await field(page, school.manual).inputValue() === ticket.code);
+    await button(page, school.join).click();
+    await text(page, "Art gallery visit").first().waitFor();
+    await button(page, school.feed).click();
+    await page.getByText(/^The gallery visit form/).first().waitFor();
+    await guide.reset();
+    assert.ok(page.isClosed() && office.isClosed() && !guide.mailbox());
+});

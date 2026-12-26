@@ -6,6 +6,7 @@ import { Action, Field, Note, Row, Section } from "./SchoolControls";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { School, schoolAddress, validSchoolCode } from "@/data/school";
 import i18n from "@/constants/i18n";
+import { prepareBadgeReader } from "@/utils/prepareBadgeReader";
 
 const t = (key: string) => i18n.t("school." + key);
 
@@ -14,27 +15,45 @@ function Scanner({ submit }: { submit: (code: string) => void }) {
     const [open, setOpen] = useState(false);
     const [message, setMessage] = useState("");
     const active = useRef(false);
+    const attempt = useRef(0);
+    const [opening, setOpening] = useState(false);
 
     useFocusEffect(useCallback(() => {
         const listener = AppState.addEventListener("change", stage => {
             if (stage !== "active") {
+                if (stage === "background") {
+                    attempt.current++;
+                    setOpening(false);
+                }
                 active.current = false;
                 setOpen(false);
             }
         });
-        return () => { active.current = false; setOpen(false); listener.remove(); };
+        return () => {
+            attempt.current++;
+            active.current = false;
+            setOpen(false);
+            setOpening(false);
+            listener.remove();
+        };
     }, []));
 
     const scan = async () => {
+        const current = ++attempt.current;
+        setOpening(true);
         setMessage("");
         try {
             const access = await request();
-            if (access.granted) {
-                active.current = true;
-                setOpen(true);
-            } else setMessage(t("cameraFailed"));
+            if (current !== attempt.current) return;
+            if (!access.granted) return setMessage(t("cameraFailed"));
+            await prepareBadgeReader();
+            if (current !== attempt.current) return;
+            active.current = true;
+            setOpen(true);
         } catch {
-            setMessage(t("cameraFailed"));
+            if (current === attempt.current) setMessage(t("cameraFailed"));
+        } finally {
+            if (current === attempt.current) setOpening(false);
         }
     };
     const close = () => { active.current = false; setOpen(false); };
@@ -54,7 +73,7 @@ function Scanner({ submit }: { submit: (code: string) => void }) {
                         }} />
                     <Action label={i18n.t("commonActions.cancel")} onPress={close} />
                 </>
-            ) : <Action label={t("scan")} icon="scan-outline" onPress={scan} />}
+            ) : <Action label={t("scan")} icon="scan-outline" busy={opening} onPress={scan} />}
             {!!message && <Note alert>{message}</Note>}
         </View>
     );

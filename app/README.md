@@ -16,3 +16,14 @@ For a separate backend, set the public deployment origin and registered public c
 ## Find a change
 
 Start at `app/_layout.tsx` for providers and `app/index.tsx` for the first visit. The route named `ai` is the Search tab. New shared classroom editors belong in `components/`, route parameters in `app/modal/` and platform adapters alongside the shared interface. Edit both files in `locales/`. Keep authorization and visibility checks in the [service](../docs/API.md) as well as the UI.
+
+## Try a school with multiple roles
+
+Use `npm run preview:school` in this directory with Node 24, Chrome, both packages installed and a reviewed web export at `.expo/preview`. Open the [local school](http://127.0.0.1:4174/). Each role opens a separate disposable Chrome window. The address `https://school.test` is available only in these windows. Use fictional data. Keep your real sign-in and private school work in the separate [paired preview](../docs/XCENTER_ID.md#pairing-a-preview-on-this-mac).
+
+- **Student** opens the Evergreen Academy feed. Choose Conversations for Group 4 or Import friends to message the other student.
+- **Teacher** opens an event. Try Documents and forms, then the gallery visit PDF. The class also has a timetable, priority homework and an oral exam.
+- **New student** needs an institutional address. Enter `second@school.example` and open the sample inbox on the launcher. No external email is sent.
+- **School office** can issue a single-use badge. Enter its displayed code in the new student's window within a minute. Scanning is optional.
+
+Choose Reset sample school to close these windows and discard the in-memory school. Closing a window and opening that role again keeps the school until reset or shutdown. The sample issuer, registration and inbox exist only in the local test process. This preview proves no real provider grant, email delivery or device-camera behavior.

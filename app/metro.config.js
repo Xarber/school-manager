@@ -4,6 +4,8 @@ const { getDefaultConfig } = require("expo/metro-config");
 const { getConfig } = require("expo/config");
 
 const config = getDefaultConfig(__dirname);
+// Keep Expo Camera's optional web QR reader on the same origin as the app.
+if (!config.resolver.assetExts.includes("wasm")) config.resolver.assetExts.push("wasm");
 const { exp } = getConfig(__dirname, { isPublicConfig: true });
 
 // Expo inlines the public manifest into expo-constants on web. A change to

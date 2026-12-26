@@ -32,7 +32,9 @@ function checkStyles(styles) {
 }
 
 if (require.main === module) {
+    const { readAssets, verifyBadgeReader } = require("./web-shell");
     const file = path.join(__dirname, "../../dist/index.html");
+    verifyBadgeReader(readAssets(path.dirname(file)));
     fs.writeFileSync(file, prepareStyles(fs.readFileSync(file, "utf8")));
 }
 
