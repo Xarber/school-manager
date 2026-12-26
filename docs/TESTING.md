@@ -235,3 +235,13 @@ The simulated 200% page-scale check failed on dc619c9 when Continue received foc
 ### Android emulator on d7ee819
 
 [The Pixel 7 phase](https://github.com/Xarber/school-manager/actions/runs/51886317487/job/160417232489) passed on Android 35, x86_64 at 1080 × 2400. It verified the installed preview, 24 captures, date and time confirmation, back, rapid duplicate opens, rotation, Home and foreground return, DocumentsUI opening and cancellation twice, switching launcher components and returning to the original one with the same process ID. The next emulator failed before launch with a KVM permission error. The log does not establish why permission changed. Grant access only to the current hosted runner user immediately before each launch and [check acceleration](https://developer.android.com/studio/run/emulator-acceleration) for each device. Six controller and eight preview tests and actionlint passed after the change.
+
+### 2026-12-26 · Android retry and Apple simulators
+
+[The retry at f49e4f8](https://github.com/Xarber/school-manager/actions/runs/51888205186/job/160423213417) confirmed KVM before both launches. Pixel 7 (1080 × 2400) and Pixel Tablet (2560 × 1600), Android 35 x86_64, each passed the repeated date and time dialog, confirm and cancel, Home and resume, rotation, two file picker cancellations and launcher alias round trip. The process ID remained the same. The test excluded actual personal files. GitHub archive 17889317727 passed the digest check and contained 24 captures per device.
+
+[The Apple simulator job at d7ee819](https://github.com/Xarber/school-manager/actions/runs/51886317487/job/160417232515) passed the iPhone and iPad preview launches. Archive 17888358990 passed the digest check with 24 captures for each category. Inspected light English on iPhone and dark Italian on iPad. These jobs run the real sample components in a disposable entry point. They do not establish normal app startup, physical hardware support or a signed installation. The captures precede the new exam controls and must be refreshed before inclusion.
+
+### Exam reservation review
+
+On ba88577 the 22 booking policy and managed classroom API tests passed. They cover simultaneous changes, ineligible students, full-seat swaps and the distinction between student and staff responses. On 4799daf all eight seat and timetable tests in `examRoster.test.cjs` and `examSlots.test.cjs` passed. Full browser scenarios use separate instructor and learner contexts, compare saved reservations against the preview and submit an outdated draw after a student books.

@@ -124,7 +124,7 @@
         },
         "book": {
             "title": "Interrogazioni programmate",
-            "description": "Scegli una data dall’orario della materia, con accesso anticipato e turni riservati quando servono."
+            "description": "Gli studenti scelgono un turno dall’orario e ritrovano le prenotazioni, mentre i docenti gestiscono priorità e scambi."
         },
         "identity": {
             "title": "Il tuo X-Center ID",

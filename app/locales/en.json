@@ -124,7 +124,7 @@
         },
         "book": {
             "title": "Oral exam bookings",
-            "description": "Choose a slot from the subject timetable, with early access and reserved sessions where needed."
+            "description": "Students can reserve a time from the timetable and review bookings, while teachers manage priority access and swaps."
         },
         "identity": {
             "title": "Your X-Center ID",

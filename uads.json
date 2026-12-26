@@ -783,9 +783,21 @@
     {
       "id": "UADS-UI-103",
       "applicability": "required",
-      "state": "blocked",
-      "evidence": [],
-      "reason": "No Android device or emulator is connected."
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "scripts/device_previews.py",
+        "app/scripts/ci/picker-probe.android.tsx",
+        "https://github.com/Xarber/school-manager/actions/runs/51888205186"
+      ],
+      "proof": {
+        "revision": "f49e4f8c1cef1db586a7891aa91ae89e4bfce357",
+        "measuredAt": "2026-12-26T03:25:24Z",
+        "platform": "Android 35, x86_64 Pixel 7 and Pixel Tablet emulators on a disposable GitHub runner",
+        "method": "Read Android UI Automator controls and process identity before and after each exercise in the sample app",
+        "run": 51888205186,
+        "scope": "Both Android profiles passed date and time selection, repeated launch, cancellation, foreground return, rotation, two file chooser cancellations and launcher switching in one process. No physical device or real file access."
+      }
     },
     {
       "id": "UADS-UI-104",
