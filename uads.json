@@ -704,15 +704,17 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-classroom.test.js",
+        "app/tests/examRoster.test.cjs",
+        "server/db/managed.test.js"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:46:36.000Z",
-        "platform": "Ubuntu with isolated test data",
-        "method": "UADS source quality workflow",
-        "scope": "Check capacity under concurrency, priority phase, edits, transfers and cancellation",
-        "run": 51372824795
+        "revision": "61ca09972fb3b78474198e403fcdd1acffd0c05f",
+        "measuredAt": "2026-12-26T03:36:05Z",
+        "platform": "macOS, Chrome 159, Node, isolated account and service containers",
+        "method": "Browser lab with teacher and student sessions plus managed API and seat allocation tests",
+        "scope": "The teacher can review and swap two full seats, move a group to a matching subject period, copy a count-only preview and clear upcoming reservations. An intervening student booking prevents the older draw from saving. Students can filter their own bookings."
       }
     },
     {

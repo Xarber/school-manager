@@ -473,7 +473,7 @@ test("teachers preview, swap, move and clear full seats while students can filte
     // Preview the exact clipboard text without modifying the host clipboard.
     await button(staff, examTools.report).click();
     await button(staff, examTools.preview).click();
-    const report = staff.getByText(/^Renaissance .*1 \/ 1/).last();
+    const report = staff.getByText(/^Renaissance\s+[\s\S]*1 \/ 1/).last();
     await report.waitFor();
     assert.doesNotMatch(await report.textContent(), /Sample/);
     await staff.getByRole("checkbox", { name: examTools.names }).click();
