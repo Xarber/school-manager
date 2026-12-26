@@ -115,8 +115,32 @@ test("changes to the image reader never hide changes inside a capture", () => {
     const { changesCapture } = require("../scripts/ci/screenshots");
     const readers = ["components/ScreenshotFrame.tsx", "components/Introduction.tsx"];
     assert.equal(changesCapture(readers), false);
+    for (const file of ["scripts/ci/desktop-styles.js", "src-tauri/tauri.conf.json"]) {
+        assert.equal(changesCapture([file], "desktop"), true);
+        assert.equal(changesCapture([file], "webDesktop"), false);
+    }
+    for (const file of ["scripts/patch-web-images.js", "scripts/patch-desktop-styles.js"]) {
+        for (const device of ["webMobile", "webDesktop", "desktop"]) assert.equal(changesCapture([file], device), true);
+        for (const device of ["androidPhone", "ipad"]) assert.equal(changesCapture([file], device), false);
+    }
     for (const file of ["components/Agenda.tsx", "data/samples.ts", "components/SampleScreen.tsx",
         "components/ScreenshotStudio.tsx", "app.config.js", "utils/captureScreens.ts", "locales/it.json"]) {
         assert.equal(changesCapture([...readers, file]), true);
+    }
+});
+
+test("the desktop package reuses nonce-bearing sheets and rejects unstyled previews", () => {
+    const { prepareStyles, checkStyles } = require("../scripts/ci/desktop-styles");
+    const template = '<head><style id="expo-reset">body { margin: 0 }</style></head>';
+    const html = prepareStyles(template);
+    assert.equal(prepareStyles(html), html);
+    assert.throws(() => prepareStyles("<head></head>"), /Expo document/);
+    assert.equal(html.match(/<style /g).length, 4);
+    assert.ok(!html.includes("nonce="));
+    assert.ok(!html.includes("ReanimatedPredefinedWebAnimationsStyle"));
+    const valid = { rules: 400, icons: "loaded", width: 1180 };
+    checkStyles(valid);
+    for (const invalid of [{ rules: 0 }, { icons: undefined }, { icons: "loading" }, { width: 500 }]) {
+        assert.throws(() => checkStyles({ ...valid, ...invalid }));
     }
 });

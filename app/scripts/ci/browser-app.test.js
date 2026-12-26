@@ -582,3 +582,46 @@ test("offline idea exchange keeps duplicates out and expiry removes private tool
     await button(page, ideas.title).click();
     await text(page, title).waitFor();
 });
+
+test("the desktop content policy permits app styles and icons but blocks unrelated CSS", async t => {
+    const { prepareStyles, readStyles, checkStyles } = require("./desktop-styles");
+    const { csp } = require("../../src-tauri/tauri.conf.json").app.security;
+    const nonce = require("node:crypto").randomBytes(20).toString("base64");
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, { width: 1180, height: 800 }, { serviceWorkers: "block" });
+    // The local export has no Rust process. Apply the same per-document
+    // style nonce Tauri assigns before opening the window.
+    await page.route(site + "/**", async route => {
+        if (route.request().resourceType() !== "document") return route.continue();
+        const response = await route.fetch();
+        const body = prepareStyles(await response.text()).replace(/<style /g, '<style nonce="' + nonce + '" ');
+        const policy = csp.replace("style-src 'self'", "style-src 'self' 'nonce-" + nonce + "'");
+        await route.fulfill({ response, body, headers: { ...response.headers(), "content-security-policy": policy } });
+    });
+    await page.addInitScript(() => {
+        window.blockedStyles = [];
+        document.addEventListener("securitypolicyviolation", event => {
+            if (event.effectiveDirective === "style-src-elem") window.blockedStyles.push(event.blockedURI);
+        });
+    });
+    await page.goto(site + "/profile/settings/all");
+    await page.getByTestId("school-version").click({ clickCount: 3, delay: 75 });
+    await button(page, en.developer.title).click();
+    await page.getByRole("checkbox", { name: en.samples.enable, exact: true }).check();
+    await button(page, en.samples.title).click();
+    const agenda = page.getByTestId("sample-agenda-light");
+    await agenda.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    checkStyles(await page.evaluate(readStyles));
+    assert.ok((await agenda.boundingBox()).width >= 820);
+    await button(page, "Render · 1").click();
+    await button(page, en.samples.zip).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.blockedStyles), []);
+    const accepted = await page.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent = "body { --unexpected: value; }";
+        document.head.append(style);
+        return Boolean(style.sheet);
+    });
+    assert.equal(accepted, false);
+});

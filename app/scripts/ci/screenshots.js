@@ -111,8 +111,13 @@ function importZip(input) {
 // calls for a layout check, not recapturing all seven identical sets.
 const viewers = new Set(["components/Introduction.tsx", "components/ScreenshotFrame.tsx"]);
 
-function changesCapture(paths) {
-    return paths.some(file => !viewers.has(file));
+function changesCapture(paths, device) {
+    const web = device === "desktop" || device?.startsWith("web");
+    return paths.some(file => {
+        if (file === "scripts/patch-web-images.js" || file === "scripts/patch-desktop-styles.js") return web;
+        if (file === "src-tauri/tauri.conf.json" || file === "scripts/ci/desktop-styles.js") return device === "desktop";
+        return !viewers.has(file);
+    });
 }
 
 const comparison = new Map();
@@ -120,7 +125,7 @@ const comparison = new Map();
 function current(entry, head) {
     if (entry.version !== version || !/^[a-f0-9]{40}$/.test(entry.revision)) return false;
     if (entry.revision === head) return true;
-    const key = entry.revision + ":" + head;
+    const key = entry.revision + ":" + head + ":" + entry.device;
     if (comparison.has(key)) return comparison.get(key);
     try {
         execFileSync("git", ["merge-base", "--is-ancestor", entry.revision, head], { cwd: app, stdio: "ignore" });
@@ -128,10 +133,11 @@ function current(entry, head) {
         // Retain a parent capture only if its rendered dependencies agree.
         const dependencies = ["components", "app", "constants", "locales", "utils", "package-lock.json",
             "app.json", "app.config.js", "assets/fonts", "scripts/ci/device-preview.tsx", "data",
-            ":(exclude)data/captureIndex.ts"];
+            "scripts/patch-web-images.js", "scripts/patch-desktop-styles.js", "src-tauri/tauri.conf.json",
+            "scripts/ci/desktop-styles.js", ":(exclude)data/captureIndex.ts"];
         const diff = execFileSync("git", ["diff", "--name-only", "--relative", "--no-renames", "-z",
             entry.revision, head, "--", ...dependencies], { cwd: app, encoding: "utf8" });
-        const same = !changesCapture(diff.split("\0").filter(Boolean));
+        const same = !changesCapture(diff.split("\0").filter(Boolean), entry.device);
         comparison.set(key, same);
         return same;
     } catch {

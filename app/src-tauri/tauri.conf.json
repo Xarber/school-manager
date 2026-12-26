@@ -7,7 +7,7 @@
     "frontendDist": "../dist",
     "devUrl": "http://localhost:8081",
     "beforeDevCommand": "npx expo start --web",
-    "beforeBuildCommand": "npx expo export -p web"
+    "beforeBuildCommand": "npm run export:desktop"
   },
   "app": {
     "windows": [

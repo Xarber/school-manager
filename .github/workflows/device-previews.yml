@@ -110,7 +110,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev webkit2gtk-driver \
             libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xauth
           cargo install tauri-driver --version 2.2.0 --locked
-          npx expo export --platform web
+          npm run export:desktop
           cd src-tauri
           cargo test --locked --lib
           cargo build --locked --features tauri/custom-protocol

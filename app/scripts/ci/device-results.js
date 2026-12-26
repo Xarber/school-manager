@@ -8,6 +8,7 @@ const { zipSync } = require("fflate");
 const { setTimeout: delay } = require("node:timers/promises");
 const { requireRunner } = require("./prepare-capture");
 const { verify, imageName } = require("./screenshots");
+const { readStyles, checkStyles } = require("./desktop-styles");
 const { features, themes } = require("../../assets/images/screenshots.json");
 const { version } = require("../../package.json");
 
@@ -84,11 +85,15 @@ async function desktopImages() {
             if (attempt === 119) throw new Error("Only " + state[0] + " desktop captures finished.");
             await delay(1000);
         }
+        const styles = await execute("return (" + readStyles.toString() + ")();");
+        console.log("Desktop styles:", styles);
+        checkStyles(styles);
         const entries = [];
         const images = new Map();
         for (let index = 0; index < count; index++) {
             const result = await execute("return window.sampleImages[arguments[0]];", [index]);
             assert.ok(result.image.startsWith("data:image/png;base64,"));
+            assert.ok(result.details.width >= 820, "The desktop capture lost its full-width layout");
             entries.push(result.details);
             images.set(result.details.file, Buffer.from(result.image.slice(22), "base64"));
         }
