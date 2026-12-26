@@ -17,6 +17,8 @@ module GuestTarget
     target.add_file_references([project.new_file(FILE)])
     target.build_configurations.each do |config|
       config.build_settings.merge!(
+        # Xcodeproj sets the .xctest reference but doesn't supply the bundle's build setting.
+        'PRODUCT_NAME' => NAME,
         'PRODUCT_BUNDLE_IDENTIFIER' => 'com.xarber.schoolmanager.guesttests',
         'TEST_TARGET_NAME' => host.name,
         'GENERATE_INFOPLIST_FILE' => 'YES',
@@ -51,6 +53,11 @@ module GuestTarget
     project = Xcodeproj::Project.open(File.join(app, 'ios/SchoolManager.xcodeproj'))
     scheme = configure(project)
     project.save
+    saved = Xcodeproj::Project.open(project.path).targets.find { |target| target.name == NAME }
+    unless saved && saved.product_reference.path == "#{NAME}.xctest" &&
+           saved.build_configurations.all? { |config| config.build_settings['PRODUCT_NAME'] == NAME }
+      raise 'Missing UI test bundle name in the saved project'
+    end
     scheme.save_as(project.path, NAME)
   end
 end
