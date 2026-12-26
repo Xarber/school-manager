@@ -120,3 +120,23 @@ test("the delivery artifact keeps the same web shell and places the callback bef
     fs.writeFileSync(path.join(root, "_expo/.routes.json"), "{}");
     assert.throws(() => writeAccountReturn(root), /competing/);
 });
+
+test("a throttled callback-site inventory respects the server delay and still checks the returned asset", async () => {
+    const { download, retryDelay } = require("../scripts/ci/callback-site");
+    const now = Date.parse("2026-01-01T10:00:00Z");
+    assert.equal(retryDelay("Thu, 01 Jan 2026 10:00:10 GMT", now), 10_000);
+    assert.equal(retryDelay(null), 60_000);
+    const delays = [];
+    const site = "https://school.example.test";
+    const rateLimit = () => new Response("", { status: 429, headers: { "Retry-After": "9" } });
+    const pause = async value => delays.push(value);
+    const request = async () => delays.length ? new Response("javascript") : rateLimit();
+    const data = await download(site, "entry.js", request, pause);
+    assert.equal(data.toString(), "javascript");
+    assert.deepEqual(delays, [9000]);
+    await assert.rejects(download(site, "entry.js", rateLimit, pause), /rate limiting/);
+    const longDelay = () => new Response("", { status: 429, headers: { "Retry-After": "301" } });
+    await assert.rejects(download(site, "entry.js", longDelay, pause), /rate limiting/);
+    await assert.rejects(download(site, "entry.js", async () => new Response("", { status: 404 }), pause), /Missing/);
+    assert.deepEqual(delays, [9000, 9000, 9000]);
+});

@@ -57,13 +57,27 @@ function safe(name) {
     return name;
 }
 
-async function download(site, name) {
+function retryDelay(value, now = Date.now()) {
+    const requested = value && (/^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - now);
+    if (!requested || !Number.isFinite(requested) || requested < 0) return 60_000;
+    return Math.max(1000, requested);
+}
+
+async function download(site, name, request = fetch, wait = delay) {
     const url = site + "/" + (name && safe(name));
     for (let attempt = 0; ; attempt++) {
         try {
-            const response = await fetch(url, {
+            const response = await request(url, {
                 cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(45000),
             });
+            if (response.status === 429) {
+                await response.body?.cancel();
+                const interval = retryDelay(response.headers.get("retry-after"));
+                assert.ok(attempt < 2 && interval <= 5 * 60_000,
+                    "Hosting is still rate limiting the inventory. Retry later.");
+                await wait(interval);
+                continue;
+            }
             assert.equal(response.status, 200, "Missing " + name);
             // The original Hosting export sends no MIME type for Hermes bundles.
             const mime = response.headers.get("content-type");
@@ -75,7 +89,7 @@ async function download(site, name) {
             return data;
         } catch (error) {
             if (error instanceof assert.AssertionError || attempt === 2) throw error;
-            await delay(400 * (attempt + 1));
+            await wait(400 * (attempt + 1));
         }
     }
 }
@@ -83,11 +97,14 @@ async function download(site, name) {
 async function each(files, run) {
     const remaining = files.values();
     let failure;
-    await Promise.all(Array.from({ length: 5 }, async () => {
+    // The deployment, production alias and rollback share a hosting quota.
+    // Verify one inventory at a time and pace the individual requests.
+    await Promise.all(Array.from({ length: 2 }, async () => {
         for (const file of remaining) {
             if (failure) return;
             try {
                 await run(file);
+                await delay(275);
             } catch (error) {
                 failure ??= error;
             }
@@ -169,4 +186,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { excludeReturn, filesIn, safe };
+module.exports = { excludeReturn, filesIn, safe, retryDelay, download };

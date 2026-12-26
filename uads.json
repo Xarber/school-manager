@@ -1451,8 +1451,18 @@
       "id": "UADS-OPS-103",
       "applicability": "conditional",
       "state": "blocked",
-      "evidence": [],
-      "reason": "No live deployment or monitoring change authorized for this overhaul."
+      "evidence": [
+        "docs/OPERATIONS.md",
+        "docs/TESTING.md"
+      ],
+      "reason": "Live alert delivery and a recovery drill with the original and migrated stores remain unverified. Only the API and callback changes were approved.",
+      "proof": {
+        "revision": "6f5ec4e87b775aee832e00ade7b5d10959d60473",
+        "measuredAt": "2026-12-26T08:04:21Z",
+        "platform": "Render API, Expo Hosting, X-Center ID and Chrome on macOS",
+        "method": "Compared deployed SHA and HTTP readiness, verified rollback assets, exercised the real issuer and a cancelled web return.",
+        "scope": "Live API SHA, both health probes, exact callback, declined pickup and 169 hosted files passed. Render returned no HTTP metric samples in the immediate window."
+      }
     },
     {
       "id": "UADS-CI-101",
