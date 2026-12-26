@@ -137,7 +137,9 @@ function StudyDocument({ scope, item }: { scope: Scope; item: Resource }) {
     );
 }
 
-export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit: boolean }) {
+type LibraryProps = Scope & { canEdit: boolean; refreshSchool?: () => void };
+
+export default function ResourceLibrary({ canEdit, refreshSchool, ...scope }: LibraryProps) {
     const account = useAccountData().data;
     const { serverPath } = useNetworkContext();
     const first = useSchoolQuery<Results>("resources/list", scope);
@@ -194,7 +196,8 @@ export default function ResourceLibrary({ canEdit, ...scope }: Scope & { canEdit
         <>
             <Section icon="folder-open-outline" title={school ? i18n.t("school.documents") : t("title")}>
                 <Row>
-                    <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={first.reload} />
+                    <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline"
+                        onPress={() => { refreshSchool?.(); first.reload(); }} />
                     {canEdit && <Action label={t("add")} primary icon="add-outline" onPress={() => setAdding(true)} />}
                 </Row>
                 {items.length > 0 && <Field label={i18n.t("commonActions.search")} value={filter} onChangeText={setFilter} />}

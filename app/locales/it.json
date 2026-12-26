@@ -1746,7 +1746,8 @@
         "events": "Eventi",
         "documents": "Documenti e moduli",
         "feed": "Bacheca scolastica",
-        "office": "Segreteria"
+        "office": "Segreteria",
+        "suspended": "La scuola ha sospeso il tuo accesso. Contatta la segreteria per riattivarlo."
     },
     "library": {
         "title": "Risorse della classe",

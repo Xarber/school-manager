@@ -53,3 +53,18 @@ test("download utilities reject credentialed links and verify the bytes before e
     await assert.rejects(exportFile(data, "application/pdf", "../demo.pdf"), /cancelled/);
     assert.deepEqual(actions, [3, "cache/uuid-_demo.pdf", "deleted"]);
 });
+
+test("school panels follow the current membership and never grant membership through the office", () => {
+    const { schoolPanel } = load("data/school.ts");
+    const staff = { joined: true, staff: true };
+    assert.equal(schoolPanel(staff), "events");
+    assert.equal(schoolPanel(staff, "office"), "office");
+    assert.equal(schoolPanel(staff, "documents"), "documents");
+    assert.equal(schoolPanel({ joined: true, staff: false }, "office"), "events");
+    const office = { joined: false, staff: true };
+    assert.equal(schoolPanel(office, "documents"), "office");
+    assert.equal(schoolPanel(office, "join"), "join");
+    assert.equal(schoolPanel({ joined: false, staff: false }, "events"), "join");
+    const suspended = { joined: false, suspended: true, staff: false };
+    for (const screen of ["join", "events", "documents", "office"]) assert.equal(schoolPanel(suspended, screen), undefined);
+});

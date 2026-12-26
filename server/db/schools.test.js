@@ -69,6 +69,34 @@ test('school events, documents, forms and feed require membership independent of
     await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'disable' });
     await student.request('chat/messages', { kind: 'school', target: schoolId }, 403);
     await student.request('schools/events', { schoolId }, 403);
+    await student.request('resources/list', { schoolId }, 403);
+    const [school] = (await student.request('schools?schoolId=' + schoolId, null)).schools;
+    assert.ok(school.suspended && !school.joined && !school.staff && !school.canPublish);
+    assert.equal((await admin.request('schools', null)).schools[0].suspended, false);
+    await student.request('schools/email', { schoolId, email: 'first@school.example' }, 403);
+
+    const [disabled] = (await admin.request('schools/members', { schoolId })).data;
+    await admin.request('schools/member', { schoolId, id: disabled.id, revision: disabled.revision, action: 'enable' });
+    assert.equal((await student.request('schools/events', { schoolId })).data[0].title, event.title);
+    await student.request('schools/event', event, 403);
+});
+
+test('a suspended staff member cannot use an old office role or an unexpired school code', async t => {
+    const { add, student, schoolId, verify, qr, admin, service } = await enrollment(t);
+    await verify(student);
+    await student.request('schools/join', { schoolId, code: (await qr()).code });
+    const [member] = (await admin.request('schools/members', { schoolId })).data;
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'appoint' });
+    const other = await add('other');
+    await verify(other, 'second@school.example');
+    const { code } = await student.request('schools/verification-code', { schoolId });
+    const ticket = await get(service, 'school-verifications', hash(code));
+    // Model two concurrent changes to the school and the membership record.
+    await amend(service, 'school-people-' + schoolId, member.id, data => ({ ...data, disabled: true }));
+    await student.request('schools/members', { schoolId }, 403);
+    await student.request('schools/verification-code', { schoolId }, 403);
+    await other.request('schools/join', { schoolId, code }, 403);
+    assert.deepEqual(await get(service, 'school-verifications', hash(code)), ticket);
 });
 
 // A single plain text page with a genuine cross-reference table.

@@ -1750,7 +1750,8 @@
         "events": "Events",
         "documents": "Documents and forms",
         "feed": "School feed",
-        "office": "School office"
+        "office": "School office",
+        "suspended": "Your school has suspended your access. Contact the school office to have it restored."
     },
     "library": {
         "title": "Class resources",

@@ -124,3 +124,9 @@ The account response returns only its own `themeGrant`, separate from normal pre
 ### Role changes during a session
 
 `app/data/useSchoolRole.ts` checks the role on Account role and when a connected X-Center user opens the full class directory. On a difference with the displayed profile, it asks the account data reader for a fresh server copy. The class list and creation form use that same profile. A teaching approval lets the person create a class, without promoting them inside any existing roster. The service still checks every protected operation. A refresh never sends a role as an account preference.
+
+### School membership changes
+
+`GET /api/schools` returns the caller’s own `joined`, `suspended`, `staff` and `canPublish` flags. A selected school uses the same endpoint with `?schoolId=<id>` to avoid listing everyone else’s schools on each recheck. The member directory remains a separate staff operation. A suspended member sees the school office recovery message, can refresh after reinstatement, and cannot request another email challenge. Restoring membership does not appoint the person to the office.
+
+Membership changes take effect on the server for each request. The app revisits the selected section on focus, foreground and document refresh. It retains an accessible section or returns to the appropriate view if a role has changed. Already displayed material cannot be recalled remotely. A school officer must have active membership when issuing a code and when another person uses it. App administrators can administer the directory without seeing school content. These rules are checked with the isolated school and browser suites.

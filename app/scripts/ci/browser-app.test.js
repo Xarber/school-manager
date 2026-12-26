@@ -5,7 +5,7 @@ const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
 const { accessibility, layout, measure } = require("./browser-quality");
 const en = require("../../locales/en.json");
-const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign, tab } = require("./browser-helpers");
+const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
 test("web tabs stay inside their column and keep the active route on resize", async t => {
@@ -390,10 +390,18 @@ test("account details use the signed-in profile and only imported friends can ex
 
 test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {
     const env = await lab(t, directory);
-    const { school } = en;
-    const { id: schoolId } = await env.admin.request("schools/create", {
-        name: "Evergreen Academy", city: "Sample City", domain: "school.example",
-    });
+    const { school, library, commonActions } = en;
+    const office = await signIn(env, env.admin);
+    await office.goto(env.site + "/profile/schools");
+    await button(office, school.create).click();
+    await field(office, school.name).fill("Evergreen Academy");
+    await field(office, school.city).fill("Sample City");
+    await field(office, school.domain).fill("school.example");
+    const creating = office.waitForResponse(response => response.url().endsWith("/api/schools/create"));
+    await button(office, school.create).click();
+    const { id: schoolId } = await (await creating).json();
+    await button(office, school.generate).waitFor();
+    assert.equal(await button(office, school.feed).count(), 0);
     const page = await signIn(env, env.group.alice, mobile);
     await page.goto(env.site + "/profile/schools");
     await button(page, school.verify).click();
@@ -419,6 +427,45 @@ test("school admission requires the school's email domain, a verified email and 
     await accessibility(page, "School documents");
     await page.reload();
     await button(page, school.open).waitFor();
+
+    await button(office, school.all).click();
+    await button(office, school.open).click();
+    await confirm(office, school.appoint, school.appointInfo);
+    await button(office, school.demote).waitFor();
+    await button(page, school.open).click();
+    await button(page, school.newEvent).click();
+    await field(page, commonActions.title).fill("Science evening");
+    await field(page, school.location).fill("Room 2");
+    await button(page, school.publish).click();
+    await text(page, "Science evening").waitFor();
+    await button(page, school.documents).click();
+    await button(page, library.add).click();
+    await button(page, library.form).click();
+    await field(page, library.url).fill("https://school.example/consent");
+    await field(page, commonActions.title).fill("Parent consent");
+    await button(page, school.publish).click();
+    await button(page, /^Parent consent /).waitFor();
+    await button(page, school.feed).click();
+    await field(page, "Message").fill("The form is available.");
+    await button(page, "Send").click();
+    await text(page, "The form is available.").waitFor();
+    await confirm(office, school.demote, school.demoteInfo);
+    await button(office, school.disable).waitFor();
+    await page.getByRole("link", { name: /back$/ }).click();
+    await button(page, /^Parent consent /).waitFor();
+    await button(page, library.add).waitFor({ state: "hidden" });
+    await confirm(office, school.disable, school.disableInfo);
+    await button(office, school.enable).waitFor();
+    await button(page, commonActions.refresh).click();
+    await text(page, school.suspended).waitFor();
+    for (const name of [school.feed, school.verify, school.office, /^Parent consent /]) {
+        assert.equal(await button(page, name).count(), 0);
+    }
+    await confirm(office, school.enable, school.enableInfo);
+    await button(office, school.disable).waitFor();
+    await button(page, commonActions.refresh).click();
+    await button(page, /^Parent consent /).waitFor();
+    assert.equal(await button(page, library.add).count(), 0);
 });
 
 test("the download cards use verified package links and explain stale or unavailable releases", async t => {

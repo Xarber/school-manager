@@ -43,13 +43,16 @@ function address(req, school) {
 
 router.get('/', endpoint(async req => {
     const service = req.provider.service;
-    const schools = (await all(service, 'schools')).filter(item => !item.data.archived);
+    const schools = req.query.schoolId === undefined
+        ? (await all(service, 'schools')).filter(item => !item.data.archived)
+        : [await schoolById(req, req.query.schoolId)];
     const entries = await Promise.all(schools.map(async school => {
         const { id, data } = school;
         const member = await readPrivate(service, people(school), perPerson(req));
         return {
             id, name: data.name, domain: data.domain, city: data.city,
-            joined: Boolean(member && !member.data.disabled), staff: schoolStaff(req, data),
+            joined: Boolean(member && !member.data.disabled), staff: schoolStaff(req, data, member),
+            suspended: member?.data.disabled === true,
             canPublish: Boolean(member && !member.data.disabled && data.administrators.includes(perPerson(req))),
         };
     }));
@@ -74,6 +77,8 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
     const school = await schoolById(req, req.body.schoolId);
     const { service } = req.provider;
     const email = address(req, school);
+    const member = await readPrivate(service, people(school), perPerson(req));
+    requireValue(!member?.data.disabled, 403, 'Contact the school office.');
     const id = challengeKey(req, school);
     const previous = await readPrivate(service, 'school-challenges', id);
     const code = crypto.randomInt(100000, 1000000).toString();
@@ -146,7 +151,11 @@ router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
     requireValue(verification && verification.data.school === school.id && verification.data.expiresAt > Date.now()
         && !verification.data.consumed, 403, 'Request a new QR code from your school.');
     const issuer = await get(service, 'principals', verification.data.issuer);
-    requireValue(!issuer.data.disabled && (issuer.data.role === 'admin' || school.data.administrators.includes(issuer.id)), 403);
+    requireValue(!issuer.data.disabled, 403);
+    if (issuer.data.role !== 'admin') {
+        const office = await readPrivate(service, people(school), issuer.id);
+        requireValue(office && !office.data.disabled && school.data.administrators.includes(issuer.id), 403);
+    }
     const previous = await readPrivate(service, people(school), person);
     requireValue(!previous || (!previous.data.disabled && previous.data.addressId === addressId), 409, 'Contact the school office.');
     await replace(service, 'school-verifications', verification, { ...verification.data, consumed: true });
