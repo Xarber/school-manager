@@ -38,9 +38,13 @@ const path = require('path');
 
 const router = express.Router();
 
-const attempts = new Map();
+// Like the shared middleware, keep attempts on the serving app. Separate
+// instances of the router must never consume another service's quota.
+const instances = new WeakMap();
 
-function limitAttempts(scope, key, maxAttempts, windowMs) {
+function limitAttempts(app, scope, key, maxAttempts, windowMs) {
+  if (!instances.has(app)) instances.set(app, new Map());
+  const attempts = instances.get(app);
   const now = Date.now();
   if (attempts.size > 10_000) {
     for (const [storedKey, value] of attempts) {
@@ -76,8 +80,8 @@ router.post(paths.authenticate, async (req, res) => {
   try {
     const email = normaliseEmail(req.body.email);
     if (!email) return res.status(400).json({ error: req.t("errors.email_required") });
-    if (!limitAttempts('send-ip', req.ip, 10, 15 * 60 * 1000)
-      || !limitAttempts('send-email', email, 3, 60 * 60 * 1000)) {
+    if (!limitAttempts(req.app, 'send-ip', req.ip, 10, 15 * 60 * 1000)
+      || !limitAttempts(req.app, 'send-email', email, 3, 60 * 60 * 1000)) {
       return res.status(429).json({ error: 'Too many verification requests. Try again later.' });
     }
 
@@ -132,8 +136,8 @@ router.post(paths.authenticateOtp, async (req, res) => {
     const email = normaliseEmail(req.body.email);
     const code = typeof req.body.code === 'string' ? req.body.code.trim() : null;
     if (!code || !email || !/^\d{6}$/.test(code)) return res.status(400).json({ error: req.t("errors.code_email_required") });
-    if (!limitAttempts('verify', `${req.ip}:${email}`, 10, 15 * 60 * 1000)
-        || !limitAttempts('verify-email', email, 15, 15 * 60 * 1000)) {
+    if (!limitAttempts(req.app, 'verify', `${req.ip}:${email}`, 10, 15 * 60 * 1000)
+        || !limitAttempts(req.app, 'verify-email', email, 15, 15 * 60 * 1000)) {
       return res.status(429).json({ error: 'Too many verification attempts. Try again later.' });
     }
 

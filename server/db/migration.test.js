@@ -896,3 +896,77 @@ test('legacy lists and detail views keep the old shapes without loading other pu
     await Class.updateOne({ _id: group.id }, { $pull: { students: info.id } });
     await call('classes/comunications/get', postKey, 403, pupil);
 });
+
+test('only an unowned student reference can be held outside an otherwise complete class', async t => {
+    const { addInstructor } = require('./testLegacy');
+    const { canMove } = require('./legacyRollout');
+    const { ScheduledLesson } = require('./models/Scheduled');
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    process.env.LEGACY_SHARED_CLASSES = 'bridge';
+    t.after(() => {
+        delete process.env.LEGACY_ROLLOUT;
+        delete process.env.LEGACY_SHARED_CLASSES;
+    });
+
+    const { group, info, lesson, subject, account } = await sourceRecords(t, identity.email);
+    const instructor = await addInstructor(group, subject, lesson);
+    const absent = new Types.ObjectId();
+    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
+    const { service, call, log, begin } = await start(t);
+    await Class.updateOne({ _id: group.id }, { $push: { students: absent } });
+    const check = () => canMove(account.id);
+    // Exact roster with a confirmed teacher and a dangling student.
+    const fingerprint = await check();
+    assert.match(fingerprint, /^[a-f0-9]{64}$/);
+    const mustReview = () => assert.rejects(check(), { status: 409, code: 'LEGACY_REVIEW' });
+    await Class.updateOne({ _id: group.id }, { $set: { teachers: [absent] } });
+    await mustReview();
+    await Class.updateOne({ _id: group.id }, { $set: { teachers: [instructor.id] } });
+    const owner = await UserData.create({ ...dates, userid: 'recoverable', userInfo: absent, settings: {} });
+    await mustReview();
+    await UserData.deleteOne({ _id: owner.id });
+    const booking = await ScheduledLesson.create({ ...dates,
+        dates: [{ ...dates, day: new Date(), students: [absent], availability: 1 }] });
+    await mustReview();
+    await ScheduledLesson.deleteOne({ _id: booking.id });
+    assert.equal(await check(), fingerprint);
+
+    await call('auth/send', { email: info.email });
+    const code = log.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+    const old = await call('auth/verify', { email: info.email, code });
+    const headers = { Authorization: 'Bearer ' + old.token };
+    // Fixtures start independent app instances. Each must still enforce
+    // all three delivery attempts and refuse a fourth in this instance.
+    await call('auth/send', { email: info.email });
+    await call('auth/send', { email: info.email });
+    await call('auth/send', { email: info.email }, 429);
+    assert.equal(log.mail.length, 3);
+    const changed = await begin(headers, true);
+    // A profile reappearing during consent changes eligibility, even if
+    // the two membership arrays contain exactly the same references.
+    await UserInfo.create({ ...dates, _id: absent, userid: 'found', name: 'Recovered', surname: 'Pupil', email: 'found@example.test' });
+    await call('account/callback?code=sample&state=' + changed.id, null);
+    assert.equal((await call('account/xcenter/pickup', changed, 409)).code, 'LEGACY_SHARED');
+    await assert.rejects(get(service, 'classes', group.id), { status: 404 });
+    await UserInfo.deleteOne({ _id: absent });
+
+    const pending = await begin(headers, true);
+    await call('account/callback?code=sample&state=' + pending.id, null);
+    const linked = await call('account/xcenter/pickup', pending);
+    const live = { Authorization: 'Bearer ' + linked.token };
+    const { data } = await call('classes/get', { classid: group.id }, 200, live);
+    assert.deepEqual(data.students.map(member => member._id), [info.id]);
+    assert.deepEqual(data.teachers.map(member => member._id), [instructor.id]);
+    assert.ok(!JSON.stringify(data).includes(String(absent)));
+    assert.equal((await call('classes/lessons/get', { lessonid: lesson.id }, 200, live)).data.title, 'Geometry');
+    await call('users/get', { classid: group.id, userid: String(absent) }, 404, live);
+    const marker = await get(service, 'legacy-classes', group.id);
+    assert.equal(marker.data.published, true);
+    assert.deepEqual(marker.data.unresolvedStudents, [String(absent)]);
+    const report = await require('../scripts/legacyInventory').inventory(service);
+    assert.equal(report.groups.unresolvedStudents, 1);
+    assert.equal(report.needsReview, true);
+    assert.ok(!JSON.stringify(report).includes(String(absent)));
+    assert.ok((await Class.findById(group.id)).students.some(id => id.equals(absent)));
+    await assert.rejects(get(service, 'members', String(absent)), { status: 404 });
+});

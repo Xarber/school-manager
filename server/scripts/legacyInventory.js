@@ -33,7 +33,7 @@ async function inventory(service) {
         } else accounts.interrupted++;
     }
 
-    const groups = { complete: 0, pending: 0, missingFiles: 0, missingSubjects: 0 };
+    const groups = { complete: 0, pending: 0, missingFiles: 0, missingSubjects: 0, unresolvedStudents: 0 };
     for await (const group of Class.find({}).select('_id subjects files').lean().cursor()) {
         const id = String(group._id);
         const target = await readPrivate(service, 'classes', id);
@@ -41,6 +41,8 @@ async function inventory(service) {
             groups.pending++;
             continue;
         }
+        const marker = await readPrivate(service, 'legacy-classes', id);
+        groups.unresolvedStudents += marker?.data.unresolvedStudents?.length || 0;
         let missing = false;
         for (const subject of group.subjects || []) {
             const item = await readPrivate(service, 'subjects', String(subject));
@@ -59,7 +61,7 @@ async function inventory(service) {
         groups[missing ? 'pending' : 'complete']++;
     }
 
-    const needsReview = !!(counts.School || accounts.interrupted || accounts.unclaimed || groups.pending);
+    const needsReview = !!(counts.School || accounts.interrupted || accounts.unclaimed || groups.pending || groups.unresolvedStudents);
     return { counts, accounts, groups, needsReview };
 }
 

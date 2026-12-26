@@ -483,3 +483,7 @@ SM-16–20, SM-23–24. The 12094b4 desktop checks succeeded and 9e4eaa0 include
 ### SM-06 / SM-26 • Original resource list
 
 The previously unimplemented list and the corresponding X-Center list both rejected valid requests. Class and subject links now have one live revision, including migrated links. The optional subject picker, editing and recoverable removal sit within Resources. The original and managed API regressions passed, as did the interrupted import. Next verify two browser sessions against the refreshed export. Production currently runs the earlier sign-in revision.
+
+### SM-28 • Live migration follow-up
+
+A real legacy sign-in stopped at the roster guard. Reproduced with a missing student profile in a disposable class. The scoped repair preserves unowned student IDs for recovery with no active access. A read-only check on the original database and X-Center service accepted each account without writing or starting a transfer. The previous site retained its existing authenticated class session in the controlled handoff. Prioritize this API repair before the independent client export. Stage with temporary data, check the exact SHA on the live service and retain 6f5ec4e for rollback. The registered callback and production site stay unchanged.

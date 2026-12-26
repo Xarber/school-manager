@@ -53,7 +53,7 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
             if (!canStartLegacyLink(req.user, req.session)) {
                 return fail(res, 403, 'Verify your legacy account with an email code or a passkey before linking.');
             }
-            const roster = await canMove(req.user.account_id);
+            const roster = await canMove(req.user.account_id, { records: await req.app.locals.identity.serviceRecords() });
             legacyLink = { accountId: String(req.user.account_id), sessionId: req.session.tokenId, roster,
                 verifiedAt: req.session.legacyProofAt.getTime() };
         }

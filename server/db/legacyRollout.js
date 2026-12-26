@@ -8,6 +8,7 @@ const { UserInfo, UserData } = require('./models/User');
 const { Class } = require('./models/Class');
 const { Invitation } = require('./models/Invitation');
 const { readPrivate } = require('./privateData');
+const { unresolvedStudents } = require('./legacyRoster');
 const { ensure, amend, requireValue, RequestError } = require('./records');
 
 const parallel = () => Boolean(process.env.XCENTER_DATABASE_KEY && process.env.LEGACY_ROLLOUT === 'parallel');
@@ -15,7 +16,7 @@ const bridge = () => parallel() && process.env.LEGACY_SHARED_CLASSES === 'bridge
 const busy = 'Finish saving in the previous version and try again.';
 const shared = 'Keep using your existing account until the class can move together.';
 
-async function canMove(accountId) {
+async function canMove(accountId, service) {
     if (!parallel()) return;
     const source = await Account.findById(accountId).select('userid').lean();
     requireValue(source, 403, 'Verify your legacy account again.');
@@ -31,10 +32,11 @@ async function canMove(accountId) {
     if (bridge()) {
         // Keep only a digest in the transaction. A change to the roster
         // while the browser is away must be reviewed on the next attempt.
-        const members = new Set(groups.flatMap(group => [...group.students, ...group.teachers]).map(String));
-        const count = await UserInfo.countDocuments({ _id: { $in: [...members] } });
-        requireValue(count === members.size, 409, shared, 'LEGACY_SHARED');
-        return hash(JSON.stringify(groups.map(group => [group._id, group.teachers, group.students])));
+        const missing = await unresolvedStudents(groups, service);
+        const roster = groups.map(group => [group._id, group.teachers, group.students]);
+        // Keep in-flight grants for intact classes compatible. A recovered
+        // profile changes the digest even if the roster arrays did not move.
+        return hash(JSON.stringify(missing.length ? [roster, missing] : roster));
     }
 
     for (const group of groups) {
@@ -80,7 +82,7 @@ async function transfer(service, accountId, run, roster) {
     if (!accountId || !parallel()) return run();
     const release = await reserve(service, accountId, bridge() ? 'bridge' : 'transfer');
     try {
-        const current = await canMove(accountId);
+        const current = await canMove(accountId, service);
         if (roster !== undefined) requireValue(roster === current, 409, shared, 'LEGACY_SHARED');
         return await run();
     } finally {

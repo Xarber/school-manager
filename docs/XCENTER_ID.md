@@ -102,3 +102,9 @@ The configured deployment is resolved before the account screen mounts. The sign
 ## Pairing a preview on this Mac
 
 The production web allowlist contains deployed origins only. Set `SCHOOL_PAIRED_PREVIEW=true` to allow a separately paired preview. Export the reviewed web app to `app/.expo/preview`. From `server`, run `node scripts/preview-web.js` with the protected service registration. Open `http://127.0.0.1:4173/welcome/account/login`. This is a local preview, separate from the deployed site. Closing the process revokes the active preview grant. The API never sends its registration or service key to the browser. Account login and session checks remain necessary on every device.
+
+### Legacy rosters with missing profiles
+
+The shared-class handoff compares the same roster before and after consent. In bridge mode only, `server/db/legacyRoster.js` may hold a missing student reference outside a class that still has a known teacher. It checks the original directory, ownership records, assignments, grades, bookings, school roles, invitations, replies, files and the current service directory. A missing teacher or a dependent record requires review. If a profile reappears during sign-in, the roster digest changes and the account remains unclaimed.
+
+The source stays intact. The exact unresolved references remain on the private `legacy-classes` marker. They grant no role, create no profile and never enter the active roster or API response. `legacyInventory.js` reports a count and keeps the review flag set. To recover a reference, first verify the original ownership from an authorized backup. Obtain approval before repairing the identity or restoring membership. Do not select a replacement based on a name or email. An unpublished partial copy with changed references must be reconciled before resuming.
