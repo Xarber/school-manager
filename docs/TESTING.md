@@ -273,3 +273,15 @@ Run `node --test db/sdk.test.js` in `server`. With a synthetic issuer the unmodi
 On the 61ca099 web export a separate HTTPS origin hosted the real signed identity and service check routes. With a signed-in synthetic learner the app could test a destination with no option to switch. A signed-out context rejected an unreachable destination, tested and saved the correct code, switched to the verified campus and chose the default again. A new tab in that same browser context kept the default throughout. All requests to the secondary server were free of product authorization, markers and cookies. The test only retains paths and a boolean indicating whether credentials arrived.
 
 The first run reloaded before the confirmed server switch had finished. It now waits for the destination to answer. A second run showed that the browser's single-page helper does not support a second tab. The final passing test uses an explicit two-tab context. This proves browser isolation in the lab. Independent production registries and native restoration remain separate tests.
+
+### Offline guest on Android
+
+The [regular guest app at 61ca099](https://github.com/Xarber/school-manager/actions/runs/51891103488/job/160432502928) passed first launch in airplane mode, Continue and Skip, subject and lesson creation, opening and dismissing the lesson time picker and reopening the saved lesson in Edit after process termination. The [separate probe](https://github.com/Xarber/school-manager/actions/runs/51891103488/job/160432502524) passed on both phone and tablet. The next guest check also confirms removal from the lesson editor, saving separate homework, a second cold restart, recovery in Profile → Offline Class → Deleted items and reopening the original title.
+
+| API 35 x86_64 Pixel 7 emulator | Initial display | Sampled PSS | Frames | Median | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh launch through Home | 2,780 ms | 164.42 MiB | 45 | 107.04 ms | 361.10 ms |
+| Save lesson | — | 139.36 MiB | 114 | 99.63 ms | 219.01 ms |
+| Reopen lesson | 1,828 ms | 139.71 MiB | 46 | 89.58 ms | 351.16 ms |
+
+The process started cold both times. TotalTime met the 3,000 ms initial display target. These memory snapshots do not establish peak usage. Frame times under SwiftShader exceeded 16.7 ms. Navigation timing and the frame budget on a representative physical device remain open. The sample includes multiple interactions and launch, so it cannot identify a slow component on its own.
