@@ -11,6 +11,8 @@ const input = { instructions: "Summarize", prompt: "Sample text" };
 
 test("installed native model sources match the privacy review and link only their supported platforms", () => {
     execFileSync(process.execPath, [join(__dirname, "../scripts/patch-models.js"), "--check"]);
+    const library = require("node:fs").readFileSync(join(__dirname, "../node_modules/expo-llm-mediapipe/android/build.gradle"), "utf8");
+    assert.match(library, /implementation "com\.google\.mediapipe:tasks-genai:0\.10\.35"/);
     const { autolinking } = require("../package.json").expo;
     assert.ok(autolinking.ios.exclude.includes("expo-llm-mediapipe"));
     assert.ok(autolinking.android.exclude.includes("react-native-apple-llm"));

@@ -18,3 +18,11 @@ apply("expo-llm-mediapipe/android/src/main/java/expo/modules/llmmediapipe/ExpoLl
     source => source.replaceAll(' with prompt: ${prompt.take(30)}...', "")
         .replace('Creating model from path: $modelPath', "Creating local model")
         .replace('Generation error: ${e.message}', "Generation failed"));
+
+// The generated classes in 0.10.22 reference a Google-internal annotation
+// missing from protobuf-javalite. Use the corrected Android library, keeping
+// release shrinking and checks for missing classes enabled.
+apply("expo-llm-mediapipe/android/build.gradle",
+    "1369c7e2ba7fbf25eee0decbb49de865aca1133eb048c211d36379fe40e84c65",
+    "04a062b184436615c9c927c541b0e463206c2ac6cd679b63d3846ab8a28338c2",
+    source => source.replace("com.google.mediapipe:tasks-genai:0.10.22", "com.google.mediapipe:tasks-genai:0.10.35"));
