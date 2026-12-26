@@ -334,3 +334,41 @@ test("paused preferences and draft edits follow the current roster after leaving
     await view.act(view.current.load);
     assert.equal(view.current.data.settings.activeClassId, f.local.localClassId);
 });
+
+test("confirmed removal cancels reads, forgets only this member's copy and retains queued work", async t => {
+    const f = school();
+    await f.ready;
+    const id = "shared";
+    const key = f.keys.lessonData.app + ":" + id;
+    const current = f.outbox.cacheKeyFor(key, managed);
+    const other = { ...managed, userid: "different" };
+    const separate = f.outbox.cacheKeyFor(key, other);
+    const original = { _id: id, title: "Optics", _revision: 2 };
+    f.respond = () => json({ data: original });
+    const view = await mount(t, () => read(f, "lessonData", id, { lessonid: id }));
+    assert.equal(view.current.data.title, original.title);
+    await view.act(() => f.sync.forgetSharedRecord(guest, key));
+    await view.act(() => f.sync.forgetSharedRecord(other, key));
+    assert.ok(f.storage.has(current));
+    assert.equal(view.current.data.title, original.title);
+
+    f.storage.set(separate, "unchanged");
+    await f.outbox.enqueue(managed, current, f.keys.lessonData.db, { lessonid: id, title: "Draft" }, 2);
+    const { promise, resolve } = Promise.withResolvers();
+    f.respond = () => promise;
+    let loading;
+    await view.act(() => { loading = view.current.load(); });
+    assert.equal(view.current.loading, true);
+    await view.act(() => f.sync.forgetSharedRecord(managed, key));
+    await view.act(async () => {
+        resolve(json({ data: original }));
+        await loading;
+    });
+    assert.equal(view.current.data._loaded, false);
+    assert.equal(view.current.loading, false);
+    assert.equal(view.current.error, null);
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.storage.has(current), false);
+    assert.equal(f.storage.get(separate), "unchanged");
+    assert.equal((await f.outbox.pendingChanges(managed))[0].body.title, "Draft");
+});

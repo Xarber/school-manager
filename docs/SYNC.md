@@ -23,3 +23,7 @@ Home, Registry, Calendar and local search share `app/data/agenda.ts`. School dat
 The account store advances an in-memory version when a sign-in, renewal or sign-out is committed. Record callbacks compare their original version before saving or clearing records. Writes that change the session also compare the expected current token inside the serialized account operation. A late submission from a previous student cannot enqueue edits under a new owner. Local classroom records remain device-specific.
 
 On disconnect the record hooks invalidate outstanding reads and reload from the permitted local cache. A record marked `onlineOnly` never enters the ordinary edit queue or device cache. Scheduled lessons and their booking lists finish loading before the agenda reports that it is ready. Missing times contribute to its incomplete-data notice. Private queue delivery requires a literal enabled switch for the specific category.
+
+### Removing a shared record
+
+A confirmed removal or departure expires the exact account-scoped cached copy and signals mounted readers to drop their results and ignore responses still in flight. The parent index refreshes normally. Restoring an entry reloads the record and its parent. A failed operation leaves the local copy intact. The synced edit queue has a different storage key, so outstanding edits remain available for review if access later changes. Offline classes use their own serialized local recovery flow.

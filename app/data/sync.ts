@@ -1,26 +1,42 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 import { AppState, Platform } from "react-native";
 import { activeTheme } from "@/constants/appearance";
 import { apiFetch } from "@/utils/apiFetch";
-import { readAccount, watchAccount } from "@/utils/accountStorage";
+import { readAccount, type StoredAccount, watchAccount } from "@/utils/accountStorage";
 import { restoreServer } from "./serverProfiles";
 import { dbpaths } from "./db";
 import { devMode } from "./devMode";
-import { Change, clearCachedRecords, flush, pendingChanges, protectLegacyQueue, SyncState } from "./outbox";
+import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, SyncState } from "./outbox";
 
 const taskName = "db-sync-task";
 const prefix = devMode ? "@app:dev" : "@app";
 const current = () => readAccount(prefix + ":accountData");
-const listeners = new Set<(key?: string) => void>();
+type RefreshListener = (key?: string, action?: "removed") => void;
+const listeners = new Set<RefreshListener>();
 
-export function watchRefresh(listener: (key?: string) => void) {
+export function watchRefresh(listener: RefreshListener) {
     listeners.add(listener);
     return () => { listeners.delete(listener); };
 }
 
 export function refreshData(key?: string) {
     for (const listener of listeners) listener(key);
+}
+
+// Once the server confirms removal, invalidate mounted copies before an
+// earlier read can repopulate them. Pending edits live in a separate queue.
+export async function forgetSharedRecord(account: StoredAccount, key: string) {
+    if (!account.xcenter || !ownerScope(account)) return;
+    const scoped = cacheKeyFor(key, account);
+    for (const listener of listeners) listener(scoped, "removed");
+    try {
+        await AsyncStorage.removeItem(scoped);
+    } catch {
+        // A fresh access check can still reject the old copy and retry eviction.
+        refreshData(scoped);
+    }
 }
 
 export async function sendChange(edit: Change, token: string) {

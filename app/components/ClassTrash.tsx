@@ -5,9 +5,10 @@ import { router, useFocusEffect } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { changeLocalTrash, fields, ItemKind, localTrash, TrashEntry, TrashTarget } from "@/data/classTrash";
+import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
 import { localClassId } from "@/data/localClass";
-import { refreshData } from "@/data/sync";
+import { forgetSharedRecord, refreshData } from "@/data/sync";
 import { ApiError } from "@/utils/useSchoolApi";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { Action, ConfirmAction, Note, QueryStatus } from "./SchoolControls";
@@ -22,6 +23,7 @@ type Operation = "delete" | "restore" | "leave";
 
 function useTrashAction(classid?: string) {
     const { serverReachable } = useNetworkContext();
+    const { data: account } = useAccountData();
     const { run, request, busy, error } = useSchoolAction();
     const local = classid === localClassId;
 
@@ -34,7 +36,9 @@ function useTrashAction(classid?: string) {
             const path = kind === "classes" ? "classes/" : "classes/" + kind + "/";
             await request(path + action, { [fields[kind]]: id, _revision });
             // Invalidate only the record and the index which contains it.
-            refreshData(stores[kind].app + ":" + id);
+            const key = stores[kind].app + ":" + id;
+            if (action === "restore") refreshData(key);
+            else await forgetSharedRecord(account, key);
             if (kind === "classes") refreshData(DataManager.userData.app);
             else if (subjectid) refreshData(DataManager.subjectData.app + ":" + subjectid);
             else refreshData(DataManager.classData.app + ":" + classid);

@@ -444,6 +444,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const isProfile = appkey === DataManager.userData.app;
     const local = isLocalClassKey(appkey);
     const identity = useRef<string | null>(null);
+    const cachedKey = useRef<string | null>(null);
 
     const load = async (quiet = false) => {
         const run = ++generation.current;
@@ -471,6 +472,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             setError(null);
             if (isAccount) return show({ ...defaultValue, ...account });
             key = scopedCacheKey(appkey, dbkey, account);
+            cachedKey.current = key;
             cached = key ? await AsyncStorage.getItem(key) : null;
             // A direct link can open the local class before Profile has mounted.
             if (!cached && local && key === DataManager.classData.app + ":" + localClassId) {
@@ -626,6 +628,12 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
 
     const reload = useEffectEvent(load);
     const invalidate = useEffectEvent(() => { generation.current++; });
+    const removed = useEffectEvent(() => {
+        generation.current++;
+        setError(null);
+        setLoading(false);
+        setData({ ...defaultValue, _loaded: false });
+    });
     const online = useRef(Boolean(network.serverPath));
     useEffect(() => {
         // On disconnect, invalidate live-only records and in-flight reads.
@@ -646,8 +654,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 void reload();
             }
         });
-        const refreshed = watchRefresh(key => {
-            if (dbkey && (key === appkey || (!local && (!key || (appkey && key.startsWith(appkey + ":owner:")))))) {
+        const refreshed = watchRefresh((key, action) => {
+            if (!dbkey) return;
+            if (action === "removed") {
+                if (!local && key && key === cachedKey.current) removed();
+            } else if (key === appkey || (!local && (!key || key === cachedKey.current))) {
                 void reload(true);
             }
         });
