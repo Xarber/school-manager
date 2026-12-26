@@ -1,6 +1,5 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getContentBackgroundColor } from "@/constants/colors";
 import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
 import i18n from "@/constants/i18n";
@@ -8,11 +7,10 @@ import i18n from "@/constants/i18n";
 export default function NativeTabsLayout() {
   const theme = useTheme();
   useLanguage();
+  // The root already paints the status area and each stack owns its page.
+  // Leave the inset wrapper clear to avoid filling the whole screen again.
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: getContentBackgroundColor(theme) }}
-      edges={["top"]}
-    >
+    <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
       <NativeTabs
         backgroundColor={theme.opaqueCard}
         blurEffect={theme.type === "dark" ? "systemMaterialDark" : "systemMaterialLight"}

@@ -1400,17 +1400,17 @@
         "scripts/android_guest.py",
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51902498797"
+        "https://github.com/Xarber/school-manager/actions/runs/51907741989"
       ],
       "proof": {
-        "measuredAt": "2026-12-26T05:41:58Z",
-        "revision": "8058e1ecb73926dfbb144b5b0ecfeeb2f6396d69",
-        "run": 51902498797,
+        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
+        "measuredAt": "2026-12-26T06:33:42Z",
+        "run": 51907741989,
         "platform": "Android API 35 x86_64 Pixel 7 emulator with software rendering",
-        "method": "Regular guest app in release mode, ActivityManager TotalTime and sampled dumpsys gfxinfo and meminfo",
-        "scope": "First display 2166 ms, cold reopen 1680 ms. Median frame times 91.16–116.82 ms. Observed PSS 139.31–166.23 MiB."
+        "method": "Release-mode offline guest session with ActivityManager, interval gfxinfo and meminfo samples",
+        "scope": "First display 2337 ms, cold reopen 1910 ms. Median frame times 85.71–116.87 ms and PSS 139.68–166.52 MiB. All guest tasks passed."
       },
-      "reason": "Frame times exceeded the target on this emulator. The prior 3271 ms startup miss did not recur. Check hardware, peak memory and navigation separately."
+      "reason": "Medians exceeded 16.7 ms on the software-rendered emulator. Rerun after removing the duplicate tab background. Real device frame timing and navigation latency still need measurement."
     },
     {
       "id": "UADS-QA-105",

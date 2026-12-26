@@ -508,3 +508,15 @@ On `6f5ec4e`, making only the health endpoint return 503 caused Chrome to time o
 ### Active library search • 26 December 2026
 
 A link shared through Resources had no matching material in local storage. The new server lookup and summary tests passed on ff4d652. Four client tests in `tests/library-search.test.cjs` exercise pagination, deduplication, removing link targets, scoped matches, exact item filters, stale responses, deleted records, retries and switching accounts. All 247 app tests passed on macOS, with 90.13% changed-line and 85.25% changed-branch coverage against the established baseline. Type checking and lint passed. The follow-up Chrome test goes from a teacher's newly edited link to a student's search result, checks the request fields, then removes and restores the link.
+
+### Native page drawing and offline response
+
+The [Android guest run on 9badc5b](https://github.com/Xarber/school-manager/actions/runs/51907741989/job/160485681436) passed offline setup, time selection, storing a lesson, cold recovery, deleting work and restoring it. The API 35 emulator used SwiftShader. The cold starts reached the first display at 2,337 and 1,910 ms. The following measurements come from separate intervals with counters reset between samples.
+
+| Stop | Sampled PSS, MiB | Frames | Median, ms | 95th percentile, ms | Input to sync queue median, ms | Sync wait median, ms | Swap to completion median, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home | 166.52 | 51 | 116.87 | 433.48 | 0.80 | 25.58 | 37.73 |
+| Saved lesson | 146.15 | 119 | 102.46 | 224.86 | 0.77 | 23.99 | 36.96 |
+| Reopened lesson | 139.68 | 43 | 85.71 | 428.43 | 0.53 | 23.48 | 27.77 |
+
+All three intervals missed the 16.7 ms frame target. These measurements do not identify a single component responsible for the delay. The Android [overdraw guidance](https://developer.android.com/topic/performance/rendering/overdraw) informed the review. The tab inset wrapper was filling the screen between a root background and a page background. Removing this fill keeps the root, stack backgrounds, top inset, navigation colors and all five destinations. The navigation theme now remains stable between palette changes. The regression test detected the redundant fill before the edit. All 12 appearance tests, lint and type checking passed after the edit. Only a new device run can measure its effect.

@@ -34,7 +34,7 @@ import { ThemeProvider } from "expo-router/react-navigation";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -132,7 +132,7 @@ function SessionRenewal() {
 
 function AppLayout() {
   const theme = useTheme();
-  const navTheme = createNavigationTheme(theme);
+  const navTheme = useMemo(() => createNavigationTheme(theme), [theme]);
   const reduceMotion = useReducedMotion();
 
   return (

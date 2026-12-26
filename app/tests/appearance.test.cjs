@@ -267,3 +267,25 @@ test("saved appearance presets retain only personal, ordinary colors", () => {
     const [look] = readThemes([{ ...saved, activeClassId: "not-an-appearance", themeGrant: {} }]);
     assert.deepEqual(look, saved);
 });
+
+test("native tabs leave the page background to the stack and keep safe insets and tab colors", () => {
+    const React = require("react");
+    const tabs = Object.assign(() => null, { Trigger: Object.assign(() => null, { Label: () => null, Icon: () => null }) });
+    const theme = { type: "light", background: "#fff", opaqueCard: "#eee", text: "#222", link: "#137" };
+    const screen = load("components/MainTabs.tsx", new Map(), {
+        "react/jsx-runtime": require("react/jsx-runtime"),
+        "expo-router/native-tabs": { NativeTabs: tabs },
+        "react-native-safe-area-context": { SafeAreaView: "safe-area" },
+        "@/constants/useThemes": { useTheme: () => theme },
+        "@/constants/LanguageContext": { useLanguage() {} },
+        "@/constants/i18n": { t: key => key },
+    }).default();
+    assert.deepEqual([...screen.props.edges], ["top"]);
+    assert.equal(screen.props.style.flex, 1);
+    assert.equal(screen.props.style.backgroundColor, undefined);
+    const bar = React.Children.only(screen.props.children);
+    assert.equal(bar.props.backgroundColor, theme.opaqueCard);
+    assert.equal(bar.props.iconColor.selected, theme.link);
+    assert.deepEqual(React.Children.toArray(bar.props.children).map(child => child.props.name),
+        ["home", "calendar", "registry", "profile", "ai"]);
+});
