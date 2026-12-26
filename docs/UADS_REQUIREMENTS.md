@@ -22,3 +22,9 @@ With Python 3.12 or newer and jsonschema 4.25.1 run `python3 scripts/validate-ua
 | Review | Human-size comparison to the requested behavior, privacy requirements and current ledger |
 
 A pending entry means its evidence has not been established for the whole scope. Blocked entries name an external dependency. Failed evidence stays attached to its revision until a correction is checked. Keep earlier run references in [the ledger](ACTIVE_TASKS.md). No new release or migration follows from structural validation. See [testing](TESTING.md), [release procedures](RELEASES.md) and [incident response](OPERATIONS.md).
+
+## Repository checks
+
+The validator checks local inline Markdown links in the root guides, the client guide and the main pages in `docs`. It follows relative paths such as `../README.md` within the repository, rejects missing files and escaping paths, and leaves external destinations and heading fragments for separate checks. Task rows must retain their ordered identifiers, request, §52 state and evidence or next action. These checks do not infer completion from a row's text.
+
+The license check compares the existing text with a whitespace-normalized fingerprint of the [GNU AGPL version 3](https://www.gnu.org/licenses/agpl-3.0.txt) and checks `AGPL-3.0-only` on both Node packages and the Tauri package. This detects drift in the project license. Third-party terms and store eligibility require their own reviews.

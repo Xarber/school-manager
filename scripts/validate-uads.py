@@ -4,11 +4,13 @@
 from collections import Counter
 from datetime import date, datetime, timezone
 from graphlib import TopologicalSorter, CycleError
+import hashlib
 import json
 from pathlib import Path
 import re
 import sys
-from urllib.parse import urlparse
+import tomllib
+from urllib.parse import unquote, urlparse
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -125,8 +127,59 @@ def validate(manifest, registry, schema):
     return errors
 
 
+def task_errors(queue):
+    states = {"Queued", "In Progress", "Implemented", "Verified", "Blocked", "Failed"}
+    rows = [line.strip().strip("|").split("|") for line in queue.splitlines()
+            if line.lstrip().startswith("| SM-")]
+    if not rows:
+        return ["Missing School Manager task ledger"]
+    errors = []
+    for number, row in enumerate(rows, 1):
+        expected = f"SM-{number:02}"
+        if len(row) != 4 or any(not cell.strip() for cell in row):
+            errors.append(f"{expected} needs a request, state and next action or evidence")
+            continue
+        if row[0].strip() != expected or row[2].strip() not in states:
+            errors.append(f"Review task identifier or state at {expected}")
+    return errors
+
+
+def documentation_errors(page, content):
+    errors = []
+    # These guides use inline Markdown links. Relative parent links are
+    # legitimate, but resolving one must never leave the repository.
+    for address in re.findall(r"!?\[[^\]\n]*\]\(([^\s)]+)\)", content):
+        link = urlparse(address)
+        if link.scheme or link.netloc or not link.path:
+            continue
+        target = (ROOT / page).parent / unquote(link.path)
+        if target.is_symlink() or not target.resolve().is_relative_to(ROOT) or not target.is_file():
+            errors.append(f"Missing or unsafe local reference in {page}: {link.path}")
+    return errors
+
+
+def project_guides():
+    errors = task_errors((ROOT / "docs/ACTIVE_TASKS.md").read_text(encoding="utf-8"))
+    pages = ["AGENTS.md", "README.md", "app/README.md", "docs/INDEX.md"]
+    pages.extend(str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md"))
+    for page in sorted(set(pages)):
+        if not local_file(page):
+            errors.append("Missing project guide: " + page)
+            continue
+        errors.extend(documentation_errors(page, (ROOT / page).read_text(encoding="utf-8")))
+    return errors
+
+
 def gates():
     errors = []
+    errors.extend(project_guides())
+    # Normalized GNU AGPL v3 text. Ignore line wrapping and line endings.
+    license_text = b" ".join((ROOT / "LICENSE").read_bytes().split())
+    if hashlib.sha256(license_text).hexdigest() != "2cd0fb7883a3b3553dedbb0bad171646d46f51e2642951aae7c59cb5cec86c46":
+        errors.append("Review the full AGPL version 3 license")
+    desktop = tomllib.loads((ROOT / "app/src-tauri/Cargo.toml").read_text(encoding="utf-8"))
+    if desktop["package"].get("license") != "AGPL-3.0-only":
+        errors.append("Review desktop package license")
     budgets = read("config/performance-budgets.json")
     coverage = budgets["coverage"]
     if not (80 <= coverage["lines"] <= 100 and 70 <= coverage["branches"] <= 100

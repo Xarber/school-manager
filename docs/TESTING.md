@@ -314,3 +314,9 @@ A local port check on 8402b61 returned the manifest, entry and service worker, r
 ### Updated worksheet and resource checks
 
 At 1ef0e73 the browser exercised an uploaded synthetic PDF, checked the exact downloaded bytes, saved and expanded a long summary, printed a guided worksheet and compared the saved three-part worksheet with the editor. The saved text fit the mobile page without an inner scrollbar. Chrome captured all 48 web images in both languages and themes. Review of the mobile and wide states confirmed the last exercise is visible. The 24 older iPad captures are tracked separately until refreshed.
+
+### Web and repository evidence at 12094b4
+
+The client export at 1ef0e73 used shell `dc20e8d14768b82b0ddd8463`, with 199 installed files and 19,396,163 bytes. All 30 Chrome journeys passed in 196.72 seconds against that export. The mobile first-entry lab measured 476 ms largest contentful paint, 40 ms interaction to next paint, no cumulative layout shift and 1,116,213 bytes of gzipped initial JavaScript. These are isolated samples. The automated accessibility checks include manual-review reminders for contrast on composited surfaces.
+
+[Source workflow 51898978310](https://github.com/Xarber/school-manager/actions/runs/51898978310) passed on 12094b4. The record included the 48 reviewed browser images, the updated worksheet test and the Chrome boot guard. The branch and remote testing heads matched. All 139 commit subjects since the published baseline used Conventional Commits. At this point 82 relative links resolved across 19 guide pages and the 25 task records were present in order. The repository and GNU license texts matched after whitespace normalization. Checked the Expo, Express and Tauri manifests and the links to the repository and license on the landing page. This review covers the guides, task history, package metadata and the features exercised by the browser suite. It cannot establish native or live-account behavior.

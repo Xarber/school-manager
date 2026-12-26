@@ -26,6 +26,20 @@ class Contract(unittest.TestCase):
         self.assertEqual(self.errors(), [])
         self.assertEqual(validator["gates"](), [])
 
+    def test_queue_has_ordered_references_and_explicit_states(self):
+        check = validator["task_errors"]
+        row = "| SM-01 | Recover a lesson | Implemented | Check tablet |"
+        self.assertEqual(check(row + "\n" + row.replace("01", "02")), [])
+        for invalid in ("", row.replace("Implemented", "Done"), row + "\n" + row,
+                        row.replace("01", "03"), row.replace("Check tablet", "")):
+            self.assertTrue(check(invalid))
+
+    def test_local_references_cannot_be_missing_or_escape_the_project(self):
+        check = validator["documentation_errors"]
+        self.assertEqual(check("docs/INDEX.md", "[Guide](../README.md#roadmap) [App](../app/README.md)"), [])
+        for link in ["Missing-Manual.md", "../../README.md", "%2e%2e/%2e%2e/some-file", "unavailable.png"]:
+            self.assertTrue(check("docs/INDEX.md", f"![Preview]({link})"))
+
     def test_incomplete_platforms_and_missing_checks(self):
         self.data["project"]["platforms"].remove("ios")
         self.data["project"]["profiles"].remove("backend-service")
