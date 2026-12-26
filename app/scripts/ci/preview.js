@@ -5,6 +5,8 @@ const path = require("node:path");
 const http = require("node:http");
 const { once } = require("node:events");
 
+const { callback } = require("./account-return");
+
 const types = {
     js: "text/javascript", css: "text/css", html: "text/html", json: "application/json",
     webmanifest: "application/manifest+json", png: "image/png", svg: "image/svg+xml",
@@ -22,6 +24,7 @@ function exportedFiles(directory) {
         const full = path.join(entry.parentPath, entry.name);
         const relative = path.relative(root, full).split(path.sep).join("/");
         if (relative.split("/").some(part => part.startsWith(".")) || fs.realpathSync(full) !== full) continue;
+        if (relative === "_expo/routes.json") continue;
         const type = types[path.extname(relative).slice(1)];
         if (type) files.set("/" + relative, { full, type });
     }
@@ -39,6 +42,8 @@ async function preview(directory, port = 0) {
         } catch {
             return res.writeHead(400).end();
         }
+        // Only the registered HTTPS host handles an authorization response.
+        if (name === callback.pathname) return res.writeHead(404, { "Cache-Control": "no-store" }).end();
         const navigate = req.headers["sec-fetch-mode"] === "navigate" || req.headers.accept?.includes("text/html");
         // A public changelog path can end with a dotted version identifier.
         const route = !/^\/(?:api|assets|_expo|icons|images)(?:\/|$)/.test(name)

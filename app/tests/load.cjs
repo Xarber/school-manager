@@ -13,6 +13,7 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
     });
     const exports = {};
     const imports = {
+        "@/constants/xcenter.json": require("../constants/xcenter.json"),
         "@react-native-async-storage/async-storage": {
             getItem: async key => storage.get(key) ?? null,
             setItem: async (key, value) => storage.set(key, value),

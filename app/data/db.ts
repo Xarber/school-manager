@@ -1,10 +1,11 @@
+import school from "@/constants/xcenter.json";
 import { devMode } from "./devMode";
 import { parseServerCode, ServerPin, serverOrigin, testServer } from "./serverTrust";
 
 export { serverOrigin } from "./serverTrust";
 export const defaultServer = serverOrigin(process.env.EXPO_PUBLIC_API_URL
-    ?? (devMode ? "http://127.0.0.1:3000" : "https://schoolmanager-api.xcenter.it"), devMode);
-const registration = process.env.EXPO_PUBLIC_XCENTER_CLIENT_ID ?? "xid-dae83359-e118-4768-8413-d466538d66a0";
+    ?? (devMode ? "http://127.0.0.1:3000" : school.api), devMode);
+const registration = process.env.EXPO_PUBLIC_XCENTER_CLIENT_ID ?? school.clientId;
 const configuredPin = process.env.EXPO_PUBLIC_SERVER_CODE;
 const deployment = configuredPin ? parseServerCode(configuredPin) : null;
 const valid = !configuredPin || (deployment?.origin === defaultServer && deployment.clientId === registration);

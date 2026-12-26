@@ -17,6 +17,7 @@ const { Account } = require("../models/Account");
 const { UserInfo, UserData } = require("../models/User");
 const { Debug } = require("../models/Debug");
 const { createSessionToken } = require("../session");
+const { accountOrigin } = require("../accountEndpoints");
 const { canStartLegacyLink } = require("../legacyMigration");
 
 const paths = require("./paths");
@@ -39,7 +40,8 @@ const PASSKEY_WEB_ORIGIN = (process.env.PASSKEY_WEB_ORIGIN || RP_ORIGINS[0] || "
 // deployment's API origin, never an address taken from the Host header.
 function exchangeOrigin() {
     try {
-        const url = new URL(process.env.PASSKEY_API_ORIGIN || process.env.XCENTER_REDIRECT_URI);
+        if (!process.env.PASSKEY_API_ORIGIN) return accountOrigin(process.env.XCENTER_REDIRECT_URI);
+        const url = new URL(process.env.PASSKEY_API_ORIGIN);
         if (url.protocol === "https:" && !url.username && !url.password) return url.origin;
     } catch {
         return null;

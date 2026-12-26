@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
+const { writeAccountReturn } = require("./account-return");
 const { releaseSummary } = require("./release-data");
 const draft = require("../../data/releaseDraft.json");
 
@@ -120,6 +121,7 @@ function write(directory) {
     const result = prepare(readAssets(root), {
         revision: process.env.BUILD_COMMIT || process.env.GITHUB_SHA, deployment: process.env.SCHOOL_DEPLOYMENT,
     });
+    writeAccountReturn(root);
     fs.writeFileSync(path.join(root, "index.html"), result.html);
     fs.writeFileSync(path.join(root, "service-worker.js"), result.code);
     console.log(JSON.stringify({ shell: result.id, files: result.files.length, bytes: result.total }));

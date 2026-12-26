@@ -36,7 +36,7 @@ function client(os, result, values = new Map(), initial = null) {
             result?.onOpen?.();
         } },
         "@/constants/i18n": { t: key => key },
-        "@/data/db": { dbpaths: { use: server, clientId: "xid-school-test" }, verifyDeployment: async () => true },
+        "@/data/db": { dbpaths: result?.dbpaths ?? { use: server, clientId: "xid-school-test" }, verifyDeployment: async () => true },
         "@/utils/apiFetch": { apiFetch },
         "@/utils/deviceInfo": { getSessionMetadataHeaders: () => ({}) },
         "react-native": { Platform: { OS: os === "desktop" ? "web" : os }, Linking: { getInitialURL: () => initial } },
@@ -192,5 +192,24 @@ test("a stale expiry or renewal waits until pickup has saved the replacement ses
         else assert.equal(await login, true);
         await Promise.all([expired, renewal]);
         assert.deepEqual(observed, fail ? ["old", ""] : [app.marker, app.marker]);
+    }
+});
+
+test("School Manager only accepts its registered Expo callback on the production API", async () => {
+    const { api, clientId, callback } = require("../constants/xcenter.json");
+    const dbpaths = { use: api, clientId };
+    const exact = new URL(browserUrl);
+    exact.searchParams.set("client_id", clientId);
+    exact.searchParams.set("redirect_uri", callback);
+    const app = client("web", { dbpaths, browserUrl: exact.href });
+    await app.startXCenterLogin(api, assert.fail);
+    assert.deepEqual(app.redirects, [exact.href]);
+
+    for (const bad of [api + "/api/account/callback", callback + "/", callback + "?continue=/",
+        callback.replace(".expo.app", ".expo.app.example.org")]) {
+        exact.searchParams.set("redirect_uri", bad);
+        const rejected = client("web", { dbpaths, browserUrl: exact.href });
+        await assert.rejects(rejected.startXCenterLogin(api, assert.fail), /finishLogin/);
+        assert.equal(rejected.redirects.length, 0);
     }
 });

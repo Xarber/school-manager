@@ -35,6 +35,11 @@ function setup(channel = "development") {
     const old = Buffer.from("first deployment");
     const tools = {
         wait: async () => {},
+        packageSite: () => "staged-website",
+        async checkReturn(url) {
+            assert.ok([dest.live, dest.stage].includes(url));
+            if (f.wrongReturn === url) throw new Error("Unverified callback");
+        },
         guard() { if (f.stale) throw new Error("newer commit"); },
         save(result) { f.receipts.push(structuredClone(result)); },
         async read(url) {
@@ -56,6 +61,7 @@ function setup(channel = "development") {
                 case "update:list": return { currentPage: f.published ? [rows[0]] : [] };
                 case "deploy":
                     assert.ok(!args.includes("--alias") && !args.includes("--prod"));
+                    assert.equal(args[args.indexOf("--export-dir") + 1], "staged-website");
                     f.staged = true;
                     if (f.afterStage) f.afterStage();
                     return { identifier: dest.id, url: dest.stage };
@@ -183,4 +189,16 @@ test("Metro keeps the same public manifest cacheable and separates build revisio
     assert.equal(cache(commit, "development"), key);
     assert.notEqual(cache("b".repeat(40), "development"), key);
     assert.notEqual(cache(commit, "beta"), key);
+});
+
+test("a missing callback blocks promotion and a broken live redirect restores the previous web version", async () => {
+    for (const key of ["stage", "live"]) {
+        const f = setup("stable");
+        f.wrongReturn = f.dest[key];
+        await assert.rejects(f.run(), /Unverified callback/);
+        assert.equal(f.current, f.previous);
+        assert.equal(f.count("deploy:alias"), key === "stage" ? 0 : 2);
+        assert.equal(f.count("update"), 0);
+        assert.equal(f.state(), key === "stage" ? "Failed" : "Rolled back");
+    }
 });

@@ -1691,7 +1691,8 @@
         "manage": "Apri le impostazioni dell’account",
         "sessionFailed": "Impossibile salvare la sessione sul dispositivo. Controlla i permessi di archiviazione.",
         "confirmReturn": "Completa l’accesso",
-        "desktop": "Completa l’accesso nel browser. Questa sessione termina alla chiusura di School Manager."
+        "desktop": "Completa l’accesso nel browser. Questa sessione termina alla chiusura di School Manager.",
+        "startFailed": "School Manager non ha potuto avviare l’accesso con X-Center ID. Riprova tra poco."
     },
     "school": {
         "title": "Scuole",

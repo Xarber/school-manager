@@ -1691,7 +1691,8 @@
         "manage": "Open account settings",
         "sessionFailed": "Couldn’t save the session on this device. Check your storage permissions.",
         "confirmReturn": "Finish signing in",
-        "desktop": "Finish signing in in your browser. This desktop session ends when you close School Manager."
+        "desktop": "Finish signing in in your browser. This desktop session ends when you close School Manager.",
+        "startFailed": "School Manager couldn’t start X-Center ID sign-in. Please try again in a moment."
     },
     "school": {
         "title": "Schools",

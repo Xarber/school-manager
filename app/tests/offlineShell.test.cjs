@@ -143,7 +143,7 @@ test("navigation and authentication never add private addresses or responses to 
     ]) {
         assert.equal(await (await app.fetch("/_expo/static/js/web/" + chunk + ".js")).text(), text);
     }
-    for (const target of ["/api/me", "/api/account/callback?code=private", "https://elsewhere.test/registry",
+    for (const target of ["/api/me", "/api/account/callback?code=private", "/xcenter-id/callback?state=test&code=private", "https://elsewhere.test/registry",
         "/.well-known/assetlinks.json", "/assets/abc.ttf?data=personal"]) {
         assert.equal(app.fetch(target, "navigate"), undefined);
     }

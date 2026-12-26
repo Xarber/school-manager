@@ -1,16 +1,17 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
+const { accountOrigin } = require('./accountEndpoints');
+
 const environments = ['production', 'beta', 'staging', 'development'];
 
 function serverIdentity(config, key) {
-    const callback = new URL(config.XCENTER_REDIRECT_URI);
-    const origin = callback.origin;
+    const origin = accountOrigin(config.XCENTER_REDIRECT_URI);
+    if (!origin) throw new Error('Invalid callback for server identity.');
     const clientId = config.XCENTER_CLIENT_ID;
     const environment = config.APP_ENV || 'production';
-    const name = config.SCHOOL_SERVER_NAME?.trim() || callback.hostname;
-    if (callback.protocol !== 'https:' || callback.href !== origin + '/api/account/callback'
-        || !/^xid-[\w-]{8,96}$/.test(clientId) || !environments.includes(environment)
+    const name = config.SCHOOL_SERVER_NAME?.trim() || new URL(origin).hostname;
+    if (!/^xid-[\w-]{8,96}$/.test(clientId) || !environments.includes(environment)
         || name.length > 80 || /[\p{Cc}\p{Cf}]/u.test(name) || key.asymmetricKeyType !== 'ed25519' || key.type !== 'private') {
         throw new Error('Invalid server identity configuration.');
     }

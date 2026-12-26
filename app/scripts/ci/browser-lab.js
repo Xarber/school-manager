@@ -13,11 +13,14 @@ const { chromium } = require("playwright-core");
 const { preview } = require("./preview");
 
 const site = "https://school.test";
-const api = process.env.EXPO_PUBLIC_API_URL || "https://schoolmanager-api.xcenter.it";
+const school = require("../../constants/xcenter.json");
+const { withAccountReturn } = require("./account-return");
+const { createRequestHandler } = require("expo-server/adapter/abstract");
+const api = process.env.EXPO_PUBLIC_API_URL || school.api;
 const provider = "https://id.xcenter.it";
-const client = process.env.EXPO_PUBLIC_XCENTER_CLIENT_ID ||
-    /"([a-z]+-[a-f0-9-]{36})"/.exec(fs.readFileSync(path.resolve(__dirname, "../../data/db.ts"), "utf8"))[1];
-const callback = api + "/api/account/callback";
+const client = process.env.EXPO_PUBLIC_XCENTER_CLIENT_ID || school.clientId;
+const callback = api === school.api && client === school.clientId ? school.callback : api + "/api/account/callback";
+
 const token = () => crypto.randomBytes(32).toString("hex");
 
 function testCertificate() {
@@ -271,6 +274,15 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
     if (campus) instance.campus = campusServer();
     if (webRelease) instance.release = webUpdate(directory);
     const credentials = testCertificate();
+    const manifestFile = directory && path.join(directory, "_expo/routes.json");
+    const manifest = manifestFile ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : withAccountReturn();
+    const compile = rules => rules.map(rule => ({ ...rule, namedRegex: new RegExp(rule.namedRegex) }));
+    const hosted = createRequestHandler({
+        getRoutesManifest: () => ({
+            htmlRoutes: [], apiRoutes: [], notFoundRoutes: [],
+            redirects: compile(manifest.redirects), pageHeaders: compile(manifest.pageHeaders),
+        }),
+    });
     const tls = https.createServer(credentials, (req, res) => {
         const host = "https://" + req.headers.host;
         if (host === api) return instance.handler(req, res);
@@ -278,6 +290,15 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
         if (host === provider && req.url.startsWith("/auth?")) {
             const state = new URL(req.url, provider).searchParams.get("state");
             return res.writeHead(303, { Location: callback + "?code=local-test&state=" + encodeURIComponent(state) }).end();
+        }
+        if (host === new URL(school.callback).origin) {
+            // Exercise the same static hosting rule as the public website.
+            // Neither the browser test nor Expo receives the client secret.
+            return hosted(new Request(host + req.url)).then(response => {
+                const location = response.headers.get("location");
+                if (response.status !== 302 || !location) return res.writeHead(404).end();
+                res.writeHead(302, { Location: location }).end();
+            }).catch(() => res.writeHead(500).end());
         }
         if (host !== site) return res.writeHead(404).end();
         if (instance.release?.handle(req, res)) return;

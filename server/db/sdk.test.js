@@ -10,7 +10,7 @@ const { container } = require('./testContainer');
 const { hash } = require('./xcenter');
 
 const issuer = 'https://id.xcenter.it';
-const callback = 'https://api.example.test/api/account/callback';
+const { callback } = require('../../app/constants/xcenter.json');
 const clientId = 'school-test';
 const fresh = () => randomBytes(32).toString('base64url');
 

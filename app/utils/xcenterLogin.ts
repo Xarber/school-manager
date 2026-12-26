@@ -1,5 +1,6 @@
 import { isDesktop, openDesktopLogin } from "@/utils/desktop";
 import i18n from "@/constants/i18n";
+import school from "@/constants/xcenter.json";
 import { serializeSessionChange } from "@/utils/sessionChange";
 import { apiFetch } from "@/utils/apiFetch";
 import * as Crypto from "expo-crypto";
@@ -31,13 +32,21 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
         },
         body: JSON.stringify({ challenge, returnUrl, migrate: proof?.purpose === "migrate", reauthorize: proof?.purpose === "reauthorize" }),
     });
-    const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.error ?? "Unable to start sign-in.");
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success || typeof result.browserUrl !== "string") {
+        if (proof?.purpose === "migrate" && response.status === 403) throw new Error(i18n.t("accountSync.migrationFailed"));
+        throw new Error(i18n.t("accountSync.startFailed"));
+    }
+
+    // Only School Manager returns through Expo Hosting. A selected school's
+    // own registration must keep the callback on that school's exact origin.
+    const expected = server === school.api && dbpaths.clientId === school.clientId
+        ? school.callback : server + "/api/account/callback";
     const url = new URL(result.browserUrl);
     const matches = (name: string, value: string) =>
         url.searchParams.getAll(name).length === 1 && url.searchParams.get(name) === value;
     if (url.origin !== "https://id.xcenter.it" || url.pathname !== "/auth" || url.username || url.password || url.hash
-        || !matches("client_id", dbpaths.clientId) || !matches("redirect_uri", server + "/api/account/callback")
+        || !matches("client_id", dbpaths.clientId) || !matches("redirect_uri", expected)
         || !matches("state", result.id) || !matches("code_challenge_method", "S256")) {
         throw new Error(i18n.t("accountSync.finishLogin"));
     }

@@ -1,12 +1,12 @@
 // The OAuth authorization code always goes to the API. Only the empty
 // completion URL is handled by the installed Android application.
+const { accountOrigin } = require('./accountEndpoints');
 const returnPath = '/welcome/account/login';
 const debugSigner = 'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C';
 
 function androidReturn() {
-    const callback = new URL(process.env.XCENTER_REDIRECT_URI);
-    if (callback.protocol !== 'https:' || callback.pathname !== '/api/account/callback') return null;
-    return callback.origin + returnPath;
+    const origin = accountOrigin(process.env.XCENTER_REDIRECT_URI);
+    return origin && origin + returnPath;
 }
 
 function associations(value = process.env.ANDROID_APP_SIGNING_SHA256) {

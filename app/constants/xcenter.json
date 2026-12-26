@@ -1,0 +1,5 @@
+{
+    "api": "https://schoolmanager-api.xcenter.it",
+    "clientId": "xid-dae83359-e118-4768-8413-d466538d66a0",
+    "callback": "https://schoolmanager.expo.app/xcenter-id/callback"
+}
