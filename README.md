@@ -36,6 +36,13 @@ This guide describes the 1.1.0 development branch. The published app may be olde
 
 Offline work stays in this browser profile or on this device. Clearing site data or uninstalling the app can remove it. Entering a shared class keeps the original offline class separate.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="app/assets/images/tour-agenda-webDesktop-dark-en.png" />
+  <img src="app/assets/images/tour-agenda-webDesktop-light-en.png" alt="Web agenda showing today's lessons, two homework deadlines and tomorrow's exam" width="800" />
+</picture>
+
+*Captured in the desktop browser with sample data. [See the booking screen on mobile web](app/assets/images/tour-booking-webMobile-light-en.png).*
+
 ### Join a class or bring your old account
 
 Open **Profile → Sign in**. New users can continue with X-Center ID. Existing users should select **Migrate an existing School Manager account** first, verify the old account, then link their X-Center ID to keep their class memberships. If you already have an old session, use its migration action. Never share a sign-in code with a teacher or classmate.
