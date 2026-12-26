@@ -112,3 +112,9 @@ Full site delivery adds the association in the staged client after unpacking the
 ### Development notes for 1.1.0
 
 The current draft keeps three highlights and separate full entries for planning a week and using Search to open materials and review an assignment. The references in `app/data/releaseDraft.json` resolve against the published ancestor. They cover the migration and profile fixes, private replies, booking calendar, saved appearances, resource recovery and class conversations. The English and Italian text shares the same icon keys. Run `node app/scripts/ci/release-data.js` before packaging and compare the rendered notes in both languages. These entries are development history, not a publication receipt.
+
+### Standalone test builds
+
+On the existing `testing` branch, dispatch Build and Release with `device_checks=packages`, `build_mode=local` and `deliver=false`. This is a separate, read-only workflow. It runs the four compiles independently, embeds the checked-out app, disables OTA in the disposable checkout and keeps successful artifacts and SHA-256 files for seven days. It does not publish to any channel. The universal APK and AAB use the Expo template's test key. Use a disposable device or simulator with no installed production data. The AAB is a packaging check, the unsigned IPA requires signing and the simulator archive is for arm64. Treat all four as non-distributable test artifacts, even if the jobs pass.
+
+The development website currently uses the live API. The smoke tests only exercise the guest route and cancellation. A person signing in can edit real data. The 26 December web checkpoint points the development alias at `smtesta1464f1` from a1464f1. The previous development deployment is `w9vebnnwi9`. Verify the served revision before a rollback, then restore that saved alias target using Expo Hosting. Stable remains on `smxreturn02`.

@@ -14,7 +14,7 @@ on:
       device_checks:
         description: Manual device and installation checks on testing only
         type: choice
-        options: ['off', all, android, ios, desktop, pwa, guest, guest-ios, pwa-ios, pwa-android]
+        options: ['off', all, android, ios, desktop, pwa, guest, guest-ios, pwa-ios, pwa-android, packages]
         default: 'off'
       deliver:
         description: Deliver web and OTA after validation on an established channel
@@ -35,6 +35,13 @@ env:
   EXPO_NO_TELEMETRY: '1'
 
 jobs:
+  # An explicit testing build never enters the release or OTA graph.
+  testing_packages:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
+      !inputs.deliver && inputs.device_checks == 'packages' && inputs.build_mode == 'local'
+    uses: ./.github/workflows/testing-packages.yml
+
   device_checks:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&

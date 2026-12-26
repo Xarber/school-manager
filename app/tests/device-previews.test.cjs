@@ -97,7 +97,13 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(preview, /persist-credentials: false/);
     const devices = ["android", "ios", "desktop", "pwa", "guest", "guest-ios", "pwa-ios", "pwa-android"];
     const options = ["all", ...devices];
-    assert.ok(release.includes("options: ['off', " + options.join(", ") + "]"));
+    assert.ok(release.includes("options: ['off', " + options.join(", ") + ", packages]"));
+    const packages = workflow("testing-packages.yml");
+    assert.match(release, /!inputs.deliver && inputs.device_checks == 'packages' && inputs.build_mode == 'local'/);
+    assert.match(packages, /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/testing'/);
+    assert.match(packages, /format: \[apk, aab, ipa, simulator\]/);
+    assert.match(packages, /app.updates = .*enabled: false/);
+    assert.doesNotMatch(packages, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
     assert.ok(release.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.device_checks)"));
     assert.ok(preview.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.target)"));
     assert.ok(preview.includes("inputs.target == 'all' && '" + JSON.stringify(devices) + "'"));

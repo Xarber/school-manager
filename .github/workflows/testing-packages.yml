@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Standalone testing packages
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
+      github.repository == 'Xarber/school-manager'
+    name: Test ${{ matrix.format }}
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [apk, aab, ipa, simulator]
+    runs-on: ${{ (matrix.format == 'ipa' || matrix.format == 'simulator') && 'macos-26' || 'ubuntu-24.04' }}
+    timeout-minutes: 100
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      APP_CHANNEL: development
+      APP_VARIANT: development
+      EXPO_PUBLIC_API_URL: https://schoolmanager-api.xcenter.it
+      BUILD_COMMIT: ${{ github.sha }}
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - if: matrix.format == 'apk' || matrix.format == 'aab'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Pin the embedded app and disable OTA for the test packages
+        run: |
+          test "$(git rev-parse HEAD)" = "$BUILD_COMMIT"
+          test "$(node -p "require('./package.json').main")" = expo-router/entry
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = require('./app.json');
+          const app = config.expo;
+          app.updates = { ...app.updates, enabled: false };
+          fs.writeFileSync('app.json', JSON.stringify(config));
+          const build = Math.max(app.android.versionCode, Number(process.env.GITHUB_RUN_NUMBER) + 1);
+          const base = ['SchoolManager', app.version, 'testing', build, process.env.BUILD_COMMIT.slice(0, 12)].join('-');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'BUILD_NUMBER=' + build + '\nBASE=' + base + '\n');
+          NODE
+          mkdir -p .ci/artifacts
+      - name: Compile an embedded Android test build with the Expo template test key
+        if: matrix.format == 'apk' || matrix.format == 'aab'
+        run: |
+          npx expo prebuild --platform android --no-install
+          grep -q 'signingConfig signingConfigs.debug' android/app/build.gradle
+          task=assembleRelease
+          if [ "$FORMAT" = aab ]; then task=bundleRelease; fi
+          (cd android && ./gradlew ":app:$task" --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64)
+          if [ "$FORMAT" = apk ]; then
+            file="android/app/build/outputs/apk/release/app-release.apk"
+          else
+            file="android/app/build/outputs/bundle/release/app-release.aab"
+          fi
+          unzip -Z1 "$file" > "$RUNNER_TEMP/contents"
+          grep -q 'assets/index.android.bundle$' "$RUNNER_TEMP/contents"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$abi/" "$RUNNER_TEMP/contents"
+          done
+          cp "$file" ".ci/artifacts/$BASE-android-test-key.$FORMAT"
+      - name: Compile the standalone Apple app
+        if: matrix.format == 'ipa' || matrix.format == 'simulator'
+        run: |
+          npx expo prebuild --platform ios
+          options=(-workspace ios/SchoolManager.xcworkspace -scheme SchoolManager -configuration Release -quiet)
+          if [ "$FORMAT" = simulator ]; then
+            xcodebuild build "${options[@]}" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-
+            app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+            codesign --verify --deep --strict "$app"
+            test -s "$app/main.jsbundle"
+            ditto -c -k --keepParent "$app" ".ci/artifacts/$BASE-ios-simulator.app.zip"
+          else
+            xcodebuild archive "${options[@]}" -sdk iphoneos -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/SchoolManager.xcarchive" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=''
+            app="$RUNNER_TEMP/SchoolManager.xcarchive/Products/Applications/SchoolManager.app"
+            test -s "$app/main.jsbundle"
+            if codesign --verify "$app" 2>/dev/null; then exit 1; fi
+            mkdir -p "$RUNNER_TEMP/Payload"
+            ditto "$app" "$RUNNER_TEMP/Payload/SchoolManager.app"
+            ditto -c -k --keepParent "$RUNNER_TEMP/Payload" ".ci/artifacts/$BASE-ios-unsigned.ipa"
+          fi
+      - name: Record archive integrity and revision
+        working-directory: app/.ci/artifacts
+        run: |
+          unzip -tq "$BASE"-*
+          shasum -a 256 "$BASE"-* > SHA256SUMS
+          printf '%s\n' "$BUILD_COMMIT" > revision.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testing-${{ matrix.format }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: app/.ci/artifacts/*
+          retention-days: 7
+          if-no-files-found: error
