@@ -40,7 +40,19 @@ function testManifest(xml) {
     // The normal application manifest is never modified by a source check.
     assert.equal(xml.match(/<application\b/g)?.length, 1);
     assert.doesNotMatch(xml, /android:(debuggable|testOnly)=/);
-    return xml.replace(/<application\b/, '<application android:testOnly="true" android:debuggable="true"');
+    return xml.replace(/<application\b/, '<application android:testOnly="true"');
+}
+
+// The Android Gradle plugin must own debuggability. This checkout uses
+// the template's debug key and a test-only package. Keep release bundling,
+// the optimizer and the regular lint checks enabled for the preview.
+function previewBuild(source) {
+    const block = /^        release \{$/gm;
+    assert.equal(source.match(block)?.length, 1);
+    const release = source.slice(source.search(block)).split("\n        }")[0];
+    assert.match(release, /signingConfig signingConfigs\.debug\b/);
+    assert.doesNotMatch(release, /\bdebuggable\b/);
+    return source.replace(block, "$&\n            debuggable true");
 }
 
 if (require.main === module) {
@@ -52,7 +64,10 @@ if (require.main === module) {
         const filename = path.join(root, "android/app/src/main/AndroidManifest.xml");
         const manifest = testManifest(fs.readFileSync(filename, "utf8"));
         assert.match(manifest, /android:testOnly="true"/);
+        const gradle = path.join(root, "android/app/build.gradle");
+        const build = previewBuild(fs.readFileSync(gradle, "utf8"));
         fs.writeFileSync(filename, manifest);
+        fs.writeFileSync(gradle, build);
     } else {
         assert.equal(git("status", "--porcelain", "--", "package.json", "app.json"), "");
         const { pkg, config } = prepare(type, require("../../package.json"), require("../../app.json"));
@@ -61,4 +76,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { prepare, requireRunner, testManifest };
+module.exports = { prepare, requireRunner, testManifest, previewBuild };

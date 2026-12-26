@@ -22,7 +22,9 @@ on:
         default: false
 
 concurrency:
-  group: releases-${{ github.ref }}
+  # Allow a failed device to be retried while another platform is still
+  # running. Preserve the existing single release group on delivery branches.
+  group: releases-${{ github.ref }}${{ github.ref == 'refs/heads/testing' && format('-{0}', inputs.device_checks) || '' }}
   cancel-in-progress: false
 
 permissions:

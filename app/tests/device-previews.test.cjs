@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { prepare, requireRunner, testManifest } = require("../scripts/ci/prepare-capture");
+const { prepare, requireRunner, testManifest, previewBuild } = require("../scripts/ci/prepare-capture");
 const { archive, expected, waitForDriver } = require("../scripts/ci/device-results");
 const { current } = require("../scripts/ci/screenshots");
 const pkg = require("../package.json");
@@ -39,10 +39,19 @@ test("only manual checks in a hosted testing checkout can replace the entry poin
 test("test-only flags on the disposable manifest are never silently overwritten", () => {
     const input = '<manifest><application\n android:label="School Manager"/></manifest>';
     const output = testManifest(input);
-    assert.match(output, /android:testOnly="true" android:debuggable="true"/);
+    assert.match(output, /android:testOnly="true"/);
+    assert.doesNotMatch(output, /android:debuggable/);
     assert.throws(() => testManifest(output));
     assert.throws(() => testManifest(input + input));
     assert.throws(() => testManifest("<manifest/>"));
+
+    const template = execFileSync("tar", ["-xOzf", "node_modules/expo/template.tgz", "package/android/app/build.gradle"],
+        { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+    const isolated = previewBuild(template);
+    assert.match(isolated, /release \{\n +debuggable true/);
+    assert.equal(isolated.replace("\n            debuggable true", ""), template);
+    assert.throws(() => previewBuild(isolated));
+    assert.throws(() => previewBuild(template.replaceAll("signingConfigs.debug", "signingConfigs.other")));
 });
 
 test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {

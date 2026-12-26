@@ -22,6 +22,9 @@ jobs:
       matrix:
         target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop"]' || format('["{0}"]', inputs.target)) }}
     runs-on: ${{ matrix.target == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
+    concurrency:
+      group: device-preview-${{ matrix.target }}
+      cancel-in-progress: false
     timeout-minutes: 55
     defaults:
       run:
