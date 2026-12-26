@@ -124,11 +124,11 @@
         },
         "book": {
             "title": "Oral exam bookings",
-            "description": "Students can reserve a time from the timetable and review bookings, while teachers manage priority access and swaps."
+            "description": "Pick a free seat on a timetable date, or manage priority access and swaps as a teacher."
         },
         "identity": {
             "title": "Your X-Center ID",
-            "description": "Bring your School Manager classes with you by verifying your existing account when you sign in."
+            "description": "Verify your old account first to keep your classes and lessons when you link X-Center ID."
         },
         "local": {
             "title": "An offline class",
@@ -138,9 +138,17 @@
             "title": "Team teaching",
             "description": "Request teacher access, teach several classes and share a subject with colleagues."
         },
+        "timetable": {
+            "title": "Plan the week",
+            "description": "Set the usual hours once and fill several periods for the same subject."
+        },
+        "searchWork": {
+            "title": "Search and add homework",
+            "description": "Find a class resource or type an assignment in Search and review the draft before saving."
+        },
         "classroom": {
             "title": "Notices and assignments",
-            "description": "Ask for a private reply to a notice or share a lesson or assignment with selected students."
+            "description": "Collect private replies to notices and reserve lessons or homework for selected students."
         },
         "tabs": {
             "title": "Working in two tabs",
@@ -160,19 +168,19 @@
         },
         "school": {
             "title": "Your school",
-            "description": "Verify your school email and scan a one-minute code to join school events and access forms."
+            "description": "Verify your school email, then scan or enter the one-minute office code to access events and forms."
         },
         "talk": {
             "title": "Class and school chats",
-            "description": "Join a class or school conversation, or import your X-Center ID friends for direct messages."
+            "description": "Open a conversation from your class, join the school chat or import X-Center ID friends for direct messages."
         },
         "library": {
             "title": "Shared resources",
-            "description": "Open class links and, when file sharing is enabled, exchange documents and use PDF text in study sessions."
+            "description": "Find subject links, recover a deleted link and use shared PDFs to prepare for class."
         },
         "study": {
             "title": "A place to study",
-            "description": "Search saved material, build a practice sheet, record study time and try local writing tools on supported devices."
+            "description": "Build a practice sheet, record study time and try local writing tools on supported devices."
         },
         "calendar": {
             "title": "Calendar and reminders",
@@ -180,7 +188,7 @@
         },
         "personalize": {
             "title": "Make it yours",
-            "description": "Choose a theme and accent color. The app icon follows the theme on supported devices."
+            "description": "Save your favorite color combinations and match the app icon on supported devices."
         },
         "privacy": {
             "title": "Control your data",

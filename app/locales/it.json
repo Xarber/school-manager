@@ -124,11 +124,11 @@
         },
         "book": {
             "title": "Interrogazioni programmate",
-            "description": "Gli studenti scelgono un turno dall’orario e ritrovano le prenotazioni, mentre i docenti gestiscono priorità e scambi."
+            "description": "Scegli un posto libero nelle date proposte dall’orario oppure, se insegni, gestisci priorità e scambi."
         },
         "identity": {
             "title": "Il tuo X-Center ID",
-            "description": "Accedi e verifica il vecchio account di School Manager per mantenere le tue classi."
+            "description": "Verifica prima il vecchio account per conservare classi e lezioni quando colleghi X-Center ID."
         },
         "local": {
             "title": "Una classe offline",
@@ -138,9 +138,17 @@
             "title": "Più docenti per materia",
             "description": "Richiedi l’accesso docente, insegna in più classi e condividi le materie con altri docenti."
         },
+        "timetable": {
+            "title": "Pianifica la settimana",
+            "description": "Imposta gli orari abituali una sola volta e assegna più ore alla stessa materia."
+        },
+        "searchWork": {
+            "title": "Cerca e aggiungi compiti",
+            "description": "Trova una risorsa della classe o scrivi un compito nella ricerca e rivedi la bozza prima di salvarla."
+        },
         "classroom": {
             "title": "Avvisi e consegne",
-            "description": "Richiedi una risposta privata a un avviso o assegna lezioni e compiti solo ad alcuni studenti."
+            "description": "Raccogli risposte private agli avvisi e riserva lezioni o compiti agli studenti che scegli."
         },
         "tabs": {
             "title": "Lavorare in due schede",
@@ -160,19 +168,19 @@
         },
         "school": {
             "title": "La tua scuola",
-            "description": "Verifica l’email istituzionale e scansiona il codice valido un minuto per accedere a eventi e moduli."
+            "description": "Verifica l’email scolastica, poi scansiona o inserisci il codice della segreteria entro un minuto per accedere a eventi e moduli."
         },
         "talk": {
             "title": "Chat di classe e di istituto",
-            "description": "Scrivi nelle chat di classe o di istituto oppure importa gli amici da X-Center ID per i messaggi privati."
+            "description": "Apri la chat dalla tua classe, partecipa alla conversazione della scuola o importa gli amici da X-Center ID per scrivere in privato."
         },
         "library": {
             "title": "Materiali condivisi",
-            "description": "Apri i collegamenti della classe e, se il caricamento è attivo, condividi documenti e usa il testo dei PDF per studiare."
+            "description": "Trova i link di una materia, ripristina quelli eliminati e usa i PDF condivisi per prepararti alla lezione."
         },
         "study": {
             "title": "Spazio studio",
-            "description": "Cerca tra i materiali salvati, crea schede di esercizi, registra il tempo di studio e prova gli strumenti locali sui dispositivi compatibili."
+            "description": "Crea schede di esercizi, registra il tempo di studio e prova gli strumenti di scrittura locali sui dispositivi compatibili."
         },
         "calendar": {
             "title": "Calendario e promemoria",
@@ -180,7 +188,7 @@
         },
         "personalize": {
             "title": "Personalizza l’app",
-            "description": "Scegli il tema e il colore principale. Sui dispositivi compatibili l’icona segue il tema."
+            "description": "Salva le combinazioni di colori che preferisci e abbina l’icona sui dispositivi compatibili."
         },
         "privacy": {
             "title": "Gestisci i tuoi dati",
