@@ -3,7 +3,8 @@ import { apiFetch, onSessionExpired } from "@/utils/apiFetch";
 import { UpdateChecks } from "@/components/UpdateControls";
 import LauncherIcons from "@/components/LauncherIcons";
 import DeviceShortcuts from "@/components/DeviceShortcuts";
-import { writeAccount } from "@/utils/accountStorage";
+import { readAccount, writeAccount } from "@/utils/accountStorage";
+import { serializeSessionChange } from "@/utils/sessionChange";
 import HtmlHead from "@/components/HtmlHead";
 import { AlertProvider, useAlert } from "@/components/alert/AlertContext";
 import { AppLockProvider } from "@/constants/AuthContext";
@@ -29,52 +30,44 @@ import { clearAccountCache, ensureBackgroundSyncRegistered, startForegroundSync 
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack, useRouter } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 function InvalidTokenHandler() {
-  const accountData = useAccountData();
   const alert = useAlert();
   const router = useRouter();
-  const accountRef = useRef(accountData.data);
-  const signingOutRef = useRef(false);
 
-  useEffect(() => {
-    accountRef.current = accountData.data;
-  }, [accountData.data]);
-
-  useEffect(() => onSessionExpired(async token => {
-      const account = accountRef.current;
-      if (signingOutRef.current || !account.active || token !== account.token) return;
-      signingOutRef.current = true;
-      try {
-        if (!await writeAccount(DataManager.accountData.app, { active: false, token: "" }, token)) return;
-        await clearAccountCache(account);
-        alert.show({
-          title: i18n.t("components.session.invalidToken.title"),
-          message: i18n.t("components.session.invalidToken.description"),
-          actions: [
-            {
-              title: i18n.t("components.session.invalidToken.login"),
-              onPress: () => {
-                alert.hide();
-                router.push("/welcome/account/login");
-              },
-            },
-            {
-              title: i18n.t("components.session.invalidToken.dismiss"),
-              onPress: alert.hide,
-            },
-          ],
-        });
-      } finally {
-        signingOutRef.current = false;
-      }
-
-  }), [alert, router]);
+  useEffect(() => onSessionExpired(token => serializeSessionChange(async () => {
+    const key = DataManager.accountData.app;
+    const account = await readAccount(key);
+    if (!account.active || account.token !== token) return;
+    if (!await writeAccount(key, { active: false, token: "" }, token)) return;
+    await clearAccountCache(account).catch(() => {});
+    alert.show({
+      title: i18n.t("components.session.invalidToken.title"),
+      message: i18n.t("components.session.invalidToken.description"),
+      actions: [
+        {
+          title: i18n.t("components.session.invalidToken.login"),
+          onPress: () => {
+            alert.hide();
+            router.push("/welcome/account/login");
+          },
+        },
+        {
+          title: i18n.t("components.session.invalidToken.dismiss"),
+          onPress: alert.hide,
+        },
+      ],
+    });
+  }).catch(() => alert.show({
+    title: i18n.t("components.session.invalidToken.title"),
+    message: i18n.t("accountSync.sessionFailed"),
+    actions: [{ title: i18n.t("commonActions.close"), onPress: alert.hide }],
+  }))), [alert, router]);
 
   return null;
 }
@@ -85,22 +78,21 @@ const SESSION_RENEWAL_COOLDOWN_MS = 60 * 1000;
 function SessionRenewal() {
   const accountData = useAccountData();
   const network = useNetworkContext();
-  const accountRef = useRef(accountData.data);
-  const inFlightRef = useRef(false);
+  const signingIn = usePathname().startsWith("/welcome/account/");
   const lastRenewalRef = useRef(0);
 
   useEffect(() => {
-    accountRef.current = accountData.data;
-  }, [accountData.data]);
+    // The linking screen is already using a fresh legacy proof. Renewing
+    // it on return could replace the new cookie a second time.
+    const account = accountData.data;
+    if (signingIn || account.xcenter || !account.active || !account.token) return;
+    if (!network.serverPath || network.serverReachable !== true) return;
+    let active = true;
+    const renewSession = () => serializeSessionChange(async () => {
+      if (Date.now() - lastRenewalRef.current < SESSION_RENEWAL_COOLDOWN_MS) return;
 
-  useEffect(() => {
-    const renewSession = async () => {
-      const account = accountRef.current;
-      if (account.xcenter || !account.active || !account.token || !network.serverPath || network.serverReachable !== true) return;
-      if (inFlightRef.current || Date.now() - lastRenewalRef.current < SESSION_RENEWAL_COOLDOWN_MS) return;
-
-      inFlightRef.current = true;
       try {
+        if (!active || (await readAccount(DataManager.accountData.app)).token !== account.token) return;
         const response = await apiFetch(`${network.serverPath}/api/account/sessions/current/renew`, {
           method: "POST",
           headers: {
@@ -111,17 +103,13 @@ function SessionRenewal() {
         const result = await response.json().catch(() => null);
         if (!response.ok || !result?.success || typeof result.token !== "string") return;
 
-        if (accountRef.current.token !== account.token) return;
         const renewedAccount = { ...account, token: result.token };
         if (!await writeAccount(DataManager.accountData.app, renewedAccount, account.token)) return;
-        accountRef.current = renewedAccount;
         lastRenewalRef.current = Date.now();
       } catch {
         // Offline starts are retried after the network or app state changes.
-      } finally {
-        inFlightRef.current = false;
       }
-    };
+    });
 
     void renewSession();
     const interval = setInterval(() => void renewSession(), SESSION_RENEWAL_INTERVAL_MS);
@@ -130,10 +118,11 @@ function SessionRenewal() {
     });
 
     return () => {
+      active = false;
       clearInterval(interval);
       appStateSubscription.remove();
     };
-  }, [accountData, network.serverPath, network.serverReachable]);
+  }, [accountData.data, signingIn, network.serverPath, network.serverReachable]);
 
   return null;
 }

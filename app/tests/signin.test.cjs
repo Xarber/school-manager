@@ -28,7 +28,9 @@ function client(os, result, values = new Map(), initial = null) {
         if (url.endsWith("/profile")) return result?.probe || Response.json({ success: true });
         return Response.json({ success: true, token: os === "web" ? marker : "device", userid: "one", persistent: true });
     };
+    const changes = load("utils/sessionChange.ts");
     const actions = load("utils/xcenterLogin.ts", new Map(), {
+        "@/utils/sessionChange": changes,
         "@/utils/desktop": { isDesktop: os === "desktop", openDesktopLogin: async value => {
             redirects.push(value);
             result?.onOpen?.();
@@ -49,7 +51,7 @@ function client(os, result, values = new Map(), initial = null) {
         } },
         "expo-secure-store": { setItemAsync: storage.setItem, getItemAsync: storage.getItem, deleteItemAsync: async key => storage.removeItem(key) },
     }, { window: { sessionStorage: storage, location: { origin: "https://app.test", assign: value => redirects.push(value) } } });
-    return { ...actions, calls, redirects, marker };
+    return { ...actions, ...changes, calls, redirects, marker };
 }
 
 test("Android handoff cancels without a session and redeems the original verifier only after return", async () => {
@@ -161,4 +163,34 @@ test("desktop hands off to the system browser and keeps its verifier out of brow
     await cancelled.startXCenterLogin(server, assert.fail, undefined, controller.signal);
     assert.equal(cancelled.calls.length, 1);
     assert.equal(await cancelled.resumeLogin(assert.fail), false);
+});
+
+test("a stale expiry or renewal waits until pickup has saved the replacement session", async () => {
+    for (const fail of [false, true]) {
+        const app = client("web", {});
+        await app.startXCenterLogin(server, assert.fail, { purpose: "migrate", token: "old" });
+        let active = "old";
+        const saving = Promise.withResolvers();
+        const release = Promise.withResolvers();
+        const login = app.resumeLogin(async marker => {
+            saving.resolve();
+            await release.promise;
+            if (fail) throw new Error("storage denied");
+            active = marker;
+        });
+        await saving.promise;
+        const observed = [];
+        const expired = app.serializeSessionChange(async () => {
+            observed.push(active);
+            if (active === "old") active = "";
+        });
+        const renewal = app.serializeSessionChange(async () => observed.push(active));
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(observed, []);
+        release.resolve();
+        if (fail) await assert.rejects(login, /storage denied/);
+        else assert.equal(await login, true);
+        await Promise.all([expired, renewal]);
+        assert.deepEqual(observed, fail ? ["old", ""] : [app.marker, app.marker]);
+    }
 });

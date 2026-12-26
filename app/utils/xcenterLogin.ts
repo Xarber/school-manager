@@ -1,5 +1,6 @@
 import { isDesktop, openDesktopLogin } from "@/utils/desktop";
 import i18n from "@/constants/i18n";
+import { serializeSessionChange } from "@/utils/sessionChange";
 import { apiFetch } from "@/utils/apiFetch";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
@@ -43,6 +44,30 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
     return { pending: { id: result.id, verifier, server, expiresAt: Date.now() + 600_000 }, url: url.href };
 }
 
+async function redeem(pending: Pending, save: SaveSession, signal?: AbortSignal) {
+    if (signal?.aborted) return true;
+    const response = await apiFetch(pending.server + "/api/account/xcenter/pickup", {
+        method: "POST", signal,
+        headers: { "Content-Type": "application/json", ...getSessionMetadataHeaders() },
+        body: JSON.stringify({ id: pending.id, verifier: pending.verifier }),
+    });
+    const result = await response.json();
+    if (response.ok && result.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
+        if (Platform.OS === "web" && !isDesktop) {
+            if (!/^web\.[a-f0-9]{64}$/.test(result.token)) throw new Error(i18n.t("accountSync.sessionFailed"));
+            // Check the HttpOnly cookie round trip before accepting a marker.
+            const probe = await apiFetch(pending.server + "/api/account/xcenter/profile", {
+                headers: { Authorization: "Bearer " + result.token }, signal,
+            });
+            if (!probe.ok) throw new Error(i18n.t("accountSync.sessionFailed"));
+        }
+        if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true, pending.server);
+        return true;
+    }
+    if (response.status !== 202) throw new Error(result.error ?? "Sign-in failed.");
+    return false;
+}
+
 async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal) {
     if (pending.server !== dbpaths.use || !pending.server.startsWith("https://")
         || !/^[A-Za-z0-9_-]{20,100}$/.test(pending.id) || !/^[a-f0-9]{64}$/.test(pending.verifier)
@@ -50,25 +75,8 @@ async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal)
         throw new Error(i18n.t("accountSync.finishLogin"));
     }
     while (Date.now() < pending.expiresAt && !signal?.aborted) {
-        const response = await apiFetch(pending.server + "/api/account/xcenter/pickup", {
-            method: "POST", signal,
-            headers: { "Content-Type": "application/json", ...getSessionMetadataHeaders() },
-            body: JSON.stringify({ id: pending.id, verifier: pending.verifier }),
-        });
-        const result = await response.json();
-        if (response.ok && result.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
-            if (Platform.OS === "web" && !isDesktop) {
-                if (!/^web\.[a-f0-9]{64}$/.test(result.token)) throw new Error(i18n.t("accountSync.sessionFailed"));
-                // Check the HttpOnly cookie round trip before accepting a marker.
-                const probe = await apiFetch(pending.server + "/api/account/xcenter/profile", {
-                    headers: { Authorization: "Bearer " + result.token }, signal,
-                });
-                if (!probe.ok) throw new Error(i18n.t("accountSync.sessionFailed"));
-            }
-            if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true, pending.server);
-            return;
-        }
-        if (response.status !== 202) throw new Error(result.error ?? "Sign-in failed.");
+        // Only serialize an HTTP exchange, never time spent waiting for the browser.
+        if (await serializeSessionChange(() => redeem(pending, save, signal))) return;
         await new Promise(resolve => setTimeout(resolve, 1500));
     }
     if (!signal?.aborted) throw new Error("Sign-in expired. Please try again.");

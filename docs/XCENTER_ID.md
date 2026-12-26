@@ -54,3 +54,9 @@ From the server directory, `node scripts/legacyInventory.js` requires explicit `
 The established Expo web host and API may be on different sites. The API sets a secure HttpOnly host-only cookie with SameSite=None and [Partitioned](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies/Partitioned_cookies) at pickup and refresh. The grant belongs to the site that collected it. Browser support and user policy still matter. Prefer a same-site web deployment. If cookies are unavailable, the profile probe prevents an unusable login from being persisted. Never store a bearer token in browser storage as a fallback.
 
 During an upgrade both the older cookie and a partitioned cookie may arrive. Only the exact marker for the current tab selects a session. Logout expires both forms. Tests cover ambiguous order, absence of the marker, a mismatched marker, renewal and revocation. Test browser behavior separately, including tracking prevention.
+
+### Returning to an existing account
+
+The browser uses a single product cookie. During account linking or reauthorization, older requests can receive a 401 while the callback is issuing a new session. The app serializes each pickup, cookie probe and save with automatic renewal and expiry handling in `app/utils/sessionChange.ts`. Waiting for user input in the system browser holds no lock. A queued expiry rechecks its marker against storage and conditionally clears only that session. Renewals stay off the account entry screens. An explicit sign-out or a server switch still invalidates outstanding saves through the account version and origin checks.
+
+The sign-in tests cover delayed and failed writes. The browser test in `app/scripts/ci/browser-classroom.test.js` starts with a synthetic legacy database, exchanges an emailed code against the loopback API and checks that the original lesson URL still works after linking.
