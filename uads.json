@@ -767,8 +767,18 @@
     {
       "id": "UADS-UI-102",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js"
+      ],
+      "proof": {
+        "revision": "ca2667188d87e6b2dba8e2fadeccfe1ed1caa5f8",
+        "measuredAt": "2026-12-26T02:59:17Z",
+        "platform": "macOS, Chrome 159, keyboard, portrait and landscape, 200% page scale",
+        "method": "Exported PWA, browser regressions, visual and icon contrast review",
+        "scope": "320 px through desktop layouts, keyboard and reduced motion. A clipped Continue action was reproduced with page scale 2 and the correction verified for Continue and Back. Manual contrast checks sampled opaque surfaces only."
+      }
     },
     {
       "id": "UADS-UI-103",

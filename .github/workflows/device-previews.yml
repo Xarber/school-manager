@@ -71,7 +71,6 @@ jobs:
         id: android
         if: matrix.target == 'android'
         run: |
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
           npx expo prebuild --platform android --no-install
           node scripts/ci/prepare-capture.js android-manifest
@@ -79,10 +78,16 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 --max-workers=2
       - name: Pixel phone and picker lifecycle
         if: steps.android.outcome == 'success'
-        run: python3 -B ../scripts/device_previews.py androidPhone android/app/build/outputs/apk/release/app-release.apk
+        run: |
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          python3 -B ../scripts/device_previews.py androidPhone android/app/build/outputs/apk/release/app-release.apk
       - name: Pixel tablet and picker lifecycle
         if: ${{ !cancelled() && steps.android.outcome == 'success' }}
-        run: python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
+        run: |
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
 
       - name: Prepare the simulator app
         id: ios

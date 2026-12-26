@@ -225,3 +225,13 @@ The [source workflow](https://github.com/Xarber/school-manager/actions/runs/5188
 ### Desktop PWA display mode
 
 [The first d7ee819 installation check](https://github.com/Xarber/school-manager/actions/runs/51886317487/job/160417232219) succeeded at installing and opening a window, then timed out waiting specifically for standalone display. The original log did not record its actual mode. Simulating the other declared installed mode exposed a separate reproducible issue on that export. The browser displayed manual installation instructions in the window. Verify both the real installed window and the simulated media-query case when changing this code.
+
+### PWA launch and focus on ca26671
+
+[The Linux desktop install test](https://github.com/Xarber/school-manager/actions/runs/51887752697/job/160421765194) passed. The clean Chrome profile initially opened the DevTools installation in a browser tab. Choosing standalone in this disposable profile opened it in its own window, then reopened it offline in standalone mode. The check reached Registry and its lessons control without a connection, then uninstalled the disposable app. The separate simulated overlay regression failed on d7ee819 and passed on dc619c9 and ca26671. The real window used standalone mode, so live overlay geometry remains unverified.
+
+The simulated 200% page-scale check failed on dc619c9 when Continue received focus but part of its label stayed outside the 683 × 415 visual viewport. The same test, the small-screen tour, the Chrome install prompt and the overlay check passed on ca26671. This checks visual viewport zoom. Screen readers and OS-level accessibility settings still need device review.
+
+### Android emulator on d7ee819
+
+[The Pixel 7 phase](https://github.com/Xarber/school-manager/actions/runs/51886317487/job/160417232489) passed on Android 35, x86_64 at 1080 × 2400. It verified the installed preview, 24 captures, date and time confirmation, back, rapid duplicate opens, rotation, Home and foreground return, DocumentsUI opening and cancellation twice, switching launcher components and returning to the original one with the same process ID. The next emulator failed before launch with a KVM permission error. The log does not establish why permission changed. Grant access only to the current hosted runner user immediately before each launch and [check acceleration](https://developer.android.com/studio/run/emulator-acceleration) for each device. Six controller and eight preview tests and actionlint passed after the change.
