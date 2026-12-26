@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import i18n from "@/constants/i18n";
@@ -52,31 +52,33 @@ function useTrashAction(classid?: string) {
 type RecordInfo = { _id: string; _revision?: number; editedAt: number; isExam?: boolean };
 type RemovalProps = {
     classid: string; subjectid?: string; kind: ItemKind; name: string; record: RecordInfo;
-    leave?: boolean; disabled?: boolean;
+    leave?: boolean; disabled?: boolean; children?: ReactNode;
 };
 
-export function DeleteRecord({ classid, subjectid, kind, record, name, leave, disabled }: RemovalProps) {
+export function DeleteRecord({ classid, subjectid, kind, record, name, leave, disabled, children }: RemovalProps) {
     const action = useTrashAction(classid);
     const group = kind === "classes";
     const label = leave ? "leave" : record.isExam ? "exam" : kind;
     const prompt = leave ? "leavePrompt" : group ? action.local ? "localPrompt" : "classPrompt"
         : action.local ? "offlinePrompt" : "itemPrompt";
     const revision = action.local ? record.editedAt : record._revision;
+    const beside = children ? { content: children, label: t(label) + ", " + name } : undefined;
     const remove = () => {
         if (revision === undefined) return;
         const target = { id: record._id, kind, name, subjectid, _revision: revision };
         return action.change(target, leave ? "leave" : "delete", () => {
+            if (beside) return;
             if (router.canGoBack()) router.back();
             else router.replace(group ? "/profile" : "/registry");
         });
     };
     return (
         <>
-            <ConfirmAction key={record._id + ":" + revision} label={t(label)} danger busy={action.busy}
+            <ConfirmAction key={record._id + ":" + revision} label={t(label)} danger busy={action.busy} beside={beside}
                 icon={leave ? "exit-outline" : "trash-outline"} prompt={t(prompt, name)}
                 disabled={disabled || action.disabled || revision === undefined} onPress={remove} />
             {!!action.error && <Note alert>{action.error}</Note>}
-            {action.disabled && <Note>{i18n.t("commonActions.unavailable")}</Note>}
+            {!beside && action.disabled && <Note>{i18n.t("commonActions.unavailable")}</Note>}
         </>
     );
 }
@@ -129,10 +131,10 @@ function RecoveryList({ classid }: { classid?: string }) {
     );
 }
 
-export function DeletedItems({ classid }: { classid?: string }) {
+export function DeletedItems({ classid, revision }: { classid?: string; revision?: string }) {
     return (
         <Disclosure title={t(classid ? "deletedItems" : "deletedClasses")} icon="archive-outline">
-            <RecoveryList classid={classid} />
+            <RecoveryList key={revision} classid={classid} />
         </Disclosure>
     );
 }

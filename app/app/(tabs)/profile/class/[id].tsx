@@ -86,14 +86,16 @@ function Subjects({ group, local, teacher }: Access) {
             {subjects.loaders}
             {teacher && <Action label={i18n.t("agenda.addSubject")} primary icon="add-circle-outline"
                 disabled={!local && !serverReachable} onPress={() => edit()} />}
-            {ids.length > 7 && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
+            {teacher && !local && !serverReachable && <Note>{i18n.t("commonActions.unavailable")}</Note>}
+            {(ids.length > 7 || !!search) && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
             {matches.map(subject => {
                 const assigned = recordIds(subject.teacher);
                 const names = !local && teachers.filter(person => assigned.includes(person._id)).map(memberLabel).join(", ");
                 const detail = names || i18n.t("register.scale") + " · " + subject.maxgrade;
                 return teacher ? (
-                    <OptionLine key={subject._id} title={subject.name} detail={detail}
-                        onPress={() => edit(subject._id)} icon="book-outline" />
+                    <DeleteRecord key={subject._id} classid={group._id} kind="subjects" name={subject.name} record={subject}>
+                        <OptionLine title={subject.name} detail={detail} onPress={() => edit(subject._id)} icon="book-outline" />
+                    </DeleteRecord>
                 ) : (
                     <View key={subject._id} style={{ gap: 4 }}>
                         <Note strong>{subject.name}</Note>
@@ -105,6 +107,7 @@ function Subjects({ group, local, teacher }: Access) {
                 <OptionLine icon="refresh-outline" title={i18n.t("components.unloaded.subject.title")}
                     detail={i18n.t("commonActions.retry")} onPress={subjects.reload} />
             ) : !matches.length && <Note>{search ? i18n.t("commonActions.noResults") : t("noSubjects")}</Note>}
+            {teacher && <DeletedItems classid={group._id} revision={JSON.stringify(ids)} />}
         </Section>
     );
 }

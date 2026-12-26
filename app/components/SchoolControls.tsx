@@ -96,9 +96,10 @@ type ActionProps = {
     disabled?: boolean;
     selected?: boolean;
     busy?: boolean;
+    iconOnly?: boolean;
 };
 
-export function Action({ label, onPress, icon, primary, danger, disabled, selected, busy }: ActionProps) {
+export function Action({ label, onPress, icon, primary, danger, disabled, selected, busy, iconOnly }: ActionProps) {
     const theme = useTheme();
     const reduced = useReducedMotion();
     const accent = theme.link;
@@ -117,19 +118,31 @@ export function Action({ label, onPress, icon, primary, danger, disabled, select
             {busy ? <Loading size="small" color={foreground} /> : icon && (
                 <Ionicons aria-hidden accessible={false} name={icon} size={20} color={foreground} />
             )}
-            <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
+            {(!iconOnly || !icon) && <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>}
         </Pressable>
     );
 }
 
-export function ConfirmAction({ prompt, ...props }: ActionProps & { prompt: string }) {
+type ConfirmProps = ActionProps & { prompt: string; beside?: { content: ReactNode; label: string } };
+
+export function ConfirmAction({ prompt, beside, ...props }: ConfirmProps) {
     const [confirm, setConfirm] = useState(false);
+    // Keep an inline action separate from the row's own touch target.
+    // Confirmation replaces the row so the full prompt has room to wrap.
+    if (!confirm && beside) {
+        return (
+            <Row>
+                <View style={{ flex: 1, minWidth: 0 }}>{beside.content}</View>
+                <Action {...props} iconOnly label={beside.label} onPress={() => setConfirm(true)} />
+            </Row>
+        );
+    }
     if (!confirm) return <Action {...props} onPress={() => setConfirm(true)} />;
     return (
-        <Animated.View entering={enter} style={styles.confirm}>
+        <Animated.View entering={enter} style={styles.confirm} accessibilityLiveRegion="polite">
             <Note strong>{prompt}</Note>
             <Row>
-                <Action label={i18n.t("commonActions.cancel")} onPress={() => setConfirm(false)} />
+                <Action label={i18n.t("commonActions.cancel")} disabled={props.busy} onPress={() => setConfirm(false)} />
                 <Action {...props} primary onPress={() => { setConfirm(false); props.onPress(); }} />
             </Row>
         </Animated.View>

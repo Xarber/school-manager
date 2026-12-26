@@ -578,3 +578,11 @@ The first staging address returned HTML for three static assets during upload. I
 ### SM-36 • Delayed authorization return
 
 On December 26 the isolated Chrome test held the session response after consent on the b31af4d web export. The sign-in page stayed interactive and the progress assertion timed out. On the revised source, all 20 session storage and sign-in tests passed, including a one-use transfer, blocked tab storage, a foreign deployment, cancelled consent, rate limiting, a 503 and a dropped response. TypeScript, focused ESLint and both browser scripts' syntax checks passed. The two delayed return paths, retry and real user profile still need browser verification with the new export. No production authorization was replayed.
+
+### SM-28 • Live migration confirmation
+
+December 26, 23:21 UTC. The owner confirmed success after the transfer. With permission, a second integrated browser tab reopened the development site without a new code. Profile displayed the full name and username. **Settings → Manage account & data** showed the authenticated image, name, username, email and sync controls. **Registry → Lessons and exams** opened an existing lesson. Read-only inspection used the served b31af4d client and c153b2d API. No personal fields or screenshots were retained. This verifies a browser session and leaves native-device sign-in and security-key evidence open. The follow-up progress feedback in 85d3e00 passed [source quality](https://github.com/Xarber/school-manager/actions/runs/52024043187).
+
+### SM-32 • Subject removal
+
+The previous b31af4d export timed out looking for the named trash control in the offline subject list. Existing deletion required opening the editor. The new list action uses the same revision and dependencies as the editor. Six service tests and 24 local class and record lifecycle tests passed, with explicit student rejection for deletion and restoration. TypeScript and focused lint passed. New browser cases exercise the registry shortcut, reload, cancellation, recovery and read-only access.

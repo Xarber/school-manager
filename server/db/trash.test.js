@@ -63,6 +63,7 @@ test('classwork trash respects membership, stale edits, original parents and aud
     const [removed] = (await teacher.request('classes/trash', { classid })).data;
     assert.equal(removed.subjectid, subjectid);
     assert.equal(removed.name, 'Perspective');
+    await alice.request('classes/subjects/delete', await subject(), 403);
     await teacher.request('classes/subjects/delete', await subject());
     assert.deepEqual((await teacher.request('classes/subjects/get', { classid })).data, []);
     assert.deepEqual((await alice.request('classes/get', { classid })).data.subjects, []);
@@ -70,6 +71,7 @@ test('classwork trash respects membership, stale edits, original parents and aud
     const restore = { lessonid, _revision: removed._revision };
     await teacher.request('classes/lessons/restore', restore, 404);
     const [parent] = (await teacher.request('classes/trash', { classid })).data;
+    await alice.request('classes/subjects/restore', { subjectid, _revision: parent._revision }, 403);
     await teacher.request('classes/subjects/restore', { subjectid, _revision: parent._revision });
     await teacher.request('classes/lessons/restore', restore);
     await bob.request('classes/lessons/get', { lessonid }, 404);

@@ -325,6 +325,38 @@ test("a cold sign-in installs every offline route without a burst of file reques
     t.diagnostic(requests.length + " worker requests for " + paths.length + " cached files");
 });
 
+test("a guest can delete a subject from Registry and restore it after an offline reload", async t => {
+    const { browser, site, events } = await lab(t, directory);
+    const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });
+    const name = "Art history";
+    const remove = button(page, en.trash.subjects + ", " + name);
+    await page.goto(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    await button(page, en.agenda.addSubject).first().click();
+    await field(page, "Subject Name").fill(name);
+    await button(page, "Create").click();
+    await page.waitForURL(site + "/home");
+    await tab(page, "Registry");
+    await button(page, "Subjects").click();
+    await remove.waitFor();
+    await accessibility(page, "Offline subject list");
+    await layout(page, "Offline subject list");
+    await remove.click();
+    await text(page, en.trash.offlinePrompt.replace("%{name}", name)).waitFor();
+    await button(page, en.trash.subjects).click();
+    await text(page, en.profile.class.noSubjects).waitFor();
+    await page.reload();
+    await text(page, en.profile.class.noSubjects).waitFor();
+    await button(page, en.trash.deletedItems).click();
+    await confirm(page, en.trash.restore, en.trash.restorePrompt.replace("%{name}", name));
+    await remove.waitFor();
+    await page.reload();
+    await remove.waitFor();
+    assert.deepEqual(events, []);
+});
+
 test("a guest can create and reopen work with the network disconnected", async t => {
     const { browser, site, events } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });

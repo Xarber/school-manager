@@ -33,12 +33,20 @@ test("teachers can recover a subject and class without refetching deleted record
     await button(page, "Add subject").click();
     await field(page, "Subject Name").fill("Chemistry");
     await button(page, "Create").click();
+    const remove = button(page, trash.subjects + ", Chemistry");
+    await remove.click();
+    await text(page, prompt(trash.itemPrompt, "Chemistry")).waitFor();
+    await button(page, commonActions.cancel).click();
     await button(page, /^Chemistry Sample/).click();
     await button(page, trash.subjects).waitFor();
     await accessibility(page, "Edit subject");
-    await confirm(page, trash.subjects, prompt(trash.itemPrompt, "Chemistry"));
-    await button(page, "Add subject").waitFor();
-    assert.equal(await button(page, /^Chemistry Sample/).count(), 0);
+    await button(page, commonActions.cancel).click();
+    await remove.click();
+    await text(page, prompt(trash.itemPrompt, "Chemistry")).waitFor();
+    await button(page, trash.subjects).click();
+    await button(page, /^Chemistry Sample/).waitFor({ state: "hidden" });
+    await button(page, /^Art Sample/).waitFor();
+    assert.equal(await remove.count(), 0);
     await back(page);
     await button(page, trash.deletedItems).click();
     await confirm(page, trash.restore, prompt(trash.restorePrompt, "Chemistry"));
@@ -53,6 +61,13 @@ test("teachers can recover a subject and class without refetching deleted record
     await button(page, "Subjects 2 subjects").click();
     await button(page, /^Chemistry Sample/).waitFor();
     assert.deepEqual(denied, []);
+
+    const student = await signIn(env, env.group.alice, mobile);
+    await tab(student, "Registry");
+    await button(student, "Subjects").click();
+    await text(student, "Chemistry").waitFor();
+    assert.equal(await button(student, /^Delete subject/).count(), 0);
+    assert.equal(await button(student, "Add subject").count(), 0);
 });
 
 test("grades and attendance are private until the student approves a specific family member", async t => {
