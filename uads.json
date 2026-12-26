@@ -790,15 +790,15 @@
         "docs/TESTING.md",
         "scripts/device_previews.py",
         "app/scripts/ci/picker-probe.android.tsx",
-        "https://github.com/Xarber/school-manager/actions/runs/51888205186"
+        "https://github.com/Xarber/school-manager/actions/runs/51899201897"
       ],
       "proof": {
-        "revision": "f49e4f8c1cef1db586a7891aa91ae89e4bfce357",
-        "measuredAt": "2026-12-26T03:25:24Z",
-        "platform": "Android 35, x86_64 Pixel 7 and Pixel Tablet emulators on a disposable GitHub runner",
-        "method": "Read Android UI Automator controls and process identity before and after each exercise in the sample app",
-        "run": 51888205186,
-        "scope": "Both Android profiles passed date and time selection, repeated launch, cancellation, foreground return, rotation, two file chooser cancellations and launcher switching in one process. No physical device or real file access."
+        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
+        "measuredAt": "2026-12-26T05:11:36Z",
+        "platform": "Android 15 API 35 on Pixel phone and tablet emulators",
+        "method": "Hosted capture build, UI Automator and activity alias readback",
+        "run": 51899201897,
+        "scope": "Both devices confirmed date and time after repeated opens, file cancellation and retry, rotation, resume and launcher selection."
       }
     },
     {
@@ -1002,15 +1002,15 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "https://github.com/Xarber/school-manager/actions/runs/51886317487"
+        "https://github.com/Xarber/school-manager/actions/runs/51899204978"
       ],
       "proof": {
-        "revision": "d7ee8198ec9eb9b4c3106807614ecec2129536f1",
-        "measuredAt": "2026-12-26T02:54:52Z",
-        "platform": "Linux, WebKitGTK, Tauri preview on an isolated GitHub runner",
-        "method": "Build, Rust tests, WebDriver, isolated HTTPS handoff and review of exported views",
-        "run": 51886317487,
-        "scope": "The compiled desktop shell renders its styles and icon font, rejects an unrelated login address and opens the synthetic issuer URL in an isolated browser. No live OAuth or release installer."
+        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
+        "measuredAt": "2026-12-26T04:55:21Z",
+        "platform": "Ubuntu 24.04 with WebKitGTK and Tauri",
+        "method": "Compiled desktop renderer, WebDriver and disposable browser handoff",
+        "run": 51899204978,
+        "scope": "The pinned desktop shell drew 24 English and Italian captures and handed an isolated authorization link to a test browser."
       }
     },
     {
