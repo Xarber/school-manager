@@ -76,12 +76,17 @@ test("capture tooling checks the source, platform, path, digest and dimensions b
     assert.throws(() => localPreview("https://schoolmanager.example/"));
     assert.throws(() => localPreview("http://localhost@schoolmanager.example/"));
     // Reuse a local PNG strictly as a parser fixture. This test never writes to the archive.
-    const bytes = require("node:fs").readFileSync(require.resolve("../assets/icons/icon-default/icon-default-light.png"));
+    const bytes = require("node:fs").readFileSync(require.resolve("../assets/images/tour-agenda-webMobile-light-en.png"));
     const entry = { ...device, source: "browser", captured: new Date().toISOString(),
-        feature: "agenda", width: 512, height: 512 };
+        feature: "agenda", width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
     entry.file = imageName(entry);
     assert.doesNotThrow(() => verify(entry, bytes));
-    for (const change of [{ file: "../preview.png" }, { revision: null }, { width: 513 },
+    assert.throws(() => verify(entry, bytes.subarray(0, -100)));
+    const { PNG } = require("pngjs");
+    const blank = new PNG({ width: entry.width, height: entry.height });
+    blank.data.fill(255);
+    assert.throws(() => verify(entry, PNG.sync.write(blank)), /Blank capture/);
+    for (const change of [{ file: "../preview.png" }, { revision: null }, { width: entry.width + 1 },
         { source: "physical" }, { sha256: "wrong" }, { locale: "unknown" }, { captured: "invalid" }]) {
         assert.throws(() => verify({ ...entry, ...change }, bytes));
     }

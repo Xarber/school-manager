@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Only the manual, disposable Actions checkout uses this entry point.
+// Don't add a hidden route, command or runtime switch to the real client.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+
+const root = path.resolve(__dirname, "../..");
+
+function requireRunner(env, revision) {
+    assert.equal(env.GITHUB_ACTIONS, "true");
+    assert.equal(env.RUNNER_ENVIRONMENT, "github-hosted");
+    assert.equal(env.GITHUB_REPOSITORY, "Xarber/school-manager");
+    assert.equal(env.GITHUB_EVENT_NAME, "workflow_dispatch");
+    assert.equal(env.GITHUB_REF, "refs/heads/testing");
+    assert.equal(env.APP_VARIANT, "development");
+    assert.equal(env.APP_CHANNEL, "development");
+    assert.match(revision, /^[a-f0-9]{40}$/);
+    assert.equal(env.GITHUB_SHA, revision);
+}
+
+function prepare(type, pkg, config) {
+    assert.ok(["ios", "android", "desktop"].includes(type));
+    assert.equal(pkg.main, "expo-router/entry");
+    assert.equal(config.expo.android.package, "com.xarber.schoolmanager");
+    const expo = config.expo;
+    return {
+        pkg: { ...pkg, main: "scripts/ci/device-preview.tsx" },
+        config: { ...config, expo: {
+            ...expo,
+            updates: { ...expo.updates, enabled: false },
+            extra: { ...expo.extra, captureTarget: type },
+        } },
+    };
+}
+
+function testManifest(xml) {
+    // The test runner retrieves only its own app-private PNGs with run-as.
+    // The normal application manifest is never modified by a source check.
+    assert.equal(xml.match(/<application\b/g)?.length, 1);
+    assert.doesNotMatch(xml, /android:(debuggable|testOnly)=/);
+    return xml.replace(/<application\b/, '<application android:testOnly="true" android:debuggable="true"');
+}
+
+if (require.main === module) {
+    const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+    requireRunner(process.env, git("rev-parse", "HEAD"));
+    const type = process.argv[2];
+    if (type === "android-manifest") {
+        assert.equal(require("../../app.json").expo.extra.captureTarget, "android");
+        const filename = path.join(root, "android/app/src/main/AndroidManifest.xml");
+        const manifest = testManifest(fs.readFileSync(filename, "utf8"));
+        assert.match(manifest, /android:testOnly="true"/);
+        fs.writeFileSync(filename, manifest);
+    } else {
+        assert.equal(git("status", "--porcelain", "--", "package.json", "app.json"), "");
+        const { pkg, config } = prepare(type, require("../../package.json"), require("../../app.json"));
+        fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(pkg, null, 2));
+        fs.writeFileSync(path.join(root, "app.json"), JSON.stringify(config, null, 2));
+    }
+}
+
+module.exports = { prepare, requireRunner, testManifest };

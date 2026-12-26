@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
+const { PNG } = require("pngjs");
 const { unzipSync } = require("fflate");
 
 const app = path.resolve(__dirname, "../..");
@@ -14,6 +15,22 @@ const data = JSON.parse(fs.readFileSync(source, "utf8"));
 const locales = ["en", "it"];
 const imageName = entry => ["tour", entry.feature, entry.device, entry.theme, entry.locale].join("-") + ".png";
 const fingerprint = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
+
+// A valid header alone cannot distinguish a real capture from a blank
+// surface or a truncated stream. Decode with CRC checks before import.
+function checkPixels(bytes) {
+    const { data: pixels } = PNG.sync.read(bytes, { checkCRC: true });
+    let light = 0;
+    let dark = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 128) continue;
+        const brightness = pixels[i] + pixels[i + 1] + pixels[i + 2];
+        if (brightness < 300) dark++;
+        if (brightness > 510) light++;
+        if (dark >= 100 && light >= 100) return;
+    }
+    throw new Error("Blank capture or missing foreground.");
+}
 
 function verify(entry, bytes) {
     if (!data.features.includes(entry.feature) || !data.devices.includes(entry.device)
@@ -28,6 +45,7 @@ function verify(entry, bytes) {
         || bytes.readUInt32BE(20) !== entry.height || entry.width < 260 || entry.height < 120
         || entry.width * entry.height > 40_000_000) throw new Error("Invalid PNG dimensions for " + entry.file);
     if (entry.sha256 && entry.sha256 !== fingerprint(bytes)) throw new Error("Screenshot changed outside capture tooling.");
+    checkPixels(bytes);
 }
 
 function registry() {
@@ -45,9 +63,11 @@ function registry() {
 // name must match an enumerated local target. Never unpack arbitrary paths.
 function record(batch) {
     const seen = new Set();
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: app, encoding: "utf8" }).trim();
     for (const { details, bytes } of batch) {
         verify(details, bytes);
         if (seen.has(details.file) || details.version !== version) throw new Error("Duplicate or incompatible capture.");
+        if (!current(details, head)) throw new Error("Capture does not match the current interface.");
         seen.add(details.file);
     }
     const records = new Map(data.captures.map(entry => [entry.file, entry]));
@@ -67,29 +87,41 @@ function record(batch) {
 
 function importZip(input) {
     if (fs.statSync(input).size > 75_000_000) throw new Error("Archive too large.");
+    const names = new Set();
     let size = 0;
     const archive = unzipSync(fs.readFileSync(input), { filter(item) {
         size += item.originalSize;
-        if (size > 100_000_000 || item.originalSize > 12_000_000 || !/^(screenshots\.json|tour-[\w-]+\.png)$/.test(item.name)) {
+        if (names.has(item.name) || size > 100_000_000 || item.originalSize > 12_000_000 || !/^(screenshots\.json|tour-[\w-]+\.png)$/.test(item.name)) {
             throw new Error("Unexpected archive entry.");
         }
+        names.add(item.name);
         return true;
     } });
     const manifest = JSON.parse(Buffer.from(archive["screenshots.json"]).toString("utf8"));
     if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.captures)) throw new Error("Unknown screenshot format.");
-    record(manifest.captures.map(details => ({ details, bytes: Buffer.from(archive[details.file]) })));
+    if (!manifest.captures.length || names.size !== manifest.captures.length + 1) throw new Error("Incomplete archive.");
+    record(manifest.captures.map(details => {
+        if (!names.has(details.file)) throw new Error("Missing image.");
+        return { details, bytes: Buffer.from(archive[details.file]) };
+    }));
 }
 
+const comparison = new Map();
+
 function current(entry, head) {
-    if (entry.version !== version) return false;
+    if (entry.version !== version || !/^[a-f0-9]{40}$/.test(entry.revision)) return false;
     if (entry.revision === head) return true;
+    const key = entry.revision + ":" + head;
+    if (comparison.has(key)) return comparison.get(key);
     try {
         execFileSync("git", ["merge-base", "--is-ancestor", entry.revision, head], { cwd: app, stdio: "ignore" });
         // A commit embedding the captures cannot itself be their source.
         // Retain a parent capture only if its rendered dependencies agree.
         const dependencies = ["components", "app", "constants", "locales", "utils", "package-lock.json",
-            "data/agenda.ts", "data/study.ts", "data/register.ts", "data/examSlots.ts", "data/samples.ts"];
+            "data/agenda.ts", "data/study.ts", "data/register.ts", "data/examSlots.ts", "data/samples.ts",
+            "data/screenshots.ts", "scripts/ci/device-preview.tsx"];
         const diff = execFileSync("git", ["diff", "--name-only", entry.revision, head, "--", ...dependencies], { cwd: app });
+        comparison.set(key, !diff.length);
         return !diff.length;
     } catch {
         return false;
@@ -132,4 +164,4 @@ if (require.main === module) {
     inspect(process.argv.includes("--release"), process.argv.includes("--web"));
 }
 
-module.exports = { record, verify, imageName, inspect };
+module.exports = { record, verify, imageName, inspect, current };

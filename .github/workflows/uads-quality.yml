@@ -31,6 +31,7 @@ jobs:
       - run: python -m pip install jsonschema==4.25.1
       - run: python scripts/validate-uads.py
       - run: python -B scripts/test_uads.py
+      - run: python -B scripts/test_device_previews.py
       - run: python scripts/check-source.py --tools
       - run: python .github/test_source.py
 

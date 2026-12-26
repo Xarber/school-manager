@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// This is the entire root of the temporary capture client. No login,
+// persisted user data, notification registration or network providers.
+import { registerRootComponent } from "expo";
+import Constants from "expo-constants";
+import * as Device from "expo-device";
+import { File, Paths } from "expo-file-system";
+import { useFonts } from "expo-font";
+import { Ionicons } from "@expo/vector-icons";
+import { ComponentRef, useEffect, useRef, useState } from "react";
+import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { buildInfo } from "@/data/buildInfo";
+import { setLocale } from "@/constants/i18n";
+import { sampleFeatures } from "@/data/samples";
+import { Capture, CaptureDetails, deviceClass, imageBytes } from "@/data/screenshots";
+import { capturePreview } from "@/utils/captureScreens";
+import { isDesktop } from "@/utils/desktop";
+import SampleScreen from "@/components/SampleScreen";
+import PickerProbe from "./picker-probe";
+
+const batch = (["en", "it"] as const).flatMap(locale =>
+    (["light", "dark"] as const).flatMap(theme => sampleFeatures.map(feature => ({ feature, locale, theme }))));
+const desktop = globalThis as typeof globalThis & {
+    sampleImages?: Capture[];
+    sampleFailure?: string;
+};
+const target = Constants.expoConfig?.extra?.captureTarget;
+
+function save(result: Capture, entries: CaptureDetails[]) {
+    if (isDesktop) {
+        (desktop.sampleImages ??= []).push(result);
+        return;
+    }
+    new File(Paths.document, result.details.file).write(imageBytes(result.image));
+    entries.push(result.details);
+    if (entries.length === batch.length) {
+        new File(Paths.document, "screenshots.json").write(JSON.stringify({ schemaVersion: 1, captures: entries }));
+    }
+}
+
+function renderError(reason: string) {
+    if (isDesktop) desktop.sampleFailure = reason;
+    else if (Platform.OS !== "web") new File(Paths.document, "capture-error.txt").write(reason);
+}
+
+function DevicePreview() {
+    const [ready, fontError] = useFonts(Ionicons.font);
+    const [index, setIndex] = useState(0);
+    const [failed, setFailed] = useState(false);
+    const entries = useRef<CaptureDetails[]>([]);
+    const view = useRef<ComponentRef<typeof View>>(null);
+    const { width, height } = useWindowDimensions();
+    const tablet = Platform.OS === "ios" ? Platform.isPad : Device.deviceType === Device.DeviceType.TABLET
+        || (Device.deviceType === null && Math.min(width, height) >= 600);
+    const device = deviceClass(Platform.OS, width, tablet, isDesktop);
+    const item = batch[index];
+
+    useEffect(() => {
+        if (!item || failed) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        async function take() {
+            if (fontError) throw fontError;
+            if (!ready) return;
+            const result = await capturePreview(view, item.feature, {
+                locale: item.locale, theme: item.theme, device, version: buildInfo.version, revision: buildInfo.revision,
+            }, signal);
+            if (signal.aborted) return;
+            save(result, entries.current);
+            const next = batch[index + 1];
+            if (next && next.locale !== item.locale) setLocale(next.locale);
+            setIndex(index + 1);
+        }
+
+        void take().catch(error => {
+            if (signal.aborted) return;
+            setFailed(true);
+            renderError([device, item.locale, item.theme, item.feature, error?.name ?? "CaptureError"].join(" "));
+        });
+        return () => controller.abort();
+    }, [device, failed, fontError, index, item, ready]);
+
+    if (failed) return <Text>Capture failed</Text>;
+    if (!item) return <PickerProbe />;
+    if (!ready) return null;
+    return (
+        <ScrollView removeClippedSubviews={false}>
+            <View ref={view} key={index} collapsable={false} pointerEvents="none">
+                <SampleScreen feature={item.feature} theme={item.theme} wide={width >= 820} />
+            </View>
+        </ScrollView>
+    );
+}
+
+if (target !== (isDesktop ? "desktop" : Platform.OS) || !buildInfo.revision ||
+    buildInfo.channel !== "development" || buildInfo.variant !== "development" ||
+    (!isDesktop && (Device.isDevice || Platform.OS === "web"))) {
+    throw new Error("Run the isolated preview on the matching simulator or emulator.");
+}
+setLocale(batch[0].locale);
+registerRootComponent(DevicePreview);

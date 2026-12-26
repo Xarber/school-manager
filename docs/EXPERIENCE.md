@@ -113,3 +113,9 @@ Empty days are direct calendar links. The first empty class reserves the main ac
 ### Loading and account panels
 
 Shared loading indicators use `app/components/Loading.tsx` to announce a translated loading state. The sync and device controls embedded in X-Center ID follow the host sheet's system appearance, including when School Manager itself has a different theme. The scoped color provider does not write a preference or affect the launcher.
+
+### Hosted device checks
+
+The manual testing workflow uses the same sample components and image capture code as Developer Options. Its separate entry point (`app/scripts/ci/device-preview.tsx`) mounts no account, sync, message, reminder or backend providers. In a disposable checkout, `prepare-capture.js` disables updates, substitutes this entry point and limits it to the selected platform. The preview refuses physical phones. Test manifest flags allow reading only the preview's own files on a fresh Android emulator. Nothing in the regular app imports the runner or picker probe.
+
+The result for each device is a ZIP of the 24 feature, locale and appearance combinations. `device-results.js` checks the device, source, release, revision, dimensions, CRC, foreground and unique image fingerprints before writing the ZIP. `scripts/ci/screenshots.js` rechecks image data and the source revision before importing an archive. Only exact revisions or ancestors with unchanged rendering dependencies qualify. A successful import does not replace visual review.

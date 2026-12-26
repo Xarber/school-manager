@@ -11,6 +11,11 @@ on:
         type: choice
         options: [local, cloud]
         default: local
+      device_checks:
+        description: Manual screenshot and picker checks on testing only
+        type: choice
+        options: ['off', all, android, ios, desktop]
+        default: 'off'
       deliver:
         description: Deliver web and OTA after validation on an established channel
         type: boolean
@@ -28,8 +33,18 @@ env:
   EXPO_NO_TELEMETRY: '1'
 
 jobs:
+  device_checks:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
+      !inputs.deliver && contains(fromJSON('["all","android","ios","desktop"]'), inputs.device_checks)
+    uses: ./.github/workflows/device-previews.yml
+    with:
+      target: ${{ inputs.device_checks }}
+
   quality:
-    if: github.ref_type == 'branch' && contains(fromJSON('["master","beta","alpha","development"]'), github.ref_name)
+    if: >-
+      github.ref_type == 'branch' && contains(fromJSON('["master","beta","alpha","development"]'), github.ref_name) &&
+      (github.event_name != 'workflow_dispatch' || inputs.device_checks == 'off')
     uses: ./.github/workflows/uads-quality.yml
 
   prepare:

@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { prepare, requireRunner, testManifest } = require("../scripts/ci/prepare-capture");
+const { archive, expected } = require("../scripts/ci/device-results");
+const { current } = require("../scripts/ci/screenshots");
+const pkg = require("../package.json");
+const config = require("../app.json");
+const revision = "f".repeat(40);
+
+test("only manual checks in a hosted testing checkout can replace the entry point", () => {
+    const env = {
+        GITHUB_ACTIONS: "true", RUNNER_ENVIRONMENT: "github-hosted",
+        GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/testing",
+        GITHUB_REPOSITORY: "Xarber/school-manager", APP_CHANNEL: "development",
+        APP_VARIANT: "development", GITHUB_SHA: revision,
+    };
+    requireRunner(env, revision);
+    for (const key of Object.keys(env)) {
+        assert.throws(() => requireRunner({ ...env, [key]: "" }, revision));
+    }
+    assert.throws(() => requireRunner(env, "0".repeat(40)));
+    const copy = structuredClone({ pkg, config });
+    for (const target of ["android", "ios", "desktop"]) {
+        const sample = prepare(target, pkg, config);
+        assert.equal(sample.config.expo.extra.captureTarget, target);
+        assert.equal(sample.config.expo.updates.enabled, false);
+        assert.equal(sample.pkg.main, "scripts/ci/device-preview.tsx");
+    }
+    assert.deepEqual({ pkg, config }, copy);
+    assert.throws(() => prepare("web", pkg, config));
+    assert.throws(() => prepare("ios", { ...pkg, main: "other" }, config));
+    assert.throws(() => prepare("ios", pkg, { expo: { android: { package: "other" } } }));
+});
+
+test("test-only flags on the disposable manifest are never silently overwritten", () => {
+    const input = '<manifest><application\n android:label="School Manager"/></manifest>';
+    const output = testManifest(input);
+    assert.match(output, /android:testOnly="true" android:debuggable="true"/);
+    assert.throws(() => testManifest(output));
+    assert.throws(() => testManifest(input + input));
+    assert.throws(() => testManifest("<manifest/>"));
+});
+
+test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {
+    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
+        const files = expected(device);
+        assert.equal(files.length, 24);
+        assert.equal(new Set(files).size, 24);
+        assert.ok(files.every(file => file.includes("-" + device + "-")));
+    }
+    assert.throws(() => expected("webDesktop"));
+    const entry = { device: "iphone", source: "simulator", revision, version: pkg.version, file: expected("iphone")[0] };
+    let reads = 0;
+    for (const patch of [{ source: "browser" }, { device: "ipad" }, { file: "other" }, { revision: "0" }, { version: "2" }]) {
+        assert.throws(() => archive("iphone", revision, [{ ...entry, ...patch }], () => { reads++; }));
+    }
+    assert.equal(reads, 0);
+    assert.throws(() => archive("iphone", revision, [], () => null), /Missing/);
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8", cwd: __dirname }).trim();
+    assert.ok(current({ ...entry, revision: head }, head));
+    assert.equal(current({ ...entry, version: "", revision: head }, head), false);
+    assert.equal(current({ ...entry, revision: "--help" }, head), false);
+    assert.equal(current(entry, head), false);
+});
+
+test("device jobs cannot trigger automatically, receive release secrets or publish packages", () => {
+    const workflow = name => fs.readFileSync(path.resolve(__dirname, "../../.github/workflows", name), "utf8");
+    const release = workflow("releases.yaml");
+    const preview = workflow("device-previews.yml");
+    assert.match(release, /branches: \[master, development, alpha, beta\]/);
+    assert.match(release, /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/testing' &&\s+!inputs.deliver/);
+    assert.match(release, /github.event_name != 'workflow_dispatch' \|\| inputs.device_checks == 'off'/);
+    assert.match(preview, /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/testing'/);
+    assert.match(preview, /contents: read/);
+    assert.doesNotMatch(preview, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
+    assert.match(preview, /persist-credentials: false/);
+    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
+        assert.ok(preview.includes("runner.temp }}/" + device + ".zip"));
+    }
+});

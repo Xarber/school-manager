@@ -84,3 +84,9 @@ The unprivileged browser job exports the app, captures the current web tour in a
 4. Save the workflow's `delivery-receipt.json` with its state transitions and prior deployment. If automatic recovery cannot verify the previous site, follow [incident response](OPERATIONS.md) and check the recorded ID against its SHA-256 before restoring the alias with the Expo CLI. Do not retry publication blindly or roll back a newer promotion.
 
 The first delivery using this change still needs an authorized candidate run. Test fixtures cover uploads, retries, failed previews, alias recovery, stale branch and unexpected channel handling.
+
+### Pre-release screenshot and picker checks
+
+Run the **Build and Release** workflow manually at `testing` with `device_checks` set to `android`, `ios`, `desktop` or `all` after the source checks and build gate. Leave delivery unchecked. This is the only entry to `.github/workflows/device-previews.yml`. It cannot start from a push. There is no release, deployment, distribution signing, or production secret access in the preview jobs. Standard GitHub-hosted runners use the tested source directly. Each job uploads only validated image collections, retained for seven days. The two mobile device classes run separately against the same binary. Re-run a failed platform independently.
+
+Verify the workflow revision and the downloaded artifact digest before extracting its named device archives. From `app`, import each with `npm run screenshots -- --import <device.zip>`, review, refresh the browser collection and run `npm run screenshots -- --release`. Keep the manifest, registry and images together. Check the step results separately for Android picker and icon behavior. A valid collection can survive a subsequent picker failure. A preview is never a candidate package. The regular builds and physical-device tests remain separate.

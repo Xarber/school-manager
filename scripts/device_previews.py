@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Exercise only ephemeral School Manager preview installs on hosted runners."""
+# SPDX-License-Identifier: AGPL-3.0-only
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+from xml.etree import ElementTree
+
+PACKAGE = "com.xarber.schoolmanager"
+APP = Path(__file__).resolve().parents[1] / "app"
+DEVICES = {"iphone": "iPhone", "ipad": "iPad", "androidPhone": "pixel_7", "androidTablet": "pixel_tablet"}
+
+
+def run(*args, timeout=120, required=True):
+    process = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+    if required and process.returncode:
+        reason = process.stderr or process.stdout
+        raise RuntimeError(f"{args[0]} failed: {reason.decode(errors='replace')[-350:]}")
+    return process.stdout if not process.returncode else b""
+
+
+def wait_for(check, reason, seconds=90):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        value = check()
+        if value:
+            return value
+        time.sleep(0.65)
+    raise RuntimeError(reason)
+
+
+def validate_runner(env, device):
+    required = {
+        "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+        "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/testing",
+        "GITHUB_REPOSITORY": "Xarber/school-manager", "APP_CHANNEL": "development", "APP_VARIANT": "development",
+    }
+    if device not in DEVICES or any(env.get(k) != value for k, value in required.items()):
+        raise RuntimeError("Only the manual testing workflow may operate a preview device.")
+
+
+def collect(device, read):
+    output = Path(os.environ["RUNNER_TEMP"]) / device
+    output.mkdir(exist_ok=False)
+
+    def complete():
+        problem = read("capture-error.txt")
+        if problem:
+            raise RuntimeError("Preview failed: " + problem[:120].decode(errors="replace"))
+        data = read("screenshots.json")
+        if data and data.strip().endswith(b"}"):
+            return json.loads(data)
+        return None
+
+    manifest = wait_for(complete, "No completed screenshot manifest for " + device, 180)
+    for details in manifest["captures"]:
+        name = details["file"]
+        if not re.fullmatch(r"tour-[a-zA-Z]+-" + device + r"-(light|dark)-(en|it)\.png", name):
+            raise ValueError(f"Unexpected image for {device}")
+        with (output / name).open("xb") as file:
+            file.write(read(name))
+    (output / "screenshots.json").write_text(json.dumps(manifest), encoding="utf-8")
+    subprocess.run(["node", "scripts/ci/device-results.js", device], cwd=APP, check=True)
+
+
+def choose_simulator(devices, product):
+    versions = {runtime: tuple(map(int, match.group(1).split("-"))) for runtime in devices
+                if (match := re.search(r"\.iOS-(\d+(?:-\d+)*)$", runtime))}
+    for runtime in sorted(versions, key=versions.get, reverse=True):
+        models = [item for item in devices[runtime] if item.get("isAvailable") and item["name"].startswith(product)]
+        if models:
+            # Prefer a standard screen over the Max or mini on the same runtime.
+            return min(models, key=lambda item: (len(item["name"]), item["name"]))
+    raise RuntimeError(f"No installed iOS runtime with {product} support")
+
+
+def apple(device, bundle):
+    def simctl(*args, **kwargs):
+        return run("xcrun", "simctl", *args, **kwargs)
+
+    installed = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
+    item = choose_simulator(installed, DEVICES[device])
+    uid = item["udid"]
+    print("Simulator:", item["name"], uid, flush=True)
+    simctl("bootstatus", uid, "-b", timeout=240)
+    try:
+        simctl("install", uid, bundle)
+        directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
+        simctl("launch", uid, PACKAGE)
+        collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+    finally:
+        simctl("shutdown", uid, required=False)
+
+
+def coordinates(node):
+    bounds = re.fullmatch(r"\[(\d+),(\d+)]\[(\d+),(\d+)]", node.attrib["bounds"])
+    if not bounds:
+        raise ValueError("Invalid UI element bounds")
+    x, y, right, bottom = map(int, bounds.groups())
+    if x >= right or y >= bottom:
+        raise ValueError("Picker control is hidden")
+    return str((x + right) // 2), str((y + bottom) // 2)
+
+
+def picker_checks(adb):
+    """Tap controls found by their accessibility labels, independent of screen size."""
+    def tree():
+        raw = adb("exec-out", "uiautomator", "dump", "/dev/tty", timeout=15, required=False)
+        start = raw.find(b"<hierarchy")
+        if start < 0 or b"</hierarchy>" not in raw:
+            return []
+        end = raw.index(b"</hierarchy>") + len(b"</hierarchy>")
+        return list(ElementTree.fromstring(raw[start:end]).iter("node"))
+
+    def element(label):
+        def match():
+            for node in tree():
+                if label in (node.get("content-desc"), node.get("text"), node.get("resource-id")):
+                    return coordinates(node)
+            return None
+        return wait_for(match, "Missing control: " + label, 25)
+
+    def tap(name):
+        adb("shell", "input", "tap", *element(name))
+
+    original = adb("shell", "pidof", PACKAGE).strip()
+    if not original:
+        raise RuntimeError("The Android preview has stopped")
+    element("Ready")
+    tap("Probe date")
+    element("android:id/button1")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    for mode in ("date", "time"):
+        tap("Probe " + mode)
+        tap("android:id/button1")
+        element("Selected " + mode)
+
+    tap("Probe date")
+    element("android:id/button1")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(1)
+    adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+    tap("Probe time")
+    tap("android:id/button1")
+    element("Selected time")
+    adb("shell", "wm", "user-rotation", "lock", "1")
+    try:
+        time.sleep(1)
+        tap("Probe date")
+        tap("android:id/button1")
+        element("Selected date")
+    finally:
+        adb("shell", "wm", "user-rotation", "free")
+
+    for _ in range(2):
+        tap("Probe document")
+        wait_for(lambda: any(node.get("package", "").endswith("documentsui") for node in tree()),
+                 "System file picker did not appear", 25)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        element("File cancelled")
+    tap("Probe icon")
+    element("Launcher restored")
+    if original != adb("shell", "pidof", PACKAGE).strip():
+        raise RuntimeError("Android restarted during the picker exercise")
+    print("Picker cancellation, retry, confirmation, rotation, foreground return and launcher changes passed.", flush=True)
+
+
+def android(device, package):
+    sdk = Path(os.environ["ANDROID_HOME"])
+    image = os.environ["PREVIEW_IMAGE"]
+    # Reuse the runner's installed toolchain. Each profile is a new AVD
+    # owned exclusively by this job, with no account, documents or permissions.
+    name = "School" + device
+    subprocess.run([sdk / "cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", name,
+                    "-k", image, "-d", DEVICES[device]], check=True, input=b"no\n")
+    adb_path = sdk / "platform-tools/adb"
+    run(adb_path, "start-server")
+
+    def adb(*args, **kwargs):
+        return run(adb_path, "-s", "emulator-5554", *args, **kwargs)
+
+    def read(name):
+        data = adb("exec-out", "run-as", PACKAGE, "cat", "files/" + name, required=False)
+        return b"" if data.startswith((b"cat:", b"run-as:")) else data
+
+    log = Path(os.environ["RUNNER_TEMP"]) / (device + ".log")
+    with log.open("wb") as stream:
+        emulator = subprocess.Popen([
+            sdk / "emulator/emulator", "-avd", name, "-port", "5554", "-no-window", "-no-snapshot",
+            "-no-audio", "-no-boot-anim", "-no-metrics", "-gpu", "swiftshader", "-cores", "2",
+        ], stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            def booted():
+                if emulator.poll() is not None:
+                    raise RuntimeError(log.read_text(errors="replace")[-900:])
+                return adb("shell", "getprop", "sys.boot_completed", required=False).strip() == b"1"
+
+            wait_for(booted, "Android emulator did not boot", 240)
+            adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+            adb("shell", "wm", "dismiss-keyguard")
+            print("Emulator:", device, adb("shell", "wm", "size").decode().strip(), flush=True)
+            adb("install", "-t", package, timeout=180)
+            adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+            collect(device, read)
+            picker_checks(adb)
+        except Exception:
+            # There are no users in this isolated build. Keep only the
+            # application crash buffer, never a full device log.
+            crash = adb("logcat", "-d", "-b", "crash", "-t", "60", required=False)
+            print(crash.decode(errors="replace")[-3000:], file=sys.stderr)
+            raise
+        finally:
+            if emulator.poll() is None:
+                adb("emu", "kill", required=False)
+                try:
+                    emulator.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    emulator.terminate()
+                    emulator.wait(timeout=15)
+
+
+if __name__ == "__main__":
+    target = sys.argv[1]
+    validate_runner(os.environ, target)
+    binary = Path(sys.argv[2]).resolve(strict=True)
+    if target.startswith("android"):
+        android(target, binary)
+    else:
+        apple(target, binary)

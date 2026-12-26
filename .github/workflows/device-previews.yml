@@ -1,0 +1,133 @@
+# No publication, external accounts, signing keys or delivery jobs.
+name: Capture sample screens
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
+      github.repository == 'Xarber/school-manager' &&
+      contains(fromJSON('["all","android","ios","desktop"]'), inputs.target)
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ matrix.target == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: app
+    env:
+      APP_CHANNEL: development
+      APP_VARIANT: development
+      BUILD_COMMIT: ${{ github.sha }}
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      PREVIEW_IMAGE: system-images;android-35;default;x86_64
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - if: matrix.target == 'android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Select the isolated app entry point
+        env:
+          TARGET: ${{ matrix.target }}
+        run: node scripts/ci/prepare-capture.js "$TARGET"
+
+      - name: Prepare the x86 emulator app
+        id: android
+        if: matrix.target == 'android'
+        run: |
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
+          npx expo prebuild --platform android --no-install
+          node scripts/ci/prepare-capture.js android-manifest
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 --max-workers=2
+      - name: Pixel phone and picker lifecycle
+        if: steps.android.outcome == 'success'
+        run: python3 -B ../scripts/device_previews.py androidPhone android/app/build/outputs/apk/release/app-release.apk
+      - name: Pixel tablet and picker lifecycle
+        if: ${{ !cancelled() && steps.android.outcome == 'success' }}
+        run: python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare the simulator app
+        id: ios
+        if: matrix.target == 'ios'
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios
+          xcodebuild build -quiet \
+            -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: iPhone Simulator
+        if: steps.ios.outcome == 'success'
+        run: python3 -B ../scripts/device_previews.py iphone "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+      - name: iPad Simulator
+        if: ${{ !cancelled() && steps.ios.outcome == 'success' }}
+        run: python3 -B ../scripts/device_previews.py ipad "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+
+      - name: Compile the desktop window and test its navigation policy
+        if: matrix.target == 'desktop'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev webkit2gtk-driver \
+            libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xauth
+          cargo install tauri-driver --version 2.2.0 --locked
+          npx expo export --platform web
+          cd src-tauri
+          cargo test --locked --lib
+          cargo build --locked --features tauri/custom-protocol
+      - name: Tauri on Linux
+        if: matrix.target == 'desktop'
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+        run: |
+          xvfb-run -a bash -e <<'SH'
+          tauri-driver &
+          driver=$!
+          trap 'kill "$driver" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4444/status
+          node scripts/ci/device-results.js desktop
+          SH
+
+      # A separate, validated collection can survive a failure on the other
+      # device class. Never upload an executable or a full runner directory.
+      - name: Preserve validated screenshots only
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-${{ matrix.target }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/iphone.zip
+            ${{ runner.temp }}/ipad.zip
+            ${{ runner.temp }}/androidPhone.zip
+            ${{ runner.temp }}/androidTablet.zip
+            ${{ runner.temp }}/desktop.zip
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
