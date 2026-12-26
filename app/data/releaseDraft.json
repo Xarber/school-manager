@@ -21,10 +21,10 @@
         "school": ["8a7d566", "ed741eb", "e035edd"],
         "talk": ["ed741eb"],
         "library": ["ed741eb", "ffe60e9"],
-        "study": ["43c84e6", "548bf1c"],
+        "study": ["43c84e6", "548bf1c", "bda8723"],
         "calendar": ["9f57933", "44f44be"],
         "personalize": ["1a9c7d4", "5df13a1"],
-        "privacy": ["437becc", "e6acc12", "fc5c17a"],
+        "privacy": ["437becc", "e6acc12", "fc5c17a", "4305556"],
         "navigation": ["f70356a", "50353cd", "345e7ef", "ea667c7", "d5603b3", "b249092", "4a78394", "ca26671", "dc619c9"],
         "host": ["7095065"],
         "feedback": ["fedf9c5"]
