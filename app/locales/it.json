@@ -130,6 +130,10 @@
             "title": "Il tuo X-Center ID",
             "description": "Verifica prima il vecchio account per conservare classi e lezioni quando colleghi X-Center ID."
         },
+        "webEntry": {
+            "title": "Meno download al primo accesso",
+            "description": "L’app web salva i progressi della guida e scarica i file per l’uso offline in gruppi."
+        },
         "local": {
             "title": "Una classe offline",
             "description": "Aggiungi materie, definisci l’orario e gestisci i compiti sul dispositivo anche senza accedere."
@@ -156,7 +160,7 @@
         },
         "recovery": {
             "title": "Recupera gli elementi eliminati",
-            "description": "Ripristina classi, materie, lezioni e compiti eliminati per errore senza perdere il lavoro salvato."
+            "description": "Elimina una materia dall’elenco e ripristina classi, materie, lezioni e compiti rimossi."
         },
         "progress": {
             "title": "Voti e presenze",

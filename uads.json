@@ -857,8 +857,8 @@
       "id": "UADS-SEC-104",
       "applicability": "required",
       "state": "blocked",
-      "evidence": [],
-      "reason": "Needs live user consent and access to platform and external authenticators."
+      "evidence": ["docs/TESTING.md"],
+      "reason": "Owner consent, web sign-in and the migrated account were verified. Platform and external authenticator enrollment, revocation and recovery require test hardware."
     },
     {
       "id": "UADS-SEC-105",
@@ -1003,7 +1003,7 @@
       "applicability": "required",
       "state": "blocked",
       "evidence": [],
-      "reason": "Requires a separately authorized protected migration source and restore exercise."
+      "reason": "One real migration and its class links were verified. Full reconciliation and a protected restore rehearsal still need an authorized source snapshot and isolated restore environment."
     },
     {
       "id": "UADS-DATA-104",

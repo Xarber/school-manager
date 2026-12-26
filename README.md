@@ -72,7 +72,7 @@ The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entrie
 | --- | --- | --- |
 | Daily work | Local class, shared subjects, assignments, notice replies, filters, timetable, personal planner and completion history | Offline recovery and account changes on devices |
 | Exams | Timetable suggestions, seat limits, early and restricted access, draws, swaps, cancellations, exclusions and reminders | Multi-device booking and notifications |
-| Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Real provider consent, hardware keys and full migration reconciliation |
+| Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Physical security keys, native sign-in and reconciliation of remaining accounts |
 | Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
 | Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
 | Conversations | Shared feeds, friend import and direct messages | Real friend consent and delivery between devices |

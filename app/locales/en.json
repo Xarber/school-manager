@@ -130,6 +130,10 @@
             "title": "Your X-Center ID",
             "description": "Verify your old account first to keep your classes and lessons when you link X-Center ID."
         },
+        "webEntry": {
+            "title": "Fewer downloads at first sign-in",
+            "description": "The web app saves the tour as you go and downloads its offline files in groups."
+        },
         "local": {
             "title": "An offline class",
             "description": "Add subjects, set up a timetable and track schoolwork on this device without signing in."
@@ -156,7 +160,7 @@
         },
         "recovery": {
             "title": "Recover deleted work",
-            "description": "Restore a class, subject, lesson or assignment if you remove it by mistake."
+            "description": "Delete a subject from the list and restore removed classes, subjects, lessons and assignments."
         },
         "progress": {
             "title": "Grades and attendance",
