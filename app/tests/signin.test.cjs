@@ -24,6 +24,7 @@ function client(os, result, values = new Map(), initial = null) {
         if (result?.offline) throw new TypeError("fetch failed at private location");
         const body = init.body && JSON.parse(init.body);
         calls.push({ url, headers: init.headers, body });
+        if (result?.reply && url.endsWith(result.path)) return result.reply();
         if (result?.blocked && url.endsWith(result.blocked)) {
             return Response.json({ code: result.code, error: "technical details" }, { status: 409 });
         }
@@ -115,6 +116,61 @@ test("web sign-in checks the cookie before saving, consumes state once and refus
     store.set(key, value.replace(server, "https://unrelated.test"));
     await assert.rejects(app.resumeLogin(save), /finishLogin/);
     assert.equal(saved.length, 1);
+});
+
+test("returning from migration signals progress once and never persists the legacy bearer", async () => {
+    const storage = new Map();
+    const release = Promise.withResolvers();
+    const app = client("web", { path: "/pickup", reply: () => release.promise }, storage);
+    await app.startXCenterLogin(server, assert.fail, { purpose: "migrate", token: "old-private-marker" });
+    assert.ok(![...storage.values()].join("").includes("old-private-marker"));
+    const updates = [];
+    const result = app.resumeLogin(() => updates.push("saved"), linking => updates.push(linking));
+    assert.deepEqual(updates, [true]);
+    assert.equal(await app.resumeLogin(assert.fail, assert.fail), false);
+    release.resolve(Response.json({ success: true, token: app.marker, userid: "one", persistent: true }));
+    assert.equal(await result, true);
+    assert.deepEqual(updates, [true, "saved"]);
+    assert.equal(app.calls.filter(call => call.url.endsWith("/pickup")).length, 1);
+});
+
+test("abandoned, throttled and interrupted browser returns stop without replaying the verifier", async () => {
+    for (const [status, code] of [[202, "interrupted"], [429, "rateLimit"], [503, "signInUnavailable"],
+        [400, "interrupted"], [0, "interrupted"]]) {
+        const app = client("web", { path: "/pickup", reply: () => {
+            if (!status) throw new TypeError("private transport details");
+            return new Response("html response with private details", { status });
+        } });
+        await app.startXCenterLogin(server, assert.fail);
+        const updates = [];
+        await assert.rejects(app.resumeLogin(assert.fail, value => updates.push(value)), { message: "accountSync." + code });
+        assert.deepEqual(updates, [false]);
+        assert.equal(await app.resumeLogin(assert.fail), false);
+        assert.equal(app.calls.length, 2);
+    }
+
+    const limited = client("web", { path: "/start", reply: () => new Response("", { status: 429 }) });
+    await assert.rejects(limited.startXCenterLogin(server, assert.fail), /rateLimit/);
+    assert.equal(limited.redirects.length, 0);
+});
+
+test("browser storage errors and invalid proofs stay local and contain no parser details", async () => {
+    const storage = new Map();
+    const app = client("web", {}, storage);
+    await app.startXCenterLogin(server, assert.fail);
+    const [key, proof] = [...storage][0];
+    for (const [raw, code] of [["invalid private state", "interrupted"], ["null", "finishLogin"],
+        [JSON.stringify({ ...JSON.parse(proof), expiresAt: 1 }), "interrupted"]]) {
+        storage.set(key, raw);
+        await assert.rejects(app.resumeLogin(assert.fail), { message: "accountSync." + code });
+        assert.equal(storage.size, 0);
+    }
+    assert.equal(app.calls.length, 1);
+    const denied = () => { throw new Error("storage details"); };
+    const blocked = client("web", {}, { get: denied, set: denied });
+    await assert.rejects(blocked.startXCenterLogin(server, assert.fail), /sessionFailed/);
+    await assert.rejects(blocked.resumeLogin(assert.fail), /sessionFailed/);
+    assert.deepEqual(blocked.redirects, []);
 });
 
 test("browser requests bind the HttpOnly cookie to the tab, reject redirects and expire only the correct session", async () => {

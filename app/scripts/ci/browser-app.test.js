@@ -30,6 +30,54 @@ test("the first sign-in works while the connection check is pending", async t =>
     }
 });
 
+test("a slow return shows one sign-in in progress until the session is saved", async t => {
+    const env = await lab(t, directory, { consent: true });
+    const page = await openPage(env.browser, mobile);
+    const release = Promise.withResolvers();
+    let pickups = 0;
+    await page.route(env.api + "/api/account/xcenter/pickup", async route => {
+        pickups++;
+        await release.promise;
+        await route.continue().catch(() => {});
+    });
+
+    await page.goto(env.site + "/welcome/account/login");
+    const signIn = button(page, "Continue with X-Center ID");
+    await signIn.click();
+    try {
+        await button(page, "Allow").click();
+        await text(page, en.accountSync.completing).waitFor();
+        assert.equal(await signIn.count(), 0);
+        assert.equal(await button(page, en.welcome.account.migration.entry).count(), 0);
+    } finally {
+        release.resolve();
+    }
+
+    await page.waitForURL(env.site + "/welcome/account/loggedin");
+    await button(page, en.commonActions.next).click();
+    await page.waitForURL(env.site + "/profile");
+    assert.equal(pickups, 1);
+    assert.deepEqual(env.events, ["exchange"]);
+});
+
+test("a throttled browser return offers a fresh attempt and keeps the response private", async t => {
+    const env = await lab(t, directory, { consent: true });
+    const page = await openPage(env.browser);
+    await page.route(env.api + "/api/account/xcenter/pickup", route => route.fulfill({
+        status: 429, body: "private details from the host", contentType: "text/html",
+    }), { times: 1 });
+
+    await page.goto(env.site + "/welcome/account/login");
+    const start = button(page, "Continue with X-Center ID");
+    await start.click();
+    await button(page, "Allow").click();
+    await text(page, en.accountSync.rateLimit).waitFor();
+    assert.doesNotMatch(await page.locator("body").innerText(), /private details/);
+    await start.click();
+    await button(page, "Allow").click();
+    await page.waitForURL(env.site + "/welcome/account/loggedin");
+});
+
 test("a rejected app credential after consent is distinct from cancelling the permission form", async t => {
     const env = await lab(t, directory, { consent: true });
     const page = await openPage(env.browser, mobile);

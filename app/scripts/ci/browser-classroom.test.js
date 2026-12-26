@@ -396,8 +396,20 @@ async function verifyOldMail(env, source, page) {
 }
 
 async function linkAndCheckLesson(env, source, page) {
+    const release = Promise.withResolvers();
+    await page.route(env.api + "/api/account/xcenter/pickup", async route => {
+        await release.promise;
+        await route.continue().catch(() => {});
+    }, { times: 1 });
     await button(page, "Continue with X-Center ID").click();
-    await button(page, "Allow").click();
+    try {
+        await button(page, "Allow").click();
+        await text(page, accountSync.transferring).waitFor();
+        assert.equal(await button(page, "Continue with X-Center ID").count(), 0);
+        assert.equal(await button(page, welcome.account.migration.entry).count(), 0);
+    } finally {
+        release.resolve();
+    }
     await page.waitForURL(env.site + "/welcome/account/loggedin");
     await button(page, commonActions.next).click();
     await page.waitForURL(env.site + "/profile");

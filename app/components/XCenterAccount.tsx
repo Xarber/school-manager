@@ -1,24 +1,24 @@
 import Loading from "@/components/Loading";
 import { isDesktop } from "@/utils/desktop";
 import { AccountOverview } from "@authnjs/expo/account-overview";
-import { useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { Platform, View } from "react-native";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
-import { useUserData } from "@/data/UserDataContext";
 import { DataManager } from "@/data/datamanager";
 import { dbpaths } from "@/data/db";
 import { endSession } from "@/utils/endSession";
 import { useManagedProfile } from "@/utils/useManagedProfile";
 import { iosBackendSignIn, resumeLogin, startXCenterLogin, xcenterClientId } from "@/utils/xcenterLogin";
 import { useAccountSync } from "./AccountSync";
-import { Action, Note } from "./SchoolControls";
+import { Action, Note, Row, Section } from "./SchoolControls";
 
-export default function XCenterAccount({ onSignedIn, migrate = false }: { onSignedIn?: () => void; migrate?: boolean }) {
+type Props = { onSignedIn?: () => void; migrate?: boolean; children?: ReactNode };
+
+export default function XCenterAccount({ onSignedIn, migrate = false, children }: Props) {
     const { serverPath: server, ready, refresh } = useNetworkContext();
     const account = useAccountData();
-    const user = useUserData();
     const { token, xcenter } = account.data;
     const legacy = migrate && !xcenter ? token : undefined;
     const { profile, summary, reauthorize, error, reload } = useManagedProfile();
@@ -29,6 +29,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
     const signInServer = proof && account.data.origin !== dbpaths.use ? "" : dbpaths.use;
     const sync = useAccountSync(!reauthorize && Boolean(profile));
     const [message, setMessage] = useState("");
+    const [returning, setReturning] = useState<"completing" | "transferring">();
     const [pending, setPending] = useState<Awaited<ReturnType<typeof startXCenterLogin>>>();
     const [finishing, setFinishing] = useState(false);
     const [desktopLogin, setDesktopLogin] = useState<AbortController>();
@@ -47,12 +48,18 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
             origin,
         });
         if (!saved) throw new Error(i18n.t("accountSync.sessionFailed"));
-        await user.load();
+        // The account watcher already loads this user's records. A second
+        // fetch here can delay navigation until a large class list arrives.
         onSignedIn?.();
     };
 
     const resume = useEffectEvent(() => {
-        if (onSignedIn) resumeLogin(saveSession).catch(cause => setMessage(cause.message));
+        if (!onSignedIn) return;
+        resumeLogin(saveSession, linking => setReturning(linking ? "transferring" : "completing"))
+            .catch(cause => {
+                setReturning(undefined);
+                setMessage(cause.message);
+            });
     });
     useEffect(() => { resume(); }, []);
 
@@ -64,6 +71,19 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
         }
     };
 
+    if (returning) {
+        return (
+            <Section>
+                <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={{ gap: 8 }}>
+                    <Row>
+                        <Loading />
+                        <View style={{ flex: 1 }}><Note strong>{i18n.t("accountSync." + returning)}</Note></View>
+                    </Row>
+                    <Note>{i18n.t("accountSync.stayHere")}</Note>
+                </View>
+            </Section>
+        );
+    }
     if (account.loading) return <Loading />;
     if (pending) {
         return (
@@ -126,6 +146,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false }: { onSign
             </>}
             {error && !reauthorize && <Note alert>{i18n.t("accountSync.profileFailed")}</Note>}
             {!!message && <Note alert>{message}</Note>}
+            {!xcenter && children}
         </View>
     );
 }

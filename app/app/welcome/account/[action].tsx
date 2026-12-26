@@ -133,11 +133,13 @@ export function LoggedInPage() {
     const router = useRouter();
     const account = useAccountData();
     const user = useUserData();
-    if (account.loading || user.loading) return <Loading />;
+    if (account.loading) return <Loading />;
     if (!account.data.xcenter) return <XCenterAccount />;
+    const info = user.data.userid === account.data.userid ? user.data.userInfo : null;
+    const name = [info?.name, info?.surname].filter(Boolean).join(" ");
     return (
         <Section title={i18n.t("welcome.account.auth.success.title")} icon="checkmark-circle-outline">
-            {!!user.data.name && <Note strong>{user.data.name}</Note>}
+            {!!name && <Note strong>{name}</Note>}
             <Action label={i18n.t("commonActions.next")} icon="arrow-forward-outline" primary
                 onPress={() => router.dismissTo("/(tabs)/profile")} />
         </Section>
@@ -193,11 +195,10 @@ export default function AccountScreen() {
                                     <Note>{i18n.t("welcome.account.migration.linkDescription")}</Note>
                                 </Section>
                             )}
-                            <XCenterAccount migrate={link} onSignedIn={onSignedIn} />
-                            {!account.data.xcenter && (
+                            <XCenterAccount migrate={link} onSignedIn={onSignedIn}>
                                 <Action icon="swap-horizontal-outline" onPress={() => router.replace("/welcome/account/migrate")}
                                     label={i18n.t(link ? "welcome.account.migration.verifyAgain" : "welcome.account.migration.entry")} />
-                            )}
+                            </XCenterAccount>
                         </>
                     )}
             </Page>

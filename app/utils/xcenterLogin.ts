@@ -15,7 +15,7 @@ const returnPath = "/welcome/account/login";
 let androidSignIn = false;
 const pendingKey = "schoolmanager.xcenter.pending";
 
-type Pending = { id: string; verifier: string; server: string; expiresAt: number };
+type Pending = { id: string; verifier: string; server: string; expiresAt: number; migrating?: boolean };
 type Proof = { token: string; purpose: "migrate" | "reauthorize" };
 type SaveSession = (token: string, userid: string, persistent: boolean, origin: string) => Promise<void>;
 
@@ -47,6 +47,7 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
         body: JSON.stringify({ challenge, returnUrl, migrate: proof?.purpose === "migrate", reauthorize: proof?.purpose === "reauthorize" }),
     }).catch(() => null);
     if (!response) throw new Error(i18n.t("accountSync.startFailed"));
+    if (response.status === 429) throw new Error(i18n.t("accountSync.rateLimit"));
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success || typeof result.browserUrl !== "string") {
         checkLoginReason(result?.code);
@@ -58,7 +59,12 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
     // own registration must keep the callback on that school's exact origin.
     const expected = server === school.api && dbpaths.clientId === school.clientId
         ? school.callback : server + "/api/account/callback";
-    const url = new URL(result.browserUrl);
+    let url: URL;
+    try {
+        url = new URL(result.browserUrl);
+    } catch {
+        throw new Error(i18n.t("accountSync.startFailed"));
+    }
     const matches = (name: string, value: string) =>
         url.searchParams.getAll(name).length === 1 && url.searchParams.get(name) === value;
     if (url.origin !== "https://id.xcenter.it" || url.pathname !== "/auth" || url.username || url.password || url.hash
@@ -66,7 +72,9 @@ async function begin(server: string, proof?: Proof, returnUrl?: string): Promise
         || !matches("state", result.id) || !matches("code_challenge_method", "S256")) {
         throw new Error(i18n.t("accountSync.finishLogin"));
     }
-    return { pending: { id: result.id, verifier, server, expiresAt: Date.now() + 600_000 }, url: url.href };
+    const pending = { id: result.id, verifier, server, expiresAt: Date.now() + 600_000,
+        migrating: proof?.purpose === "migrate" };
+    return { pending, url: url.href };
 }
 
 async function redeem(pending: Pending, save: SaveSession, signal?: AbortSignal) {
@@ -75,15 +83,21 @@ async function redeem(pending: Pending, save: SaveSession, signal?: AbortSignal)
         method: "POST", signal,
         headers: { "Content-Type": "application/json", ...getSessionMetadataHeaders() },
         body: JSON.stringify({ id: pending.id, verifier: pending.verifier }),
-    });
-    const result = await response.json();
-    if (response.ok && result.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
+    }).catch(() => null);
+    if (signal?.aborted) return true;
+    if (!response) throw new Error(i18n.t("accountSync.interrupted"));
+    if (response.status === 429) throw new Error(i18n.t("accountSync.rateLimit"));
+    const result = await response.json().catch(() => null);
+    if (response.ok && result?.success && typeof result.token === "string" && result.token && typeof result.userid === "string" && result.userid) {
         if (Platform.OS === "web" && !isDesktop) {
             if (!/^web\.[a-f0-9]{64}$/.test(result.token)) throw new Error(i18n.t("accountSync.sessionFailed"));
             // Check the HttpOnly cookie round trip before accepting a marker.
             const probe = await apiFetch(pending.server + "/api/account/xcenter/profile", {
                 headers: { Authorization: "Bearer " + result.token }, signal,
-            });
+            }).catch(() => null);
+            if (!probe) throw new Error(i18n.t("accountSync.interrupted"));
+            if (probe.status === 429) throw new Error(i18n.t("accountSync.rateLimit"));
+            if (probe.status >= 500) throw new Error(i18n.t("accountSync.signInUnavailable"));
             if (!probe.ok) throw new Error(i18n.t("accountSync.sessionFailed"));
         }
         if (!signal?.aborted) await save(result.token, result.userid, result.persistent === true, pending.server);
@@ -91,13 +105,20 @@ async function redeem(pending: Pending, save: SaveSession, signal?: AbortSignal)
     }
     if (response.status !== 202) {
         checkLoginReason(result?.code);
+        if (response.status >= 500) throw new Error(i18n.t("accountSync.signInUnavailable"));
+        if (!result) throw new Error(i18n.t("accountSync.interrupted"));
         throw new Error(i18n.t("accountSync.finishLogin"));
     }
+    // The browser is redirected only after the API stores the outcome. Back
+    // before consent can reopen this screen with an unapproved request.
+    // Only the desktop and native flows wait for a separate browser.
+    if (Platform.OS === "web" && !isDesktop) throw new Error(i18n.t("accountSync.interrupted"));
     return false;
 }
 
 async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal) {
-    if (pending.server !== dbpaths.use || !pending.server.startsWith("https://")
+    if (!pending || pending.server !== dbpaths.use || !pending.server.startsWith("https://")
+        || typeof pending.id !== "string" || typeof pending.verifier !== "string"
         || !/^[A-Za-z0-9_-]{20,100}$/.test(pending.id) || !/^[a-f0-9]{64}$/.test(pending.verifier)
         || !Number.isSafeInteger(pending.expiresAt) || pending.expiresAt > Date.now() + 600_000) {
         throw new Error(i18n.t("accountSync.finishLogin"));
@@ -107,7 +128,7 @@ async function pickup(pending: Pending, save: SaveSession, signal?: AbortSignal)
         if (await serializeSessionChange(() => redeem(pending, save, signal))) return;
         await new Promise(resolve => setTimeout(resolve, 1500));
     }
-    if (!signal?.aborted) throw new Error("Sign-in expired. Please try again.");
+    if (!signal?.aborted) throw new Error(i18n.t("accountSync.interrupted"));
 }
 
 export function iosBackendSignIn(server: string, save: SaveSession, proof?: Proof) {
@@ -130,7 +151,11 @@ export async function startXCenterLogin(server: string, save: SaveSession, proof
     if (Platform.OS === "web" && !isDesktop) {
         const returnUrl = window.location.origin + returnPath;
         const { pending, url } = await begin(server, proof, returnUrl);
-        window.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+        try {
+            window.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+        } catch {
+            throw new Error(i18n.t("accountSync.sessionFailed"));
+        }
         window.location.assign(url);
         return;
     }
@@ -165,7 +190,19 @@ export async function startXCenterLogin(server: string, save: SaveSession, proof
     }
 }
 
-export async function resumeLogin(save: SaveSession) {
+async function finishReturn(raw: string, save: SaveSession, onReturn?: (migrating: boolean) => void) {
+    let pending: Pending;
+    try {
+        pending = JSON.parse(raw);
+    } catch {
+        throw new Error(i18n.t("accountSync.interrupted"));
+    }
+    onReturn?.(pending?.migrating === true);
+    await pickup(pending, save);
+    return true;
+}
+
+export async function resumeLogin(save: SaveSession, onReturn?: (migrating: boolean) => void) {
     let raw: string | null;
     if (Platform.OS === "android") {
         if (androidSignIn) return false;
@@ -176,16 +213,18 @@ export async function resumeLogin(save: SaveSession) {
             raw = await SecureStore.getItemAsync(pendingKey);
             if (!raw) return false;
             await SecureStore.deleteItemAsync(pendingKey);
-            await pickup(JSON.parse(raw), save);
-            return true;
+            return await finishReturn(raw, save, onReturn);
         } finally {
             androidSignIn = false;
         }
     }
     if (isDesktop || Platform.OS !== "web" || typeof window === "undefined") return false;
-    raw = window.sessionStorage.getItem(pendingKey);
-    if (!raw) return false;
-    window.sessionStorage.removeItem(pendingKey);
-    await pickup(JSON.parse(raw), save);
-    return true;
+    try {
+        raw = window.sessionStorage.getItem(pendingKey);
+        if (!raw) return false;
+        window.sessionStorage.removeItem(pendingKey);
+    } catch {
+        throw new Error(i18n.t("accountSync.sessionFailed"));
+    }
+    return finishReturn(raw, save, onReturn);
 }
