@@ -1085,3 +1085,43 @@ test("saved themes follow one account and never appear as an escape from a locke
     await button(second, "Saved appearance Cinema").waitFor({ state: "hidden" });
     await button(second, "App Theme Dark").waitFor();
 });
+
+test("the keyboard calendar separates focus from selection and keeps one tab stop", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    await page.goto(site + "/calendar?day=2028-01-31");
+    const month = page.getByRole("grid");
+    const cursor = month.locator('button[tabindex="0"]');
+    const chosen = month.locator('td[aria-selected="true"] time');
+    const position = () => cursor.locator("time").getAttribute("datetime");
+    await month.getByRole("columnheader", { name: "Monday" }).waitFor();
+    assert.equal(await position(), "2028-01-31");
+    await cursor.focus();
+    await page.keyboard.press("PageDown");
+    assert.equal(await position(), "2028-02-29");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await position(), "2028-03-01");
+    assert.equal(await chosen.count(), 0);
+    await page.keyboard.press("Home");
+    assert.equal(await position(), "2028-02-28");
+    await page.keyboard.press("Enter");
+    assert.equal(await chosen.getAttribute("datetime"), "2028-02-28");
+    await page.keyboard.press("End");
+    assert.equal(await position(), "2028-03-05");
+    await page.keyboard.press("Space");
+    assert.equal(await chosen.getAttribute("datetime"), "2028-03-05");
+    assert.equal(await month.getByRole("button").count(), 35);
+    await accessibility(page, "Keyboard calendar");
+
+    const next = button(page, en.monthGrid.next);
+    await next.click();
+    assert.ok(await next.evaluate(element => element === document.activeElement));
+    await button(page, en.monthGrid.previous).click();
+    assert.equal(await chosen.getAttribute("datetime"), "2028-03-05");
+    await button(page, en.agenda.today).click();
+    await month.locator('td[aria-selected="true"] button[aria-current="date"]').waitFor();
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await layout(page, "Small calendar");
+    await accessibility(page, "Small dark calendar");
+});

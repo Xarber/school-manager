@@ -2683,5 +2683,10 @@
         "duplicate": "Esiste già un tema con questo nome.",
         "invalid": "Scegli un altro nome per questo tema.",
         "damaged": "Non riesco a leggere i temi salvati. Sono rimasti invariati."
+    },
+    "monthGrid": {
+        "previous": "Mese precedente",
+        "next": "Mese successivo",
+        "help": "Usa le frecce per spostarti. Pagina su e Pagina giù cambiano mese. Premi Invio per scegliere un giorno."
     }
 }

@@ -2683,5 +2683,10 @@
         "duplicate": "A theme already has that name.",
         "invalid": "Choose another name for this theme.",
         "damaged": "These saved themes couldn’t be read. They haven’t been changed."
+    },
+    "monthGrid": {
+        "previous": "Previous month",
+        "next": "Next month",
+        "help": "Use the arrow keys to move. Page Up and Page Down change month. Press Enter to select a day."
     }
 }

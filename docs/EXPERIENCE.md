@@ -146,6 +146,10 @@ From Registry → Schedule, choose **Plan the week**. Add a standard period and 
 
 To change an already scheduled class, open that period in Schedule. This preserves subject combinations and avoids moving existing lessons when you change the template. The same screen works offline for a personal class. Shared timetables are editable by the class teachers when the server supports weekly templates. Each scheduled exam keeps its own reservations and times.
 
+### Navigating a month
+
+The agenda and exam calendar share Monday-first weeks, local dates and markers. On web and desktop there is one keyboard stop in the grid. The arrow keys move one day or one week, Home and End reach Monday and Sunday, Page Up and Page Down move by a month and Shift moves by a year with those keys. Enter and Space select the focused day. The month buttons and horizontal swipe also work on touch screens. A date announces its type of work or availability without exposing assignment titles. The native calendar keeps its system touch behavior and uses the same markings.
+
 ### Exam seat calendar
 
 Open a scheduled exam from Registry or the calendar. The month opens at your reservation or the first open time. Marked days have exam times, with the selected day's availability shown below or alongside the calendar. Use Previous date and Next date to skip to an exam day, including across months. A free place is a blank outlined card. A single blank card with “No seat limit” represents unlimited places.
