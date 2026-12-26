@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Regression checks for the disposable simulator and emulator controller."""
 # SPDX-License-Identifier: AGPL-3.0-only
+from pathlib import Path
+import plistlib
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 
-from device_previews import choose_simulator, coordinates, validate_runner
+from device_previews import apple, choose_simulator, coordinates, installed_app, validate_runner
 
 
 class PreviewTests(unittest.TestCase):
@@ -21,6 +26,49 @@ class PreviewTests(unittest.TestCase):
                 validate_runner({**env, key: ""}, "iphone")
         with self.assertRaises(RuntimeError):
             validate_runner(env, "other")
+
+    def test_timed_out_install_requires_an_exact_simulator_bundle(self):
+        with TemporaryDirectory() as output:
+            bundle = Path(output)
+            installed = bundle / "installed"
+            installed.mkdir()
+            (bundle / "main.jsbundle").write_bytes(b"preview")
+
+            def simctl(action, *args, timeout):
+                if action == "install":
+                    self.assertGreater(timeout, 120)
+                    raise subprocess.TimeoutExpired(action, timeout)
+                self.assertEqual((action, *args), ("get_app_container", "device", "com.xarber.schoolmanager", "app"))
+                return str(installed).encode()
+
+            info = {"CFBundleIdentifier": "com.xarber.schoolmanager", "CFBundleSupportedPlatforms": ["iPhoneSimulator"]}
+            (installed / "Info.plist").write_bytes(plistlib.dumps(info))
+            for invalid in (None, b"expired"):
+                if invalid:
+                    (installed / "main.jsbundle").write_bytes(invalid)
+                with self.assertRaisesRegex(RuntimeError, "embedded bundle"):
+                    installed_app(simctl, "device", bundle)
+            (installed / "main.jsbundle").write_bytes(b"preview")
+            installed_app(simctl, "device", bundle)
+            info["CFBundleSupportedPlatforms"] = ["iPhoneOS"]
+            (installed / "Info.plist").write_bytes(plistlib.dumps(info))
+            with self.assertRaisesRegex(RuntimeError, "Unexpected simulator"):
+                installed_app(simctl, "device", bundle)
+
+    def test_shutdown_timeout_preserves_initial_failure(self):
+        def simulate(_, tool, action, *args, **kwargs):
+            self.assertEqual(tool, "simctl")
+            if action == "list":
+                return b'{"devices":{"test.iOS-26":[{"isAvailable":true,"name":"iPhone","udid":"test"}]}}'
+            if action == "bootstatus":
+                return b""
+            if action == "shutdown":
+                raise subprocess.TimeoutExpired(action, 90)
+            raise RuntimeError("installation failed")
+
+        with patch("device_previews.run", simulate):
+            with self.assertRaisesRegex(RuntimeError, "installation failed"):
+                apple("iphone", Path("test.app"))
 
     def test_available_runtime_and_device_family(self):
         devices = {

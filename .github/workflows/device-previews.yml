@@ -21,7 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa"]' || format('["{0}"]', inputs.target)) }}
-    runs-on: ${{ matrix.target == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
+    # Use a second supported runtime for the simulator exercise. The
+    # established release workflow still builds its packages on xcode-27.
+    runs-on: ${{ matrix.target == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false
@@ -92,7 +94,8 @@ jobs:
             -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY=-
+          codesign --verify --deep --strict "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
       - name: iPhone Simulator
         if: steps.ios.outcome == 'success'
         run: python3 -B ../scripts/device_previews.py iphone "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"

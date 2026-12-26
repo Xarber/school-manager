@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from __future__ import annotations
 
+import filecmp
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import sys
@@ -80,6 +82,28 @@ def choose_simulator(devices, product):
     raise RuntimeError(f"No installed iOS runtime with {product} support")
 
 
+def installed_app(simctl, uid, bundle):
+    # On a cold runner installd can outlive the client waiting for it.
+    # Check the result before attempting to open a partially copied app.
+    print("Installing simulator app", flush=True)
+    try:
+        simctl("install", uid, bundle, timeout=360)
+    except subprocess.TimeoutExpired:
+        print("Install timed out. Checking whether the package was committed.", flush=True)
+    location = simctl("get_app_container", uid, PACKAGE, "app", timeout=60).decode().strip()
+    if not location or not Path(location).is_absolute():
+        raise RuntimeError("The simulator did not register the application")
+    installed = Path(location)
+    with (installed / "Info.plist").open("rb") as file:
+        info = plistlib.load(file)
+    if info.get("CFBundleIdentifier") != PACKAGE or info.get("CFBundleSupportedPlatforms") != ["iPhoneSimulator"]:
+        raise RuntimeError("Unexpected simulator application")
+    js = installed / "main.jsbundle"
+    if not js.is_file() or not filecmp.cmp(js, bundle / js.name, shallow=False):
+        raise RuntimeError("The simulator did not install the embedded bundle")
+    print("Verified installed simulator app and embedded bundle", flush=True)
+
+
 def apple(device, bundle):
     def simctl(*args, **kwargs):
         return run("xcrun", "simctl", *args, **kwargs)
@@ -87,15 +111,25 @@ def apple(device, bundle):
     installed = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
     item = choose_simulator(installed, DEVICES[device])
     uid = item["udid"]
-    print("Simulator:", item["name"], uid, flush=True)
-    simctl("bootstatus", uid, "-b", timeout=240)
+    runtime = next(name for name, devices in installed.items() if item in devices)
+    print("Simulator:", runtime, item["name"], uid, flush=True)
     try:
-        simctl("install", uid, bundle)
+        simctl("bootstatus", uid, "-b", timeout=360)
+        installed_app(simctl, uid, bundle)
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
         simctl("launch", uid, PACKAGE)
-        collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+        print("Waiting for the preview to save its captures", flush=True)
+        try:
+            collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+        except Exception:
+            print("Images written before failure:", len(list(directory.glob("tour-*.png"))), flush=True)
+            raise
     finally:
-        simctl("shutdown", uid, required=False)
+        # A failed shutdown must never mask the actual installation error.
+        try:
+            simctl("shutdown", uid, timeout=90)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print("Simulator cleanup warning:", error, file=sys.stderr)
 
 
 def coordinates(node):
