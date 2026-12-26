@@ -1,5 +1,7 @@
 const crypto = require('node:crypto');
-const { create, requireValue, RequestError } = require('./records');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const { create, replace, requireValue, RequestError } = require('./records');
 const { readPrivate } = require('./privateData');
 const { hash } = require('./xcenter');
 
@@ -14,6 +16,11 @@ function fileType(bytes) {
     if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
     if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
     return null;
+}
+
+// Preserve the older app's MP4 format without expanding the document picker.
+function oldFileType(bytes) {
+    return bytes.length > 12 && bytes.subarray(4, 8).toString() === 'ftyp' ? 'video/mp4' : fileType(bytes);
 }
 
 async function fileStore(service) {
@@ -93,4 +100,31 @@ async function publishFile(service, collection, id, bytes, fields, authorize) {
     }
 }
 
-module.exports = { fileType, safeName, fileStore, publishFile };
+async function sendFile(service, resource, res) {
+    requireValue(resource.data.type === 'file' && !resource.data.removing, 404);
+    const file = await (await fileStore(service)).download(resource.data.fileId);
+    requireValue(file.ok && file.body, 404);
+    res.set('Cache-Control', 'private, no-store');
+    res.set('Content-Type', resource.data.mimetype);
+    res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.attachment(safeName(resource.data.name));
+    await pipeline(Readable.fromWeb(file.body), res);
+}
+
+async function removeResource(service, collection, resource, revision) {
+    const expected = resource.data.removing ? resource.data.previousRevision : resource.revision;
+    requireValue(revision === expected, 409, 'This resource changed. Reload before removing it.');
+    if (resource.data.type === 'file') {
+        // Keep the pointer for an idempotent retry if storage is interrupted.
+        if (!resource.data.removing) resource = await replace(service, collection, resource, {
+            ...resource.data, removing: true, previousRevision: resource.revision,
+        });
+        const files = await fileStore(service);
+        await files.delete(resource.data.fileId).catch(error => {
+            if (error.status !== 404) throw error;
+        });
+    }
+    await service.records.delete(collection, resource.id, { revision: resource.revision });
+}
+
+module.exports = { fileType, oldFileType, safeName, fileStore, publishFile, sendFile, removeResource };

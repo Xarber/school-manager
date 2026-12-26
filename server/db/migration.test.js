@@ -69,7 +69,7 @@ async function start(t) {
         async revoke() { log.revoked++; },
     };
     const app = createApp({
-        identity: { serviceRecords: async () => service.records, userClient: async () => client, oidc: async () => issuer },
+        identity: { serviceRecords: async () => service.records, serviceFiles: async () => service.files, userClient: async () => client, oidc: async () => issuer },
         sendMail: async message => log.mail.push(message),
     });
     const server = app.listen(0, '127.0.0.1');
@@ -77,12 +77,13 @@ async function start(t) {
     await once(server, 'listening');
     const base = 'http://127.0.0.1:' + server.address().port + '/api/';
     const call = async (path, body = {}, status = 200, headers = {}) => {
+        const form = body instanceof FormData;
         const response = await fetch(base + path, { method: body === null ? 'GET' : 'POST',
-            body: body === null ? undefined : JSON.stringify(body), redirect: 'manual',
-            headers: { 'Content-Type': 'application/json', ...headers } });
+            body: body === null ? undefined : form ? body : JSON.stringify(body), redirect: 'manual',
+            headers: form ? headers : { 'Content-Type': 'application/json', ...headers } });
         const text = await response.text();
         assert.equal(response.status, status, path + ' returned ' + response.status + ' ' + text.slice(0, 100));
-        return { headers: response.headers, ...(text.startsWith('{') ? JSON.parse(text) : {}) };
+        return { headers: response.headers, ...(text.startsWith('{') ? JSON.parse(text) : { text }) };
     };
     const begin = async (headers = {}, migrate = false, returnUrl = undefined) => {
         const verifier = opaque();
@@ -514,4 +515,92 @@ test('a paired web preview can return to its own port without authorizing other 
     assert.notEqual(next, old);
     await call(action, body, 200, { ...local, 'X-School-Preview': next });
     await past.close();
+});
+
+test('parallel rollout refuses a missing or disk-only legacy file and serves new uploads from X-Center ID', async t => {
+    const { File } = require('./models/File');
+    const { checkSourceFiles } = require('./legacyFiles');
+    const { importFile } = require('./importClasses');
+    const { createHash } = require('node:crypto');
+    const { existsSync } = require('node:fs');
+    const path = require('node:path');
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    process.env.ALLOW_UPLOADS = 'true';
+    t.after(() => {
+        delete process.env.LEGACY_ROLLOUT;
+        delete process.env.ALLOW_UPLOADS;
+    });
+
+    const email = 'attachments@example.test';
+    const { info, group } = await sourceRecords(t, email);
+    const { call, service, log } = await start(t);
+    await checkSourceFiles();
+    const previous = await File.create({
+        name: 'Geometry.pdf', mimetype: 'application/pdf', size: 12, author: info._id,
+        addedAt: new Date().toISOString(), editedAt: Date.now(),
+    });
+    await assert.rejects(checkSourceFiles(), /upload/);
+    await previous.deleteOne();
+    await Class.updateOne({ _id: group.id }, { $push: { files: previous.id } });
+    await assert.rejects(checkSourceFiles(), /reference/);
+    await Class.updateOne({ _id: group.id }, { $set: { files: [] } });
+    await checkSourceFiles();
+
+    await call('auth/send', { email });
+    const code = log.mail[0].text.match(/\b\d{6}\b/)[0];
+    const login = await call('auth/verify', { email, code });
+    const proof = { Authorization: 'Bearer ' + login.token };
+    const contents = '%PDF-1.7 practice';
+    const upload = (bytes, status) => {
+        const form = new FormData();
+        form.set('classid', group.id);
+        form.set('file', new Blob([bytes], { type: 'application/pdf' }), 'practice.pdf');
+        return call('upload/add', form, status, proof);
+    };
+    let stored;
+    service.files = {
+        transfers: { start: async () => ({ id: 'temporary' }) },
+        async uploadChunks({ size }, read) {
+            stored = Buffer.from(read(0, size), 'base64');
+            return { id: 'resource' };
+        },
+        async get(id) {
+            return { id, size: stored.length, sha256: createHash('sha256').update(stored).digest('hex') };
+        },
+        async download(id) {
+            assert.equal(id, 'resource');
+            return new Response(stored);
+        },
+        async delete(id) {
+            assert.equal(id, 'resource');
+            stored = null;
+        },
+    };
+    await upload(contents, 403);
+    await Class.updateOne({ _id: group.id }, { $set: { teachers: [info.id], students: [] } });
+    await upload('plain text', 400);
+    assert.equal(stored, undefined);
+    const { data: fileid } = await upload(contents, 200);
+    const reference = { classid: group.id, fileid };
+    const source = JSON.parse(JSON.stringify(await File.findById(fileid)));
+    assert.equal(source.xcenter, true);
+    assert.equal(existsSync(path.join(__dirname, 'files', fileid)), false);
+    await checkSourceFiles();
+    const file = await call('upload/get', reference, 200, proof);
+    assert.equal(file.text, contents);
+    assert.equal(file.headers.get('cache-control'), 'private, no-store');
+    assert.match(file.headers.get('content-disposition'), /attachment/);
+    const destination = { _id: group.id };
+    await importFile(service, destination, source, null);
+    await assert.rejects(importFile(service, destination, { ...source, sha256: 'changed' }, null), { status: 409 });
+    await assert.rejects(importFile(service, destination, { ...source, size: 1 }, null), { status: 409 });
+    await Class.updateOne({ _id: group.id }, { $set: { teachers: [] } });
+    await call('upload/get', reference, 403, proof);
+    await call('upload/delete', reference, 403, proof);
+    await Class.updateOne({ _id: group.id }, { $set: { teachers: [info.id] } });
+    await call('upload/delete', reference, 200, proof);
+    assert.equal(stored, null);
+    assert.equal(await File.findById(fileid), null);
+    assert.deepEqual((await Class.findById(group.id)).files, []);
+    await assert.rejects(importFile(service, destination, source, null), { status: 409 });
 });

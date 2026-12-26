@@ -7,6 +7,9 @@ const path = require('path');
 const { UserInfo } = require('../../models/User');
 const { Class } = require('../../models/Class');
 const { File } = require('../../models/File');
+const { parallel } = require('../../legacyRollout');
+const { RequestError } = require('../../records');
+const { saveAttachment, downloadAttachment, deleteAttachment } = require('../../legacyFiles');
 const paths = require('../paths.js');
 
 const router = express.Router();
@@ -78,12 +81,16 @@ router.post(paths.dbGet, async (req, res) => {
       return res.status(403).json({ error: req.t('errors.file_access_denied') });
     }
 
+    if (fileData.xcenter) return await downloadAttachment(req, member.classData, fileData, res);
+
     const filePath = path.join(FILES_DIRECTORY, fileData._id.toString());
     await fsp.access(filePath, fs.constants.R_OK);
     res.setHeader('Content-Type', fileData.mimetype);
     res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName(fileData.name)}"`);
     fs.createReadStream(filePath).on('error', error => res.destroy(error)).pipe(res);
-  } catch {
+  } catch (error) {
+    if (res.headersSent) return res.destroy();
+    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
     res.status(500).json({ error: req.t('errors.request_responses.fail.get_file') });
   }
 });
@@ -98,8 +105,8 @@ router.post(paths.dbCreate, upload.single('file'), async (req, res) => {
     if (!file) return res.status(400).json({ error: req.t('errors.file_not_found') });
     if (!ALLOWED_TYPES.has(file.mimetype)) return res.status(400).json({ error: 'This file type is not allowed.' });
 
-    const doc = await File.create({
-      name: safeDownloadName(file.originalname),
+    const doc = new File({
+      name: safeDownloadName(file.originalname).slice(0, 50),
       mimetype: file.mimetype,
       size: file.size,
       author: member.userInfo._id,
@@ -107,6 +114,12 @@ router.post(paths.dbCreate, upload.single('file'), async (req, res) => {
       editedAt: Date.now(),
     });
 
+    if (parallel()) {
+      await saveAttachment(req, member.classData, doc);
+      return res.json({ success: true, data: doc._id });
+    }
+
+    await doc.save();
     try {
       await fsp.mkdir(FILES_DIRECTORY, { recursive: true });
       await fsp.writeFile(path.join(FILES_DIRECTORY, doc._id.toString()), file.buffer, { flag: 'wx' });
@@ -118,7 +131,8 @@ router.post(paths.dbCreate, upload.single('file'), async (req, res) => {
     }
 
     return res.json({ success: true, data: doc._id });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
     return res.status(500).json({ error: req.t('errors.request_responses.fail.create_file') });
   }
 });
@@ -137,14 +151,16 @@ router.post(paths.dbDelete, async (req, res) => {
       return res.status(403).json({ error: req.t('errors.file_access_denied') });
     }
 
-    const filePath = path.join(FILES_DIRECTORY, fileData._id.toString());
-    await fsp.unlink(filePath).catch(error => {
-      if (error.code !== 'ENOENT') throw error;
-    });
-    await Promise.all([
-      File.deleteOne({ _id: fileData._id }),
-      Class.updateOne({ _id: member.classData._id }, { $pull: { files: fileData._id } }),
-    ]);
+    if (fileData.xcenter) {
+      await deleteAttachment(req, member.classData, fileData);
+    } else {
+      const filePath = path.join(FILES_DIRECTORY, fileData._id.toString());
+      await fsp.unlink(filePath).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+    }
+    await Class.updateOne({ _id: member.classData._id }, { $pull: { files: fileData._id } });
+    await File.deleteOne({ _id: fileData._id });
 
     return res.json({ success: true });
   } catch {

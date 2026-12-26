@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { publishFile, fileType } = require('./resourceFiles');
+const { publishFile, oldFileType } = require('./resourceFiles');
+const { verifyFile } = require('./legacyFiles');
 const { Class } = require('./models/Class');
 const { UserInfo } = require('./models/User');
 const { Lesson } = require('./models/Lesson');
@@ -29,17 +30,20 @@ async function byIds(Model, ids) {
 // after its dependencies exist. Retrying never overwrites newer versions.
 async function importFile(service, cls, file, directory) {
     const collection = 'resources-' + cls._id;
-    if (await readPrivate(service, collection, file._id)) return;
     requireValue(/^[a-f0-9]{24}$/.test(file._id), 409, 'Invalid legacy file reference.');
+    const saved = await readPrivate(service, collection, file._id);
+    if (saved || file.xcenter) {
+        verifyFile(saved, file);
+        requireValue(!saved.data.removing, 409, 'Finish removing this file before importing the class.');
+        return;
+    }
     const source = path.join(directory, file._id);
     const stat = await fs.lstat(source).catch(() => null);
     requireValue(stat?.isFile() && stat.size === file.size && file.size > 0 && file.size <= 50 * 1024 * 1024,
         409, 'Recover the original class file and retry the import.');
     const bytes = await fs.readFile(source);
     requireValue(bytes.length === file.size, 409, 'Legacy file size differs from the original.');
-    // Preserve legacy MP4 attachments, while new uploads remain documents and images.
-    const mp4 = bytes.length > 12 && bytes.subarray(4, 8).toString() === 'ftyp';
-    const mimetype = mp4 ? 'video/mp4' : fileType(bytes);
+    const mimetype = oldFileType(bytes);
     requireValue(mimetype && mimetype === file.mimetype, 409, 'Check the original file format before importing.');
     await publishFile(service, collection, file._id, bytes, {
         title: file.name, name: file.name, mimetype, addedAt: file.addedAt, migrated: true,

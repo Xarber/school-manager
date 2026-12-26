@@ -1,13 +1,12 @@
 const express = require('express');
 const multer = require('multer');
 const crypto = require('node:crypto');
-const { Readable } = require('node:stream');
 const { membership } = require('../classAccess');
 const { schoolAccess } = require('../schoolAccess');
-const { requireValue, text, endpoint, ensure, get, replace } = require('../records');
+const { requireValue, text, endpoint, ensure, get } = require('../records');
 const { limit: rateLimit } = require('../middleware/limits');
 const { documentText } = require('../pdfText');
-const { fileStore, safeName, fileType, publishFile } = require('../resourceFiles');
+const { fileStore, fileType, publishFile, sendFile, removeResource } = require('../resourceFiles');
 const { hash } = require('../xcenter');
 
 const router = express.Router();
@@ -89,15 +88,7 @@ router.post('/text', rateLimit(6, 60_000, req => req.provider?.principal?.id || 
 const download = endpoint(async (req, res) => {
     const collection = await scope(req, req.params);
     const resource = await get(req.provider.service, collection, req.params.id);
-    requireValue(resource.data.type === 'file' && !resource.data.removing, 404);
-    const file = await (await fileStore(req.provider.service)).download(resource.data.fileId);
-    requireValue(file.ok && file.body, 404);
-    res.set('Cache-Control', 'private, no-store');
-    res.set('Content-Type', resource.data.mimetype);
-    res.set('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.attachment(safeName(resource.data.name));
-    const { pipeline } = require('node:stream/promises');
-    await pipeline(Readable.fromWeb(file.body), res);
+    await sendFile(req.provider.service, resource, res);
 });
 router.get('/:classid/:id/download', download);
 router.get('/school/:schoolId/:id/download', download);
@@ -105,20 +96,8 @@ router.get('/school/:schoolId/:id/download', download);
 router.post('/delete', endpoint(async req => {
     const collection = await scope(req, req.body, true);
     const { service } = req.provider;
-    let resource = await get(service, collection, req.body.id);
-    const revision = resource.data.removing ? resource.data.previousRevision : resource.revision;
-    requireValue(req.body.revision === revision, 409, 'This resource changed. Reload before removing it.');
-    if (resource.data.type === 'file') {
-        // Keep the pointer for an idempotent retry if storage is interrupted.
-        if (!resource.data.removing) resource = await replace(service, collection, resource, {
-            ...resource.data, removing: true, previousRevision: resource.revision,
-        });
-        const files = await fileStore(req.provider.service);
-        await files.delete(resource.data.fileId).catch(error => {
-            if (error.status !== 404) throw error;
-        });
-    }
-    await service.records.delete(collection, resource.id, { revision: resource.revision });
+    const resource = await get(service, collection, req.body.id);
+    await removeResource(service, collection, resource, req.body.revision);
 }));
 
 router.use((error, req, res, next) => {

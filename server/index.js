@@ -30,7 +30,8 @@ const paths = require('./db/routes/paths.js');
 const auth = require("./db/middleware/auth");
 const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
-const { legacyWrite } = require('./db/legacyRollout');
+const { legacyWrite, parallel } = require('./db/legacyRollout');
+const { checkSourceFiles } = require('./db/legacyFiles');
 const { fromPreview, approvePreview } = require('./db/previewAccess');
 const { checkRollout, sourceRevision } = require('./db/accountEndpoints');
 const debugTest = require("./db/middleware/test");
@@ -223,6 +224,7 @@ async function startServer() {
     const app = createApp();
     await checkRollout(process.env, app.locals.identity);
     await connectDB();
+    if (parallel()) await checkSourceFiles();
     return app.listen(paths.dbPort, () => {
         console.warn(`Server is running on port ${paths.dbPort}.`);
     });
