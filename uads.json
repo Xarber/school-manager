@@ -352,8 +352,21 @@
     {
       "id": "UADS-ARCH-013",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ARCHITECTURE.md",
+        "app/data/shortcuts.ts",
+        "app/tests/activities.test.cjs",
+        "app/components/DeviceShortcuts.native.tsx",
+        "app/components/DeviceShortcuts.tsx"
+      ],
+      "proof": {
+        "revision": "16947c5c2cc33cf08fbecffbc48ad2d669f9fab3",
+        "measuredAt": "2026-12-26T05:50:23Z",
+        "platform": "macOS and the testing branch",
+        "method": "Review of the host route registry and platform adapters, six focused activity tests, ESLint and client type checking",
+        "scope": "The versioned built-in registry validates enabled owners, capabilities, named destinations and source-specific events. Previous or unknown actions cannot supply an arbitrary URL. No untrusted code is loaded."
+      }
     },
     {
       "id": "UADS-DIST-014",
@@ -1322,17 +1335,17 @@
         "scripts/android_guest.py",
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51899195337"
+        "https://github.com/Xarber/school-manager/actions/runs/51902498797"
       ],
-      "reason": "First display and frame times above the targets on this emulator. Verify on representative hardware including peak memory and navigation.",
       "proof": {
-        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
-        "measuredAt": "2026-12-26T05:14:20Z",
+        "measuredAt": "2026-12-26T05:41:58Z",
+        "revision": "8058e1ecb73926dfbb144b5b0ecfeeb2f6396d69",
+        "run": 51902498797,
         "platform": "Android API 35 x86_64 Pixel 7 emulator with software rendering",
         "method": "Regular guest app in release mode, ActivityManager TotalTime and sampled dumpsys gfxinfo and meminfo",
-        "run": 51899195337,
-        "scope": "First display 3271 ms, cold reopen 1785 ms. Median frame times 100.57–136.75 ms. Observed PSS 138.25–141.57 MiB."
-      }
+        "scope": "First display 2166 ms, cold reopen 1680 ms. Median frame times 91.16–116.82 ms. Observed PSS 139.31–166.23 MiB."
+      },
+      "reason": "Frame times exceeded the target on this emulator. The prior 3271 ms startup miss did not recur. Check hardware, peak memory and navigation separately."
     },
     {
       "id": "UADS-QA-105",
