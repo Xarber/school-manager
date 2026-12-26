@@ -53,15 +53,47 @@ function validateSlots(input, lesson, students, priority = [], previous) {
     return schedule;
 }
 
-function visibleSchedule(record, studentId, teacher, lesson, group) {
+function candidates(state) {
+    if (state.phase === 'priority') return state.first;
+    return state.phase === 'general' ? state.waiting : [];
+}
+
+// A teacher may spend several minutes reviewing proposed changes. Check the
+// inputs used to prepare them before replacing the schedule in one write.
+function checkPreview(request, previous, next, item, root) {
+    const action = z.enum(['fill', 'swap', 'clear', 'reschedule']).parse(request.review);
+    requireValue(previous && request.classRevision === root.revision && request.lessonRevision === item.revision,
+        409, 'The class or exam changed. Review the bookings again.');
+    const now = Date.now();
+    const held = dates => new Map(dates.flatMap(slot => slot.students.map(id => [id, slot.day])));
+    const before = held(previous.dates);
+    const after = held(next.dates);
+    const eligible = new Set(candidates(phaseFor(previous, item.data, root.data, now)));
+
+    for (const id of new Set([...before.keys(), ...after.keys()])) {
+        const from = before.get(id);
+        const to = after.get(id);
+        if (from === to) continue;
+        requireValue((!from || Date.parse(from) > now) && (!to || Date.parse(to) > now),
+            409, 'An exam has already started.');
+        if (action === 'fill') requireValue(!from && eligible.has(id), 409, 'Review the remaining places.');
+        else if (action === 'clear') requireValue(from && !to, 409);
+        else requireValue(from && to, 409);
+    }
+}
+
+function visibleSchedule(record, studentId, teacher, item, root) {
     const { data } = record;
-    const state = phaseFor(data, lesson, group);
+    const state = phaseFor(data, item.data, root.data);
     const { phase, next, eligible, waiting } = state;
     if (teacher) {
         const { coordinator, ...schedule } = data;
-        return { ...schedule, _revision: record.revision, phase, next, total: eligible.length, awaiting: waiting.length };
+        return {
+            ...schedule, _revision: record.revision, phase, next, total: eligible.length, awaiting: waiting.length,
+            classRevision: root.revision, lessonRevision: item.revision, fillCandidates: candidates(state),
+        };
     }
-    const allowed = mayBook(state, studentId, group);
+    const allowed = mayBook(state, studentId, root.data);
     return {
         _id: data._id, _revision: record.revision, lock: data.lock, allowed, next: allowed ? undefined : next,
         exclude: data.exclude.includes(studentId) ? [studentId] : [],
@@ -80,7 +112,7 @@ router.post('/get', endpoint(async req => {
         return { data: { dates: [], lock: false, exclude: [], _revision: record?.revision || 0, allowed: false } };
     }
     return {
-        data: visibleSchedule(record, req.user.userinfo_id, teacher, item.data, root.data),
+        data: visibleSchedule(record, req.user.userinfo_id, teacher, item, root),
         onlineOnly: teacher || needsLiveAccess(item.data),
     };
 }));
@@ -93,6 +125,7 @@ router.post('/add', endpoint(async req => {
         409, 'Bookings have changed. Reload the exam.');
     const previous = prior?.data.archived ? undefined : prior?.data;
     const schedule = validateSlots(req.body, item.data, root.data.students, root.data.priorityStudents, previous);
+    if (req.body.review !== undefined) checkPreview(req.body, previous, schedule, item, root);
     if (schedule.campaign) {
         const same = !previous?.archived && previous?.campaign?.opensAt === schedule.campaign.opensAt
             && previous.campaign.priorityWindowMinutes === schedule.campaign.priorityWindowMinutes;
@@ -102,12 +135,13 @@ router.post('/add', endpoint(async req => {
     const saved = await replace(service, 'schedules', prior || { id: item.id, revision: 0 }, advance({
         ...schedule, classid: root.id, _id: prior?.data._id || objectId(), editedAt: Date.now(),
     }, item.data, root.data));
+    let lesson = item;
     if (item.data.schedule !== saved.data._id || !item.data.scheduled) {
-        await amend(service, 'lessons', item.id, data => ({
+        lesson = await amend(service, 'lessons', item.id, data => ({
             ...data, scheduled: true, schedule: saved.data._id, editedAt: Date.now(),
         }));
     }
-    return { data: visibleSchedule(saved, req.user.userinfo_id, true, item.data, root.data) };
+    return { data: visibleSchedule(saved, req.user.userinfo_id, true, lesson, root) };
 }));
 
 router.post('/update', endpoint(async req => {
@@ -139,7 +173,7 @@ router.post('/update', endpoint(async req => {
         });
         return advance({ ...data, editedAt: Date.now(), dates }, item.data, root.data);
     });
-    return { data: visibleSchedule(record, me, false, item.data, root.data) };
+    return { data: visibleSchedule(record, me, false, item, root) };
 }));
 
 router.post('/delete', endpoint(async req => {

@@ -228,3 +228,51 @@ test('editing classwork keeps bookings and its audience, and rejects stale or de
     await teacher.request('classes/scheduled/delete', { lessonid, _revision: canceled.data._revision });
     assert.equal((await teacher.request(read, { lessonid })).data.scheduled, false);
 });
+
+test('teacher proposals recheck the booking phase, roster and each individual seat', async t => {
+    const { teacher, alice, bob, classid, subjectid, set } = await roster(t);
+    const save = 'classes/scheduled/add';
+    const read = 'classes/scheduled/get';
+    const seats = [day, day.replace('T09', 'T10')].map(day => ({ day, availability: 1, students: [] }));
+    const campaign = { opensAt: new Date(Date.now() - 10_000).toISOString() };
+    const { data: lessonid } = await teacher.request('classes/lessons/add', {
+        ...lesson, classid, subjectid, booking: { dates: seats, campaign, lock: false, exclude: [] },
+    });
+    const load = async () => (await teacher.request(read, { lessonid })).data;
+    const plan = (previous, review, ids) => ({
+        ...previous, lessonid, review,
+        dates: seats.map((slot, index) => ({ ...slot, students: ids[index] ? [ids[index]] : [] })),
+    });
+    const open = await load();
+    assert.deepEqual(open.fillCandidates, [alice.member]);
+    const publicView = (await bob.request(read, { lessonid })).data;
+    for (const field of ['fillCandidates', 'classRevision', 'lessonRevision']) assert.equal(field in publicView, false);
+    await bob.request(save, plan(open, 'fill', [bob.member]), 403);
+    await teacher.request(save, plan(open, 'fill', [alice.member, bob.member]), 409);
+    await set([bob.member]);
+    await teacher.request(save, plan(open, 'fill', [alice.member]), 409);
+    const fresh = await load();
+    assert.deepEqual(fresh.fillCandidates, [bob.member]);
+    const { data: first } = await teacher.request(save, plan(fresh, 'fill', [bob.member]));
+    assert.deepEqual(first.fillCandidates, [alice.member]);
+    const both = plan(first, 'fill', [bob.member, alice.member]);
+    const { data: full } = await teacher.request(save, both);
+    assert.deepEqual(full.fillCandidates, []);
+    const swap = plan(full, 'swap', [alice.member, bob.member]);
+    await teacher.request(save, { ...swap, review: 'fill' }, 409);
+    await teacher.request(save, plan(full, 'swap', [alice.member]), 409);
+    const { data: changed } = await teacher.request(save, swap);
+    assert.deepEqual(changed.dates, swap.dates);
+    await teacher.request(save, plan(full, 'clear', []), 409);
+    assert.deepEqual((await alice.request(read, { lessonid })).data.dates[1].students, [1]);
+    const later = plan(changed, 'reschedule', [alice.member, bob.member]);
+    later.dates[1].day = '2020-03-16T08:00:00.000Z';
+    await teacher.request(save, later, 409);
+    later.dates[1].day = day.replace('T09', 'T14');
+    const { data: moved } = await teacher.request(save, later);
+    assert.deepEqual(moved.dates, later.dates);
+    const cleared = { ...moved, review: 'clear', lessonid,
+        dates: moved.dates.map((slot, i) => i ? slot : { ...slot, students: [] }) };
+    await teacher.request(save, cleared);
+    assert.deepEqual((await load()).dates, cleared.dates);
+});
