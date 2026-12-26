@@ -40,9 +40,13 @@ function resourceFields(req) {
 
 router.post('/list', endpoint(async req => {
     const collection = await scope(req, req.body);
-    const page = await req.provider.service.records.list(collection, {
-        ...(typeof req.body.cursor === 'string' ? { cursor: req.body.cursor } : {}),
-    });
+    const { service } = req.provider;
+    const { cursor, resourceId } = req.body;
+    // Search deep links still need the same membership and visibility
+    // checks as a full page, including for links moved to Deleted items.
+    const page = resourceId === undefined
+        ? await service.records.list(collection, typeof cursor === 'string' ? { cursor } : {})
+        : { records: [await get(service, collection, resourceId)] };
     const resources = [];
     const resolve = item => {
         if (item.data.removing) return null;
@@ -53,6 +57,12 @@ router.post('/list', endpoint(async req => {
     for (let start = 0; start < page.records.length; start += 8) {
         const batch = await Promise.all(page.records.slice(start, start + 8).map(resolve));
         resources.push(...batch.filter(Boolean));
+    }
+    if (resourceId !== undefined) requireValue(resources.length === 1, 404);
+    if (req.body.summary === true) {
+        const summaries = resources.map(({ id, title, description, subjectid, addedAt }) =>
+            ({ id, title, description, subjectid, addedAt }));
+        return { resources: summaries, nextCursor: page.nextCursor };
     }
     return { resources, nextCursor: page.nextCursor, maxBytes: limit, classMaterials: !!req.body.classid };
 }));

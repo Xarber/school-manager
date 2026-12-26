@@ -395,6 +395,13 @@ test('class materials keep one live revision in the register and the resource li
     const before = (await list()).find(row => row.id === materialid);
     assert.equal(before.url, second.url);
     assert.equal(before.subjectid, subjectid);
+    const lookup = { classid, resourceId: materialid };
+    const summary = await alice.request('resources/list', { ...lookup, summary: true });
+    assert.equal(summary.resources.length, 1);
+    assert.deepEqual(Object.keys(summary.resources[0]).sort(), ['addedAt', 'description', 'id', 'subjectid', 'title']);
+    assert.equal(summary.resources[0].title, second.title);
+    await outsider.request('resources/list', lookup, 403);
+    await alice.request('resources/list', { ...lookup, resourceId: [materialid] }, 400);
     assert.equal((await list()).length, 2);
 
     // Reproduce an old migrated snapshot. Edits and removal must never
@@ -410,6 +417,7 @@ test('class materials keep one live revision in the register and the resource li
     await teacher.request('resources/delete', { ...removal, revision: before.revision }, 409);
     await alice.request('resources/delete', removal, 403);
     await teacher.request('resources/delete', removal);
+    await alice.request('resources/list', lookup, 404);
     assert.deepEqual(await subjects(), []);
     assert.deepEqual((await list()).map(row => row.id), [first]);
     await alice.request(route + 'get', { materialid }, 404);
