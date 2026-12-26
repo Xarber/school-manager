@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
 const { accessibility, layout, measure } = require("./browser-quality");
 const en = require("../../locales/en.json");
-const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign } = require("./browser-helpers");
+const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign, tab } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
 test("web tabs stay inside their column and keep the active route on resize", async t => {
@@ -357,4 +358,110 @@ test("school admission requires the school's email domain, a verified email and 
     await accessibility(page, "School documents");
     await page.reload();
     await button(page, school.open).waitFor();
+});
+
+test("Chrome accepts the installable manifest and offers its own installation event", async t => {
+    const { context, site } = await lab(t, directory, { regular: true });
+    const page = context.pages()[0] || await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Page.enable");
+    await page.addInitScript(() => {
+        window.addEventListener("beforeinstallprompt", event => { window.canInstall = event.isTrusted; });
+    });
+    await page.goto(site);
+    await readyWorker(page);
+    const manifest = await cdp.send("Page.getAppManifest");
+    assert.equal(manifest.url, site + "/manifest.webmanifest");
+    assert.deepEqual(manifest.errors, []);
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    assert.deepEqual(installabilityErrors, []);
+
+    // A user interaction can be required. Do not actually install a
+    // loopback app into the developer's operating system.
+    await button(page, en.introduction.landing.install).click();
+    await page.waitForFunction(() => window.canInstall);
+    await button(page, en.install.action).waitFor();
+    await accessibility(page, "Browser installation");
+});
+
+test("skipped updates wait for Home, fit a short screen and acknowledge one release", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, { width: 695, height: 318 }, { colorScheme: "dark" });
+    const key = "schoolmanager.release.acknowledged";
+    const seen = () => page.evaluate(name => localStorage.getItem(name), key);
+    const previous = "1.0.4-dev";
+    const notes = en.releaseNotes;
+    await page.goto(site + "/profile");
+    await page.evaluate(({ key, previous }) => {
+        localStorage.setItem("schoolmanager.introduction.completed", "yes");
+        localStorage.setItem(key, previous);
+    }, { key, previous });
+    await page.goto(site + "/profile/settings/all");
+    await page.getByTestId("school-version").waitFor();
+    assert.equal(await seen(), previous);
+    assert.equal(await text(page, notes.whatsNew).count(), 0);
+
+    await tab(page, "Home");
+    const dialog = page.getByRole("dialog");
+    await text(dialog, notes.skipped).waitFor();
+    await text(dialog, notes.whatsNew).waitFor();
+    assert.equal(await seen(), previous);
+    assert.equal(await dialog.getByRole("button").count(), 2);
+    await accessibility(page, "Skipped releases");
+    await button(dialog, notes.dismiss).focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await button(dialog, notes.full).evaluate(node => document.activeElement === node), true);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(site + "/profile/settings/changelog-" + draft.identity);
+    await text(page, notes.recovery.title).waitFor();
+    assert.equal(await seen(), draft.identity);
+
+    await page.goto(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    // Give the delayed after-startup announcement a chance to repeat.
+    await page.waitForTimeout(800);
+    assert.equal(await page.getByRole("dialog").count(), 0);
+});
+
+test("offline idea exchange keeps duplicates out and expiry removes private tools from Back", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    const ideas = en.ideas;
+    const tools = en.developer;
+    const title = "Group assessments by learning period";
+    await page.goto(site + "/profile");
+    await button(page, "Settings").click();
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    const version = page.getByTestId("school-version");
+    await version.click({ clickCount: 3, delay: 75 });
+    await button(page, tools.title).click();
+    await button(page, ideas.title).click();
+    await button(page, ideas.add).click();
+    await field(page, "Title").fill(title);
+    await button(page, "Save").click();
+    await text(page, title).waitFor();
+    await button(page, ideas.tools).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), button(page, ideas.export).click()]);
+    const buffer = await readFile(await download.path());
+    const exported = JSON.parse(buffer);
+    assert.equal(exported.ideas.length, 1);
+    assert.equal(exported.ideas[0].title, title);
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), button(page, ideas.import).click()]);
+    await picker.setFiles({ name: "IDEAS.json", mimeType: "application/json", buffer });
+    await page.getByText(ideas.same + " · 1").waitFor();
+    assert.ok(await button(page, ideas.apply + " · 0").isDisabled());
+    await tab(page, "Calendar");
+    await tab(page, "Profile");
+    await page.waitForURL(site + "/profile/settings/all");
+    await version.waitFor();
+    assert.equal(await button(page, tools.title).count(), 0);
+    assert.equal(await page.getByRole("link", { name: /Developer Options/ }).count(), 0);
+    await page.getByRole("link", { name: /back$/ }).click();
+    await page.waitForURL(site + "/profile");
+    await button(page, "Settings").click();
+    await version.click({ clickCount: 3, delay: 75 });
+    await button(page, tools.title).click();
+    await button(page, ideas.title).click();
+    await text(page, title).waitFor();
 });

@@ -70,12 +70,12 @@ export default function PwaInstallPrompt() {
     if (available === "installed" || (available === "none" && !status)) return null;
     if (available === "prompt") {
         return (
-            <Pressable accessibilityRole="button" onPress={install} style={({ pressed }) => ({
+            <Pressable accessibilityRole="button" accessibilityLabel={t("action")} onPress={install} style={({ pressed }) => ({
                 alignSelf: "flex-start", backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1,
                 minHeight: 48, borderRadius: 16, paddingHorizontal: 19, paddingVertical: 10,
                 flexDirection: "row", alignItems: "center", gap: 9,
             })}>
-                <Ionicons name="download-outline" color="white" size={21} />
+                <Ionicons aria-hidden accessible={false} name="download-outline" color="white" size={21} />
                 <Text style={{ color: "white", fontWeight: "600", fontSize: 16, flexShrink: 1 }}>{t("action")}</Text>
             </Pressable>
         );
@@ -83,7 +83,7 @@ export default function PwaInstallPrompt() {
 
     return (
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-            <Ionicons name={available === "ios" ? "share-outline" : "browsers-outline"} color={theme.text} size={22} />
+            <Ionicons aria-hidden accessible={false} name={available === "ios" ? "share-outline" : "browsers-outline"} color={theme.text} size={22} />
             <Text accessibilityLiveRegion="polite" style={{ flexShrink: 1, color: theme.text, fontSize: 16, lineHeight: 24 }}>
                 {t(status || available)}
             </Text>

@@ -80,3 +80,18 @@ test("development and stable notes use separate published ancestors, excluding u
     assert.equal(safe("student@example.test"), "");
     assert.equal(safe("fix: restore the calendar"), "fix: restore the calendar");
 });
+
+test("expiry removes the whole developer stack without skipping public settings", () => {
+    const { developerBackDepth } = load("data/developerMode.ts");
+    const page = page => ({ name: "settings/[page]", params: { page } });
+    const profile = { name: "index" };
+    const settings = [profile, page("all"), page("developer")];
+    assert.equal(developerBackDepth(settings, 2), 1);
+    for (const screen of ["technical", "technical-1.1.0", "ideas", "servers", "screenshots"]) {
+        assert.equal(developerBackDepth([...settings, page(screen)], 3), 2);
+    }
+    assert.equal(developerBackDepth([page("technical")], 0), 0);
+    assert.equal(developerBackDepth([profile, page("ideas")], 1), 0);
+    assert.equal(developerBackDepth([page("all"), page("changelog"), page("technical")], 2), 1);
+    assert.equal(developerBackDepth([profile, page("all"), { name: "other" }, page("servers")], 3), 0);
+});

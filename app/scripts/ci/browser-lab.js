@@ -178,7 +178,7 @@ async function classroom(t) {
     } };
 }
 
-async function lab(t, directory) {
+async function lab(t, directory, { regular = false } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
     const instance = await classroom(t);
@@ -204,7 +204,7 @@ async function lab(t, directory) {
     tls.listen(0, "127.0.0.1");
     await once(tls, "listening");
     t.after(() => { tls.close(); tls.closeAllConnections(); });
-    const browser = await chromium.launch({
+    const options = {
         executablePath: process.env.CHROME_PATH || (process.platform === "darwin"
             ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "/usr/bin/google-chrome"),
         args: [
@@ -212,7 +212,17 @@ async function lab(t, directory) {
             "--host-resolver-rules=MAP * 127.0.0.1:" + tls.address().port,
             "--ignore-certificate-errors-spki-list=" + credentials.pin,
         ],
-    });
+    };
+    if (regular) {
+        // Chromium disables installation in an incognito context. A fresh,
+        // temporary user data directory is removed by Playwright on close.
+        const context = await chromium.launchPersistentContext("", {
+            ...options, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+        });
+        t.after(() => context.close());
+        return { ...instance, context, api, site };
+    }
+    const browser = await chromium.launch(options);
     t.after(() => browser.close());
     return { ...instance, browser, api, site };
 }

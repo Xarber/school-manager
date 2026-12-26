@@ -8,7 +8,7 @@ The offline class can store subjects, lessons, exams with a fixed date, and home
 
 The landing page resolves compatible downloads from GitHub Releases. The PWA install action uses the browser prompt or iOS instructions. The service worker caches public shell assets and never caches API requests, credentials or other origins. A waiting worker is activated only after the user chooses Reload from Home.
 
-Settings provides a local release archive and version-specific notes. The currently bundled entry is reconstructed from the published v1.0.5 release. The version footer reveals developer notes after three taps. Existing native build and distribution workflows remain in place. Complete release manifest generation and verified beta/desktop assets remain open.
+Settings provides a local release archive and version-specific notes. Development builds show the reviewed draft separately from the published v1.0.5 entry and earlier reconstructed records. A returning user gets up to three highlights on Home. Skipped releases can contribute a highlight. Dismissal or opening full notes records the release identity. The version footer reveals developer notes after three taps. See [RELEASES.md](RELEASES.md) for channel, package and delivery validation.
 
 ## Screenshot evidence
 
@@ -46,7 +46,7 @@ Hold the installed icon to reach personal homework, calendar, study sessions or 
 
 ## Developer Options
 
-Tap the Settings version three times in quick succession to reveal Developer Options. Leaving Profile or keeping the app inactive for 30 seconds closes all developer pages, including direct routes. This is a local discovery mechanism. Operator changes require the separate server controls described in [HOSTING.md](HOSTING.md).
+Tap the Settings version three times in quick succession to reveal Developer Options. Leaving Profile or keeping the app inactive for 30 seconds closes all developer pages, including direct routes. If a nested tool is open when access expires, the Profile stack returns to the preceding public settings page. A direct tool link without a public settings parent returns to Settings. This is a local discovery mechanism. Operator changes require the separate server controls described in [HOSTING.md](HOSTING.md).
 
 The diagnostic export contains the build, generic platform and connectivity information, pending and conflict counts, and up to 50 API event summaries since activation. The client records only allowlisted categories, timestamps, HTTP status, action and elapsed time. It discards these events on closing the developer session. Full URLs, account details, record bodies, tokens, exception strings and query parameters are excluded.
 

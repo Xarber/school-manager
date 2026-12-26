@@ -71,3 +71,21 @@ export function makeDeveloperSession(now = Date.now) {
 }
 
 export const developer = makeDeveloperSession();
+
+type Route = { name: string; params?: object };
+
+function protectedPage(route: Route) {
+    if (route.name !== "settings/[page]") return false;
+    const { page } = (route.params ?? {}) as { page?: unknown };
+    return typeof page === "string" && (page.startsWith("technical-") ||
+        ["developer", "servers", "ideas", "screenshots", "technical"].includes(page));
+}
+
+// Expiring from Ideas should remove both Ideas and Developer Options.
+// Return to the nearest public settings page, preserving its scroll state.
+// A direct link has no such parent and needs a replacement instead.
+export function developerBackDepth(routes: readonly Route[], index: number) {
+    let parent = index;
+    while (parent >= 0 && protectedPage(routes[parent])) parent--;
+    return parent >= 0 && routes[parent]?.name === "settings/[page]" ? index - parent : 0;
+}
