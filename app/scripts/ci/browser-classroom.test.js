@@ -8,7 +8,7 @@ const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
-const { passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
+const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const back = page => page.getByRole("link", { name: /back$/ }).click();
 const prompt = (template, name) => template.replace("%{name}", name);
@@ -544,6 +544,27 @@ async function oralExam(env) {
     return { staff, lessonid, title, dates, get, review };
 }
 
+async function verifyBookedCalendar(env, student, title, slot) {
+    // These are school mornings in Rome, so the UTC and school dates
+    // agree. The file should keep that instant even across DST changes.
+    const date = slot.day.slice(0, 10);
+    await student.goto(env.site + "/calendar?day=" + date);
+    await text(student, title).first().waitFor();
+    await button(student, calendarExport.download).click();
+    const entry = button(student, new RegExp("^" + title + " 08:00 – 09:00$"));
+    const [download] = await Promise.all([student.waitForEvent("download"), entry.click()]);
+    assert.equal(download.suggestedFilename(), "School-Manager-" + date + ".ics");
+    const result = await readFile(await download.path(), "utf8");
+    const lines = result.replace(/\r\n /g, "").split("\r\n");
+    const stamp = time => new Date(time).toISOString().replaceAll(/[-:]/g, "").replace(".000Z", "Z");
+    assert.ok(lines.includes("DTSTART:" + stamp(slot.day)));
+    assert.ok(lines.includes("DTEND:" + stamp(Date.parse(slot.day) + 3600000)));
+    assert.ok(lines.includes("CLASS:PRIVATE") && lines.includes("SUMMARY:" + title));
+    assert.equal(lines.filter(line => line === "BEGIN:VEVENT").length, 1);
+    assert.doesNotMatch(result, /@first|@second|Sample |priority/i);
+    assert.ok(!result.includes(env.group.alice.member) && !result.includes(env.group.bob.member));
+}
+
 test("teachers preview, swap, move and clear full seats while students can filter their own bookings", async t => {
     const env = await lab(t, directory);
     const { staff, title, dates, get, review } = await oralExam(env);
@@ -610,11 +631,20 @@ test("teachers preview, swap, move and clear full seats while students can filte
     assert.equal(await button(student, booking.manage).count(), 0);
     assert.doesNotMatch(await student.locator("body").innerText(), /Sample second|@second/);
 
+    const recipient = updated.students[0] === alice.member ? student : await signIn(env, bob, mobile);
+    await verifyBookedCalendar(env, recipient, title, updated);
     await button(staff, examTools.clear).click();
     await button(staff, examTools.which).click();
     await radio(examTools.all).click();
     const cleared = await review(examTools.clear, examTools.clearPrompt.replace("%{count}", "2"));
     assert.deepEqual(cleared.dates.map(slot => slot.students), [[], []]);
+
+    // The period still belongs to Art. A released seat must no longer
+    // be presented as a confirmed event on the student's calendar.
+    await recipient.reload();
+    await button(recipient, calendarExport.download).click();
+    await button(recipient, /^Art 08:00 – 09:00$/).waitFor();
+    assert.equal(await button(recipient, /^Renaissance 08:00/).count(), 0);
 });
 
 test("a stale teacher draw leaves a student's recent booking intact", async t => {
