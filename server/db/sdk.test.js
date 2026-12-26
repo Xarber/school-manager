@@ -102,6 +102,11 @@ function testIssuer(t) {
             assert.equal(params.get('redirect_uri'), callback);
             const grant = grants.get(params.get('code'));
             assert.ok(grant && grants.delete(params.get('code')));
+            if (grant.rejectClient) {
+                return Response.json({ error: 'invalid_client' }, {
+                    status: 401, headers: { 'WWW-Authenticate': 'Basic realm="token", error="invalid_client"' },
+                });
+            }
             const challenge = createHash('sha256').update(params.get('code_verifier')).digest('base64url');
             assert.equal(challenge, grant.challenge);
             const id = jwt.sign({ nonce: grant.nonce }, privateKey, {
@@ -119,7 +124,7 @@ function testIssuer(t) {
         return recordResponse(request, url, user.records);
     });
 
-    function consent(browserUrl, { persistent, wrongNonce }) {
+    function consent(browserUrl, { persistent, wrongNonce, rejectClient }) {
         const url = new URL(browserUrl);
         const params = url.searchParams;
         assert.equal(url.origin + url.pathname, issuer + '/auth');
@@ -131,7 +136,7 @@ function testIssuer(t) {
         assert.deepEqual(new Set(params.get('scope').split(' ')),
             new Set(['openid', 'email', 'profile', 'friends', 'app_data', 'offline_access']));
         const code = fresh();
-        grants.set(code, { persistent, nonce: wrongNonce ? fresh() : params.get('nonce'), challenge: params.get('code_challenge') });
+        grants.set(code, { persistent, rejectClient, nonce: wrongNonce ? fresh() : params.get('nonce'), challenge: params.get('code_challenge') });
         return new URLSearchParams({ code, state: params.get('state') }).toString();
     }
 
@@ -169,8 +174,8 @@ test('official SDK exchanges a signed grant and keeps profile, private data and 
         const { id, browserUrl } = await call('xcenter/start', { challenge: hash(verifier) });
         const query = mock.consent(browserUrl, options);
         assert.equal(id, new URLSearchParams(query).get('state'));
-        await call('callback?' + query, null, null, options.wrongNonce ? 400 : 200);
-        return call('xcenter/pickup', { id, verifier }, null, options.wrongNonce ? 400 : 200);
+        await call('callback?' + query, null, null, options.wrongNonce || options.rejectClient ? 400 : 200);
+        return call('xcenter/pickup', { id, verifier }, null, options.rejectClient ? 503 : options.wrongNonce ? 400 : 200);
     };
 
     const { token, persistent } = await signIn({ persistent: true });
@@ -202,6 +207,12 @@ test('official SDK exchanges a signed grant and keeps profile, private data and 
     assert.equal(temporary.persistent, false);
     assert.equal((await call('get', {}, temporary.token)).data._id, data._id);
     const errors = t.mock.method(console, 'error', () => {});
-    assert.equal((await signIn({ wrongNonce: true })).success, false);
-    assert.deepEqual(errors.mock.calls.map(call => call.arguments), [['X-Center callback failed:', 'ClientError']]);
+    assert.equal((await signIn({ wrongNonce: true })).code, 'SIGNIN_FAILED');
+    const rejected = await signIn({ rejectClient: true });
+    assert.equal(rejected.code, 'SIGNIN_UNAVAILABLE');
+    assert.equal(rejected.success, false);
+    assert.ok(!rejected.token);
+    assert.deepEqual(errors.mock.calls.map(call => call.arguments), [
+        ['X-Center callback failed:', 'exchange'], ['X-Center callback failed:', 'client'],
+    ]);
 });

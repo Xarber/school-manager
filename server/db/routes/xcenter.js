@@ -87,8 +87,18 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
     }
 });
 
+// Only keep fixed categories. SDK exceptions may contain a request URL,
+// provider response or credential and must never reach logs or the browser.
+function callbackFailure(stage, error) {
+    if (stage !== 'exchange') return stage;
+    const challenge = Array.isArray(error?.cause) && error.cause.find(item => item?.scheme === 'basic');
+    const code = error?.error || challenge?.parameters?.error;
+    return ['invalid_client', 'unauthorized_client'].includes(code) ? 'client' : 'exchange';
+}
+
 router.get('/callback', async (req, res) => {
     let record, entry;
+    let stage = 'storage';
     try {
         if (typeof req.query.state !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(req.query.state)) {
             return res.status(400).send('Invalid sign-in transaction.');
@@ -104,16 +114,23 @@ router.get('/callback', async (req, res) => {
             public: false, data: { ...data, status: 'processing' },
         }, { revision: entry.revision });
         entry = { ...entry, claimed: true, revision: claimed.revision };
-        if (req.query.error) {
+        if (req.query.error === 'access_denied' && req.query.code === undefined) {
             await record.put(transactions, entry.id, {
                 public: false, data: { challenge: data.challenge, status: 'cancelled', expiresAt: data.expiresAt },
             }, { revision: claimed.revision });
             return completePage(res, 'Sign-in cancelled. Return to School Manager.', data.returnUrl);
         }
+        stage = 'provider';
+        if (req.query.error !== undefined || typeof req.query.code !== 'string' || !req.query.code) {
+            throw new Error('Invalid authorization response');
+        }
         const callback = new URL(process.env.XCENTER_REDIRECT_URI);
         callback.search = new URL(req.originalUrl, callback.origin).search;
+        stage = 'exchange';
         const { tokens, identity } = await (await req.app.locals.identity.oidc()).complete(callback, unseal(data.transaction));
+        stage = 'profile';
         validateIdentity(identity);
+        stage = 'storage';
         await record.put(transactions, entry.id, {
             public: false,
             data: { challenge: data.challenge, status: 'ready', issuedAt: Date.now(), expiresAt: Math.min(data.expiresAt, Date.now() + 120_000),
@@ -123,14 +140,16 @@ router.get('/callback', async (req, res) => {
         }, { revision: claimed.revision });
         return completePage(res, 'Sign-in complete. Return to School Manager.', data.returnUrl);
     } catch (error) {
+        const failure = callbackFailure(stage, error);
+        console.error('X-Center callback failed:', failure);
         if (record && entry && entry.data?.status === 'pending' && entry.claimed) {
             const { challenge, expiresAt, returnUrl } = entry.data;
-            await record.put(transactions, entry.id, {
-                public: false, data: { challenge, status: 'cancelled', expiresAt },
-            }, { revision: entry.revision }).catch(() => {});
-            if (returnUrl) return completePage(res, '', returnUrl);
+            const saved = await record.put(transactions, entry.id, {
+                public: false, data: { challenge, status: 'failed', failure, expiresAt },
+            }, { revision: entry.revision }).catch(() => null);
+            // Do not return to a client that would poll a stuck processing record.
+            if (saved && returnUrl) return completePage(res, '', returnUrl);
         }
-        console.error('X-Center callback failed:', error.name);
         return res.status(400).type('text/plain').send('Sign-in could not be completed. Return to School Manager and try again.');
     }
 });
@@ -150,6 +169,11 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         const data = entry.data;
         if (data.expiresAt < Date.now() || data.challenge !== hash(verifier)) {
             return fail(res, 403, 'Sign-in expired or proof rejected.');
+        }
+        if (data.status === 'failed') {
+            if (data.failure === 'client') return fail(res, 503, 'Sign-in is unavailable.', 'SIGNIN_UNAVAILABLE');
+            if (data.failure === 'profile') return fail(res, 400, 'A verified email and complete profile are required.', 'PROFILE_REQUIRED');
+            return fail(res, 400, 'Sign-in could not be completed.', 'SIGNIN_FAILED');
         }
         // Closing a Custom Tab can mean cancellation or a completed sign-in
         // whose App Link was disabled. A probe must never consume the grant.

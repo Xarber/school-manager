@@ -1706,7 +1706,10 @@
         "checkRoster": "C’è un problema con l’account di un membro della classe. Chiedi all’amministratore della scuola di verificare l’elenco prima di riprovare.",
         "finishSaving": "Completa il salvataggio nella versione precedente, poi riprova.",
         "chooseMigration": "Per mantenere le tue classi e impostazioni, scegli di trasferire un account School Manager esistente e verifica prima il tuo vecchio account.",
-        "cancelled": "Accesso annullato. Puoi riprovare quando vuoi."
+        "cancelled": "Accesso annullato. Puoi riprovare quando vuoi.",
+        "signInUnavailable": "School Manager non riesce a collegarsi a X-Center ID. Riprova più tardi.",
+        "profileRequired": "Completa nome, cognome e nome utente in X-Center ID e condividi un indirizzo email verificato per continuare.",
+        "signInFailed": "School Manager non ha potuto completare l’accesso. Avvia una nuova richiesta."
     },
     "school": {
         "title": "Scuole",

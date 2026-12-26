@@ -127,6 +127,7 @@ async function classroom(t, { sample, administrative }) {
 
     const grants = new Map();
     const events = [];
+    let rejectClient = false;
     let selected = alice;
     const issuer = {
         async begin() {
@@ -138,6 +139,10 @@ async function classroom(t, { sample, administrative }) {
         async complete(url, transaction) {
             assert.equal(url.searchParams.get("state"), transaction.state);
             assert.equal(url.searchParams.get("code"), "local-test");
+            if (rejectClient) {
+                rejectClient = false;
+                throw Object.assign(new Error("Mock issuer rejected the app"), { error: "invalid_client" });
+            }
             const actor = people.find(person => person.member === transaction.member);
             const access = token();
             grants.set(access, actor);
@@ -190,10 +195,13 @@ async function classroom(t, { sample, administrative }) {
     }
 
     const schoolId = sample ? await require("./sample-school").enroll({ group, admin, mailbox, base }) : undefined;
-    return { handler, group, events, lessonid, admin, mailbox, legacy, schoolId, select(actor) {
-        assert.ok(people.includes(actor));
-        selected = actor;
-    } };
+    return { handler, group, events, lessonid, admin, mailbox, legacy, schoolId,
+        rejectNextExchange() { rejectClient = true; },
+        select(actor) {
+            assert.ok(people.includes(actor));
+            selected = actor;
+        },
+    };
 }
 
 // A second isolated origin exposes only the identity and reachability

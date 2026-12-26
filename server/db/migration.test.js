@@ -121,7 +121,7 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     const cancelled = await begin(browser, false, returnUrl);
     const cancel = await call('account/callback?error=access_denied&state=' + cancelled.id, null, 303);
     assert.equal(cancel.headers.get('location'), returnUrl);
-    await call('account/xcenter/pickup', cancelled, 400, browser);
+    assert.equal((await call('account/xcenter/pickup', cancelled, 400, browser)).code, 'CANCELLED');
 
     const pickup = await begin(browser, false, returnUrl);
     await call('account/xcenter/pickup', pickup, 202, browser);
@@ -166,6 +166,36 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     assert.ok(cleared.every(value => value.includes('Expires=Thu, 01 Jan 1970')));
     assert.equal(log.revoked, 1);
     await call('account/get', {}, 401, headers);
+});
+
+test('a failed browser return preserves neither the grant nor legacy proof and never reports cancellation', async t => {
+    const { call, begin, log, service } = await start(t);
+    const browser = { Origin: origin, 'X-School-Client': 'web' };
+    const returnUrl = origin + '/welcome/account/login';
+    const failures = t.mock.method(console, 'error', () => {});
+    for (const [query, reason, code] of [
+        ['error=server_error&error_description=private', 'provider', 'SIGNIN_FAILED'],
+        ['code=sample&error=access_denied', 'provider', 'SIGNIN_FAILED'],
+        ['code=sample', 'profile', 'PROFILE_REQUIRED'],
+    ]) {
+        log.identity = { ...identity, email_verified: false };
+        const attempt = await begin(browser, false, returnUrl);
+        const path = 'account/callback?' + query + '&state=' + attempt.id;
+        const redirect = await call(path, null, 303);
+        assert.equal(redirect.headers.get('location'), returnUrl);
+        const entry = await service.records.get('login-transactions', attempt.id);
+        assert.deepEqual(Object.keys(entry.data).sort(), ['challenge', 'expiresAt', 'failure', 'status']);
+        assert.equal(entry.data.status, 'failed');
+        assert.equal(entry.data.failure, reason);
+        await call('account/xcenter/pickup', { ...attempt, verifier: opaque() }, 403, browser);
+        const result = await call('account/xcenter/pickup', attempt, 400, browser);
+        assert.equal(result.code, code);
+        assert.equal(result.headers.has('set-cookie'), false);
+        assert.ok(!result.token);
+        await call(path, null, 400);
+    }
+    assert.equal(log.exchanged, 1);
+    assert.deepEqual(failures.mock.calls.map(row => row.arguments[1]), ['provider', 'provider', 'profile']);
 });
 
 test('email reauthorization pauses protected reads and can recover only for the original subject', async t => {

@@ -30,6 +30,30 @@ test("the first sign-in works while the connection check is pending", async t =>
     }
 });
 
+test("a rejected app credential after consent is distinct from cancelling the permission form", async t => {
+    const env = await lab(t, directory, { consent: true });
+    const page = await openPage(env.browser, mobile);
+    const start = () => button(page, "Continue with X-Center ID").click();
+    await page.goto(env.site + "/welcome/account/login");
+
+    env.rejectNextExchange();
+    await start();
+    await button(page, "Allow").click();
+    await text(page, en.accountSync.signInUnavailable).waitFor();
+    assert.doesNotMatch(await page.locator("body").innerText(), /cancelled|invalid_client|Mock issuer/i);
+    assert.deepEqual(env.events, []);
+
+    await start();
+    await button(page, "Cancel").click();
+    await text(page, en.accountSync.cancelled).waitFor();
+    assert.deepEqual(env.events, []);
+
+    await start();
+    await button(page, "Allow").click();
+    await page.waitForURL(env.site + "/welcome/account/loggedin");
+    assert.deepEqual(env.events, ["exchange"]);
+});
+
 test("web tabs stay inside their column and keep the active route on resize", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);

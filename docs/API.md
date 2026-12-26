@@ -8,6 +8,8 @@ See [X-Center ID](XCENTER_ID.md) for credential, legacy migration and environmen
 
 Use `/api/account/get` to retrieve stable user and class references. Send the previous `_revision` with settings and shared snapshot edits. Use a fresh `_mutation` UUID for each new offline edit and reuse it for a retry. A stale revision yields HTTP 409. GET and POST `/api/account/sync` control settings, planner and study separately. Private entries use `/api/personal/list`, `get` and `update`. The caller cannot select a different owner. A removed entry is a tombstone so other devices can observe the removal.
 
+After `GET /api/account/callback`, use the original proof with `POST /api/account/xcenter/pickup`. Only a clean `access_denied` response is reported as `CANCELLED`. An issuer rejecting the app returns `SIGNIN_UNAVAILABLE` (503), and a profile missing required fields or a verified email returns `PROFILE_REQUIRED` (400). Other failed exchanges return `SIGNIN_FAILED` (400). A failure issues no session. Use a fresh request after resolving the cause. Older apps fall back to their general sign-in error.
+
 ## Registry and conversations
 
 The existing classes, subjects, homework, lessons, communications and materials API names are retained. The API checks the current class, subject and referenced item before access. `classes/scheduled` validates exam assignments, eligible students, date limits and seat capacity. Grade writes and attendance updates in `classes/register.js` require a teacher on the roster. A student may fetch only their own results. Invitations reserve a seat with an atomic revision check. Teachers must already be approved to redeem staff invitations.

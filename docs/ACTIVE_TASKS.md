@@ -37,7 +37,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-30 | Save work, host a phone and Mac preview, start test builds and pause | Verified | Hosted web a1464f1 checked with both loopback servers stopped. Native f8c3412 dispatched in 51935948420. This checkpoint covers submission and online access only. Remaining outcomes are deferred by the owner. |
 | SM-31 | Fix the stalled browser return during legacy account linking and stop | Verified | Restricted browser form navigation verified on the live registered address at smxreturn03. The browser reached the API with the test query intact, and a disposable cancellation returned to the hosted app. Isolated approvals and both migration paths passed. Actual account confirmation remains SM-28. |
 | SM-32 | Recheck the missing Delete subject action on the class Subjects tab | Queued | Owner report during SM-31, follow-up to SM-23. After resumption, check the exact class view, permissions and both offline and signed-in accounts. Make deletion discoverable to eligible users, confirm the effect on linked lessons and homework, and verify persistence after reload. Queue only for now. |
-| SM-33 | Approved login showed cancellation on the hosted site | In Progress | Follow-up to SM-28 and SM-31 takes priority over queue-only SM-32. The official SDK received 401 invalid_client from the issuer. Check the existing registration without rotating it, distinguish failed exchanges from cancellation and retest. |
+| SM-33 | Approved login showed cancellation on the hosted site | Implemented | The owner’s corrected credential was accepted by the issuer, saved in the protected API environment and staged for the same Render service. No credential rotation. Test and deploy the exact API revision and the development web preview. Verify the real return and leave private approval to the owner. |
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. Only the limited API and callback changes in SM-28 have production approval. No credential rotation or general publication.
 
@@ -525,3 +525,7 @@ The [development site](https://schoolmanager--development.expo.app/) serves `a14
 ### SM-31 • Callback repair • 26 December 2026
 
 Reopened only the blocked sign-in return per the owner's request. Chrome blocked the previous form redirect even though direct navigation worked. See the [regression checks](TESTING.md) and [return design](XCENTER_ID.md#website-return-route). All independent implementation for this correction is ready. Under §8, reuse the existing website and stage only the new return document and its routing. No application rebuild or release. The remaining overhaul is paused. SM-32 is a queue-only follow-up to SM-23 for the class Subjects tab.
+
+### SM-33 • Sign-in after consent
+
+The return fix reached the app. A new report exposed a second issue at the exchange. [Testing evidence](TESTING.md) separates server authentication from user approval. Under §8, all independent fixes for this request are in place. The next steps are the exact-source API deployment, the development export for the two translated error states and profile guidance, and the hosted checks. Preserve the existing callback, original API deployment and previous development alias. No native build, release, OTA or unrelated queue work is in this scope.

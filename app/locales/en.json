@@ -1706,7 +1706,10 @@
         "checkRoster": "A class member’s account needs review. Ask your school administrator to check the roster before you try again.",
         "finishSaving": "Finish saving your changes in the previous version, then try again.",
         "chooseMigration": "To keep your classes and settings, choose Migrate an existing School Manager account and verify your old account first.",
-        "cancelled": "Sign-in cancelled. You can try again whenever you’re ready."
+        "cancelled": "Sign-in cancelled. You can try again whenever you’re ready.",
+        "signInUnavailable": "X-Center ID sign-in is unavailable in School Manager. Please try again later.",
+        "profileRequired": "Complete your first name, surname and username in X-Center ID and share a verified email address to continue.",
+        "signInFailed": "School Manager couldn’t finish signing you in. Start a new sign-in request."
     },
     "school": {
         "title": "Schools",

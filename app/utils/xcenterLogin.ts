@@ -26,6 +26,9 @@ function checkLoginReason(code: unknown) {
     if (code === "LEGACY_BUSY") throw new Error(i18n.t("accountSync.finishSaving"));
     if (code === "LEGACY_REQUIRED") throw new Error(i18n.t("accountSync.chooseMigration"));
     if (code === "CANCELLED") throw new Error(i18n.t("accountSync.cancelled"));
+    if (code === "SIGNIN_UNAVAILABLE") throw new Error(i18n.t("accountSync.signInUnavailable"));
+    if (code === "PROFILE_REQUIRED") throw new Error(i18n.t("accountSync.profileRequired"));
+    if (code === "SIGNIN_FAILED") throw new Error(i18n.t("accountSync.signInFailed"));
 }
 
 async function begin(server: string, proof?: Proof, returnUrl?: string): Promise<{ pending: Pending; url: string }> {
@@ -148,7 +151,9 @@ export async function startXCenterLogin(server: string, save: SaveSession, proof
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: pending.id, verifier: pending.verifier, checkOnly: true }),
             }).catch(() => undefined);
-            if (check?.ok && (await check.json()).ready === true) {
+            const status = await check?.json().catch(() => null);
+            checkLoginReason(status?.code);
+            if (check?.ok && status?.ready === true) {
                 return { finish: () => pickup(pending, save), expiresAt: Math.min(pending.expiresAt, Date.now() + 120_000) };
             }
         }

@@ -224,11 +224,20 @@ test("migration and cancellation explain the next action without displaying serv
         ["/start", "LEGACY_REVIEW", "checkRoster"], ["/pickup", "LEGACY_REVIEW", "checkRoster"],
         ["/pickup", "LEGACY_BUSY", "finishSaving"], ["/pickup", "LEGACY_REQUIRED", "chooseMigration"],
         ["/pickup", "CANCELLED", "cancelled"], ["/pickup", "UNEXPECTED", "finishLogin"],
+        ["/pickup", "SIGNIN_UNAVAILABLE", "signInUnavailable"], ["/pickup", "SIGNIN_FAILED", "signInFailed"],
+        ["/pickup", "PROFILE_REQUIRED", "profileRequired"],
     ]) {
         const app = client("desktop", { blocked, code });
         await assert.rejects(app.startXCenterLogin(server, assert.fail), { message: "accountSync." + label });
         assert.equal(app.redirects.length, blocked === "/start" ? 0 : 1);
     }
+});
+
+test("an Android browser dismissal still reports a rejected sign-in without saving a grant", async () => {
+    const store = new Map();
+    const app = client("android", { type: "dismiss", blocked: "/pickup", code: "SIGNIN_UNAVAILABLE" }, store);
+    await assert.rejects(app.startXCenterLogin(server, assert.fail), { message: "accountSync.signInUnavailable" });
+    assert.equal(store.size, 0);
 });
 
 test("only the exact paired preview asks for a temporary proof and only School Manager receives it", async () => {
