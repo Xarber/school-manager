@@ -973,9 +973,20 @@
     {
       "id": "UADS-PLAT-105",
       "applicability": "required",
-      "state": "blocked",
-      "evidence": [],
-      "reason": "No Rust toolchain is installed on this host."
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/device-results.js",
+        "https://github.com/Xarber/school-manager/actions/runs/51886317487"
+      ],
+      "proof": {
+        "revision": "d7ee8198ec9eb9b4c3106807614ecec2129536f1",
+        "measuredAt": "2026-12-26T02:54:52Z",
+        "platform": "Linux, WebKitGTK, Tauri preview on an isolated GitHub runner",
+        "method": "Build, Rust tests, WebDriver, isolated HTTPS handoff and review of exported views",
+        "run": 51886317487,
+        "scope": "The compiled desktop shell renders its styles and icon font, rejects an unrelated login address and opens the synthetic issuer URL in an isolated browser. No live OAuth or release installer."
+      }
     },
     {
       "id": "UADS-QA-101",

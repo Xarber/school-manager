@@ -21,9 +21,15 @@ test("Chrome launches School Manager as a standalone app with offline navigation
     await readyWorker(page);
     const manifest = await session.send("Page.getAppManifest");
     assert.deepEqual(manifest.errors, []);
-    const manifestId = new URL(JSON.parse(manifest.data).id, site).href;
+    const contents = JSON.parse(manifest.data);
+    assert.equal(contents.display, "standalone");
+    const manifestId = new URL(contents.id, site).href;
     assert.equal(manifestId, site + "/com.xarber.schoolmanager");
-    const launch = async () => {
+    const modes = new Set([contents.display, ...contents.display_override]);
+    const display = tab => tab.evaluate(() =>
+        ["window-controls-overlay", "standalone", "minimal-ui", "fullscreen", "browser"]
+            .find(option => matchMedia("(display-mode: " + option + ")").matches));
+    const launch = async (firstLaunch = false) => {
         const [window, target] = await Promise.all([
             context.waitForEvent("page", { timeout: 20000 }),
             session.send("PWA.launch", { manifestId }),
@@ -31,25 +37,42 @@ test("Chrome launches School Manager as a standalone app with offline navigation
         // Chrome returns the enclosing tab ID. A session attached to the
         // document has a different page ID, even in a standalone window.
         await window.waitForURL(site + "/**");
-        await window.waitForFunction(() => matchMedia("(display-mode: standalone)").matches);
+        const mode = await display(window);
+        console.log("Chrome launch mode:", mode);
+        if (firstLaunch && mode === "browser") {
+            // Some Chromium builds default to opening DevTools installations
+            // in a tab. Test the user's Open as window preference explicitly.
+            await window.close();
+            await session.send("PWA.changeAppUserSettings", { manifestId, displayMode: "standalone" });
+            return launch();
+        }
+        assert.ok(modes.has(mode) && mode !== "browser", "Expected an installed app window");
         await readyWorker(window);
         const { targetInfo } = await session.send("Target.getTargetInfo", { targetId: target.targetId });
         assert.equal(targetInfo.type, "tab");
         assert.equal(targetInfo.targetId, target.targetId);
         assert.equal(new URL(targetInfo.url).origin, site);
-        const windows = await Promise.all(context.pages().map(tab =>
-            tab.evaluate(() => matchMedia("(display-mode: standalone)").matches)));
-        assert.equal(windows.filter(Boolean).length, 1);
+        const windows = await Promise.all(context.pages().map(display));
+        assert.equal(windows.filter(value => modes.has(value)).length, 1);
+        assert.equal(await display(page), "browser");
+        if (mode === "window-controls-overlay") {
+            const layout = await window.evaluate(() => ({
+                titlebar: navigator.windowControlsOverlay.getTitlebarAreaRect().height,
+                content: document.getElementById("root").getBoundingClientRect().top,
+            }));
+            assert.ok(layout.titlebar > 0 && layout.content >= layout.titlebar, "Window controls cover the app");
+        }
         return window;
     };
 
     await session.send("PWA.install", { manifestId, installUrlOrBundleUrl: site + "/" });
     try {
         await session.send("PWA.getOsAppState", { manifestId });
-        const installed = await launch();
+        const installed = await launch(true);
         await installed.getByRole("button", { name: /Open web app/ }).first().waitFor();
         await button(installed, en.introduction.landing.install).click();
         assert.equal(await button(installed, en.install.action).count(), 0);
+        assert.equal(await text(installed, en.install.menu).count(), 0);
         await installed.getByRole("button", { name: /Open web app/ }).first().click();
         await text(installed, "Step 1 of 3").waitFor();
         await button(installed, en.introduction.skip).click();

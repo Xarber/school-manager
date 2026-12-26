@@ -122,6 +122,13 @@ test("changes to the image reader never hide changes inside a capture", () => {
     const { changesCapture } = require("../scripts/ci/screenshots");
     const readers = ["components/ScreenshotFrame.tsx", "components/Introduction.tsx"];
     assert.equal(changesCapture(readers), false);
+    for (const file of ["components/landing.css", "components/PwaInstallPrompt.web.tsx"]) {
+        for (const device of ["webDesktop", "webMobile"]) assert.equal(changesCapture([file], device), true);
+        for (const device of ["androidPhone", "ipad", "desktop"]) {
+            assert.equal(changesCapture([file], device), false);
+            assert.equal(changesCapture([file, "components/Agenda.tsx"], device), true);
+        }
+    }
     for (const file of ["scripts/ci/desktop-styles.js", "src-tauri/tauri.conf.json"]) {
         assert.equal(changesCapture([file], "desktop"), true);
         assert.equal(changesCapture([file], "webDesktop"), false);

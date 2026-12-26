@@ -167,6 +167,7 @@ test("localized public manifests agree on the installed identity and provide rea
         assert.equal(manifest.scope, "/");
         assert.equal(manifest.start_url, "/");
         assert.equal(manifest.display, "standalone");
+        assert.deepEqual(manifest.display_override, ["window-controls-overlay", "standalone"]);
         assert.equal(manifest.lang, filename.includes("-it") ? "it" : "en");
         assert.ok(manifest.icons.some(item => item.purpose === "maskable"));
         assert.equal(manifest.shortcuts.length, 4);

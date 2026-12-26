@@ -1,3 +1,22 @@
+/* Chrome can put the window controls over the page. Leave a draggable
+   strip above the app, including after leaving the landing page. */
+@media (display-mode: window-controls-overlay) {
+    body {
+        box-sizing: border-box;
+        padding-top: env(titlebar-area-height, 0px);
+        background-color: #5543bd;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0 0 auto;
+        height: env(titlebar-area-height, 0px);
+        -webkit-app-region: drag;
+        app-region: drag;
+    }
+}
+
 .sm-landing {
     --ink: #122342;
     --detail: #48566f;

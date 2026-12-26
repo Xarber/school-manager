@@ -114,6 +114,11 @@ const viewers = new Set(["components/Introduction.tsx", "components/ScreenshotFr
 function changesCapture(paths, device) {
     const web = device === "desktop" || device?.startsWith("web");
     return paths.some(file => {
+        // The PWA shell only runs in the browser. The separate device and
+        // Tauri capture entry point imports neither the page nor its CSS.
+        if (file === "components/landing.css" || file === "components/PwaInstallPrompt.web.tsx") {
+            return !device || device.startsWith("web");
+        }
         if (file === "scripts/patch-web-images.js" || file === "scripts/patch-desktop-styles.js") return web;
         if (file === "src-tauri/tauri.conf.json" || file === "scripts/ci/desktop-styles.js") return device === "desktop";
         return !viewers.has(file);

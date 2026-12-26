@@ -218,6 +218,8 @@ async function lab(t, directory, { regular = false, headless = true } = {}) {
         // temporary user data directory is removed by Playwright on close.
         const context = await chromium.launchPersistentContext("", {
             ...options, headless, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+            // Use the installed window's own size and display mode.
+            ...(!headless && { viewport: null }),
         });
         t.after(() => context.close());
         return { ...instance, context, api, site };

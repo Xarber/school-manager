@@ -548,6 +548,21 @@ test("Chrome accepts the installable manifest and offers its own installation ev
     await accessibility(page, "Browser installation");
 });
 
+test("a simulated desktop overlay hides both installation choices", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    // Keep this UI test independent of the actual Linux PWA installation.
+    await page.addInitScript(() => {
+        const match = window.matchMedia.bind(window);
+        window.matchMedia = query => query.includes("(display-mode: window-controls-overlay)")
+            ? match("all") : match(query);
+    });
+    await page.goto(site);
+    await button(page, en.introduction.landing.install).click();
+    assert.equal(await button(page, en.install.action).count(), 0);
+    assert.equal(await text(page, en.install.menu).count(), 0);
+});
+
 test("skipped updates wait for Home, fit a short screen and acknowledge one release", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, { width: 695, height: 318 }, { colorScheme: "dark" });

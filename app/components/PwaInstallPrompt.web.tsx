@@ -18,7 +18,8 @@ let installed = false;
 const listeners = new Set<() => void>();
 const updated = () => listeners.forEach(listener => listener());
 const display = typeof window !== "undefined" && !isDesktop
-    ? window.matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)")
+    ? window.matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay), "
+        + "(display-mode: fullscreen), (display-mode: minimal-ui)")
     : null;
 
 if (display) {
