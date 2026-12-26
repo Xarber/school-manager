@@ -2616,7 +2616,8 @@
         "save": "Salva settimana",
         "discardTitle": "Scartare le modifiche?",
         "discardHint": "Non hai ancora salvato i nuovi orari e le materie.",
-        "discard": "Scarta"
+        "discard": "Scarta",
+        "back": "Torna alla settimana"
     },
     "seatCalendar": {
         "mine": "Il tuo posto",

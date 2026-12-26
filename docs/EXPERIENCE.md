@@ -142,7 +142,7 @@ When the browser selects the [window-controls-overlay display mode](https://deve
 
 ### Plan a school week
 
-From Registry → Schedule, choose **Plan the week**. Add a standard period and tick the days it applies to, or copy just the time ranges and weekdays of the current timetable. You can save the template before assigning any subjects. Pick a subject and day, then tap free periods to assign them. Tap again to undo, or expand the pending list to undo choices on other days. Use **Save week** to apply all changes together.
+From Registry → Schedule, choose **Plan the week**. Add a standard period and tick the days it applies to, or copy just the time ranges and weekdays of the current timetable. Use **Back to week** to discard only the current period edit. The header's Cancel closes the whole planner. You can save the template before assigning any subjects. Pick a subject and day, then tap free periods to assign them. Tap again to undo, or expand the pending list to undo choices on other days. Use **Save week** to apply all changes together.
 
 To change an already scheduled class, open that period in Schedule. This preserves subject combinations and avoids moving existing lessons when you change the template. The same screen works offline for a personal class. Shared timetables are editable by the class teachers when the server supports weekly templates. Each scheduled exam keeps its own reservations and times.
 

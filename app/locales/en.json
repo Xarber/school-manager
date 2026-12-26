@@ -2616,7 +2616,8 @@
         "save": "Save week",
         "discardTitle": "Discard your changes?",
         "discardHint": "The new times and subjects haven’t been saved yet.",
-        "discard": "Discard"
+        "discard": "Discard",
+        "back": "Back to week"
     },
     "seatCalendar": {
         "mine": "Your seat",

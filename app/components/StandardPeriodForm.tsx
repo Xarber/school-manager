@@ -44,7 +44,7 @@ export default function StandardPeriodForm({ initial, other, editing, apply, can
                 change={toggle} selected={days.map(String)} />
             {!!error && <Note alert>{t(error)}</Note>}
             <Row>
-                <Action label={i18n.t("commonActions.cancel")} onPress={cancel} />
+                <Action label={t("back")} icon="chevron-back" onPress={cancel} />
                 <Action label={t("apply")} primary icon="checkmark-outline" disabled={!!error} onPress={() => apply(period)} />
             </Row>
             {editing && <ConfirmAction label={t("remove")} prompt={t("removeHint")}

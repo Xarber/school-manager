@@ -998,7 +998,7 @@ test("a guest can cancel a period then fill and reopen a week without the networ
     await page.goto(site + "/registry/schedule");
     await button(page, week.title).first().click();
     await button(page, week.add).click();
-    await button(page, en.commonActions.cancel).click();
+    await button(page, week.back).click();
     assert.ok(await button(page, week.save).isDisabled());
     await button(page, week.add).click();
     await button(page, week.apply).click();
