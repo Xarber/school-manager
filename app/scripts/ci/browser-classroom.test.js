@@ -160,6 +160,8 @@ test("teacher approval unlocks class creation in the same session and keeps exis
     await back(applicant);
     await button(applicant, "Manage or join classes").click();
     await button(applicant, "Create a class").click();
+    await field(applicant, "Class Name").waitFor();
+    assert.equal(await applicant.getByRole("heading", { name: "Create a class", exact: true }).count(), 1);
     await field(applicant, "Class Name").fill("Group 5");
     await button(applicant, "Create").click();
     await applicant.getByRole("heading", { name: "Group 5", exact: true }).waitFor();

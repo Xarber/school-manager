@@ -34,7 +34,7 @@ export default function NewClass() {
                     <Action label={i18n.t("management.access")} onPress={() => router.replace("/profile/access")} primary />
                 </Section>
             ) : (
-                <Section title={t("stack.title")} icon="people-outline">
+                <Section>
                     <Field label={t("input.name.title")} value={name} onChangeText={setName}
                         autoCapitalize="words" maxLength={30} editable={!group.loading} />
                     <Field label={t("input.description.title")} placeholder={i18n.t("commonActions.optional")}
