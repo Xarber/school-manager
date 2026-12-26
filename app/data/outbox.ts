@@ -205,9 +205,14 @@ async function replay(account: StoredAccount, options: SyncOptions) {
                     current.revision = Number(result.revision);
                     return;
                 }
-                const local = JSON.parse((await AsyncStorage.getItem(edit.key)) ?? "{}");
+                // Private edits are complete snapshots held only in this queue.
+                // Replaying an older service's bare receipt needs the submitted
+                // body. Merging with the previous entry revives cleared fields.
+                const saved = edit.path === "/api/personal" ? result.data ?? edit.body : {
+                    ...JSON.parse((await AsyncStorage.getItem(edit.key)) ?? "{}"), ...result.data,
+                };
                 await AsyncStorage.setItem(edit.key, JSON.stringify({
-                    ...local, ...result.data, _revision: result.revision,
+                    ...saved, _revision: result.revision,
                 }, stripSecrets));
                 items.splice(index, 1);
                 applied = true;

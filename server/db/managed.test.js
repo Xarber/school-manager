@@ -89,8 +89,13 @@ test('a private assignment is retry-safe, conflict checked and never returned to
     assert.equal(profile.name, 'Sample first');
     const entry = { id: randomUUID(), category: 'planner', kind: 'exam', classid: '', subjectid: '',
         title: 'Review', date: day, _revision: 0, _mutation: randomUUID() };
-    assert.equal((await alice.request('personal/update', entry)).revision, 1);
-    assert.equal((await alice.request('personal/update', entry)).revision, 1);
+    const saved = await alice.request('personal/update', entry);
+    assert.equal(saved.revision, 1);
+    const retry = await alice.request('personal/update', { ...entry, title: 'Unconfirmed edit' });
+    assert.equal(retry.revision, 1);
+    assert.deepEqual(retry.data, saved.data);
+    assert.equal(retry.data.title, entry.title);
+    assert.ok(!('lastEdit' in retry.data));
     await alice.request('personal/update', { ...entry, _mutation: randomUUID() }, 409);
     assert.deepEqual((await bob.request('personal/list', { category: 'planner' })).data, []);
     await bob.request('personal/get', entry, 404);

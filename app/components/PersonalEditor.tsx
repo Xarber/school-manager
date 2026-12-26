@@ -4,7 +4,7 @@ import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolContro
 import DateField from "./DateField";
 import SubjectChoices from "./SubjectChoices";
 import { usePersonal } from "@/data/PersonalContext";
-import { deviceOnly, Draft, plannerKinds, studyKinds } from "@/data/personal";
+import { canContinueEdit, deviceOnly, Draft, plannerKinds, studyKinds } from "@/data/personal";
 import { useClassData } from "@/data/ClassContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
@@ -33,11 +33,7 @@ export default function PersonalEditor({ initial, existing, close }: Props) {
     const validGoal = !goal || (parseScore(target) ?? Infinity) <= 10000;
     const allowed = !!item.title.trim() && validLength && validProgress && validGoal;
     const current = entries.find(entry => entry.id === initial.id);
-    // Keep an edit opened before a remote refresh from replacing the new
-    // version. A receipt for an identical pending draft is safe to adopt.
-    const changed = existing && (!current || (current._revision !== initial._revision &&
-        (!initial.pending || current.title !== initial.title || current.description !== initial.description
-            || current.date !== initial.date || current.completed !== initial.completed)));
+    const changed = existing && !canContinueEdit(initial, current);
     const write = async (removed: boolean) => {
         if (busy || changed || (!removed && !allowed)) return;
         setBusy(true);
@@ -92,6 +88,7 @@ export default function PersonalEditor({ initial, existing, close }: Props) {
                         choose={subjectid => setItem({ ...item, subjectid })} />
                 </Section>
             )}
+            {current?.pending === "review" && <Note alert>{t("review")}</Note>}
             {changed && <Note alert>{t("changed")}</Note>}
             {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
             <Row>

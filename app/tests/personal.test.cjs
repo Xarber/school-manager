@@ -91,3 +91,64 @@ test("reject malformed personal records before applying any item in the response
     await assert.rejects(merge([create()], "planner", guest));
     assert.equal((await read()).length, 0);
 });
+
+test("a lost response never replaces a private entry with a bare revision", async () => {
+    const { data, storage, create, write, read, merge, queue } = setup();
+    const entry = { ...create("session"), minutes: 45, progress: 10 };
+    await write(entry);
+    const current = async () => account;
+    const [first] = await queue.pendingChanges(account);
+    await assert.rejects(queue.flush(account, { current, send: async () => { throw new Error("Offline"); } }));
+    const retry = async change => {
+        assert.equal(change.id, first.id);
+        return { status: 200, revision: 1 };
+    };
+    await queue.flush(account, { current, send: retry });
+    const [confirmed] = await setup(storage).read();
+    assert.equal(confirmed.title, entry.title);
+    assert.equal(confirmed._revision, 1);
+    assert.equal(confirmed.pending, undefined);
+
+    // Repair an older, interrupted client using the matching private snapshot.
+    const key = data.personalKey("app", account, entry);
+    storage.set(key, JSON.stringify({ _revision: 1 }));
+    await merge([confirmed], "study");
+    assert.equal((await read())[0].id, entry.id);
+
+    await write({ ...confirmed, minutes: undefined, progress: undefined });
+    await queue.flush(account, { current, send: async change => ({ status: 200, revision: 2, data: change.body }) });
+    const [cleared] = await read();
+    assert.equal(cleared.minutes, undefined);
+    assert.equal(cleared.progress, undefined);
+    assert.equal(cleared._revision, 2);
+});
+
+test("a refreshed planner editor only adopts receipts for the identical pending entry", () => {
+    const { data, create } = setup();
+    const entry = { ...create("session"), pending: true, minutes: 30, progress: 40 };
+    const saved = { ...entry, _revision: 1, pending: false };
+    assert.equal(data.canContinueEdit(entry, saved), true);
+    assert.equal(data.canContinueEdit(entry, undefined), false);
+    assert.equal(data.canContinueEdit(saved, { ...saved, _revision: 2 }), false);
+    for (const patch of [{ id: "other" }, { minutes: 15 }, { progress: 50 }, { classid: "other" },
+        { subjectid: "other" }, { completed: true }, { description: "New" }, { removed: true }, { title: "Two" }]) {
+        assert.equal(data.canContinueEdit(entry, { ...entry, ...patch }), false);
+        assert.equal(data.canContinueEdit(entry, { ...saved, ...patch }), false);
+    }
+    const goal = { ...create("goal"), target: 7, pending: true };
+    assert.equal(data.canContinueEdit(goal, { ...goal, _revision: 1, target: 8 }), false);
+});
+
+test("a planner conflict is distinct from an edit still waiting to upload", async () => {
+    const { create, write, read, queue } = setup();
+    await write(create("exam"));
+    assert.equal((await read())[0].pending, true);
+    await queue.flush(account, { current: async () => account, send: async () => ({ status: 409 }) });
+    const [review] = await read();
+    assert.equal(review.pending, "review");
+    await write({ ...review, title: "Revised" });
+    const [draft] = await queue.pendingChanges(account);
+    assert.ok(!("pending" in draft.body));
+    assert.equal(draft.issue, "conflict");
+    assert.equal((await read())[0].pending, "review");
+});

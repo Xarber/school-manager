@@ -1949,7 +1949,7 @@
         "due": "Data e ora di consegna",
         "when": "Data e ora",
         "local": "Salvato solo su questo dispositivo. Nessun altro nella classe può vederlo.",
-        "private": "Salvato nel tuo spazio personale X-Center ID. Nessun altro nella classe può vederlo.",
+        "private": "Solo tu puoi vederlo. Le modifiche si sincronizzano con X-Center ID quando sei online.",
         "paused": "Sincronizzazione in pausa. Le modifiche resteranno qui fino alla riattivazione.",
         "pending": "In attesa di sincronizzazione",
         "homework": "Compito",
@@ -1973,7 +1973,8 @@
         "stale": "Sono visibili le voci su questo dispositivo. Collegati per aggiornare.",
         "unavailable": "Non è stato possibile leggere l’agenda. Le voci salvate restano su questo dispositivo.",
         "missing": "Questa voce non è disponibile con questo account.",
-        "empty": "Nessuna voce personale in questa vista."
+        "empty": "Nessuna voce personale in questa vista.",
+        "review": "Controlla questa modifica in Impostazioni → Manage account & data."
     },
     "agenda": {
         "filters": "Filtri",

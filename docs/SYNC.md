@@ -27,3 +27,9 @@ On disconnect the record hooks invalidate outstanding reads and reload from the 
 ### Removing a shared record
 
 A confirmed removal or departure expires the exact account-scoped cached copy and signals mounted readers to drop their results and ignore responses still in flight. The parent index refreshes normally. Restoring an entry reloads the record and its parent. A failed operation leaves the local copy intact. The synced edit queue has a different storage key, so outstanding edits remain available for review if access later changes. Offline classes use their own serialized local recovery flow.
+
+### Interrupted private updates
+
+Private planner and study records are complete snapshots. A retry of the latest mutation returns the already accepted fields with the original revision. The client also understands earlier servers that returned just a revision and uses the queued body for that receipt. An equivalent full snapshot repairs a cached receipt left by an interrupted older client. Cleared optional values stay cleared.
+
+An open editor accepts a new receipt for an identical pending item. A change to the subject, target, progress, duration or any other editable field forces a review instead. Pending rows distinguish waiting for a connection from conflicts that need attention in Settings → Manage account & data. The review shows both copies, preserves the draft until a confirmed decision and uses the official sheet's light or dark appearance.

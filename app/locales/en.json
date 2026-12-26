@@ -1953,7 +1953,7 @@
         "due": "Due date and time",
         "when": "Date and time",
         "local": "Saved only on this device. No one in the class can see it.",
-        "private": "Saved in your personal X-Center ID space. No one in the class can see it.",
+        "private": "Only you can see this. Changes sync to your X-Center ID when connected.",
         "paused": "Sync is paused. Changes will stay here until you turn it back on.",
         "pending": "Waiting to sync",
         "homework": "Homework",
@@ -1977,7 +1977,8 @@
         "stale": "Showing the entries stored on this device. Connect to refresh.",
         "unavailable": "The local planner couldn’t be read. Your saved entries are still on this device.",
         "missing": "This entry isn’t available in this account.",
-        "empty": "No personal entries match this view."
+        "empty": "No personal entries match this view.",
+        "review": "Review this change in Settings → Manage account & data."
     },
     "agenda": {
         "filters": "Filters",

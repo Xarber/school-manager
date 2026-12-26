@@ -25,7 +25,7 @@ export type PersonalEntry = {
     target?: number;
 } & ({ category: "planner"; kind: PlannerKind } | { category: "study"; kind: StudyKind });
 
-export type Draft = PersonalEntry & { pending?: boolean };
+export type Draft = PersonalEntry & { pending?: boolean | "review" };
 const uid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 export function newEntry(kind: PlannerKind | StudyKind, classid: string, subjectid = "", date = new Date()): PersonalEntry {
@@ -51,6 +51,17 @@ export function validEntry(value: unknown): value is PersonalEntry {
         && (item.minutes === undefined || (Number.isInteger(item.minutes) && item.minutes >= 0 && item.minutes <= 1440))
         && (item.progress === undefined || (item.progress >= 0 && item.progress <= 100 && Number.isFinite(item.progress)))
         && (item.target === undefined || (item.target >= 0 && item.target <= 10000 && Number.isFinite(item.target)));
+}
+
+// An upload receipt may advance the revision during editing. Only adopt
+// it when every editable field still agrees with the opened draft.
+export function canContinueEdit(initial: Draft, current?: Draft) {
+    if (!current || (initial._revision !== current._revision && !initial.pending)) return false;
+    return initial.id === current.id && initial.category === current.category && initial.kind === current.kind
+        && initial.title === current.title && initial.description === current.description && initial.date === current.date
+        && initial.subjectid === current.subjectid && initial.classid === current.classid
+        && initial.completed === current.completed && initial.removed === current.removed
+        && initial.target === current.target && initial.progress === current.progress && initial.minutes === current.minutes;
 }
 
 export function deviceOnly(account: StoredAccount, item: Pick<PersonalEntry, "classid" | "subjectid">) {
@@ -94,7 +105,7 @@ export function readEntries(prefix: string, account: StoredAccount) {
             if (change.path !== "/api/personal" || change.issue === "access") continue;
             const value = { ...change.body, _revision: change.revision };
             if (validEntry(value) && personalKey(prefix, account, value) === change.key) {
-                records.set(change.key, { ...value, pending: true });
+                records.set(change.key, { ...value, pending: change.issue ? "review" : true });
             }
         }
         return [...records.values()].filter(item => !item.removed)
@@ -118,8 +129,12 @@ export function mergeEntries(prefix: string, account: StoredAccount, category: C
         for (const item of entries) {
             const key = personalKey(prefix, account, item);
             if (drafts.has(key)) continue;
-            const existing = stored.get(key);
-            if (existing && JSON.parse(existing)._revision >= item._revision) continue;
+            const previous = stored.get(key);
+            const existing = previous && JSON.parse(previous);
+            // Older clients could store just the revision after a retry.
+            // A complete response at that same revision can repair the copy.
+            if (existing && (existing._revision > item._revision
+                || (existing._revision === item._revision && validEntry(existing)))) continue;
             writes.push([key, JSON.stringify(item)]);
         }
         if (writes.length) await AsyncStorage.multiSet(writes);

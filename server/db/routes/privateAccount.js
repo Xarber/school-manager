@@ -155,7 +155,11 @@ router.post('/personal/update', endpoint(async req => {
     const collection = await personalCollection(req);
     const { client, principal } = req.provider;
     const current = await readPrivate(client, collection, data.id) || { id: data.id, revision: 0, data: {} };
-    if (!checkRevision(current, req.body, principal.id)) return { revision: current.revision };
+    // A previous response may have been lost. Replay the accepted record,
+    // never the caller's possibly changed copy of the same mutation.
+    if (!checkRevision(current, req.body, principal.id)) {
+        return { data: personal.parse(current.data), revision: current.revision };
+    }
     const saved = await replace(client, collection, current, { ...data, ...stamped(current.data, req.body, principal.id) });
     return { data, revision: saved.revision };
 }));

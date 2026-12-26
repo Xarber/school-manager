@@ -67,7 +67,8 @@ function Journal() {
                     {results.slice(0, limit).map(item => (
                         <OptionLine key={item.id} title={item.title}
                             detail={[t("kind." + item.kind), new Date(item.date).toLocaleDateString(),
-                                item.progress !== undefined && item.progress + "%", item.pending && i18n.t("planner.pending")]
+                                item.progress !== undefined && item.progress + "%",
+                                item.pending && i18n.t(item.pending === "review" ? "planner.review" : "planner.pending")]
                                 .filter(Boolean).join(" · ")}
                             icon={item.completed ? "checkmark-circle-outline" : item.kind === "session" ? "time-outline" : "reader-outline"}
                             onPress={() => openPlan({ id: item.id })} />

@@ -66,7 +66,9 @@ function Plans() {
                         new Date(entry.date).toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })]
                         .filter(Boolean).join(" · ")}</Note>
                     {entry.target !== undefined && <Note>{t("target")} · {entry.target}</Note>}
-                    {entry.pending && <Note>{t("pending")}</Note>}
+                    {entry.pending && <Note alert={entry.pending === "review"}>
+                        {t(entry.pending === "review" ? "review" : "pending")}
+                    </Note>}
                     <Action label={i18n.t("commonActions.open")} icon="open-outline" onPress={() => openPlan({ id: entry.id })} />
                 </Section>
             ))}
