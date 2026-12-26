@@ -186,50 +186,144 @@
     {
       "id": "UADS-ARCH-001",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Normalized AGPL text, client, server and Tauri package licenses and the source and license links in the landing page."
+      }
     },
     {
       "id": "UADS-ARCH-002",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "Traced the in-place Expo, Express, provider containers, browser and native shell boundaries before each change."
+      }
     },
     {
       "id": "UADS-QA-003",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The isolated migration, school and first-entry suites exercised old identifiers, enrollment, timetables, priority rules and returning visitors."
+      }
     },
     {
       "id": "UADS-DOC-004",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "Verified local guide links and selected entry points against client, API and test code. This was not a line-by-line audit."
+      }
     },
     {
       "id": "UADS-ARCH-005",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Clean npm installs, Expo SDK dependency and config checks, package fingerprints and native integration tests succeeded."
+      }
     },
     {
       "id": "UADS-GIT-006",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "Only the source workflow runs on a testing push. The four established release refs are preserved and web and OTA delivery are delegated."
+      }
     },
     {
       "id": "UADS-GIT-007",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "docs/ACTIVE_TASKS.md"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:14:38Z",
+        "platform": "macOS and GitHub testing ref",
+        "method": "git log, git rev-parse and git ls-remote",
+        "scope": "All 144 subjects in b92291c..9d9e87e used Conventional Commits. The local and remote testing refs matched the integrated revision."
+      }
     },
     {
       "id": "UADS-CI-008",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "The ledger records the independent work, dependencies and branch checks preceding manual previews. No new release or OTA was dispatched."
+      }
     },
     {
       "id": "UADS-CI-009",
@@ -294,20 +388,56 @@
     {
       "id": "UADS-DATA-019",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Grade targets and pairs, invalid scores, missing inputs and unavailable measurements were covered by the source suites."
+      }
     },
     {
       "id": "UADS-DATA-020",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Sample records were deterministic and gated. Test identifiers were rejected as real records and export checks required real PNG data."
+      }
     },
     {
       "id": "UADS-SEC-021",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Verified dependency digests, clean installs, locked packages, scoped Gitleaks history, authorization denials and npm audit for both trees."
+      }
     },
     {
       "id": "UADS-QA-022",
@@ -318,8 +448,20 @@
     {
       "id": "UADS-QA-023",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The client and server linted and passed 196 and 66 tests respectively. Type checking and the isolated browser session passed."
+      }
     },
     {
       "id": "UADS-OPS-024",
@@ -360,8 +502,20 @@
     {
       "id": "UADS-ARCH-030",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "Reviewed alpha, beta, master and development delivery policy. Changes stay on testing. No new destination was enabled."
+      }
     },
     {
       "id": "UADS-REL-031",
@@ -378,8 +532,20 @@
     {
       "id": "UADS-UI-033",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The vector matched the editable source and seven PNG size checks passed. Offline manifest tests and badge checks are documented separately with the Chrome journey."
+      }
     },
     {
       "id": "UADS-GIT-034",
@@ -426,8 +592,20 @@
     {
       "id": "UADS-QA-041",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The manifest and matching registry were checked against the schema, approval rules and real repository configuration."
+      }
     },
     {
       "id": "UADS-QA-042",
@@ -456,26 +634,74 @@
     {
       "id": "UADS-QA-046",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The validator and negative tests covered missing and unsafe paths, duplicate identifiers, missing control dependencies, cycles and task gaps."
+      }
     },
     {
       "id": "UADS-QA-047",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The validator checked the actual platform and source files, scripts, package identities, license data, release inputs and budget settings."
+      }
     },
     {
       "id": "UADS-QA-048",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "The eight contract tests included malformed configuration, forged results, nonexistent evidence and missing or expired exceptions."
+      }
     },
     {
       "id": "UADS-CI-049",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
+      ],
+      "proof": {
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Workflow syntax and references were checked by actionlint and source validation. All three source jobs ran on the testing push."
+      }
     },
     {
       "id": "UADS-QA-050",
@@ -492,8 +718,20 @@
     {
       "id": "UADS-DOC-052",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/INDEX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:19:45Z",
+        "platform": "macOS and the testing branch",
+        "method": "Read the queue and implementation map, validated local links, inspected Git refs and compared configuration to the workflow event filters",
+        "scope": "Checked all 25 numbered requests for ordering, statuses, implementation notes, evidence and next steps. Invalid ledgers fail the controller tests."
+      }
     },
     {
       "id": "UADS-SEC-101",
@@ -620,22 +858,34 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:14:00Z",
-        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
-        "method": "UADS source quality workflow",
-        "run": 51875846458,
-        "scope": "Locked installs, dependency audits, tracked source checks, workflow validation and secret scan for this source range"
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Lockfile and local SDK integrity, history scan and zero reported vulnerabilities for the two npm audits on this run."
       }
     },
     {
       "id": "UADS-SEC-110",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "blocked",
+      "evidence": [
+        "docs/SECURITY.md",
+        "docs/OPERATIONS.md"
+      ],
+      "reason": "The institution has not approved retention, handling of other members’ data and a tested recovery policy.",
+      "proof": {
+        "revision": "06135565a04d5cfa7f91b4ebedadbfdf3e444ffc",
+        "measuredAt": "2026-12-26T05:20:28Z",
+        "platform": "School Manager developer documentation",
+        "method": "Institutional access and retention review",
+        "scope": "Documented the operational procedure for handling access, erasure, privacy, retention and recovery before production use."
+      }
     },
     {
       "id": "UADS-SEC-111",
@@ -1019,15 +1269,16 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:14:00Z",
-        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
-        "method": "UADS source quality workflow",
-        "run": 51875846458,
-        "scope": "170 app tests, 63 server tests. Changed lines and branches were 87.79% and 82.17% for the client and 85.78% and 75.48% for the server"
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "Against b92291c, changed executable lines and branches were 88.52% and 82.83% in the app, 86.38% and 76.58% on the server."
       }
     },
     {
@@ -1066,8 +1317,22 @@
     {
       "id": "UADS-QA-104",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "failed",
+      "evidence": [
+        "scripts/android_guest.py",
+        "config/performance-budgets.json",
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/51899195337"
+      ],
+      "reason": "First display and frame times above the targets on this emulator. Verify on representative hardware including peak memory and navigation.",
+      "proof": {
+        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
+        "measuredAt": "2026-12-26T05:14:20Z",
+        "platform": "Android API 35 x86_64 Pixel 7 emulator with software rendering",
+        "method": "Regular guest app in release mode, ActivityManager TotalTime and sampled dumpsys gfxinfo and meminfo",
+        "run": 51899195337,
+        "scope": "First display 3271 ms, cold reopen 1785 ms. Median frame times 100.57–136.75 ms. Observed PSS 138.25–141.57 MiB."
+      }
     },
     {
       "id": "UADS-QA-105",
@@ -1122,15 +1387,16 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51875846458"
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/51901197848"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:14:00Z",
-        "platform": "GitHub-hosted Ubuntu, Node 24, Python 3.12",
-        "method": "UADS source quality workflow",
-        "run": 51875846458,
-        "scope": "All three quality jobs passed on a push to testing without an automatic package, OTA update or deployment"
+        "revision": "9d9e87e9c17ba1eb7db9f093ee8b8ffe6b9a408f",
+        "measuredAt": "2026-12-26T05:12:35Z",
+        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
+        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
+        "run": 51901197848,
+        "scope": "All three jobs completed on the testing branch without a publishing or full-build job."
       }
     },
     {

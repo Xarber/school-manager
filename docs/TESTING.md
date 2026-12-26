@@ -332,3 +332,19 @@ The client export at 1ef0e73 used shell `dc20e8d14768b82b0ddd8463`, with 199 ins
 [Android phone and tablet on 12094b4](https://github.com/Xarber/school-manager/actions/runs/51899201897/job/160458439364) passed repeated picker launches, cancellation, retry, confirmation, rotation, foreground return and launcher changes. The device-specific ZIPs passed the workflow digest, revision, file list and PNG checks. Imported 24 screenshots per device. A dark Italian phone and a light English tablet review both showed the complete worksheet. Coverage is limited to disposable Android 15 emulators. No physical phone, third-party file provider or OEM launcher was attached.
 
 [Android browser start on 9d9e87e](https://github.com/Xarber/school-manager/actions/runs/51901415081/job/160465521981) failed in the fresh emulator's window manager after the boot property was set and before Chrome opened. The command exited with no diagnostic text. The runner now waits for display commands to respond and for positive dimensions, for at most 75 seconds plus the final command timeouts. A controller test covers an error, a timeout and zero dimensions before a successful response.
+
+### 26 December UTC · source and guest recovery
+
+[The 9d9e87e source run](https://github.com/Xarber/school-manager/actions/runs/51901197848) completed at 05:12:35 UTC on the remote testing revision. All 144 subjects in the revision range from b92291c used Conventional Commits. The app passed 196 tests and the isolated browser session. The server passed 66. Both clean installs and audits, ESLint, TypeScript, Expo validation, patch fingerprints, worker and release metadata tests, workflow checks and the Gitleaks scan of the change range passed. Both npm audits reported zero vulnerabilities in that run. Changed logic coverage on the app was 88.52% of lines and 82.83% of branches. On the server it was 86.38% and 76.58%. These numbers exclude native UI and generated code.
+
+[Regular Android guest on 12094b4](https://github.com/Xarber/school-manager/actions/runs/51899195337/job/160458419269) completed the offline tour, subject, lesson, picker, force stop, reopen, lesson deletion and homework creation. A second cold start confirmed the deleted lesson stayed absent. Profile → Offline Class → Deleted items restored the lesson and the original title was editable again. The separate homework survived.
+
+| API 35 x86_64 Pixel 7 emulator | Initial display | Sampled PSS | Frames | Median | p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh launch through Home | 3,271 ms | 138.25 MiB | 46 | 136.75 ms | 533.64 ms |
+| Save lesson | — | 141.57 MiB | 110 | 117.24 ms | 272.20 ms |
+| Reopen lesson | 1,785 ms | 141.19 MiB | 39 | 100.57 ms | 520.53 ms |
+
+The first sample exceeded 3,000 ms and frame times exceeded 16.7 ms. The [preceding run](https://github.com/Xarber/school-manager/actions/runs/51896769968/job/160450668415) measured 1,916 ms and 1,591 ms respectively on first display and reopening. These cold starts use different hosted VMs and software rendering. They do not establish device performance, cause, peak memory or input latency.
+
+The older web export contained 24 iPad images in addition to the 48 responsive web images. Before the final Apple import, 9,672,206 bytes of device and packaged desktop images were available in the shared list. Commit 8545d85 selects the matching platform at bundle time and loads an asset only when requested. Fifteen screenshot and offline-shell checks, focused lint and TypeScript passed. A production transform test covers iOS, Android and web with the installed Expo preset. The shell check excludes packaged desktop views while retaining both web sizes. Use a fresh export to measure the actual installed bytes.
