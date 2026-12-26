@@ -20,6 +20,9 @@ const always = [
 
 function publicAsset(filename) {
     if (filename.includes("..") || /[?#\\%]/.test(filename) || filename.split("/").some(part => part.startsWith("."))) return false;
+    // Tauri packages the desktop frames in its binary. An installed
+    // browser needs only the two responsive web sizes, even when offline.
+    if (/^assets\/assets\/images\/tour-\w+-(?!webDesktop-|webMobile-)/.test(filename)) return false;
     return always.includes(filename) || filename === "favicon.ico"
         || /^_expo\/static\/(?:js|css)\/[\w./@+\[\]-]+\.(?:js|css)$/.test(filename)
         || /^assets\/[\w./@+-]+\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(filename);

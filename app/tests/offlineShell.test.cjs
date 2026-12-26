@@ -242,3 +242,15 @@ test("a second tab keeps only the last release's public versioned files", async 
         assert.equal(app.emit("fetch", { request }), undefined);
     }
 });
+
+test("the browser installs the two web sizes and skips packaged device frames", () => {
+    const { assets } = fixture();
+    const prefix = "assets/assets/images/tour-calendar-";
+    const pathFor = name => prefix + name + "-light-it." + "a".repeat(32) + ".png";
+    for (const name of ["webDesktop", "webMobile", "desktop", "androidPhone", "androidTablet", "iphone", "ipad"]) {
+        assets.set(pathFor(name), Buffer.from(name));
+    }
+    const { files } = prepare(assets);
+    const matches = files.map(([path]) => path).filter(path => path.startsWith("/" + prefix));
+    assert.deepEqual(matches, ["/" + pathFor("webDesktop"), "/" + pathFor("webMobile")]);
+});

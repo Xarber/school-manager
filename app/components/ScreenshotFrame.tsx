@@ -24,7 +24,7 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
     const locale = i18n.locale === "it" ? "it" : "en";
     const file = targetName({ device, locale, version: buildInfo.version, revision: null, theme: theme.type }, feature);
     const image = (manifest.captures as CaptureDetails[]).find(item => item.file === file && item.version === buildInfo.version);
-    const src = captureIndex[file];
+    const src = captureIndex[file]?.();
     const label = i18n.t("samples." + feature);
 
     if (!image || !src) {

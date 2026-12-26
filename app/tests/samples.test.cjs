@@ -91,3 +91,47 @@ test("capture tooling checks the source, platform, path, digest and dimensions b
         assert.throws(() => verify({ ...entry, ...change }, bytes));
     }
 });
+
+test("each production bundle retains only its own lazy screenshot loaders", () => {
+    const { registry } = require("../scripts/ci/screenshots");
+    const expo = require("node:module").createRequire(require.resolve("expo/package.json"));
+    const { transformSync } = expo("@babel/core");
+    const renders = registration.devices.map(device => ({
+        device, file: "tour-chat-" + device + "-dark-en.png",
+    }));
+    assert.throws(() => registry([{ device: "unregistered" }]), /Unknown screenshot/);
+
+    const groups = {
+        android: ["androidPhone", "androidTablet"],
+        ios: ["iphone", "ipad"],
+        web: ["webMobile", "webDesktop", "desktop"],
+    };
+    for (const [platform, expected] of Object.entries(groups)) {
+        // Use the installed Expo transform. A runtime selection alone
+        // would leave native images in the browser's dependency graph.
+        const { code } = transformSync(registry(renders), {
+            filename: require.resolve("../data/captureIndex.ts"),
+            presets: [expo.resolve("babel-preset-expo")],
+            configFile: false, babelrc: false, envName: "production",
+            caller: { name: "metro", bundler: "metro", platform, isDev: false },
+        });
+        const files = renders.filter(item => expected.includes(item.device)).map(item => item.file);
+        assert.deepEqual(renders.filter(item => code.includes(item.file)).map(item => item.file), files);
+        const exports = {};
+        const resolved = [];
+        require("node:vm").runInNewContext(code, {
+            exports,
+            require(id) {
+                if (id === "react-native" || id === "react-native-web/dist/exports/Platform") return {};
+                if (id === "@babel/runtime/helpers/interopRequireDefault") return expo(id);
+                assert.ok(id.startsWith("../assets/"), id);
+                resolved.push(id);
+                return id;
+            },
+        });
+        assert.deepEqual(resolved, []);
+        assert.deepEqual(Object.keys(exports.captureIndex), files);
+        assert.equal(exports.captureIndex[files[0]](), "../assets/images/" + files[0]);
+        assert.equal(resolved.length, 1);
+    }
+});
