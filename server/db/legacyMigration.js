@@ -6,7 +6,7 @@ const memberFields = '_id name surname role';
 function validLegacyRead(body) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
     return Object.entries(body).every(([key, value]) => {
-        if (!/^(?:user|class|subject|lesson|exam|material|comunication|homework|file|grade)id$/.test(key)) return true;
+        if (!/^(?:user|class|subject|lesson|exam|material|comunication|homework|file|grade|target)id$/.test(key)) return true;
         return value == null || value === '' || (typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value));
     });
 }

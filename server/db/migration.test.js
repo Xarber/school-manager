@@ -603,4 +603,160 @@ test('parallel rollout refuses a missing or disk-only legacy file and serves new
     assert.equal(await File.findById(fileid), null);
     assert.deepEqual((await Class.findById(group.id)).files, []);
     await assert.rejects(importFile(service, destination, source, null), { status: 409 });
+
+    // A migrated class must check the new roster, even while using the
+    // old file routes. Keep all new metadata in X-Center after the switch.
+    const { importClass } = require('./importClasses');
+    const original = JSON.parse(JSON.stringify(await Class.findById(group.id)));
+    await importClass(service, original);
+    const after = await upload(contents, 200);
+    const migrated = { classid: group.id, fileid: after.data };
+    assert.equal(await File.findById(after.data), null);
+    assert.deepEqual((await Class.findById(group.id)).files, []);
+    assert.deepEqual((await get(service, 'classes', group.id)).data.files, [after.data]);
+    assert.equal((await call('upload/get', migrated, 200, proof)).text, contents);
+    await amend(service, 'classes', group.id, cls => ({ ...cls, teachers: [] }));
+    await call('upload/get', migrated, 403, proof);
+    await call('upload/delete', migrated, 403, proof);
+    await upload(contents, 403);
+    await amend(service, 'classes', group.id, cls => ({ ...cls, teachers: [info.id] }));
+    await call('upload/delete', migrated, 200, proof);
+    assert.equal(stored, null);
+    assert.deepEqual((await get(service, 'classes', group.id)).data.files, []);
+});
+
+test('a linked student and a legacy teacher keep one live class without sharing private account access', async t => {
+    const { Debug } = require('./models/Debug');
+    const { reserve } = require('./legacyRollout');
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    process.env.LEGACY_SHARED_CLASSES = 'bridge';
+    t.after(() => {
+        delete process.env.LEGACY_ROLLOUT;
+        delete process.env.LEGACY_SHARED_CLASSES;
+    });
+    const email = 'pupil@example.test';
+    const { info, group, subject, lesson } = await sourceRecords(t, email);
+    const { service, call, log, begin } = await start(t);
+    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now() };
+    async function teammate(userid, role) {
+        const common = { userid, ...dates };
+        const teacher = role === 'teacher';
+        await Account.create(common);
+        const person = await UserInfo.create({
+            ...common, name: 'Sample', surname: role, email: userid + '@example.test', role,
+        });
+        await UserData.create({ ...common, userInfo: person.id, settings: {}, classes: teacher ? [group.id] : [] });
+        await Debug.create(common);
+        return person;
+    }
+    const instructor = await teammate('colleague', 'teacher');
+    const other = await teammate('newcomer', 'student');
+    await Class.updateOne({ _id: group.id }, { $push: { teachers: instructor.id } });
+    await Subject.updateOne({ _id: subject.id }, { $push: { teacher: instructor.id } });
+    async function signIn(email) {
+        await call('auth/send', { email });
+        const code = log.mail.at(-1).text.match(/\b\d{6}\b/)[0];
+        const login = await call('auth/verify', { email, code });
+        return { Authorization: 'Bearer ' + login.token };
+    }
+    const old = await signIn(email);
+    const teacher = await signIn(instructor.email);
+    const outsider = await signIn(other.email);
+    const body = { classid: group.id };
+    const learn = { lessonid: lesson.id };
+    const blocked = await reserve(service, 'another', 'write');
+    const pending = await begin(old, true);
+    await call('account/callback?code=sample&state=' + pending.id, null);
+    assert.equal((await call('account/xcenter/pickup', pending, 409)).code, 'LEGACY_BUSY');
+    await blocked();
+    const changed = await begin(old, true);
+    await Class.updateOne({ _id: group.id }, { $push: { students: other.id } });
+    await call('account/callback?code=sample&state=' + changed.id, null);
+    assert.equal((await call('account/xcenter/pickup', changed, 409)).code, 'LEGACY_SHARED');
+    await Class.updateOne({ _id: group.id }, { $pull: { students: other.id } });
+    const pickup = await begin(old, true);
+    await call('account/callback?code=sample&state=' + pickup.id, null);
+    const linked = await call('account/xcenter/pickup', pickup);
+    const student = { Authorization: 'Bearer ' + linked.token };
+    await call('classes/get', body, 401, old);
+    assert.equal((await call('classes/get', body, 200, student)).data.students[0]._id, info.id);
+    await call('classes/get', body, 403, outsider);
+    await call('classes/lessons/get', learn, 403, outsider);
+    await call('classes/lessons/update', { ...learn, title: 'Denied' }, 403, outsider);
+    await call('classes/lessons/update', { ...learn, title: 'Reload first' }, 409, teacher);
+    const first = (await call('classes/lessons/get', learn, 200, teacher)).data;
+    assert.equal(first.title, 'Geometry');
+    await call('classes/lessons/update', { ...learn, title: 'Geometry and proofs' }, 200, teacher);
+    const updated = (await call('classes/lessons/get', learn, 200, student)).data;
+    assert.equal(updated.title, 'Geometry and proofs');
+    assert.equal((await Lesson.findById(lesson.id)).title, 'Geometry');
+    await call('classes/lessons/update', { ...learn, title: 'Old draft', _revision: first._revision }, 409, teacher);
+    await call('classes/lessons/update', { ...learn, classid: other.id, title: 'Wrong class' }, 403, teacher);
+    const added = await call('classes/homework/add', {
+        ...body, subjectid: subject.id, title: 'Read page three', dueDate: '2027-01-03T10:00:00Z',
+    }, 200, teacher);
+    const homework = { homeworkid: added.data };
+    await call('classes/homework/get', homework, 200, student);
+    await call('classes/homework/get', homework, 200, teacher);
+    await call('classes/homework/delete', homework, 200, teacher);
+    await call('classes/homework/get', homework, 404, student);
+    const invitation = await call('invitation/add', {
+        targetid: group.id, for: 'class', joinAs: 'student', maxUsage: 1,
+    }, 200, teacher);
+    const invite = { code: invitation.data };
+    await call('invitation/get', invite, 200, outsider);
+    await call('invitation/update', invite, 200, outsider);
+    const roster = (await call('classes/get', body, 200, student)).data;
+    assert.equal(roster.students.length, 2);
+    assert.ok(roster.students.some(member => member._id === other.id && !member.email));
+    assert.deepEqual((await call('account/get', {}, 200, outsider)).data.classes, [group.id]);
+    assert.equal((await Class.findById(group.id)).students.length, 1);
+    await call('classes/lessons/get', learn, 200, outsider);
+    await call('classes/lessons/update', { ...learn, title: 'Student edit' }, 403, outsider);
+    const issued = await call('classes/grades/add', {
+        ...body, subjectid: subject.id, userid: other.id, title: 'Maths', grade: 9,
+    }, 200, teacher);
+    const marks = (await call('classes/grades/get', { userid: other.id }, 200, outsider)).data;
+    assert.equal(marks[0]._id, issued.data);
+    await call('classes/grades/get', { ...body, userid: info.id }, 403, outsider);
+    await call('classes/grades/get', { subjectid: subject.id, userid: other.id }, 200, teacher);
+    await call('classes/grades/update', { gradeid: issued.data, grade: 8 }, 200, teacher);
+    assert.equal((await call('classes/grades/get', { userid: other.id }, 200, outsider)).data[0].grade, 8);
+    await call('classes/grades/delete', { gradeid: issued.data }, 200, teacher);
+    assert.deepEqual((await call('classes/grades/get', { userid: other.id }, 200, outsider)).data, []);
+    await call('invitation/delete', invite, 200, teacher);
+    await call('invitation/get', invite, 404, outsider);
+    await call('classes/priority/get', body, 404, teacher);
+    await call('schools/list', {}, 404, teacher);
+    const oldAccount = await call('account/get', {}, 200, teacher);
+    assert.equal(oldAccount.data.userInfo.email, instructor.email);
+    await amend(service, 'classes', group.id, cls => ({ ...cls, teachers: [] }));
+    await call('classes/get', body, 403, teacher);
+    await call('classes/lessons/get', learn, 403, teacher);
+    await call('classes/lessons/update', { ...learn, title: 'No access' }, 403, teacher);
+});
+
+test('a stopped class import resumes once and a lost live class never reverts to the stale source', async t => {
+    const { movedClass } = require('./legacyClassroom');
+    const { importClass } = require('./importClasses');
+    const { info, group, lesson } = await sourceRecords(t, 'resume@example.test');
+    const { service } = await start(t);
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    t.after(() => { delete process.env.LEGACY_ROLLOUT; });
+    const data = JSON.parse(JSON.stringify(group));
+    const put = service.records.put;
+    service.records.put = async (collection, ...args) => {
+        if (collection === 'classes') throw new Error('test interruption');
+        return put(collection, ...args);
+    };
+    await assert.rejects(importClass(service, data), /test interruption/);
+    service.records.put = put;
+    const before = await get(service, 'lessons', lesson.id);
+    await assert.rejects(movedClass(service, group.id, new Types.ObjectId().toString()), { status: 403 });
+    assert.equal((await movedClass(service, group.id, info.id)).id, group.id);
+    assert.deepEqual(await get(service, 'lessons', lesson.id), before);
+    const root = await get(service, 'classes', group.id);
+    await service.records.delete('classes', group.id, { revision: root.revision });
+    await assert.rejects(movedClass(service, group.id, info.id), { status: 503 });
+    await assert.rejects(importClass(service, data), { status: 503 });
 });

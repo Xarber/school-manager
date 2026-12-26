@@ -85,6 +85,7 @@ function fieldsFor(kind, body, cls, member, previous = {}) {
 const dates = () => ({ addedAt: new Date().toISOString(), editedAt: Date.now() });
 
 async function bookmark(req, classid) {
+    if (req.provider.legacyBookmark) return req.provider.legacyBookmark(classid);
     await amend(req.provider.client, 'account', 'personal', data =>
         data.classes.includes(classid) ? null : { ...data, classes: [...data.classes, classid] });
 }

@@ -60,6 +60,7 @@ router.post('/update', endpoint(async req => {
     });
     const field = invite.data.joinAs === 'teacher' ? 'teachers' : 'students';
     const target = invite.data.targetid;
+    if (req.provider.legacyMember) await req.provider.legacyMember();
     await amend(service, 'classes', target, cls => {
         requireValue(!cls.archived && cls.teachers.includes(invite.data.author), 403);
         if (cls[field].includes(member)) return null;

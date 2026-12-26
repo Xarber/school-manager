@@ -9,7 +9,10 @@ const { Class } = require('../../models/Class');
 const { File } = require('../../models/File');
 const { parallel } = require('../../legacyRollout');
 const { RequestError } = require('../../records');
-const { saveAttachment, downloadAttachment, deleteAttachment } = require('../../legacyFiles');
+const {
+  saveAttachment, downloadAttachment, deleteAttachment,
+  movedFileGroup, liveAttachment, removeLiveAttachment,
+} = require('../../legacyFiles');
 const paths = require('../paths.js');
 
 const router = express.Router();
@@ -46,19 +49,20 @@ async function getClassMember(req, res, requireTeacher = false) {
   }
 
   const classid = req.body?.classid;
-  if (typeof classid !== 'string' || !classid) {
+  if (typeof classid !== 'string' || !/^[a-f0-9]{24}$/.test(classid)) {
     res.status(400).json({ error: req.t('errors.classid_required') });
     return null;
   }
 
-  const classData = await Class.findById(classid);
+  const moved = parallel() && await movedFileGroup(req, classid);
+  const classData = moved || await Class.findById(classid);
   if (!classData) {
     res.status(404).json({ error: req.t('errors.class_not_found') });
     return null;
   }
 
-  const isTeacher = classData.teachers.some(id => id.equals(userInfo._id));
-  const isStudent = classData.students.some(id => id.equals(userInfo._id));
+  const isTeacher = classData.teachers.some(id => String(id) === userInfo.id);
+  const isStudent = classData.students.some(id => String(id) === userInfo.id);
   if ((requireTeacher && !isTeacher) || (!requireTeacher && !isTeacher && !isStudent)) {
     res.status(403).json({ error: requireTeacher ? req.t('errors.file_upload_teacher_only') : req.t('errors.class_access_denied') });
     return null;
@@ -74,6 +78,8 @@ router.post(paths.dbGet, async (req, res) => {
 
     const fileid = req.body?.fileid;
     if (typeof fileid !== 'string' || !fileid) return res.status(400).json({ error: req.t('errors.fileid_required') });
+
+    if (member.classData.service) return await liveAttachment(member.classData, fileid, res);
 
     const fileData = await File.findById(fileid);
     if (!fileData) return res.status(404).json({ error: req.t('errors.file_not_found') });
@@ -145,6 +151,11 @@ router.post(paths.dbDelete, async (req, res) => {
     const fileid = req.body?.fileid;
     if (typeof fileid !== 'string' || !fileid) return res.status(400).json({ error: req.t('errors.fileid_required') });
 
+    if (member.classData.service) {
+      await removeLiveAttachment(req, member.classData, fileid);
+      return res.json({ success: true });
+    }
+
     const fileData = await File.findById(fileid);
     if (!fileData) return res.status(404).json({ error: req.t('errors.file_not_found') });
     if (!member.classData.files.some(id => id.equals(fileData._id))) {
@@ -163,7 +174,8 @@ router.post(paths.dbDelete, async (req, res) => {
     await File.deleteOne({ _id: fileData._id });
 
     return res.json({ success: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
     return res.status(500).json({ error: req.t('errors.request_responses.fail.delete_file') });
   }
 });

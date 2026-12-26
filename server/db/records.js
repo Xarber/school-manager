@@ -110,6 +110,7 @@ function endpoint(handler) {
     return async (req, res, next) => {
         try {
             const result = await handler(req, res);
+            if (result?.data && req.rememberLegacyRead) req.rememberLegacyRead(result.data);
             if (!res.headersSent) res.json({ success: true, ...result });
         } catch (error) {
             if (res.headersSent) return next(error);

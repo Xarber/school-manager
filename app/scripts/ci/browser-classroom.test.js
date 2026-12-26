@@ -410,7 +410,7 @@ async function linkAndCheckLesson(env, source, page) {
 
 test("legacy mail verification links to X-Center ID without changing the existing lesson URL", async t => {
     const env = await lab(t, directory);
-    const source = await env.legacy();
+    const source = await env.legacy({ shared: true });
     const page = await openPage(env.browser);
     await verifyOldMail(env, source, page);
     await linkAndCheckLesson(env, source, page);

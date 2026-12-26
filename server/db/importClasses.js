@@ -14,7 +14,8 @@ const { Invitation } = require('./models/Invitation');
 const { Comunication } = require('./models/Comunication');
 const { ComunicationResponse } = require('./models/ComunicationResponse');
 const { ScheduledLesson } = require('./models/Scheduled');
-const { ensure, requireValue } = require('./records');
+const { ensure, amend, requireValue } = require('./records');
+const { parallel } = require('./legacyRollout');
 const { readPrivate } = require('./privateData');
 
 const json = value => JSON.parse(JSON.stringify(value));
@@ -54,6 +55,18 @@ async function importClass(service, cls, directory = path.join(__dirname, 'files
     if (await readPrivate(service, 'classes', cls._id)) return;
     const classid = cls._id;
     const members = await byIds(UserInfo, [...cls.teachers, ...cls.students]);
+    if (parallel()) {
+        // An unfinished copy must never let a later edit diverge from a
+        // child that was already staged. The root is published last.
+        const marker = await ensure(service, 'legacy-classes', classid, () => ({ startedAt: Date.now() }));
+        if (marker.data.published) {
+            // Another request may have finished between the first read and
+            // this one. An absent live record needs recovery, never a reset.
+            const current = await readPrivate(service, 'classes', classid);
+            requireValue(current, 503, 'This class needs recovery.');
+            return current;
+        }
+    }
     for (const { _id, name, surname } of members) {
         await ensure(service, 'members', _id, () => ({ name, surname }));
     }
@@ -111,7 +124,11 @@ async function importClass(service, cls, directory = path.join(__dirname, 'files
         if (new Date(invitation.addedAt).getTime() + 2678400000 <= Date.now()) continue;
         await ensure(service, 'invitations', invitation.code, () => ({ ...invitation, reserved: [] }));
     }
-    return ensure(service, 'classes', classid, () => ({ ...cls, migratedAt: Date.now() }));
+    const root = await ensure(service, 'classes', classid, () => ({ ...cls, migratedAt: Date.now() }));
+    if (parallel()) {
+        await amend(service, 'legacy-classes', classid, data => data.published ? null : { ...data, published: true });
+    }
+    return root;
 }
 
 async function importClasses(service, legacy) {

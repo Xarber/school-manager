@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// While the old client is still public, an account can opt in only if it
-// cannot put a shared class under two independent writers. A normal cutover
-// (or a new installation) keeps the source read-only.
+// During the transition a shared class can move only when both generations
+// of the app can use the same authoritative classroom and access checks.
 const { randomUUID } = require('node:crypto');
+const { hash } = require('./xcenter');
 const { Account } = require('./models/Account');
 const { UserInfo, UserData } = require('./models/User');
 const { Class } = require('./models/Class');
@@ -11,6 +11,7 @@ const { readPrivate } = require('./privateData');
 const { ensure, amend, requireValue, RequestError } = require('./records');
 
 const parallel = () => Boolean(process.env.XCENTER_DATABASE_KEY && process.env.LEGACY_ROLLOUT === 'parallel');
+const bridge = () => parallel() && process.env.LEGACY_SHARED_CLASSES === 'bridge';
 const busy = 'Finish saving in the previous version and try again.';
 const shared = 'Keep using your existing account until the class can move together.';
 
@@ -25,7 +26,16 @@ async function canMove(accountId) {
     requireValue(info && user && String(user.userInfo) === String(info._id), 409, 'Account needs repair.');
     const groups = await Class.find({
         $or: [{ teachers: info._id }, { students: info._id }, { _id: { $in: user.classes || [] } }],
-    }).select('teachers students').lean();
+    }).select('teachers students').sort({ _id: 1 }).lean();
+
+    if (bridge()) {
+        // Keep only a digest in the transaction. A change to the roster
+        // while the browser is away must be reviewed on the next attempt.
+        const members = new Set(groups.flatMap(group => [...group.students, ...group.teachers]).map(String));
+        const count = await UserInfo.countDocuments({ _id: { $in: [...members] } });
+        requireValue(count === members.size, 409, shared, 'LEGACY_SHARED');
+        return hash(JSON.stringify(groups.map(group => [group._id, group.teachers, group.students])));
+    }
 
     for (const group of groups) {
         const members = [...group.students, ...group.teachers];
@@ -45,8 +55,11 @@ async function reserve(service, account, kind, now = Date.now()) {
     await ensure(service, bucket, name, () => ({ active: [] }));
     await amend(service, bucket, name, previous => {
         const active = previous.active.filter(item => item.until > now);
-        const conflict = active.some(item => (kind === 'transfer' || item.kind === 'transfer') &&
-            (item.account === account || item.kind === 'join' || kind === 'join'));
+        // A shared handoff also waits for a classmate editing through an
+        // older client. Those requests can name only a lesson or a grade.
+        const conflict = active.some(item => item.kind === 'bridge' || kind === 'bridge'
+            || ((kind === 'transfer' || item.kind === 'transfer')
+                && (item.account === account || item.kind === 'join' || kind === 'join')));
         requireValue(!conflict && active.length < 128, 409, busy, 'LEGACY_BUSY');
         active.push({ key, account, kind, until: now + 15 * 60_000 });
         return { active };
@@ -63,11 +76,12 @@ async function reserve(service, account, kind, now = Date.now()) {
     };
 }
 
-async function transfer(service, accountId, run) {
+async function transfer(service, accountId, run, roster) {
     if (!accountId || !parallel()) return run();
-    const release = await reserve(service, accountId, 'transfer');
+    const release = await reserve(service, accountId, bridge() ? 'bridge' : 'transfer');
     try {
-        await canMove(accountId);
+        const current = await canMove(accountId);
+        if (roster !== undefined) requireValue(roster === current, 409, shared, 'LEGACY_SHARED');
         return await run();
     } finally {
         await release();
@@ -95,4 +109,4 @@ async function legacyWrite(req, res, next) {
     }
 }
 
-module.exports = { parallel, canMove, transfer, legacyWrite, reserve };
+module.exports = { parallel, bridge, canMove, transfer, legacyWrite, reserve };

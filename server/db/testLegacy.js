@@ -31,4 +31,18 @@ async function sourceRecords(t, email) {
     return { account, info, lesson, subject, group, user };
 }
 
-module.exports = { sourceRecords };
+async function addInstructor(group, subject, lesson) {
+    const dates = { addedAt: new Date().toISOString(), editedAt: Date.now(), userid: 'instructor' };
+    const info = await UserInfo.create({
+        ...dates, name: 'Alex', surname: 'Martin', role: 'teacher', email: 'alex@example.test',
+    });
+    await Account.create(dates);
+    await UserData.create({ ...dates, userInfo: info.id, settings: {}, classes: [group.id] });
+    await Debug.create(dates);
+    await Class.updateOne({ _id: group.id }, { $push: { teachers: info.id } });
+    await Subject.updateOne({ _id: subject.id }, { $push: { teacher: info.id } });
+    await Lesson.updateOne({ _id: lesson.id }, { $set: { teacher: info.id } });
+    return info;
+}
+
+module.exports = { sourceRecords, addInstructor };

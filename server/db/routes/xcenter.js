@@ -7,7 +7,8 @@ const { limit } = require('../middleware/limits');
 const { RequestError } = require('../records');
 const { Session } = require('../models/Session');
 const authenticate = require('../middleware/auth');
-const { canMove, transfer } = require('../legacyRollout');
+const { canMove, transfer, parallel } = require('../legacyRollout');
+const { readPrivate } = require('../privateData');
 const { approvedPreview } = require('../previewAccess');
 const { canStartLegacyLink, migrationWindow } = require('../legacyMigration');
 const { seal, unseal, hash, validateIdentity } = require('../xcenter');
@@ -52,8 +53,8 @@ router.post('/xcenter/start', limit(15), authenticate, async (req, res) => {
             if (!canStartLegacyLink(req.user, req.session)) {
                 return fail(res, 403, 'Verify your legacy account with an email code or a passkey before linking.');
             }
-            await canMove(req.user.account_id);
-            legacyLink = { accountId: String(req.user.account_id), sessionId: req.session.tokenId,
+            const roster = await canMove(req.user.account_id);
+            legacyLink = { accountId: String(req.user.account_id), sessionId: req.session.tokenId, roster,
                 verifiedAt: req.session.legacyProofAt.getTime() };
         }
         if (typeof challenge !== 'string' || !/^[a-f0-9]{64}$/.test(challenge)) {
@@ -180,7 +181,13 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         }
         const client = await req.app.locals.identity.userClient(tokens.access_token);
         const original = data.legacyLink?.accountId;
-        const account = await transfer(service, original, () => accountFor(service, client, validateIdentity(identity), original));
+        const profile = validateIdentity(identity);
+        // An interrupted import can resume with the same issuer subject. It
+        // still needs the transfer lease, even without a new legacy token.
+        const active = !original && parallel() ? await readPrivate(service, 'principals', principalId(profile.sub)) : null;
+        const resume = active && !active.data.ready ? active.data.legacyId : null;
+        const account = await transfer(service, original || resume,
+            () => accountFor(service, client, profile, original), data.legacyLink?.roster);
         const session = await issueSession(req, service, account, identity, tokens, data.issuedAt);
         if (prior) {
             // Retire only the old product session. Revoking the entire

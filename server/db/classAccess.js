@@ -5,9 +5,10 @@ const { memberName } = require('./principals');
 
 async function membership(req, classid, teacherOnly = false) {
     const { provider, user } = req;
-    requireValue(provider && !user.parent, 403);
+    const familyRead = provider?.legacyBookmark && !teacherOnly && req.path.endsWith('/get');
+    requireValue(provider && (!user.parent || familyRead), 403);
     const root = await get(provider.service, 'classes', classid);
-    const teacher = root.data.teachers.includes(user.userinfo_id);
+    const teacher = !user.parent && root.data.teachers.includes(user.userinfo_id);
     requireValue(!root.data.archived && (teacher || (!teacherOnly && root.data.students.includes(user.userinfo_id))),
         403, 'You no longer have access to this class.');
     return { root, teacher };

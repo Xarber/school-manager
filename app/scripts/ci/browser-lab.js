@@ -164,12 +164,21 @@ async function classroom(t) {
     });
     // Never fetch the public authenticator catalogue during a lab run.
     handler.locals.authenticatorName = async () => "Lab security key";
-    async function legacy() {
-        const { sourceRecords } = require("../../../server/db/testLegacy");
+    async function legacy({ shared = false } = {}) {
+        const { sourceRecords, addInstructor } = require("../../../server/db/testLegacy");
         const { container } = require("../../../server/db/testContainer");
         const profile = { sub: "migrant", email: "legacy@example.test", email_verified: true,
             given_name: "New", family_name: "Identity", preferred_username: "learner" };
-        const { info, group, lesson } = await sourceRecords(t, profile.email);
+        const { info, group, lesson, subject } = await sourceRecords(t, profile.email);
+        if (shared) {
+            process.env.LEGACY_ROLLOUT = "parallel";
+            process.env.LEGACY_SHARED_CLASSES = "bridge";
+            t.after(() => {
+                delete process.env.LEGACY_ROLLOUT;
+                delete process.env.LEGACY_SHARED_CLASSES;
+            });
+            await addInstructor(group, subject, lesson);
+        }
         selected = {
             profile, member: info.id, subject: profile.sub,
             client: { ...container(), userInfo: async () => profile,

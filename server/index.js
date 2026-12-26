@@ -32,6 +32,7 @@ const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
 const { legacyWrite, parallel } = require('./db/legacyRollout');
 const { checkSourceFiles } = require('./db/legacyFiles');
+const { legacyClassroom } = require('./db/legacyClassroom');
 const { fromPreview, approvePreview } = require('./db/previewAccess');
 const { checkRollout, sourceRevision } = require('./db/accountEndpoints');
 const debugTest = require("./db/middleware/test");
@@ -190,6 +191,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
         }
         next();
     });
+    app.use('/api', legacyClassroom);
     app.use('/api/account', accountRoutes);  // todo: Delete account
     app.use('/api/users', userRoutes);  // Mount routes
 
