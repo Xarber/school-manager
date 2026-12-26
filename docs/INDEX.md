@@ -3,6 +3,7 @@
 School Manager is an Expo/React Native application and Express API for managing classes, assignments, lessons, communications, calendars and study activities. It also has a Tauri desktop shell and a web app.
 
 - [Roadmap and project overview](../README.md)
+- [Feature guide and original roadmap](FEATURES.md)
 - [Active overhaul queue](ACTIVE_TASKS.md)
 - [Architecture](ARCHITECTURE.md)
 - [X-Center ID integration](XCENTER_ID.md)

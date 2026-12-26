@@ -1,0 +1,50 @@
+# School Manager feature guide
+
+This is the development branch for 1.1.0. The installed version can differ. The list follows the 27 unfinished entries in the [original roadmap](https://github.com/Xarber/school-manager/blob/b92291cd00814a66b72300e543b7cf3c21d8d6ca/README.md) in order, compared with source through `9808789`. The [queue](ACTIVE_TASKS.md) and [test record](TESTING.md) track platform checks separately. A working screen in development does not establish a published release.
+
+## Which account to use
+
+- **Offline Class** is for planning on one device. Add a subject on Home, then create lessons, homework and exams. No sign-in is required. This class stays separate when you sign in.
+- **X-Center ID** supplies the profile, friends and the private copy of the user's work. Shared resources require current access to the class, school or conversation. All other members need their own accounts.
+- **Existing School Manager users** should choose **Migrate an existing School Manager account** before using ordinary sign-in. Verify the old account, choose the intended X-Center ID and check the class list. Keep the same X-Center ID if you need to resume. See [account migration](XCENTER_ID.md).
+- **Developers** can exercise several roles with the [local school preview](TESTING.md). Its sample accounts and email never operate on real schools.
+
+## Original roadmap
+
+Paths in the table are relative to `app/` unless they start with `server/` or `.github/`.
+
+| # | Feature and entry point | Implementation and limits | Queue |
+| --- | --- | --- | --- |
+| 1 | Registry → Resources | `components/ResourceLibrary.tsx` lists links, files and subject resources. Teachers can edit and recover links. File sharing needs the server setting. | SM-06 |
+| 2 | Add lesson → Oral exam with booking | `components/ExamSchedule.tsx`, `components/ExamCalendar.tsx` and `server/db/routes/classes/bookings.js` turn subject periods into seats. Teachers choose opening times, exclusions, capacity, priority and restricted audiences. See [booking rules](EXPERIENCE.md#scheduled-oral-exams-and-restricted-work). | SM-07, SM-21 |
+| 3 | Work without a connection | `data/outbox.ts`, `data/sync.ts` and the [sync guide](SYNC.md) cover cached data, queued edits, retry and conflict resolution. A seat, live message or admission is only confirmed by the service. | SM-08 |
+| 4 | Home → Add subject | `data/localClass.ts` and `data/classTrash.ts` persist an unsynced class, schedule, assignments, completion and recoverable removals. | SM-08, SM-23 |
+| 5 | Expired session | `utils/apiFetch.ts` and `app/_layout.tsx` act only on a matching invalid session. A connection failure does not sign out a different or newly renewed session. | SM-02 |
+| 6 | Registry → Grades | `components/GradeGoal.tsx`, `data/register.ts` and `server/db/routes/classes/grades.js` handle published grades, targets and possible grade pairs. A student's own goal cannot change an awarded mark. | SM-09 |
+| 7 | Performance and appearance | `data/recordDemand.tsx` defers lists until needed. `components/AppearanceSettings.tsx` and `components/SavedThemes.tsx` cover appearance presets, accents and supported launcher changes. Android software-rendered frame time remains over budget. | SM-15, SM-17, SM-24 |
+| 8 | Profile → Family, access and feedback → Account role | `app/(tabs)/profile/access.tsx` submits a request. Only an administrator can grant the teacher role. | SM-10 |
+| 9 | Profile → Feedback and ideas | `app/(tabs)/profile/feedback.tsx` and `server/db/routes/management.js` support user feedback and review. Private [Developer Ideas](IDEAS.md) have a separate store. | SM-15 |
+| 10 | Alerts and expanding controls | `components/alert/alertElement.tsx`, `components/OptionList.tsx` and `components/SchoolStack.tsx` handle transitions and reduced motion. Check native motion and assistive technology on supported hardware. | SM-15, SM-22 |
+| 11 | Calendar → Add to device calendar | `components/CalendarExport.tsx` opens the system editor or exports an iCalendar event. Scheduled exams use the student's reservation. No calendar scan is required. | SM-12 |
+| 12 | Platform licenses and beta distribution | **Blocked on distribution decisions.** See [release procedures](RELEASES.md). TestFlight needs enrollment, provisioning and submission permission. Android beta distribution needs a validated release and signing continuity. No purchase or publication is part of the testing push. | SM-16, SM-17 |
+| 13 | Settings → Class reminders | `components/NotificationSettings.tsx`, `server/db/pushWorker.js` and `server/db/pushDelivery.js` send opt-in alerts. Real delivery depends on platform credentials and device permissions. | SM-12 |
+| 14 | Passkeys and security keys | X-Center ID handles primary authentication. `app/passkeys/[action].tsx` and `components/LegacySecurity.tsx` preserve old credentials for migration. Virtual authenticators do not establish physical key compatibility. | SM-02 |
+| 15 | Account Overview → Signed-in devices | `components/AccountSync.tsx` and `server/db/providerSessions.js` list sessions and revoke other devices. Signing out ends the current session. Legacy accounts have separate controls. | SM-02 |
+| 16 | Search | `data/search.ts`, `data/librarySearch.ts` and `data/searchActions.ts` match local records and active class resource descriptions. Suggestions can open a screen or an editable draft. Search text stays on device. | SM-11 |
+| 17 | Search → Study a topic | `data/study.ts`, `data/worksheet.ts` and `utils/localModel.*` support related terms, summaries, graded practice, PDF export, study progress and topic review from grades. System models or local weights are conditional. See [study tools](STUDY.md). | SM-11 |
+| 18 | Upload a file | `components/ResourceLibrary.tsx` and `server/db/routes/resources.js` handle permitted PDFs and images. Access, type and size are checked by the service. PDF summaries need extractable text. | SM-06 |
+| 19 | Registry → Filters | `components/RegistryList.tsx` and `components/Agenda.tsx` filter by subject and date, activity and individual reservations where applicable. | SM-11, SM-21 |
+| 20 | Independent school server | `components/HostControls.tsx`, `data/serverTrust.ts` and `src-tauri/` support signed challenges, operator controls and a desktop shell. Each host needs its own [verified registration](HOSTING.md). | SM-14 |
+| 21 | Registry → My planner | `components/PersonalEditor.tsx` and `data/personal.ts` keep personal homework and exams scoped to their owner. Only teachers publish class grades. | SM-09 |
+| 22 | Profile → Family access | `app/(tabs)/profile/family.tsx` and `server/db/routes/family.js` require a separate account, an invitation and student approval for each class. Access can be withdrawn. | SM-10 |
+| 23 | Profile → Schools | `components/SchoolAdmission.tsx`, `components/SchoolOffice.tsx` and `components/SchoolEvents.tsx` handle unique institutional email verification, a one-minute QR or matching manual code, membership, events, documents, forms and staff roles. | SM-05, SM-13 |
+| 24 | Registry → Attendance | `app/(tabs)/registry/attendance.tsx` and `server/db/routes/classes/register.js` separate teacher entry from individual and approved family views. | SM-13 |
+| 25 | Administration | `components/Administration.tsx` and `server/db/routes/management.js` search limited directory data, review requests and feedback, disable accounts and archive or restore classes and schools. Administrative removal preserves data and blocks access. It does not erase the school. | SM-13, SM-23 |
+| 26 | Profile → Messages, class conversations and schools | `app/(tabs)/profile/chat.tsx`, `server/db/routes/chat.js` and `server/db/routes/schools.js` use current memberships for group feeds and an explicit X-Center ID friend import for direct messages. | SM-04 |
+| 27 | Press and hold the app icon | `components/DeviceShortcuts.native.tsx` and `data/shortcuts.ts` handle planner, calendar, study and search shortcuts where supported. The PWA uses manifest shortcuts. | SM-12 |
+
+## Additional task notes
+
+The original notes also called for scoped notice replies, picker repairs, a faster timetable editor, deferred reads, class profiles, saved themes, automatic dates with a manual override, a booking calendar and commands through Search. See **SM-19**, **SM-21** and **SM-29**. Profiles are limited to classmates. Commands open a review step before writing. Handoff is prepared for approved Apple team and domain configuration and remains inactive without both. Voice assistant and Bluetooth mesh entries were exploratory ideas in the original README.
+
+[First visit and recovery](EXPERIENCE.md) also covers the PWA, onboarding, release history, sidebar, display preferences and restoring deleted work. See the [API guide](API.md) for role checks and [operations](OPERATIONS.md) for the deployed API and callback. Keep named classes, accounts and access codes out of verification reports.
