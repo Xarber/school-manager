@@ -274,6 +274,20 @@ def create_emulator(sdk, device, image, temporary):
     return name, env
 
 
+def wake_emulator(adb):
+    """Wait for the freshly created AVD's display service after sys.boot_completed."""
+    def display():
+        try:
+            adb("shell", "input", "keyevent", "KEYCODE_WAKEUP", timeout=10)
+            adb("shell", "wm", "dismiss-keyguard", timeout=10)
+            size = adb("shell", "wm", "size", timeout=10).decode().strip()
+        except (RuntimeError, subprocess.TimeoutExpired):
+            return None
+        return size if re.search(r"\b[1-9]\d*x[1-9]\d*\b", size) else None
+
+    return wait_for(display, "The emulator display did not become available after boot", 75)
+
+
 def android(device, package, guest=False):
     sdk = Path(os.environ["ANDROID_HOME"])
     name, env = create_emulator(sdk, device, os.environ["PREVIEW_IMAGE"], Path(os.environ["RUNNER_TEMP"]))
@@ -302,9 +316,7 @@ def android(device, package, guest=False):
                 return adb("shell", "getprop", "sys.boot_completed", required=False).strip() == b"1"
 
             wait_for(booted, "Android emulator did not boot", 240)
-            adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
-            adb("shell", "wm", "dismiss-keyguard")
-            print("Emulator:", device, adb("shell", "wm", "size").decode().strip(), flush=True)
+            print("Emulator:", device, wake_emulator(adb), flush=True)
             if package is None:
                 from android_pwa import exercise
                 exercise(adb, screen, coordinates)
