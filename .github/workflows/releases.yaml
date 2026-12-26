@@ -12,9 +12,9 @@ on:
         options: [local, cloud]
         default: local
       device_checks:
-        description: Manual screenshot and picker checks on testing only
+        description: Manual device and installation checks on testing only
         type: choice
-        options: ['off', all, android, ios, desktop]
+        options: ['off', all, android, ios, desktop, pwa]
         default: 'off'
       deliver:
         description: Deliver web and OTA after validation on an established channel
@@ -38,7 +38,7 @@ jobs:
   device_checks:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
-      !inputs.deliver && contains(fromJSON('["all","android","ios","desktop"]'), inputs.device_checks)
+      !inputs.deliver && contains(fromJSON('["all","android","ios","desktop","pwa"]'), inputs.device_checks)
     uses: ./.github/workflows/device-previews.yml
     with:
       target: ${{ inputs.device_checks }}

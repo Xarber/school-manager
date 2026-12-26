@@ -16,11 +16,11 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
       github.repository == 'Xarber/school-manager' &&
-      contains(fromJSON('["all","android","ios","desktop"]'), inputs.target)
+      contains(fromJSON('["all","android","ios","desktop","pwa"]'), inputs.target)
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop"]' || format('["{0}"]', inputs.target)) }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa"]' || format('["{0}"]', inputs.target)) }}
     runs-on: ${{ matrix.target == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
@@ -53,7 +53,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
+      - name: Install and reopen the offline PWA on a disposable desktop
+        if: matrix.target == 'pwa'
+        run: |
+          npm ci --prefix ../server --ignore-scripts
+          npm run export:web
+          xvfb-run -a node --test scripts/ci/install-pwa.test.js
       - name: Select the isolated app entry point
+        if: matrix.target != 'pwa'
         env:
           TARGET: ${{ matrix.target }}
         run: node scripts/ci/prepare-capture.js "$TARGET"
@@ -119,7 +126,7 @@ jobs:
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.target != 'pwa' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens-${{ matrix.target }}-${{ github.sha }}

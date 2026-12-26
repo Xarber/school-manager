@@ -87,6 +87,9 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(preview, /contents: read/);
     assert.doesNotMatch(preview, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
     assert.match(preview, /persist-credentials: false/);
+    assert.match(release, /options: \['off', all, android, ios, desktop, pwa\]/);
+    assert.match(preview, /if: matrix.target == 'pwa'\s+run: \|\s+npm ci[\s\S]*?npm run export:web\s+xvfb-run -a node --test scripts\/ci\/install-pwa\.test\.js/);
+    assert.match(preview, /Select the isolated app entry point\s+if: matrix.target != 'pwa'/);
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
         assert.ok(preview.includes("runner.temp }}/" + device + ".zip"));
     }

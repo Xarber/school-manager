@@ -178,7 +178,7 @@ async function classroom(t) {
     } };
 }
 
-async function lab(t, directory, { regular = false } = {}) {
+async function lab(t, directory, { regular = false, headless = true } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
     const instance = await classroom(t);
@@ -217,7 +217,7 @@ async function lab(t, directory, { regular = false } = {}) {
         // Chromium disables installation in an incognito context. A fresh,
         // temporary user data directory is removed by Playwright on close.
         const context = await chromium.launchPersistentContext("", {
-            ...options, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+            ...options, headless, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
         });
         t.after(() => context.close());
         return { ...instance, context, api, site };
