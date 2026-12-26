@@ -245,3 +245,9 @@ The simulated 200% page-scale check failed on dc619c9 when Continue received foc
 ### Exam reservation review
 
 On ba88577 the 22 booking policy and managed classroom API tests passed. They cover simultaneous changes, ineligible students, full-seat swaps and the distinction between student and staff responses. On 4799daf all eight seat and timetable tests in `examRoster.test.cjs` and `examSlots.test.cjs` passed. Full browser scenarios use separate instructor and learner contexts, compare saved reservations against the preview and submit an outdated draw after a student books.
+
+### Regular Android guest smoke test
+
+Run `python3 -B scripts/test_device_previews.py` for the controller, coordinate, safety and measurement tests. Run `node --test tests/device-previews.test.cjs` from `app` for the checkout guards. After the build gate use the manual `guest` workflow described in RELEASES.md. It executes `scripts/android_guest.py` on a fresh instance of the regular app. Test-only credentials and real accounts are unnecessary.
+
+The guest job uses [Activity Manager startup timing](https://developer.android.com/topic/performance/issues/launch-time) for the initial display. This excludes the wait until controls become usable. [Android dumpsys](https://developer.android.com/tools/dumpsys) provides sampled proportional memory in MiB and the recent frame buffer. Drop frames with nonzero flags and missing, reversed or incomplete timestamps. Report the median and the nearest-rank 95th percentile in milliseconds. One missing category is a measurement gap. Emulator graphics timing, individual memory samples and UI Automator polling cannot certify production frame, peak-memory or navigation budgets.

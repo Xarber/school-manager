@@ -151,19 +151,21 @@ def coordinates(node):
     return str((x + right) // 2), str((y + bottom) // 2)
 
 
+def screen(adb):
+    raw = adb("exec-out", "uiautomator", "dump", "/dev/tty", timeout=15, required=False)
+    start = raw.find(b"<hierarchy")
+    if start < 0 or b"</hierarchy>" not in raw:
+        return []
+    end = raw.index(b"</hierarchy>") + len(b"</hierarchy>")
+    return list(ElementTree.fromstring(raw[start:end]).iter("node"))
+
+
 def picker_checks(adb):
     """Tap controls found by their accessibility labels, independent of screen size."""
-    def tree():
-        raw = adb("exec-out", "uiautomator", "dump", "/dev/tty", timeout=15, required=False)
-        start = raw.find(b"<hierarchy")
-        if start < 0 or b"</hierarchy>" not in raw:
-            return []
-        end = raw.index(b"</hierarchy>") + len(b"</hierarchy>")
-        return list(ElementTree.fromstring(raw[start:end]).iter("node"))
 
     def element(label):
         def match():
-            for node in tree():
+            for node in screen(adb):
                 if label in (node.get("content-desc"), node.get("text"), node.get("resource-id")):
                     return coordinates(node)
             return None
@@ -203,7 +205,7 @@ def picker_checks(adb):
 
     for _ in range(2):
         tap("Probe document")
-        wait_for(lambda: any(node.get("package", "").endswith("documentsui") for node in tree()),
+        wait_for(lambda: any(node.get("package", "").endswith("documentsui") for node in screen(adb)),
                  "System file picker did not appear", 25)
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         element("File cancelled")
@@ -237,7 +239,7 @@ def create_emulator(sdk, device, image, temporary):
     return name, env
 
 
-def android(device, package):
+def android(device, package, guest=False):
     sdk = Path(os.environ["ANDROID_HOME"])
     name, env = create_emulator(sdk, device, os.environ["PREVIEW_IMAGE"], Path(os.environ["RUNNER_TEMP"]))
     adb_path = sdk / "platform-tools/adb"
@@ -267,6 +269,10 @@ def android(device, package):
             adb("shell", "wm", "dismiss-keyguard")
             print("Emulator:", device, adb("shell", "wm", "size").decode().strip(), flush=True)
             adb("install", "-t", package, timeout=180)
+            if guest:
+                from android_guest import exercise
+                exercise(adb, PACKAGE, screen, coordinates)
+                return
             adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
             collect(device, read)
             picker_checks(adb)
@@ -297,7 +303,10 @@ if __name__ == "__main__":
     target = sys.argv[1]
     validate_runner(os.environ, target)
     binary = Path(sys.argv[2]).resolve(strict=True)
+    options = sys.argv[3:]
+    if options and (options != ["guest"] or target != "androidPhone"):
+        raise ValueError("Invalid preview option")
     if target.startswith("android"):
-        android(target, binary)
+        android(target, binary, guest=bool(options))
     else:
         apple(target, binary)

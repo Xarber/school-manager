@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
 
+from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
 from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, validate_runner
 
 
@@ -113,6 +114,40 @@ class PreviewTests(unittest.TestCase):
         for bounds in ("[0,0][0,0]", "[25,96][5,95]", "[0,0]", "[]", ""):
             with self.assertRaises(ValueError):
                 target(bounds)
+
+
+class GuestTests(unittest.TestCase):
+    def test_guest_requires_the_test_only_emulator_and_release_mode(self):
+        require_disposable("1", "pkgFlags=[ TEST_ONLY HAS_CODE ]")
+        for device, flags in [("0", "TEST_ONLY"), ("1", "HAS_CODE"), ("1", "DEBUGGABLE TEST_ONLY")]:
+            with self.assertRaises(RuntimeError):
+                require_disposable(device, flags)
+
+    def test_type_in_the_enabled_editor_not_the_label_or_a_hidden_field(self):
+        label = ElementTree.Element("node", text="Title")
+        hidden = ElementTree.Element("node", {"hint": "Title", "visible-to-user": "false"})
+        field = ElementTree.Element("node", {"content-desc": "Title", "class": "android.widget.EditText"})
+        self.assertIs(match_node([label, hidden, field], "Title", field=True), field)
+        self.assertIs(match_node([label, hidden, field], "Title"), label)
+        field.set("enabled", "false")
+        self.assertIsNone(match_node([hidden, field], "Title"))
+
+    def test_report_does_not_convert_missing_samples_into_zero(self):
+        self.assertEqual(elapsed_ms("Status: ok\nTotalTime: 812\nWaitTime: 830\n"), 812)
+        self.assertIsNone(elapsed_ms("Status: ok\nWaitTime: 400\n"))
+        with self.assertRaises(RuntimeError):
+            elapsed_ms("Status: timeout")
+        self.assertEqual(memory_mib(" TOTAL PSS: 1536  TOTAL RSS: 2180"), 1.5)
+        self.assertIsNone(memory_mib(" TOTAL RSS: 123"))
+        self.assertIsNone(frame_summary("Flags,IntendedVsync,FrameCompleted\n0,200,100"))
+        frames = """Flags,IntendedVsync,Other,FrameCompleted,
+0,20000000,0,32300000,
+0,20000000,0,40000000,
+1,20000000,0,50000000,
+0,20,0,9223372036854775807,
+0,30,0,0,
+"""
+        self.assertEqual(frame_summary(frames), {"frames": 2, "medianMs": 16.15, "p95Ms": 20.0})
 
 
 if __name__ == "__main__":

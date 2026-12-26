@@ -21,12 +21,13 @@ function requireRunner(env, revision) {
 }
 
 function prepare(type, pkg, config) {
-    assert.ok(["ios", "android", "desktop"].includes(type));
+    assert.ok(["ios", "android", "desktop", "guest"].includes(type));
     assert.equal(pkg.main, "expo-router/entry");
     assert.equal(config.expo.android.package, "com.xarber.schoolmanager");
     const expo = config.expo;
     return {
-        pkg: { ...pkg, main: "scripts/ci/device-preview.tsx" },
+        // Guest exercises use the original Expo Router entry point.
+        pkg: type === "guest" ? pkg : { ...pkg, main: "scripts/ci/device-preview.tsx" },
         config: { ...config, expo: {
             ...expo,
             updates: { ...expo.updates, enabled: false },
@@ -60,14 +61,20 @@ if (require.main === module) {
     requireRunner(process.env, git("rev-parse", "HEAD"));
     const type = process.argv[2];
     if (type === "android-manifest") {
-        assert.equal(require("../../app.json").expo.extra.captureTarget, "android");
+        const target = require("../../app.json").expo.extra.captureTarget;
+        assert.ok(target === "android" || target === "guest");
+        if (target === "guest") {
+            assert.equal(require("../../package.json").main, "expo-router/entry");
+            assert.equal(process.env.EXPO_PUBLIC_API_URL, "https://school.invalid");
+        }
         const filename = path.join(root, "android/app/src/main/AndroidManifest.xml");
         const manifest = testManifest(fs.readFileSync(filename, "utf8"));
         assert.match(manifest, /android:testOnly="true"/);
         const gradle = path.join(root, "android/app/build.gradle");
-        const build = previewBuild(fs.readFileSync(gradle, "utf8"));
+        // Only the screenshot harness needs run-as. Keep the normal app
+        // non-debuggable and test-only on the isolated emulator.
+        if (target === "android") fs.writeFileSync(gradle, previewBuild(fs.readFileSync(gradle, "utf8")));
         fs.writeFileSync(filename, manifest);
-        fs.writeFileSync(gradle, build);
     } else {
         assert.equal(git("status", "--porcelain", "--", "package.json", "app.json"), "");
         const { pkg, config } = prepare(type, require("../../package.json"), require("../../app.json"));
