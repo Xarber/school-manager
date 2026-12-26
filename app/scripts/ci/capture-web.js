@@ -76,6 +76,12 @@ async function collect(browser, origin, device, locale, theme) {
             const preview = page.getByTestId("sample-" + feature + "-" + theme);
             await preview.waitFor();
             await page.evaluate(() => document.fonts.ready);
+            if (feature === "study") {
+                const reading = preview.getByTestId("study-reading");
+                assert.match(await reading.innerText(), /1\..*2\..*3\./s);
+                assert.ok(await reading.evaluate(node => node.scrollHeight <= node.clientHeight + 1),
+                    "The worksheet must fit its capture without an inner scrollbar");
+            }
             const bytes = await preview.screenshot({ animations: "disabled", type: "png" });
             if (errors.length) throw new Error(errors.join("\n"));
             const details = {

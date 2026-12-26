@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Platform } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
 import { Choice, Disclosure, OptionLine } from "./OptionList";
 import { openPlan } from "./PersonalEditor";
 import i18n from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
+import { useTheme } from "@/constants/useThemes";
 import { useUserData } from "@/data/UserDataContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { usePersonal } from "@/data/PersonalContext";
@@ -41,13 +42,40 @@ export function ModelOptions({ model }: { model: Engine }) {
     );
 }
 
-export function WorksheetContent({ result, change }: { result: Result; change?: (content: string) => void }) {
+function SavedWorksheet({ result }: { result: Result }) {
+    const theme = useTheme();
+    const title = t(result.tool);
+    const text = (
+        <Text selectable testID="study-reading" style={{ color: theme.text, fontSize: 16, lineHeight: 23 }}>
+            {result.content}
+        </Text>
+    );
+
+    // Let ordinary exercises grow with the text. A disabled editor hid
+    // the last questions on small screens and trapped scrolling on web.
+    if (result.content.length > 1200 || result.content.split("\n", 30).length === 30) {
+        return <Disclosure title={title} icon="reader-outline">{text}</Disclosure>;
+    }
+
+    return (
+        <View style={{ gap: 8 }}>
+            <Note strong>{title}</Note>
+            {text}
+        </View>
+    );
+}
+
+export function WorksheetContent({ result, change, busy }: {
+    result: Result; change?: (content: string) => void; busy?: boolean;
+}) {
     const provenance = result.generated ? "generated" : result.tool === "exercise" ? "template" : "fromSource";
     return (
         <>
             <Note>{t(provenance)}</Note>
-            <Field label={t(result.tool)} value={result.content} multiline maxLength={20000}
-                editable={!!change} style={{ maxHeight: 420, minHeight: 180 }} onChangeText={change} />
+            {change ? (
+                <Field label={t(result.tool)} value={result.content} multiline maxLength={20000}
+                    editable={!busy} style={{ maxHeight: 420, minHeight: 180 }} onChangeText={change} />
+            ) : <SavedWorksheet result={result} />}
         </>
     );
 }
@@ -91,8 +119,8 @@ function StudyResult({ result, update, source, working, setWorking }: {
     };
     return (
         <Section title={result.title} icon="reader-outline">
-            <WorksheetContent result={result}
-                change={!working && !result.saved ? content => update({ ...result, content }) : undefined} />
+            <WorksheetContent result={result} busy={!!working}
+                change={!result.saved ? content => update({ ...result, content }) : undefined} />
             {result.saved ? (
                 <OptionLine title={t("saved")} icon="checkmark-circle-outline"
                     onPress={() => openPlan({ id: result.saved })} />
