@@ -78,7 +78,8 @@ const SESSION_RENEWAL_COOLDOWN_MS = 60 * 1000;
 function SessionRenewal() {
   const accountData = useAccountData();
   const network = useNetworkContext();
-  const signingIn = usePathname().startsWith("/welcome/account/");
+  const path = usePathname();
+  const signingIn = path.startsWith("/welcome/account/") || path.startsWith("/passkeys/");
   const lastRenewalRef = useRef(0);
 
   useEffect(() => {

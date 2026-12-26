@@ -2,11 +2,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFile } = require("node:fs/promises");
+const { createHash, randomBytes } = require("node:crypto");
+const { once } = require("node:events");
 const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
-const { trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
+const { passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const back = page => page.getByRole("link", { name: /back$/ }).click();
 const prompt = (template, name) => template.replace("%{name}", name);
@@ -332,10 +334,7 @@ test("a class PDF downloads intact and supports saved summaries and printable ex
     await text(student, library.empty).waitFor();
 });
 
-test("legacy mail verification links to X-Center ID without changing the existing lesson URL", async t => {
-    const env = await lab(t, directory);
-    const source = await env.legacy();
-    const page = await openPage(env.browser);
+async function verifyOldMail(env, source, page) {
     const { migration, auth } = welcome.account;
     await page.goto(env.site + "/welcome/account/login");
     await button(page, migration.entry).click();
@@ -348,6 +347,9 @@ test("legacy mail verification links to X-Center ID without changing the existin
     await field(page, auth.input.otp.title).fill(code[0]);
     await button(page, commonActions.next).click();
     await text(page, migration.linkTitle).waitFor();
+}
+
+async function linkAndCheckLesson(env, source, page) {
     await button(page, "Continue with X-Center ID").click();
     await page.waitForURL(env.site + "/welcome/account/loggedin");
     await button(page, commonActions.next).click();
@@ -365,6 +367,87 @@ test("legacy mail verification links to X-Center ID without changing the existin
     await page.goto(env.site + "/registry/lessons/" + source.lessonid);
     await text(page, "Circles").waitFor();
     await text(page, "Mathematics").first().waitFor();
+}
+
+test("legacy mail verification links to X-Center ID without changing the existing lesson URL", async t => {
+    const env = await lab(t, directory);
+    const source = await env.legacy();
+    const page = await openPage(env.browser);
+    await verifyOldMail(env, source, page);
+    await linkAndCheckLesson(env, source, page);
+});
+
+test("legacy passkey registration, rename, browser login and linking keep the same class", async t => {
+    const env = await lab(t, directory);
+    const source = await env.legacy();
+    const page = await openPage(env.browser, mobile);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", { options: {
+        protocol: "ctap2", transport: "usb", hasResidentKey: true, hasUserVerification: true,
+        isUserVerified: true, automaticPresenceSimulation: true,
+    } });
+
+    await verifyOldMail(env, source, page);
+    await page.goto(env.site + "/profile/settings/security");
+    await button(page, profile.settings.security.passkeys.add.button).click();
+    await button(page, passkeys.add.continue).click();
+    const name = field(page, passkeys.add.name.label);
+    await name.waitFor();
+    await accessibility(page, "Name an old account key");
+    assert.equal(await name.getAttribute("placeholder"), "Lab security key");
+    await name.fill("Office USB key");
+    await button(page, commonActions.save).click();
+    await button(page, "Office USB key").click();
+    await accessibility(page, "Review old account keys");
+    const edit = field(page, profile.settings.security.passkeys.rename.placeholder);
+    await edit.fill("Backup key");
+    await button(page, profile.settings.security.passkeys.actions.save).click();
+    await button(page, "Backup key").waitFor();
+
+    // A native client has its own HTTP session. The browser only sees
+    // short-lived codes and must keep its currently signed-in account.
+    const server = env.handler.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await once(server, "listening");
+    async function exchange(step, body, status = 200) {
+        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/passkeys/exchange/" + step, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "login", ...body }),
+        });
+        assert.equal(response.status, status);
+        return response.json();
+    }
+    const codeVerifier = randomBytes(32).toString("hex");
+    const codeChallenge = createHash("sha256").update(codeVerifier).digest("hex");
+    const callbackUrl = "schoolmanager://passkeys/login";
+    const start = await exchange("start", { callbackUrl, codeChallenge });
+    assert.equal(new URL(start.browserUrl).origin, env.site);
+    await page.goto(start.browserUrl);
+    const handoff = page.waitForResponse(response => response.url().endsWith("/api/passkeys/update") &&
+        response.request().method() === "POST" && response.request().postDataJSON()?.mode === "verify");
+    await button(page, passkeys.login.continue).click();
+    const response = await handoff;
+    assert.equal(response.status(), 200);
+    const result = await response.json();
+    assert.equal(result.callbackUrl, callbackUrl);
+    assert.ok(!result.token && !result.email && result.exchangeCode);
+    const receipt = { codeVerifier, exchangeCode: result.exchangeCode };
+    const separate = await exchange("complete", receipt);
+    assert.ok(separate.success && separate.token && separate.email === source.email);
+    await exchange("complete", receipt, 400);
+
+    await page.goto(env.site + "/welcome/account/logout");
+    await confirm(page, welcome.account.logout.continue, welcome.account.logout.description);
+    await page.waitForURL(env.site + "/profile");
+    await page.goto(env.site + "/welcome/account/login");
+    await button(page, welcome.account.migration.entry).click();
+    await button(page, welcome.account.auth.passkey).click();
+    await text(page, passkeys.login.title).waitFor();
+    await accessibility(page, "Verify an old account");
+    await button(page, passkeys.login.continue).click();
+    await text(page, welcome.account.migration.linkTitle).waitFor();
+    await linkAndCheckLesson(env, source, page);
 });
 
 test("priority homework and lessons require a current grant even on a previously open tab", async t => {

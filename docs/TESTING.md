@@ -352,3 +352,9 @@ The older web export contained 24 iPad images in addition to the 48 responsive w
 ### Mobile browser installation follow-up
 
 Chrome 124 on API 35 reached the install action in [51902503169](https://github.com/Xarber/school-manager/actions/runs/51902503169). The first launcher page had no School icon. This does not confirm installation. The controller now waits for asynchronous pin confirmation and checks the neighboring home page and app drawer. All 19 controller tests passed locally, including unrelated entries, drawer placement and wrong packages. The [Android installation options](https://web.dev/learn/pwa/installation) include a browser shortcut and an installed app. A shortcut alone still fails the standalone check. This emulator has no external network during testing.
+
+### Legacy sign-in and translations
+
+Before the change, Chromium could not find a named Add a passkey button in the legacy security view of the 1ef0e73 export. The new browser case in `app/scripts/ci/browser-classroom.test.js` starts with a synthetic email verification, a temporary database and a virtual CTAP2 authenticator. It checks enrollment, an optional name, a separate app exchange, sign-out, sign-in and a link that retains class and lesson IDs. This uses a simulated phone client and a virtual authenticator. It cannot certify hardware keys or native browser callbacks.
+
+The local changed-code suites passed 205 client tests (88.79% lines, 83.25% branches) and 67 server tests (86.53% lines, 76.91% branches) against b92291c. The new client checks cover cancellation, malformed results, account isolation and the opt-in legacy security routes. The two language catalogues matched for 1,665 entries and interpolation fields. The TypeScript syntax check covered literal translation requests and conditional choices. Dynamically assembled keys still need flow tests.

@@ -1,445 +1,151 @@
-import Loading from "@/components/Loading";
-import { apiFetch } from "@/utils/apiFetch";
-import { useAlert } from "@/components/alert/AlertContext";
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from "react";
+import { View } from "react-native";
+import { router } from "expo-router";
 import i18n from "@/constants/i18n";
-import { useNetworkContext } from "@/constants/NetworkContext";
-import createStyling, { defaultScreenSizes } from "@/constants/styling";
-import { useTheme } from "@/constants/useThemes";
-import { useAccountData } from "@/data/AccountDataContext";
 import type { PasskeyData, SessionData } from "@/data/datamanager";
-import { addPasskey } from "@/utils/passkeyLogin";
-import { Feather, Ionicons, Octicons } from "@expo/vector-icons";
-import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { isDesktop } from "@/utils/desktop";
+import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { Action, ConfirmAction, Field, Note, Page, QueryStatus, Row, Section } from "./SchoolControls";
 
-type DeviceSession = SessionData & { current: boolean };
+type Keys = {
+    canManage: boolean;
+    data: Pick<PasskeyData, "_id" | "name" | "createdAt" | "lastUsedAt">[];
+};
+type DeviceSession = Pick<SessionData, "tokenId" | "deviceName" | "appVersion" | "lastUsedAt"> & { current: boolean };
 
-export default function LegacySecurity() {
-    const theme = useTheme();
-    const commonStyle = createStyling.createCommonStyles(theme);
-    const modalStyle = createStyling.createModalStyles(theme);
-    const optimizationStyle = createStyling.createOptimizationStyles(theme);
-    const { width } = useWindowDimensions();
-    const wrapperScreenSize = (defaultScreenSizes.phone.width * 2 + 40);
+function keyText(key: string, values?: Record<string, string>) {
+    return i18n.t("profile.settings.security.passkeys." + key, values);
+}
 
-    const network = useNetworkContext();
-    const accountData = useAccountData();
-    const alert = useAlert();
-    const router = useRouter();
-    const [passkeys, setPasskeys] = useState<PasskeyData[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [adding, setAdding] = useState(false);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [editingName, setEditingName] = useState("");
-    const [renamingId, setRenamingId] = useState<string | null>(null);
-    const [sessions, setSessions] = useState<DeviceSession[]>([]);
-    const [sessionsLoading, setSessionsLoading] = useState(true);
-    const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+function deviceText(key: string, values?: Record<string, string>) {
+    return i18n.t("profile.settings.security.sessions." + key, values);
+}
 
-    const safeAreaInsets = useSafeAreaInsets();
-    const bottomInset = safeAreaInsets.bottom === 0 ? 20 : safeAreaInsets.bottom;
+// This view is only for the short migration period. X-Center ID owns
+// credential management for linked accounts.
+function LegacyKeys() {
+    const keys = useSchoolQuery<Keys>("passkeys/get", {}, true, "legacySecurity");
+    const action = useSchoolAction("legacySecurity");
+    const [expanded, setExpanded] = useState("");
+    const [name, setName] = useState("");
 
-    async function loadPasskeys() {
-        if (!network.serverPath || !accountData.data.active) {
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const response = await apiFetch(`${network.serverPath}/api/passkeys/get`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${accountData.data.token}`,
-                },
-            });
-            const body = await response.json();
-
-            if (!response.ok || !body.success || !Array.isArray(body.data)) {
-                throw new Error(body.error ?? "Could not load passkeys");
+    async function update(passkeyId: string, remove: boolean) {
+        const path = remove ? "passkeys/delete" : "passkeys/rename";
+        const body = remove ? { passkeyId } : { passkeyId, name: name.trim() };
+        const saved = await action.run(() => action.request(path, body), error => {
+            if (error.code === "VERIFY_LEGACY") {
+                keys.reload();
+                return i18n.t("passkeys.notloggedin.warning");
             }
-
-            setPasskeys(body.data);
-        } catch (error) {
-            console.error("Could not load passkeys", error);
-            alert.show({
-                title: i18n.t("profile.settings.security.passkeys.error.title"),
-                message: error instanceof Error
-                    ? error.message
-                    : i18n.t("profile.settings.security.passkeys.error.description"),
-            });
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    async function loadSessions() {
-        if (!network.serverPath || !accountData.data.active) {
-            setSessionsLoading(false);
-            return;
-        }
-
-        try {
-            const response = await apiFetch(`${network.serverPath}/api/account/sessions`, {
-                method: "POST",
-                headers: { Authorization: `Bearer ${accountData.data.token}` },
-            });
-            const body = await response.json();
-            if (!response.ok || !body.success || !Array.isArray(body.data)) {
-                throw new Error(body.error ?? "Could not load signed-in devices");
-            }
-            setSessions(body.data);
-        } catch (error) {
-            console.error("Could not load signed-in devices", error);
-        } finally {
-            setSessionsLoading(false);
-        }
-    }
-
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            void loadPasskeys();
-            void loadSessions();
-        }, 0);
-
-        return () => clearTimeout(timeout);
-        // loadPasskeys intentionally reloads only when the active API or account changes.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [network.serverPath, accountData.data.active]);
-
-    async function revokeSession(session: DeviceSession) {
-        if (!network.serverPath || revokingSessionId) return;
-
-        setRevokingSessionId(session.tokenId);
-        try {
-            const response = await apiFetch(`${network.serverPath}/api/account/sessions/revoke`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${accountData.data.token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ sessionId: session.tokenId }),
-            });
-            const body = await response.json();
-            if (!response.ok || !body.success) throw new Error(body.error ?? "Could not revoke this device");
-
-            if (body.current) {
-                await accountData.save({ ...accountData.data, active: false, token: "" });
-                router.replace("/welcome/account/login");
-                return;
-            }
-            setSessions(current => current.filter(item => item.tokenId !== session.tokenId));
-        } catch (error) {
-            console.error("Could not revoke signed-in device", error);
-            alert.show({
-                title: i18n.t("profile.settings.security.sessions.error.title"),
-                message: error instanceof Error ? error.message : i18n.t("profile.settings.security.sessions.error.description"),
-            });
-        } finally {
-            setRevokingSessionId(null);
-        }
-    }
-
-    function confirmRevokeSession(session: DeviceSession) {
-        alert.show({
-            title: i18n.t("profile.settings.security.sessions.revoke.title"),
-            message: i18n.t("profile.settings.security.sessions.revoke.description", { name: session.deviceName }),
-            actions: [
-                { title: i18n.t("profile.settings.security.passkeys.actions.cancel"), onPress: alert.hide },
-                {
-                    title: i18n.t("profile.settings.security.sessions.revoke.confirm"),
-                    onPress: () => { alert.hide(); void revokeSession(session); },
-                },
-            ],
+            return keyText("error.description");
         });
-    }
-
-    async function handleAddPasskey() {
-        if (!network.serverPath || !accountData.data.active || adding) return;
-
-        if (Platform.OS === "web") {
-            router.push("/passkeys/add");
-            return;
+        if (saved) {
+            setExpanded("");
+            keys.reload();
         }
-
-        setAdding(true);
-        try {
-            const success = await addPasskey(network.serverPath, accountData.data.token);
-            if (!success) return;
-
-            await loadPasskeys();
-            alert.show({
-                title: i18n.t("profile.settings.security.passkeys.add.success.title"),
-                message: i18n.t("profile.settings.security.passkeys.add.success.description"),
-                actions: [{
-                    title: i18n.t("profile.settings.security.passkeys.actions.ok"),
-                    onPress: alert.hide,
-                }],
-            });
-        } catch (error) {
-            console.error("Could not add passkey", error);
-            alert.show({
-                title: i18n.t("profile.settings.security.passkeys.error.title"),
-                message: error instanceof Error
-                    ? error.message
-                    : i18n.t("profile.settings.security.passkeys.error.description"),
-            });
-        } finally {
-            setAdding(false);
-        }
-    }
-
-    async function deletePasskey(passkeyId: string) {
-        if (!network.serverPath || !accountData.data.active) return;
-
-        setDeletingId(passkeyId);
-        try {
-            const response = await apiFetch(`${network.serverPath}/api/passkeys/delete`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${accountData.data.token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ passkeyId }),
-            });
-            const body = await response.json();
-
-            if (!response.ok || !body.success) {
-                throw new Error(body.error ?? "Could not remove passkey");
-            }
-
-            setPasskeys(current => current.filter(passkey => passkey._id !== passkeyId));
-        } catch (error) {
-            console.error("Could not remove passkey", error);
-            alert.show({
-                title: i18n.t("profile.settings.security.passkeys.error.title"),
-                message: error instanceof Error
-                    ? error.message
-                    : i18n.t("profile.settings.security.passkeys.error.description"),
-            });
-        } finally {
-            setDeletingId(null);
-        }
-    }
-
-    async function renamePasskey(passkeyId: string) {
-        if (!network.serverPath || !accountData.data.active || renamingId) return;
-
-        setRenamingId(passkeyId);
-        try {
-            const response = await apiFetch(`${network.serverPath}/api/passkeys/rename`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${accountData.data.token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ passkeyId, name: editingName }),
-            });
-            const body = await response.json();
-
-            if (!response.ok || !body.success || typeof body.name !== "string") {
-                throw new Error(body.error ?? "Could not rename passkey");
-            }
-
-            setPasskeys(current => current.map(passkey =>
-                passkey._id === passkeyId ? { ...passkey, name: body.name } : passkey
-            ));
-            setEditingId(null);
-            setEditingName("");
-        } catch (error) {
-            console.error("Could not rename passkey", error);
-            alert.show({
-                title: i18n.t("profile.settings.security.passkeys.error.title"),
-                message: error instanceof Error
-                    ? error.message
-                    : i18n.t("profile.settings.security.passkeys.error.description"),
-            });
-        } finally {
-            setRenamingId(null);
-        }
-    }
-
-    function confirmDelete(passkey: PasskeyData) {
-        alert.show({
-            title: i18n.t("profile.settings.security.passkeys.delete.title"),
-            message: i18n.t("profile.settings.security.passkeys.delete.description", { name: passkey.name }),
-            actions: [
-                {
-                    title: i18n.t("profile.settings.security.passkeys.actions.cancel"),
-                    onPress: alert.hide,
-                },
-                {
-                    title: i18n.t("profile.settings.security.passkeys.actions.delete"),
-                    onPress: () => {
-                        alert.hide();
-                        void deletePasskey(passkey._id);
-                    },
-                },
-            ],
-        });
     }
 
     return (
-        <>
-            <Stack.Screen options={{headerTitle: i18n.t("profile.settings.security.stack.title")}} />
-            <View style={[commonStyle.dashboardSection, optimizationStyle.container, { flex: 1 }]}>
-                {(width > wrapperScreenSize) && <View style={[optimizationStyle.item, {justifyContent: "center", gap: 5, alignItems: "center", height: "100%"}]}>
-                    <Feather name="shield" size={50} color={theme.text} />
-                    <Text style={commonStyle.headerText}>{i18n.t("profile.settings.security.header.title")}</Text>
-                    <Text style={commonStyle.text}>{i18n.t("profile.settings.security.header.description")}</Text>
-                </View>}
-                <View style={optimizationStyle.item}>
-                    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomInset }}>
-                        <View style={[commonStyle.dashboardSection, { gap: 12 }]}>
-                            <Text style={commonStyle.headerText}>{i18n.t("profile.settings.security.passkeys.title")}</Text>
-                            <Text style={commonStyle.text}>{i18n.t("profile.settings.security.passkeys.description")}</Text>
-
-                            <TouchableOpacity
-                                disabled={adding || !network.serverPath || !accountData.data.active}
-                                onPress={handleAddPasskey}
-                                style={[modalStyle.cardEditField, {
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    height: 40,
-                                    gap: 8,
-                                    opacity: adding ? 0.6 : 1,
-                                }]}
-                            >
-                                {adding
-                                    ? <Loading size="small" color={theme.primary} />
-                                    : <Ionicons name="add" size={22} color={theme.primary} />}
-                                <Text style={[modalStyle.cardEditFieldText, { color: theme.primary }]}>
-                                    {i18n.t("profile.settings.security.passkeys.add.button")}
-                                </Text>
-                            </TouchableOpacity>
-
-                            {loading ? (
-                                <Loading size="small" color={theme.primary} />
-                            ) : passkeys.length === 0 ? (
-                                <View style={commonStyle.dashboardSectionContainer}>
-                                    <Text style={commonStyle.text}>{i18n.t("profile.settings.security.passkeys.empty")}</Text>
-                                </View>
-                            ) : (
-                                <View style={commonStyle.dashboardSectionContainer}>
-                                    {passkeys.map(passkey => (
-                                        <View key={passkey._id} style={[commonStyle.dashboardSectionItem, { flexDirection: "row", alignItems: "center" }]}>
-                                            <Octicons name="key" size={24} color={theme.primary} />
-                                            <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
-                                                {editingId === passkey._id ? (
-                                                    <TextInput
-                                                        autoFocus
-                                                        value={editingName}
-                                                        onChangeText={setEditingName}
-                                                        maxLength={100}
-                                                        selectTextOnFocus
-                                                        style={[modalStyle.cardEditFieldInput, { color: theme.text }]}
-                                                        placeholder={i18n.t("profile.settings.security.passkeys.rename.placeholder")}
-                                                        placeholderTextColor={theme.disabled}
-                                                    />
-                                                ) : (
-                                                    <Text style={commonStyle.text}>{passkey.name}</Text>
-                                                )}
-                                                <Text style={[commonStyle.text, { fontSize: 12, opacity: 0.7 }]}>
-                                                    {i18n.t("profile.settings.security.passkeys.item.created", {
-                                                        date: new Date(passkey.createdAt).toLocaleDateString(),
-                                                    })}
-                                                </Text>
-                                                {passkey.lastUsedAt && (
-                                                    <Text style={[commonStyle.text, { fontSize: 12, opacity: 0.7 }]}>
-                                                        {i18n.t("profile.settings.security.passkeys.item.lastUsed", {
-                                                            date: new Date(passkey.lastUsedAt).toLocaleDateString(),
-                                                        })}
-                                                    </Text>
-                                                )}
-                                            </View>
-                                            {editingId === passkey._id ? (
-                                                <>
-                                                    <TouchableOpacity
-                                                        disabled={renamingId === passkey._id}
-                                                        onPress={() => void renamePasskey(passkey._id)}
-                                                        accessibilityLabel={i18n.t("profile.settings.security.passkeys.actions.save")}
-                                                        style={{ padding: 8 }}
-                                                    >
-                                                        {renamingId === passkey._id
-                                                            ? <Loading size="small" color={theme.primary} />
-                                                            : <Ionicons name="checkmark" size={22} color={theme.primary} />}
-                                                    </TouchableOpacity>
-                                                    <TouchableOpacity
-                                                        disabled={renamingId === passkey._id}
-                                                        onPress={() => { setEditingId(null); setEditingName(""); }}
-                                                        accessibilityLabel={i18n.t("profile.settings.security.passkeys.actions.cancel")}
-                                                        style={{ padding: 8 }}
-                                                    >
-                                                        <Ionicons name="close" size={22} color={theme.text} />
-                                                    </TouchableOpacity>
-                                                </>
-                                            ) : (
-                                                <TouchableOpacity
-                                                    onPress={() => { setEditingId(passkey._id); setEditingName(passkey.name); }}
-                                                    accessibilityLabel={i18n.t("profile.settings.security.passkeys.actions.rename")}
-                                                    style={{ padding: 8 }}
-                                                >
-                                                    <Ionicons name="pencil-outline" size={21} color={theme.primary} />
-                                                </TouchableOpacity>
-                                            )}
-                                            <TouchableOpacity
-                                                disabled={deletingId === passkey._id}
-                                                onPress={() => confirmDelete(passkey)}
-                                                accessibilityLabel={i18n.t("profile.settings.security.passkeys.actions.delete")}
-                                                style={{ padding: 8 }}
-                                            >
-                                                {deletingId === passkey._id
-                                                    ? <Loading size="small" color={theme.caution} />
-                                                    : <Ionicons name="trash-outline" size={21} color={theme.caution} />}
-                                            </TouchableOpacity>
-                                        </View>
-                                    ))}
-                                </View>
+        <Section title={keyText("title")} icon="key-outline">
+            <Note>{keyText("description")}</Note>
+            <QueryStatus query={keys} />
+            {keys.data && (keys.data.canManage === false ? (
+                <Action label={i18n.t("welcome.account.migration.verifyAgain")} icon="shield-checkmark-outline"
+                    onPress={() => router.push("/welcome/account/migrate")} />
+            ) : !isDesktop && (
+                <Action label={keyText("add.button")} icon="add-outline" disabled={action.busy}
+                    onPress={() => router.push("/passkeys/add")} />
+            ))}
+            {keys.data?.data.length === 0 && <Note>{keyText("empty")}</Note>}
+            {keys.data?.data.map(key => (
+                <View key={key._id} style={{ gap: 8 }}>
+                    <Action label={key.name} icon="finger-print-outline" selected={expanded === key._id}
+                        disabled={action.busy} onPress={() => {
+                            action.clear();
+                            setExpanded(expanded === key._id ? "" : key._id);
+                            setName(key.name);
+                        }} />
+                    {expanded === key._id && (
+                        <>
+                            <Note>{keyText("item.created", { date: new Date(key.createdAt).toLocaleDateString() })}</Note>
+                            {!!key.lastUsedAt && (
+                                <Note>{keyText("item.lastUsed", { date: new Date(key.lastUsedAt).toLocaleDateString() })}</Note>
                             )}
-
-                            <Text style={[commonStyle.headerText, { marginTop: 12 }]}>{i18n.t("profile.settings.security.sessions.title")}</Text>
-                            <Text style={commonStyle.text}>{i18n.t("profile.settings.security.sessions.description")}</Text>
-                            {sessionsLoading ? (
-                                <Loading size="small" color={theme.primary} />
-                            ) : sessions.length === 0 ? (
-                                <View style={commonStyle.dashboardSectionContainer}>
-                                    <Text style={commonStyle.text}>{i18n.t("profile.settings.security.sessions.empty")}</Text>
-                                </View>
-                            ) : (
-                                <View style={commonStyle.dashboardSectionContainer}>
-                                    {sessions.map(session => (
-                                        <View key={session.tokenId} style={[commonStyle.dashboardSectionItem, { flexDirection: "row", alignItems: "center" }]}>
-                                            <Ionicons name={session.current ? "phone-portrait-outline" : "desktop-outline"} size={24} color={theme.primary} />
-                                            <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
-                                                <Text style={commonStyle.text}>{session.current ? i18n.t("profile.settings.security.sessions.current", { name: session.deviceName }) : session.deviceName}</Text>
-                                                <Text style={[commonStyle.text, { fontSize: 12, opacity: 0.7 }]}>
-                                                    {i18n.t("profile.settings.security.sessions.item.lastUsed", {
-                                                        date: new Date(session.lastUsedAt).toLocaleString(),
-                                                        version: session.appVersion ? ` · v${session.appVersion}` : "",
-                                                    })}
-                                                </Text>
-                                            </View>
-                                            <TouchableOpacity
-                                                disabled={revokingSessionId === session.tokenId}
-                                                onPress={() => confirmRevokeSession(session)}
-                                                accessibilityLabel={i18n.t("profile.settings.security.sessions.revoke.confirm")}
-                                                style={{ padding: 8 }}
-                                            >
-                                                {revokingSessionId === session.tokenId
-                                                    ? <Loading size="small" color={theme.caution} />
-                                                    : <Ionicons name="log-out-outline" size={21} color={theme.caution} />}
-                                            </TouchableOpacity>
-                                        </View>
-                                    ))}
-                                </View>
+                            {keys.data?.canManage !== false && (
+                                <>
+                                    <Field label={keyText("rename.placeholder")} value={name} onChangeText={setName}
+                                        maxLength={100} editable={!action.busy} selectTextOnFocus />
+                                    <Row>
+                                        <Action label={keyText("actions.save")} icon="checkmark" busy={action.busy}
+                                            disabled={!name.trim() || name.trim() === key.name} onPress={() => update(key._id, false)} />
+                                        <ConfirmAction label={keyText("actions.delete")} icon="trash-outline" danger
+                                            prompt={keyText("delete.description", { name: key.name })}
+                                            disabled={action.busy} onPress={() => update(key._id, true)} />
+                                    </Row>
+                                </>
                             )}
-                        </View>
-                    </ScrollView>
+                        </>
+                    )}
                 </View>
-            </View>
-        </>
-    )
+            ))}
+            {!!action.error && <Note alert>{action.error}</Note>}
+        </Section>
+    );
+}
+
+function LegacyDevices() {
+    const sessions = useSchoolQuery<{ data: DeviceSession[] }>("account/sessions", {}, true, "legacySecurity");
+    const action = useSchoolAction("legacySecurity");
+    const [expanded, setExpanded] = useState("");
+
+    function revoke(session: DeviceSession) {
+        return action.run(async () => {
+            await action.request("account/sessions/revoke", { sessionId: session.tokenId });
+            setExpanded("");
+            sessions.reload();
+        }, () => deviceText("error.description"));
+    }
+
+    return (
+        <Section title={deviceText("title")} icon="phone-portrait-outline">
+            <Note>{deviceText("description")}</Note>
+            <QueryStatus query={sessions} />
+            {sessions.data?.data.length === 0 && <Note>{deviceText("empty")}</Note>}
+            {sessions.data?.data.map(session => (
+                <View key={session.tokenId} style={{ gap: 8 }}>
+                    <Action icon={session.current ? "phone-portrait-outline" : "desktop-outline"}
+                        label={session.current ? deviceText("current", { name: session.deviceName }) : session.deviceName}
+                        disabled={action.busy} selected={expanded === session.tokenId}
+                        onPress={() => setExpanded(expanded === session.tokenId ? "" : session.tokenId)} />
+                    {expanded === session.tokenId && (
+                        <>
+                            <Note>{deviceText("item.lastUsed", {
+                                date: new Date(session.lastUsedAt).toLocaleString(),
+                                version: session.appVersion ? " · v" + session.appVersion : "",
+                            })}</Note>
+                            {session.current ? (
+                                <Action label={deviceText("revoke.confirm")} icon="log-out-outline" danger
+                                    onPress={() => router.push("/welcome/account/logout")} />
+                            ) : (
+                                <ConfirmAction label={deviceText("revoke.confirm")} icon="log-out-outline" danger
+                                    prompt={deviceText("revoke.description", { name: session.deviceName })}
+                                    busy={action.busy} onPress={() => revoke(session)} />
+                            )}
+                        </>
+                    )}
+                </View>
+            ))}
+            {!!action.error && <Note alert>{action.error}</Note>}
+        </Section>
+    );
+}
+
+export default function LegacySecurity() {
+    return (
+        <Page title={i18n.t("profile.settings.security.stack.title")}>
+            <LegacyKeys />
+            <LegacyDevices />
+        </Page>
+    );
 }

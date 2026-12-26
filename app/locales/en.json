@@ -548,29 +548,29 @@
             "divider": "--------------------PASSKEYS PAGE --------------------"
         },
         "add": {
-            "title": "Add a Passkey",
-            "description": "Passkeys are a safer way to secure your account.\nThey can't be leaked or stolen.\nYou can also use a physical security key.",
+            "title": "Add a passkey",
+            "description": "Use a passkey or physical security key for your old School Manager account. Manage your X-Center ID keys in Account Overview.",
             "continue": "Continue",
             "name": {
-                "label": "Rename this passkey"
+                "label": "Passkey name (optional)"
             },
             "alreadyRegistered": {
                 "title": "Passkey already registered",
                 "description": "This passkey is already registered. Use it to log in, or choose a different device or security key."
             },
             "success": {
-                "title": "Passkey added!",
-                "description": "You successfully added a new passkey to your account!\nYou can now close the window.",
+                "title": "Passkey added",
+                "description": "Give it a name to help you recognize it later, or keep the suggested name.",
                 "continue": "Close"
             }
         },
         "login": {
-            "title": "Login with a Passkey",
-            "description": "You can use your previously saved passkey or security key to log into School Manager.",
+            "title": "Verify with a passkey",
+            "description": "Use a passkey or physical security key from your old School Manager account. Then link X-Center ID to keep your classes and records.",
             "continue": "Continue",
             "success": {
-                "title": "Welcome back!",
-                "description": "You successfully logged into your account with a passkey!\nYou can now close the window.",
+                "title": "Account verified",
+                "description": "Continue with X-Center ID to keep your classes and records.",
                 "continue": "Close"
             }
         },
@@ -579,21 +579,22 @@
             "description": "You tried performing an unsupported action.\nTry updating your app, or retry later."
         },
         "unavailable": {
-            "warning": "Passkeys are unavailable from your client.\nTry updating your browser or switching to another one.",
+            "warning": "Passkeys are unavailable here. You can still verify your old account by email.",
             "button": "Unavailable"
         },
         "notloggedin": {
-            "warning": "You aren't logged in.\nSign into an account before creating a passkey.",
+            "warning": "Verify your old School Manager account before adding a key.",
             "button": "Unavailable"
         },
         "alreadyloggedin": {
-            "warning": "You are already logged in.\nSign out of this account to sign into a new one.",
+            "warning": "Sign out of X-Center ID before verifying a different account.",
             "button": "Unavailable"
         },
         "error": {
             "title": "Passkey error",
             "description": "The passkey action couldn't be completed. Please try again."
-        }
+        },
+        "returnToApp": "Return to School Manager on your device to finish."
     },
     "modal": {
         "page": {

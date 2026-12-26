@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { useSchoolApi, messageFor, ApiError } from "./useSchoolApi";
+import { useSchoolApi, messageFor, ApiError, type AccountScope } from "./useSchoolApi";
 
 type QueryState<T> = {
     key: string;
@@ -13,8 +13,8 @@ type QueryState<T> = {
 
 // A class, school or session switch invalidates both the visible data and
 // any older response in flight. Screens refetch when navigated back to.
-export function useSchoolQuery<T>(path: string, body: object | null = null, enabled = true) {
-    const request = useSchoolApi();
+export function useSchoolQuery<T>(path: string, body: object | null = null, enabled = true, scope?: AccountScope) {
+    const request = useSchoolApi(scope);
     const [state, setState] = useState<QueryState<T>>();
     const [version, setVersion] = useState(0);
     const serialized = JSON.stringify(body);
@@ -48,8 +48,8 @@ export function useSchoolQuery<T>(path: string, body: object | null = null, enab
 }
 
 // Disable duplicate actions immediately, even before React updates the button.
-export function useSchoolAction() {
-    const request = useSchoolApi();
+export function useSchoolAction(scope?: AccountScope) {
+    const request = useSchoolApi(scope);
     const lock = useRef(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");

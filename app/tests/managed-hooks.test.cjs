@@ -208,3 +208,31 @@ test("a fresh role triggers a quiet profile refresh without promoting the local 
     assert.equal(view.current.data, undefined);
     assert.equal(changes.length, 1);
 });
+
+test("legacy security can only read and manage its own keys and sessions on the active server", async t => {
+    const f = school({ ...managed, xcenter: false });
+    await f.ready;
+    f.respond = () => json({ data: [], canManage: true });
+    const { useSchoolAction, useSchoolQuery } = f.read("utils/useSchoolQuery.ts");
+    const view = await mount(t, () => ({
+        keys: useSchoolQuery("passkeys/get", {}, true, "legacySecurity"),
+        normal: useSchoolAction(),
+        old: useSchoolAction("legacySecurity"),
+    }));
+    assert.equal(view.current.keys.data.canManage, true);
+    for (const path of ["account/sessions", "account/sessions/revoke", "passkeys/rename", "passkeys/delete"]) {
+        await view.current.old.request(path);
+    }
+    await assert.rejects(view.current.normal.request("classes/get"));
+    await assert.rejects(view.current.old.request("classes/get"));
+    await assert.rejects(view.current.old.request("passkeys/add"));
+    assert.equal(f.requests.length, 5);
+    f.respond = () => json({ error: "server detail", code: "VERIFY_LEGACY" }, 403);
+    await assert.rejects(view.current.old.request("passkeys/delete"), error =>
+        error.code === "VERIFY_LEGACY" && !error.message.includes("server detail"));
+    await f.changeAccount(managed);
+    await view.render();
+    await assert.rejects(view.current.old.request("account/sessions"));
+    assert.equal(view.current.keys.data, undefined);
+    assert.equal(f.requests.length, 6);
+});

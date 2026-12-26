@@ -77,6 +77,8 @@ async function classroom(t) {
     delete process.env.SCHOOL_SERVER_KEY_FILE;
     delete process.env.SCHOOL_ADMIN_SUBJECTS;
     Object.assign(process.env, {
+        RP_ID: new URL(site).hostname, RP_ORIGINS: site, APP_SCHEME: "schoolmanager",
+        PASSKEY_WEB_ORIGIN: site, PASSKEY_API_ORIGIN: api,
         NODE_ENV: "test", XCENTER_CLIENT_ID: client, XCENTER_WEB_ORIGINS: site, XCENTER_REDIRECT_URI: callback,
         XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false", ALLOW_UPLOADS: "true",
     });
@@ -157,6 +159,8 @@ async function classroom(t) {
         },
         sendMail: async message => mailbox.push(message),
     });
+    // Never fetch the public authenticator catalogue during a lab run.
+    handler.locals.authenticatorName = async () => "Lab security key";
     async function legacy() {
         const { sourceRecords } = require("../../../server/db/testLegacy");
         const { container } = require("../../../server/db/testContainer");

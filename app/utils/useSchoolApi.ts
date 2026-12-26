@@ -16,14 +16,20 @@ export function messageFor(error: unknown) {
     return error instanceof ApiError ? error.message : i18n.t("commonActions.unavailable");
 }
 
+export type AccountScope = "xcenter" | "legacySecurity";
+const securityPaths = new Set([
+    "passkeys/get", "passkeys/rename", "passkeys/delete", "account/sessions", "account/sessions/revoke",
+]);
+
 // Restrict account requests to the configured deployment. An async reply
 // from a previous user cannot be applied after switching accounts.
-export function useSchoolApi() {
+export function useSchoolApi(scope: AccountScope = "xcenter") {
     const { data: account } = useAccountData();
     const { serverPath } = useNetworkContext();
     const { token, origin, xcenter } = account;
     return useCallback(async <T>(path: string, body: object | null = {}, signal?: AbortSignal): Promise<T> => {
-        if (!serverPath || !xcenter || !token || serverPath !== origin) {
+        const permitted = scope === "legacySecurity" ? !xcenter && securityPaths.has(path) : xcenter;
+        if (!serverPath || !permitted || !token || serverPath !== origin) {
             throw new ApiError(i18n.t("commonActions.unavailable"), 0);
         }
         const multipart = typeof FormData !== "undefined" && body instanceof FormData;
@@ -39,9 +45,10 @@ export function useSchoolApi() {
         const current = await readAccount(DataManager.accountData.app);
         if (current.token !== token || current.origin !== origin || signal?.aborted) throw new Error("Session changed");
         if (!response.ok || !result?.success) {
-            const message = result?.code === "MAINTENANCE" ? i18n.t("hosting.maintenance") : result?.error;
+            const message = result?.code === "MAINTENANCE" ? i18n.t("hosting.maintenance")
+                : scope === "legacySecurity" ? i18n.t("commonActions.unavailable") : result?.error;
             throw new ApiError(message || i18n.t("commonActions.error"), response.status, result?.code);
         }
         return result as T;
-    }, [token, serverPath, xcenter, origin]);
+    }, [token, serverPath, xcenter, origin, scope]);
 }

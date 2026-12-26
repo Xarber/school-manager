@@ -548,29 +548,29 @@
             "divider": "--------------------PASSKEYS PAGE --------------------"
         },
         "add": {
-            "title": "Aggiungi una Passkey",
-            "description": "Le Passkey sono un modo più sicuro di proteggere il tuo account.\nNon possono essere clonate o rubate.\nPuoi anche usare una chiave di sicurezza.",
+            "title": "Aggiungi una passkey",
+            "description": "Usa una passkey o una chiave di sicurezza fisica per il vecchio account School Manager. Gestisci le chiavi di X-Center ID nella panoramica dell’account.",
             "continue": "Continua",
             "name": {
-                "label": "Rinomina la Passkey"
+                "label": "Nome della passkey (facoltativo)"
             },
             "alreadyRegistered": {
                 "title": "Passkey già registrata",
                 "description": "Questa passkey è già registrata. Usala per accedere oppure scegli un altro dispositivo o una chiave di sicurezza."
             },
             "success": {
-                "title": "Passkey aggiunta!",
-                "description": "Hai aggiunto una passkey al tuo account!\nPuoi ora chiudere la finestra.",
+                "title": "Passkey aggiunta",
+                "description": "Scegli un nome per riconoscerla in futuro oppure mantieni quello suggerito.",
                 "continue": "Chiudi"
             }
         },
         "login": {
-            "title": "Accedi con una Passkey",
-            "description": "Puoi usare la tua passkey o chiave di sicurezza per accedere a School Manager.",
+            "title": "Verifica con una passkey",
+            "description": "Usa una passkey o una chiave di sicurezza fisica del vecchio account School Manager. Poi collega X-Center ID per conservare le classi e i dati.",
             "continue": "Continua",
             "success": {
-                "title": "Hai effettuato l'accesso!",
-                "description": "Sei entrato in School Manager tramite la tua passkey!\nPuoi ora chiudere la finestra.",
+                "title": "Account verificato",
+                "description": "Continua con X-Center ID per conservare le classi e i dati.",
                 "continue": "Chiudi"
             }
         },
@@ -579,16 +579,21 @@
             "description": "Hai provato ad eseguire un azione non supportata.\nAggiorna la tua app, o riprova più tardi."
         },
         "unavailable": {
-            "warning": "Le passkey non sono attualmente disponibili.\nAggiorna il tuo browser o provane un altro.",
+            "warning": "Qui le passkey non sono disponibili. Puoi comunque verificare il vecchio account via email.",
             "button": "Non disponibile"
         },
         "alreadyloggedin": {
-            "warning": "Hai già effettuato l'accesso.\nEsci da questo account prima di entrare in un altro.",
-            "button": "Unavailable"
+            "warning": "Esci da X-Center ID prima di verificare un altro account.",
+            "button": "Non disponibile"
         },
         "error": {
             "title": "Errore passkey",
             "description": "Non è stato possibile completare l'operazione con la passkey. Riprova."
+        },
+        "returnToApp": "Torna a School Manager sul dispositivo per completare l’operazione.",
+        "notloggedin": {
+            "warning": "Verifica il vecchio account di School Manager prima di aggiungere una chiave.",
+            "button": "Non disponibile"
         }
     },
     "modal": {
