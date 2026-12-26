@@ -12,7 +12,7 @@ import { refId } from "@/data/agenda";
 import { memberLabel } from "@/data/register";
 
 function LessonDetails({ id }: { id: string }) {
-    const agenda = useAgenda();
+    const agenda = useAgenda("lessons");
     const lesson: LessonData | undefined = useLessonData().lessonMap[id];
     const item = agenda.items.find(entry => entry.id === id && !entry.personal);
     const teachers = agenda.group.teachers as (UserInfo | string)[];

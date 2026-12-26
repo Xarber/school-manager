@@ -1,16 +1,18 @@
 import { createContext, useContext } from "react";
 import { DataManager } from "./datamanager";
+import { useRecords, useRequested } from "./recordDemand";
 import { recordIds, useLinkedRecords } from "./linkedRecords";
-import { useClassData } from "./ClassContext";
-import { useSubjectData } from "./SubjectMapContext";
+import { useClassSource } from "./ClassContext";
+import { useSubjectSource } from "./SubjectMapContext";
 import type { SubjectData } from "./datamanager";
 
 const LessonDataContext = createContext<any>(null);
 
 export function LessonDataProvider({ children }: { children: React.ReactNode }) {
-    const current = useClassData().data;
-    const subjects: SubjectData[] = useSubjectData().subjects;
-    const ids = recordIds(current.lessons, ...subjects.map(subject => subject.lessons));
+    const current = useClassSource().data;
+    const subjects: SubjectData[] = useSubjectSource().subjects;
+    const active = useRequested("lessons");
+    const ids = active ? recordIds(current.lessons, ...subjects.map(subject => subject.lessons)) : [];
     const { map, records, missing, loading, loaders, reload } = useLinkedRecords(DataManager.lessonData, "lessonid", ids);
 
     return (
@@ -23,7 +25,7 @@ export function LessonDataProvider({ children }: { children: React.ReactNode }) 
     );
 }
 
-export function useLessonData() {
+export function useLessonSource() {
     const context = useContext(LessonDataContext);
 
     if (!context) {
@@ -31,4 +33,9 @@ export function useLessonData() {
     }
 
     return context;
+}
+
+export function useLessonData(enabled = true) {
+    useRecords("lessons", enabled);
+    return useLessonSource();
 }

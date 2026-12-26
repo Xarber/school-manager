@@ -29,7 +29,7 @@ function matches(item: Activity, mode: Mode, now: number) {
 }
 
 export default function RegistryList({ kind }: { kind: "homework" | "lessons" }) {
-    const agenda = useAgenda();
+    const agenda = useAgenda(kind);
     const now = useClock();
     const filters = useFilters(now);
     const network = useNetworkContext();

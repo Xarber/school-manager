@@ -1,13 +1,15 @@
 import { createContext, useContext } from "react";
 import { DataManager } from "./datamanager";
+import { useRecords, useRequested } from "./recordDemand";
 import { recordIds, useLinkedRecords } from "./linkedRecords";
-import { useClassData } from "./ClassContext";
+import { useClassSource } from "./ClassContext";
 
 const ComunicationDataContext = createContext<any>(null);
 
 export function ComunicationDataProvider({ children }: { children: React.ReactNode }) {
-    const current = useClassData().data;
-    const ids = recordIds(current.comunications);
+    const current = useClassSource().data;
+    const active = useRequested("notices");
+    const ids = active ? recordIds(current.comunications) : [];
     const { map, records, missing, loading, loaders, reload } = useLinkedRecords(DataManager.comunicationData, "comunicationid", ids);
 
     return (
@@ -20,7 +22,8 @@ export function ComunicationDataProvider({ children }: { children: React.ReactNo
     );
 }
 
-export function useComunicationData() {
+export function useComunicationData(enabled = true) {
+    useRecords("notices", enabled);
     const context = useContext(ComunicationDataContext);
 
     if (!context) {

@@ -1,28 +1,31 @@
 import { DataManager, useAppDataSync } from "@/data/datamanager";
 import { createContext, useContext } from "react";
+import { useRecords, useRequested } from "./recordDemand";
 import { useUserData } from "./UserDataContext";
 
 const ClassDataContext = createContext<any>(null);
 
 export function ClassDataProvider({ children }: { children: React.ReactNode }) {
     const userData = useUserData();
-    const classid = userData.data?.settings?.activeClassId;
+    const active = useRequested("group");
+    const selected = userData.data?.settings?.activeClassId;
+    const classid = active ? selected : "";
 
     const classData = useAppDataSync(
         classid ? DataManager.classData.db : null,
-        `${DataManager.classData.app}:${classid}`,
+        classid ? `${DataManager.classData.app}:${classid}` : null,
         DataManager.classData.default,
         { classid }
     );
 
     return (
-        <ClassDataContext.Provider value={classData}>
+        <ClassDataContext.Provider value={{ ...classData, loading: classData.loading || !!selected && !active }}>
             {children}
         </ClassDataContext.Provider>
     );
 }
 
-export function useClassData() {
+export function useClassSource() {
     const context = useContext(ClassDataContext);
 
     if (!context) {
@@ -30,4 +33,9 @@ export function useClassData() {
     }
 
     return context;
+}
+
+export function useClassData() {
+    useRecords("group");
+    return useClassSource();
 }

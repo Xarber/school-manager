@@ -698,3 +698,29 @@ test("a stale teacher draw leaves a student's recent booking intact", async t =>
     await text(staff, examSchedule.conflict).waitFor();
     assert.deepEqual((await get()).dates.map(slot => slot.students), [[alice.member], []]);
 });
+
+test("the class directory, Registry and homework load only their visible lists", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.alice);
+    const reads = new Set();
+    page.on("request", request => {
+        const path = new URL(request.url()).pathname;
+        if (request.method() !== "POST") return;
+        const list = path.match(/^\/api\/classes\/(subjects|lessons|scheduled|comunications|homework)\/get$/);
+        if (list) reads.add(list[1]);
+        if (path === "/api/personal/list") reads.add("personal");
+    });
+
+    await page.reload();
+    await button(page, "Group 4 Active").waitFor();
+    assert.deepEqual([...reads], []);
+    await tab(page, "Registry");
+    await page.getByRole("heading", { name: "Group 4" }).waitFor();
+    await button(page, "Homework").click();
+    await text(page, "Colour theory").first().waitFor();
+    assert.deepEqual([...reads].sort(), ["homework", "subjects"]);
+    await back(page);
+    await button(page, "Lessons and exams").click();
+    await text(page, "Art history").first().waitFor();
+    assert.deepEqual([...reads].sort(), ["homework", "lessons", "scheduled", "subjects"]);
+});

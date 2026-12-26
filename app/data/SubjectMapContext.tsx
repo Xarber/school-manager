@@ -1,13 +1,15 @@
 import { createContext, useContext } from "react";
 import { DataManager } from "./datamanager";
+import { useRecords, useRequested } from "./recordDemand";
 import { recordIds, useLinkedRecords } from "./linkedRecords";
-import { useClassData } from "./ClassContext";
+import { useClassSource } from "./ClassContext";
 
 const SubjectDataContext = createContext<any>(null);
 
 export function SubjectDataProvider({ children }: { children: React.ReactNode }) {
-    const current = useClassData().data;
-    const ids = recordIds(current.subjects);
+    const current = useClassSource().data;
+    const active = useRequested("subjects");
+    const ids = active ? recordIds(current.subjects) : [];
     const { map, records, missing, loading, loaders, reload } = useLinkedRecords(DataManager.subjectData, "subjectid", ids);
 
     return (
@@ -20,7 +22,7 @@ export function SubjectDataProvider({ children }: { children: React.ReactNode })
     );
 }
 
-export function useSubjectData() {
+export function useSubjectSource() {
     const context = useContext(SubjectDataContext);
 
     if (!context) {
@@ -28,4 +30,9 @@ export function useSubjectData() {
     }
 
     return context;
+}
+
+export function useSubjectData(enabled = true) {
+    useRecords("subjects", enabled);
+    return useSubjectSource();
 }

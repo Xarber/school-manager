@@ -1,14 +1,16 @@
 import { createContext, useContext } from "react";
 import { DataManager } from "./datamanager";
+import { useRecords, useRequested } from "./recordDemand";
 import { recordIds, useLinkedRecords } from "./linkedRecords";
-import { useLessonData } from "./LessonMapContext";
+import { useLessonSource } from "./LessonMapContext";
 import type { LessonData } from "./datamanager";
 
 const LessonScheduleDataContext = createContext<any>(null);
 
 export function LessonScheduleDataProvider({ children }: { children: React.ReactNode }) {
-    const lessons: LessonData[] = useLessonData().lessons;
-    const ids = recordIds(lessons.filter(lesson => lesson.scheduled && lesson.schedule));
+    const lessons: LessonData[] = useLessonSource().lessons;
+    const active = useRequested("seats");
+    const ids = active ? recordIds(lessons.filter(lesson => lesson.scheduled && lesson.schedule)) : [];
     const { map, records, missing, loading, loaders, reload } = useLinkedRecords(DataManager.lessonScheduleData, "lessonid", ids);
 
     return (
@@ -21,7 +23,8 @@ export function LessonScheduleDataProvider({ children }: { children: React.React
     );
 }
 
-export function useLessonScheduleData() {
+export function useLessonScheduleData(enabled = true) {
+    useRecords("seats", enabled);
     const context = useContext(LessonScheduleDataContext);
 
     if (!context) {

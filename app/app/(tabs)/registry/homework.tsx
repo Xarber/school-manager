@@ -8,7 +8,7 @@ import EditClasswork from "@/components/EditClasswork";
 import i18n from "@/constants/i18n";
 
 function HomeworkDetails({ id }: { id: string }) {
-    const agenda = useAgenda();
+    const agenda = useAgenda("homework");
     const record = useHomeworkData().homeworkMap[id];
     const item = agenda.items.find(entry => entry.kind === "homework" && entry.id === id);
     return (

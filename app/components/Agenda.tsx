@@ -182,7 +182,7 @@ export function AgendaStatus({ agenda }: { agenda: Agenda }) {
 
 export function HomeworkCompletion({ item }: { item: Activity }) {
     const user = useUserData();
-    const personal = usePersonal();
+    const personal = usePersonal(!!item.personal);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(false);
     const toggle = async () => {

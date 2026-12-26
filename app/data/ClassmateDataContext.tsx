@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import { useClassData } from "./ClassContext";
+import { useRecords } from "./recordDemand";
+import { useClassSource } from "./ClassContext";
 import type { UserInfo } from "./datamanager";
 import { useUserData } from "./UserDataContext";
 
@@ -7,7 +8,7 @@ const ClassmateDataContext = createContext<any>(null);
 
 export function ClassmateDataProvider({ children }: { children: React.ReactNode }) {
     const user = useUserData();
-    const current = useClassData();
+    const current = useClassSource();
     // The roster already contains display names. Avoid one extra network
     // request per member on every launch.
     const classmates = [...current.data.students, ...current.data.teachers].filter((member): member is UserInfo =>
@@ -24,6 +25,7 @@ export function ClassmateDataProvider({ children }: { children: React.ReactNode 
 }
 
 export function useClassmateData() {
+    useRecords("group");
     const context = useContext(ClassmateDataContext);
 
     if (!context) {

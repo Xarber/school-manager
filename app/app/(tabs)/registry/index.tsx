@@ -13,7 +13,7 @@ const t = (key: string) => i18n.t("agenda." + key);
 const column = { flexGrow: 1, flexBasis: 350, maxWidth: "100%", gap: 16 } as const;
 
 export default function RegistryTab() {
-    const agenda = useAgenda();
+    const agenda = useAgenda("registry");
     const { classid, group, local } = agenda;
     return (
         <Page title={i18n.t("registry.stack.title")} wide refresh={agenda}>
@@ -23,7 +23,7 @@ export default function RegistryTab() {
                     {!!classid && group._id === classid && (
                         <Section title={local ? i18n.t("profile.class.offlineclass.name") : group.name} icon="school-outline">
                             <OptionLine title={t("lessonsList")} icon="easel-outline" onPress={() => router.push("/registry/lessons/all")} />
-                            {!local && (agenda.teacher || agenda.items.some(item => item.scheduled)) && (
+                            {!local && (
                                 <OptionLine title={i18n.t("booking.oral")} icon="calendar-number-outline"
                                     onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } })} />
                             )}

@@ -8,6 +8,7 @@ import { DataManager } from "./datamanager";
 import { cacheKeyFor, onQueueChange, ownerScope } from "./outbox";
 import { watchOtherTabs } from "./storageTransactions";
 import { Category, Draft, mergeEntries, PersonalEntry, readEntries, writeEntry } from "./personal";
+import { useRecords, useRequested } from "./recordDemand";
 import { syncNow, watchRefresh } from "./sync";
 
 const prefix = DataManager.appkey;
@@ -31,6 +32,7 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
     const { serverPath } = useNetworkContext();
     const api = useSchoolApi();
     const owner = ownerScope(account);
+    const active = useRequested("personal");
     const [snapshot, setSnapshot] = useState<Snapshot>();
     const [stale, setStale] = useState(false);
     const [refreshId, setRefreshId] = useState(0);
@@ -51,9 +53,9 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
     }, [account, owner]);
 
     useEffect(() => {
-        if (loading) return;
-        let active = true;
-        queueMicrotask(() => { if (active) void local(); });
+        if (!active || loading) return;
+        let mounted = true;
+        queueMicrotask(() => { if (mounted) void local(); });
         const queue = onQueueChange(() => void local());
         const suffix = cacheKeyFor("", account);
         const changed = watchOtherTabs(key => {
@@ -63,11 +65,11 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
             if (!key) refresh();
             else if (key.startsWith(prefix + ":personal:")) void local();
         });
-        return () => { active = false; queue(); changed(); updates(); };
-    }, [account, local, loading, refresh]);
+        return () => { mounted = false; queue(); changed(); updates(); };
+    }, [account, active, local, loading, refresh]);
 
     useEffect(() => {
-        if (!online || loading) return;
+        if (!active || !online || loading) return;
         const controller = new AbortController();
         const { signal } = controller;
         const options = { planner, study };
@@ -87,7 +89,7 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
         };
         void fetchEntries();
         return () => controller.abort();
-    }, [online, loading, api, account, local, planner, study, refreshId]);
+    }, [active, online, loading, api, account, local, planner, study, refreshId]);
 
     const save = useCallback(async (item: Draft) => {
         const current = await readAccount(DataManager.accountData.app);
@@ -97,7 +99,7 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
         if (online) void syncNow(false).catch(() => setStale(true));
     }, [account.token, owner, local, online]);
 
-    const current = snapshot?.owner === owner && !loading ? snapshot : null;
+    const current = active && snapshot?.owner === owner && !loading ? snapshot : null;
     return (
         <PersonalContext.Provider value={{
             entries: current?.entries ?? [], loading: !current, unavailable: !!current?.unavailable,
@@ -108,7 +110,8 @@ export function PersonalProvider({ children }: { children: React.ReactNode }) {
     );
 }
 
-export function usePersonal() {
+export function usePersonal(enabled = true) {
+    useRecords("personal", enabled);
     const state = useContext(PersonalContext);
     if (!state) throw new Error("Missing PersonalProvider");
     return state;

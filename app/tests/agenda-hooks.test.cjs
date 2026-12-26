@@ -6,7 +6,7 @@ const mount = require("./render.cjs");
 
 // Exercise the same nested providers as RootLayout. Only platform I/O and
 // the server response are substituted, so stale links surface in the agenda.
-async function install(t, fixture) {
+async function install(t, fixture, screen) {
     const { include } = fixture;
     await fixture.ready;
     const context = name => include("data/" + name + "Context.tsx", "./" + name + "Context", "@/data/" + name + "Context");
@@ -16,6 +16,7 @@ async function install(t, fixture) {
     include("data/linkedRecords.tsx", "./linkedRecords");
     include("utils/useSchoolApi.ts", "@/utils/useSchoolApi");
     const entries = include("data/personal.ts", "./personal");
+    const { RecordDemandProvider } = include("data/recordDemand.tsx", "./recordDemand");
     const personal = context("Personal");
     const group = context("Class");
     const classmates = context("ClassmateData");
@@ -31,12 +32,12 @@ async function install(t, fixture) {
     const { useSearch } = fixture.read("data/useSearch.ts");
     const providers = [
         account.AccountDataProvider, debug.DebugDataProvider, user.UserDataProvider,
-        personal.PersonalProvider, group.ClassDataProvider, classmates.ClassmateDataProvider,
+        RecordDemandProvider, personal.PersonalProvider, group.ClassDataProvider, classmates.ClassmateDataProvider,
         subjects.SubjectDataProvider, notices.ComunicationDataProvider, lessons.LessonDataProvider,
         schedules.LessonScheduleDataProvider, tasks.HomeworkDataProvider,
     ];
     const wrap = child => providers.reduceRight((inside, provider) => React.createElement(provider, {}, inside), child);
-    const view = await mount(t, () => ({
+    const view = await mount(t, screen ? () => screen({ useAgenda, user, subjects, notices, tasks, schedules }) : () => ({
         agenda: useAgenda(), search: useSearch(), personal: personal.usePersonal(),
         user: user.useUserData(), group: group.useClassData(), classmates: classmates.useClassmateData(),
         notices: notices.useComunicationData(), debug: debug.useDebugData(), account: account.useAccountData(),
@@ -122,4 +123,105 @@ test("a confirmed exam time flows into the agenda, restricted data and personal 
     assert.equal(app.current.search.rows.some(row => row.title === draft.title), false);
     assert.equal(app.current.notices.comunications.length, 0);
     await assert.rejects(() => old.save(draft), /Account changed/);
+});
+
+test("a profile stays light, and each open view requests only its class dependencies", async t => {
+    const f = school();
+    const settings = { ...f.keys.userSettings.default, activeClassId: "a" };
+    const student = { _id: managed.userid, name: "Example" };
+    const user = { ...f.keys.userData.default, userid: managed.userid, userInfo: student, classes: ["a", "b"], settings };
+    const group = { ...f.keys.classData.default, students: [student], subjects: ["art"], comunications: ["letter"] };
+    const course = { ...f.keys.subjectData.default, _id: "art", name: "Art", lessons: ["oral"], homework: ["paint"] };
+    f.respond = ({ path, body }) => {
+        switch (path) {
+            case "/api/account/get": return json({ data: user });
+            case "/api/debug/get": return json({ data: {} });
+            case "/api/classes/get": return json({ data: { ...group, _id: body.classid } });
+            case "/api/classes/subjects/get": return json({ data: course });
+            case "/api/classes/homework/get": return json({ data: { _id: "paint", title: "Colour", dueDate: "2030-10-12" } });
+            case "/api/classes/comunications/get": return json({ data: { _id: "letter", title: "Letter" } });
+            case "/api/classes/lessons/get": return json({ data: { _id: "oral", scheduled: true, schedule: "dates" } });
+            case "/api/classes/scheduled/get": return json({ onlineOnly: true, data: { dates: [] } });
+            case "/api/personal/list": return json({ data: [] });
+            default: return json({}, 404);
+        }
+    };
+    const reads = () => f.requests.map(req => req.path)
+        .filter(path => /^\/api\/(classes|personal)\//.test(path));
+    let screen = "profile";
+    const app = await install(t, f, ({ user, subjects, notices, tasks, schedules }) => ({
+        user: user.useUserData(),
+        course: subjects.useSubjectData(screen === "timetable"),
+        homework: tasks.useHomeworkData(screen === "work"),
+        secondReader: tasks.useHomeworkData(screen === "work"),
+        exam: schedules.useLessonScheduleData(screen === "seats"),
+        notices: notices.useComunicationData(screen === "board"),
+    }));
+    assert.deepEqual(reads(), []);
+    screen = "timetable";
+    await app.render();
+    assert.deepEqual(reads(), ["/api/classes/get", "/api/classes/subjects/get"]);
+    assert.equal(app.current.course.subjectMap.art.name, "Art");
+    screen = "work";
+    await app.render();
+    assert.equal(app.current.secondReader.homeworkMap.paint.title, "Colour");
+    assert.deepEqual(reads(), ["/api/classes/get", "/api/classes/subjects/get", "/api/classes/homework/get"]);
+    screen = "seats";
+    await app.render();
+    assert.deepEqual(reads().slice(3), ["/api/classes/lessons/get", "/api/classes/scheduled/get"]);
+    assert.equal(app.current.exam.lessonSchedules.length, 1);
+    f.requests.length = 0;
+    screen = "profile";
+    await app.render();
+    settings.activeClassId = "b";
+    await app.act(() => app.current.user.load(true));
+    assert.deepEqual(reads(), []);
+    assert.deepEqual(Object.keys(app.current.homework.homeworkMap), []);
+    screen = "board";
+    await app.render();
+    assert.deepEqual(reads(), ["/api/classes/get", "/api/classes/comunications/get"]);
+    assert.equal(f.requests.find(req => req.path === "/api/classes/get").body.classid, "b");
+    assert.equal(f.requests.at(-1).body.summary, true);
+    assert.equal(app.current.notices.comunicationMap.letter.title, "Letter");
+});
+
+test("a retained assignment tab waits for focus before fetching a newly selected class", async t => {
+    const f = school();
+    let focused = true;
+    f.adapters["expo-router"].useFocusEffect = effect => React.useEffect(() => {
+        if (focused) return effect();
+    }, [effect, focused]);
+    const settings = { ...f.keys.userSettings.default, activeClassId: "a" };
+    const student = { _id: managed.userid, name: "Example" };
+    const user = { ...f.keys.userData.default, userInfo: student, classes: ["a", "b"], settings };
+    const group = { ...f.keys.classData.default, students: [student], subjects: ["art"], comunications: ["letter"] };
+    const course = { ...f.keys.subjectData.default, _id: "art", name: "Art", lessons: ["oral"], homework: ["paint"] };
+    f.respond = ({ path, body }) => {
+        if (path === "/api/account/get") return json({ data: user });
+        if (path === "/api/debug/get") return json({ data: {} });
+        if (path === "/api/classes/get") return json({ data: { ...group, _id: body.classid } });
+        if (path === "/api/classes/subjects/get") return json({ data: course });
+        if (path === "/api/classes/homework/get") return json({ data: {
+            _id: "paint", title: settings.activeClassId, dueDate: "2030-10-12",
+        } });
+        return json({}, 404);
+    };
+    const app = await install(t, f, ({ user, useAgenda }) => ({
+        user: user.useUserData(), agenda: useAgenda("homework"),
+    }));
+    assert.equal(app.current.agenda.items[0].title, "a");
+    assert.ok(!f.requests.some(({ path }) => /personal|lessons|scheduled|comunications/.test(path)));
+    await app.act(app.current.agenda.reload);
+    focused = false;
+    await app.render();
+    assert.equal(app.current.agenda.items[0].title, "a");
+    f.requests.length = 0;
+    settings.activeClassId = "b";
+    await app.act(() => app.current.user.load(true));
+    assert.equal(app.current.agenda.items.length, 0);
+    assert.deepEqual(f.requests.map(({ path }) => path), ["/api/account/get"]);
+    focused = true;
+    await app.render();
+    assert.equal(app.current.agenda.items[0].title, "b");
+    assert.equal(app.current.agenda.loading, false);
 });
