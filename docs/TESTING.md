@@ -199,3 +199,7 @@ The isolated preview uses [macos-26](https://github.com/actions/runner-images/bl
 ### Desktop rendering
 
 A visual review of [job 160396997883](https://github.com/Xarber/school-manager/actions/runs/51880036281/job/160396997883) rejected the first Linux captures despite successful PNG validation. The 1180-pixel window had a narrow plain agenda with missing glyphs. Replaying the packaged style policy in Chrome and adding the named sheets restored the two columns. Run `npm run export:desktop` before compiling with Cargo directly. The Tauri CLI calls it through `beforeBuildCommand`. The desktop driver now checks loaded font faces, active CSS rules and capture width. Inspect representative images before importing the set. Web-only image and style dependency changes invalidate the web and Tauri captures. Native mobile captures depend on the shared renderer and actual native dependencies.
+
+### iPad preview
+
+[Job 160396997422](https://github.com/Xarber/school-manager/actions/runs/51880036281/job/160396997422) verified the installed simulator bundle on an iPad (A16) with iPadOS 26.5. The 24 captures at `cd696a853060caef56ac9ce54cac47da4f16f3c9` passed metadata, archive digest and image validation. The English agenda and all six dark Italian views were visually reviewed. The iPhone boot timed out before installation, so this is tablet-only evidence. The following desktop and browser style changes do not affect the native renderer.
