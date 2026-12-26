@@ -142,6 +142,10 @@
             "title": "Notices and assignments",
             "description": "Ask for a private reply to a notice or share a lesson or assignment with selected students."
         },
+        "tabs": {
+            "title": "Working in two tabs",
+            "description": "Offline lessons stay in sync across open tabs, and updating one tab leaves your other drafts open."
+        },
         "recovery": {
             "title": "Recover deleted work",
             "description": "Restore a class, subject, lesson or assignment if you remove it by mistake."

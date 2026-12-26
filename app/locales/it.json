@@ -142,6 +142,10 @@
             "title": "Avvisi e consegne",
             "description": "Richiedi una risposta privata a un avviso o assegna lezioni e compiti solo ad alcuni studenti."
         },
+        "tabs": {
+            "title": "Lavorare in due schede",
+            "description": "Le lezioni offline si aggiornano nelle schede aperte. Se aggiorni l’app in una scheda, le bozze nelle altre restano aperte."
+        },
         "recovery": {
             "title": "Recupera gli elementi eliminati",
             "description": "Ripristina classi, materie, lezioni e compiti eliminati per errore senza perdere il lavoro salvato."

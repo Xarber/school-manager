@@ -33,6 +33,7 @@ This guide describes the 1.1.0 development branch. The published app may be olde
 3. Expand **Add a lesson, homework or exam**. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
 4. Open **Calendar** to see the deadlines. Open the homework and mark it complete. **Registry → My planner** keeps your own homework and exams separate from the teacher’s work.
 5. Find the **Offline Class** under **Profile** to edit subjects and the weekly timetable. Change the appearance or language under **Settings**.
+6. To remove a lesson or homework, open it and choose **Edit**. Confirm the delete action below the form. Recover it in **Profile → Offline Class → Deleted items**.
 
 Offline work stays in this browser profile or on this device. Clearing site data or uninstalling the app can remove it. Entering a shared class keeps the original offline class separate.
 

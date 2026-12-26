@@ -5,13 +5,14 @@
     "details": [
         "plan", "book", "identity", "local", "teachers", "classroom", "recovery", "progress",
         "parents", "school", "talk", "library", "study", "calendar", "personalize",
-        "privacy", "navigation", "host", "feedback"
+        "privacy", "navigation", "tabs", "host", "feedback"
     ],
     "references": {
         "plan": ["f0ea92f"],
         "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a"],
         "local": ["c3537dc", "f70356a"],
+        "tabs": ["b9fc931", "035f509"],
         "teachers": ["8a7d566", "fedf9c5", "bef37b7", "feccfff"],
         "classroom": ["11165a8", "f70356a"],
         "recovery": ["c0c8149", "c52a2e8", "1a007b0", "aa10bbc"],
