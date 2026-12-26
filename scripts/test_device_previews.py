@@ -12,7 +12,8 @@ from xml.etree import ElementTree
 from ios_guest import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
-from android_pwa import CHROME, IMAGE, MENU, browser_actions, require_phone, school_icon, startup_dialog
+from android_pwa import (CHROME, IMAGE, MENU, browser_actions, find_on_launcher, require_phone,
+                         school_icon, startup_dialog)
 from device_previews import (apple, choose_simulator, coordinates, create_emulator,
                              installed_app, screen, validate_runner, wake_emulator)
 
@@ -47,6 +48,27 @@ class PreviewTests(unittest.TestCase):
         self.assertIs(school_icon([icon]), icon)
         for change in ({"package": "com.android.chrome"}, {"text": "School day"}, {"clickable": "false"}):
             self.assertIsNone(school_icon([ElementTree.Element("node", {**attributes, **change})]))
+
+    @patch("android_pwa.time.sleep")
+    def test_installed_icons_can_land_on_a_second_page_or_in_the_drawer(self, _sleep):
+        shell = Mock(return_value="Physical size: 1080x2340")
+        chrome = ElementTree.Element("node", text="School", clickable="true", package=CHROME)
+        icon = ElementTree.Element("node", text="School", clickable="true", package="com.android.launcher3")
+        for position in range(4):
+            shell.reset_mock()
+            controls = Mock(side_effect=[[chrome]] * position + [[icon]])
+            self.assertIs(find_on_launcher(shell, controls), icon)
+            self.assertEqual(controls.call_count, position + 1)
+            swipes = [call.args for call in shell.call_args_list if call.args[:2] == ("input", "swipe")]
+            self.assertEqual(len(swipes), position)
+            if position:
+                self.assertEqual(swipes[0][3], swipes[0][5])
+            if position > 1:
+                self.assertEqual(swipes[-1][2], swipes[-1][4])
+        self.assertIsNone(find_on_launcher(shell, lambda: [chrome]))
+        shell.return_value = ""
+        with self.assertRaises(RuntimeError):
+            find_on_launcher(shell, lambda: [icon])
 
     def test_emulator_waits_for_a_responsive_window_manager(self):
         # The first command reaches a booted device before the window

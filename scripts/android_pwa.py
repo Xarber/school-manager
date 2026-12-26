@@ -37,6 +37,37 @@ def school_icon(nodes):
     return match_node(rows, re.compile(r"^(School|School Manager)$"))
 
 
+def find_on_launcher(shell, controls):
+    """Check the current page, a neighboring page and the app drawer on an empty AVD."""
+    size = re.search(r"(\d+)x(\d+)", shell("wm", "size"))
+    if not size:
+        raise RuntimeError("No visible display for Chrome installation")
+    width, height = map(int, size.groups())
+
+    def swipe(left, top, right, bottom):
+        points = (left * width, top * height, right * width, bottom * height)
+        shell("input", "swipe", *(str(int(px)) for px in points), "410")
+        time.sleep(0.75)
+
+    # Android can add a shortcut to a new page instead of the default
+    # one. Use the launcher to open it. An explicit browser intent would
+    # make a failed installation look as though it had worked.
+    for location in ("home", "next page", "app drawer", "remaining apps"):
+        if location in {"home", "app drawer"}:
+            shell("input", "keyevent", "KEYCODE_HOME")
+            time.sleep(0.8)
+        if location == "next page":
+            swipe(0.83, 0.52, 0.16, 0.52)
+        elif location in {"app drawer", "remaining apps"}:
+            swipe(0.5, 0.79, 0.5, 0.21)
+        nodes = controls()
+        icon = school_icon(nodes)
+        if icon is not None:
+            print("Located School Manager on", location, flush=True)
+            return icon
+    return None
+
+
 def startup_dialog(nodes):
     # Never interact with an ordinary page button named Wait. A slow
     # virtual first boot can show the system dialog over the launcher.
@@ -79,15 +110,12 @@ def exercise(adb, screen, coordinates):
         press(wait)
         return []
 
-    def find(pattern, seconds=38, welcome=False, launcher=False, native=False):
+    def find(pattern, seconds=38, welcome=False, native=False):
         deadline = time.monotonic() + seconds
         labels = []
         while time.monotonic() < deadline:
             nodes = controls()
-            if launcher:
-                item = school_icon(nodes)
-            else:
-                item = match_node(browser_actions(nodes) if native else nodes, re.compile(pattern, re.I))
+            item = match_node(browser_actions(nodes) if native else nodes, re.compile(pattern, re.I))
             if item is not None:
                 return item
             if nodes:
@@ -103,8 +131,12 @@ def exercise(adb, screen, coordinates):
         raise RuntimeError(f"No {pattern} on the disposable phone. Visible controls {labels[:16]}")
 
     def launch():
-        shell("input", "keyevent", "KEYCODE_HOME")
-        press(find("School icon", launcher=True))
+        for _ in range(3):
+            icon = find_on_launcher(shell, controls)
+            if icon is not None:
+                press(icon)
+                return
+        raise RuntimeError("No School Manager entry on either Home Screen page or in the app drawer")
 
     # Wait for the user-facing launcher. sys.boot_completed alone can
     # happen well before a fresh Play image can open a browser window.
@@ -123,16 +155,25 @@ def exercise(adb, screen, coordinates):
             print("Loaded School Manager on the emulator", flush=True)
             press(find(MENU, native=True))
             press(find(r"^(Add to Home screen|Install app|Install and create shortcut)$", native=True))
-            press(find(INSTALL, native=True))
-            print("Confirmed the installation action in Chrome", flush=True)
+            confirm = find(INSTALL, native=True)
+            print("Chrome prompt:", confirm.get("text") or confirm.get("content-desc"), flush=True)
+            press(confirm)
             # Chrome versions differ in whether the launcher needs a second
             # confirmation. Only click installer actions on this empty AVD.
-            for _ in range(3):
+            # Do not dismiss a pending Android pin dialog by going
+            # home immediately after Chrome's asynchronous request.
+            deadline = time.monotonic() + 35
+            while time.monotonic() < deadline:
                 nodes = controls()
-                action = match_node(browser_actions(nodes), re.compile(INSTALL, re.I))
-                if action is None:
+                if school_icon(nodes) is not None:
                     break
-                press(action)
+                action = match_node(browser_actions(nodes), re.compile(INSTALL, re.I))
+                if action is not None:
+                    print("Installation prompt:", action.get("package"), action.get("text"), flush=True)
+                    press(action)
+                    if action.get("package") in LAUNCHERS:
+                        break
+                time.sleep(0.6)
             launch()
             press(find(r"^Open web app", seconds=60))
             press(find(r"^Skip$"))
