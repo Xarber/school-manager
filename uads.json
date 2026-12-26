@@ -351,8 +351,22 @@
     {
       "id": "UADS-DATA-012",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "docs/SYNC.md",
+        "app/tests/sync.test.cjs",
+        "server/db/resourceFiles.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52026515800"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:51:08Z",
+        "platform": "Node 24 client and server suites, Chrome 159 on macOS",
+        "method": "Ran isolated sync and resource tests with lost responses, interrupted uploads, conflicting edits, revoked access, guest data and a second account.",
+        "scope": "Browser conflict review, offline edits across tabs and revoked sessions passed. Draft isolation and receipt recovery covered by automated tests. No production restore attempted.",
+        "run": 52026515800
+      }
     },
     {
       "id": "UADS-ARCH-013",
@@ -522,8 +536,20 @@
     {
       "id": "UADS-DIST-025",
       "applicability": "conditional",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/RELEASES.md",
+        "docs/TESTING.md",
+        ".github/apps.json",
+        "https://github.com/Xarber/school-manager/releases/download/0.0/apps.json"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:46:32Z",
+        "platform": "Public release 1.0.5 and metadata release 0.0",
+        "method": "Compared both published package digests, inspected the device IPA, verified the updated JSON at the permanent URL and checked both enrollment targets.",
+        "scope": "All previous version fields were preserved. One matching apps.json remained after the switch. Verified two rollback copies. Physical installs are separate."
+      }
     },
     {
       "id": "UADS-QA-026",
@@ -576,8 +602,22 @@
     {
       "id": "UADS-PLAT-032",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/tests/offlineShell.test.cjs",
+        "app/scripts/ci/browser-app.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52026515800",
+        "https://github.com/Xarber/school-manager/actions/runs/52026720181"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:46:32Z",
+        "platform": "Chrome 159 mobile web at 390 by 844 and standalone Chrome on hosted Linux",
+        "method": "Checked worker activation, complete public cache membership and restart, blocked partial updates, verified isolated offline edits and a standalone launch.",
+        "scope": "179 files from 19 worker requests. Private and authenticated URLs excluded. Service worker activation retained an in-progress lesson and previous immutable assets for the existing tab.",
+        "run": 52026720181
+      }
     },
     {
       "id": "UADS-UI-033",
@@ -652,8 +692,22 @@
     {
       "id": "UADS-DIST-039",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "app/tests/distribution.test.cjs",
+        "https://github.com/Xarber/school-manager/actions/runs/52026515800",
+        "https://github.com/Xarber/school-manager/actions/runs/52026720181"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:46:32Z",
+        "platform": "Chrome 159 desktop and mobile web emulation, hosted Linux Chrome",
+        "method": "Ran release channel, landing and install tests and verified the desktop standalone launch.",
+        "scope": "Stable and beta selection, supported links, missing and stale catalogs, keyboard entry, install event and offline relaunch. Mobile operating system installation is tracked separately.",
+        "run": 52026720181
+      }
     },
     {
       "id": "UADS-REL-040",
@@ -688,8 +742,22 @@
     {
       "id": "UADS-SEC-043",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/SECURITY.md",
+        "docs/TESTING.md",
+        "server/db/migration.test.js",
+        "server/db/schools.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52026515800"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:51:08Z",
+        "platform": "Node 24, Chrome 159 and synthetic school accounts",
+        "method": "Checked owner binding, linked identity, school admission and role removal, family consent, student privacy, deletion, recovery and roster access.",
+        "scope": "Scoped server and browser checks passed. Physical authenticator and institutional policy reviews have separate gates.",
+        "run": 52026515800
+      }
     },
     {
       "id": "UADS-REL-044",
@@ -1283,8 +1351,19 @@
     {
       "id": "UADS-DIST-101",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "docs/RELEASES.md",
+        "https://github.com/Xarber/school-manager/releases/tag/v1.0.5"
+      ],
+      "proof": {
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-26T23:46:32Z",
+        "platform": "GitHub Releases, Chrome 159 and macOS",
+        "method": "Verified the two published 1.0.5 downloads, the current AltSource and linked artwork, decoded enrollment links, and exercised download cards in an isolated browser.",
+        "scope": "The permanent source resolves to the current IPA and includes its digest. Both historical binaries matched the publisher digests. Stale and missing catalogs have separate fallbacks."
+      }
     },
     {
       "id": "UADS-PLAT-101",
