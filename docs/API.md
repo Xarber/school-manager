@@ -164,3 +164,7 @@ The template has no student or subject links. Deleting a template never clears a
 ### Saved appearances
 
 The optional `settings.savedThemes` array is part of the revisioned private preferences record. The current service returns an empty list for new accounts. Older clients that omit the list on update leave it unchanged. An explicit empty list removes all saved definitions without affecting the active colors. Each record contains exactly `name`, `theme`, `accent` and `tintBackground`. Names must be unique after trimming, canonical normalization and case folding. Limit the list to twelve and each name to 36 characters without control or formatting characters. Only the four ordinary bases and a six-digit RGB accent (or empty default) are accepted. This preference cannot grant, override or revoke administrative assignments.
+
+### Interrupted sign-in
+
+A pickup can return `MIGRATION_PENDING` (409) when the same X-Center ID tries to resume an unfinished import while a transfer lock remains. `LEGACY_BUSY` also covers ordinary edits and joins. `STORAGE_BUSY` (503) means a provider limit or temporary storage failure prevented completion. A consumed pickup cannot be reused. After the wait, start a new sign-in with the same subject. The API rechecks ownership, class membership and principal readiness before issuing a session. Logs contain only the operation stage and a numeric status when available.

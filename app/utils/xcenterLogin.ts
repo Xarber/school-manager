@@ -24,6 +24,8 @@ function checkLoginReason(code: unknown) {
     if (code === "LEGACY_SHARED") throw new Error(i18n.t("accountSync.moveTogether"));
     if (code === "LEGACY_REVIEW") throw new Error(i18n.t("accountSync.checkRoster"));
     if (code === "LEGACY_BUSY") throw new Error(i18n.t("accountSync.finishSaving"));
+    if (code === "MIGRATION_PENDING") throw new Error(i18n.t("accountSync.resumeMigration"));
+    if (code === "STORAGE_BUSY") throw new Error(i18n.t("accountSync.storageBusy"));
     if (code === "LEGACY_REQUIRED") throw new Error(i18n.t("accountSync.chooseMigration"));
     if (code === "CANCELLED") throw new Error(i18n.t("accountSync.cancelled"));
     if (code === "SIGNIN_UNAVAILABLE") throw new Error(i18n.t("accountSync.signInUnavailable"));

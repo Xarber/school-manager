@@ -2,6 +2,7 @@
 // During the transition a shared class can move only when both generations
 // of the app can use the same authoritative classroom and access checks.
 const { randomUUID } = require('node:crypto');
+const { setTimeout: sleep } = require('node:timers/promises');
 const { hash } = require('./xcenter');
 const { Account } = require('./models/Account');
 const { UserInfo, UserData } = require('./models/User');
@@ -13,7 +14,7 @@ const { ensure, amend, requireValue, RequestError } = require('./records');
 
 const parallel = () => Boolean(process.env.XCENTER_DATABASE_KEY && process.env.LEGACY_ROLLOUT === 'parallel');
 const bridge = () => parallel() && process.env.LEGACY_SHARED_CLASSES === 'bridge';
-const busy = 'Finish saving in the previous version and try again.';
+const busy = 'A class update or transfer is in progress. Try again shortly.';
 const shared = 'Keep using your existing account until the class can move together.';
 
 async function canMove(accountId, service) {
@@ -67,14 +68,22 @@ async function reserve(service, account, kind, now = Date.now()) {
         return { active };
     }, 8);
     return async () => {
-        try {
-            await amend(service, bucket, name, previous => ({
-                active: previous.active.filter(item => item.key !== key),
-            }), 8);
-        } catch {
-            // Leases also expire if a process dies or a response is lost.
-            console.warn('Legacy operation will expire on its own.');
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                // A lost receipt can mean the lease is already gone. Read
+                // the current revision and remove only this request's key.
+                await amend(service, bucket, name, previous => {
+                    if (!previous.active.some(item => item.key === key)) return null;
+                    return { ...previous, active: previous.active.filter(item => item.key !== key) };
+                }, 8);
+                return;
+            } catch (error) {
+                if (attempt || !(error instanceof TypeError || error.status >= 500)) break;
+                await sleep(500);
+            }
         }
+        // A stopped process or a longer outage still has a finite lease.
+        console.warn('Legacy operation will expire on its own.');
     };
 }
 

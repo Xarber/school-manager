@@ -1,6 +1,8 @@
 const crypto = require('node:crypto');
+const { createRecordFetch } = require('./recordFetch');
 
 const scopes = ['openid', 'profile', 'email', 'app_data', 'friends', 'offline_access'];
+const recordFetch = createRecordFetch();
 let sdkPromise;
 let oidcPromise;
 
@@ -17,11 +19,13 @@ function oidc() {
 }
 
 async function serviceRecords() {
-    return (await sdk()).createServiceClient().records;
+    return (await sdk()).createServiceClient({ fetch: recordFetch }).records;
 }
 
 async function userClient(accessToken) {
-    return (await sdk()).createUserClient({ clientId: process.env.XCENTER_CLIENT_ID, getAccessToken: () => accessToken });
+    return (await sdk()).createUserClient({
+        clientId: process.env.XCENTER_CLIENT_ID, getAccessToken: () => accessToken, fetch: recordFetch,
+    });
 }
 
 // Only authenticated service code can decode credentials stored in a private

@@ -223,6 +223,7 @@ test("migration and cancellation explain the next action without displaying serv
         ["/start", "LEGACY_SHARED", "moveTogether"], ["/pickup", "LEGACY_SHARED", "moveTogether"],
         ["/start", "LEGACY_REVIEW", "checkRoster"], ["/pickup", "LEGACY_REVIEW", "checkRoster"],
         ["/pickup", "LEGACY_BUSY", "finishSaving"], ["/pickup", "LEGACY_REQUIRED", "chooseMigration"],
+        ["/pickup", "MIGRATION_PENDING", "resumeMigration"], ["/pickup", "STORAGE_BUSY", "storageBusy"],
         ["/pickup", "CANCELLED", "cancelled"], ["/pickup", "UNEXPECTED", "finishLogin"],
         ["/pickup", "SIGNIN_UNAVAILABLE", "signInUnavailable"], ["/pickup", "SIGNIN_FAILED", "signInFailed"],
         ["/pickup", "PROFILE_REQUIRED", "profileRequired"],

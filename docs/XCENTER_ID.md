@@ -93,6 +93,12 @@ A working authorization screen alone does not confirm client authentication at t
 
 The server checks access denial separately from a failed exchange. After a failure it discards the authorization transaction, the migration details and any returned tokens. Only the challenge, deadline, failed status and fixed category remain until expiry. The app can read the [failure result](API.md#identity-and-storage) only with the original verifier. If the record cannot be updated, the callback page gives restart instructions instead of sending the client back to wait. Never log the query, state, verification code, raw provider error or profile.
 
+### Resuming a transfer
+
+Once the old account is claimed, use **Continue with X-Center ID** on the ordinary login page with the same identity. The API locates the pending principal by issuer, client and subject. It requires the original ownership mapping before access, checks the roster under the transfer lease, preserves already published classes and fills missing records using their original IDs. A matching email alone cannot resume a transfer. The legacy session stops granting access once its owner index exists.
+
+The SDK's private user and service record requests share a per-process budget in `server/db/recordFetch.js`. Up to 16 can start immediately. Subsequent requests begin at least 150 ms apart while the budget refills. Only explicit HTTP 429 responses to reads and revision-guarded record writes are retried, at most three times with a short deadline. Longer provider delays are returned as a busy result. This path excludes code exchange, token refresh, file uploads and ambiguous write failures. A lost release receipt triggers a new read before removing this operation’s lease. A stopped process still relies on the original 15-minute timeout. Never clear another active transfer to accelerate sign-in.
+
 ## Serving the existing app during migration
 
 School Manager uses `LEGACY_ROLLOUT=parallel` only during an approved transition. An existing account can still verify its email or use its passkey, then edit its existing records. New registration uses X-Center ID. Request a fresh legacy proof to transfer the account. Matching email alone cannot link accounts. The API checks the source again immediately before pickup. Without the shared-class option, a class with other members or live invitations waits for a coordinated transfer. A denied transfer leaves the old account usable. An independent installation without this option retains the read-only migration policy when X-Center ID is configured.

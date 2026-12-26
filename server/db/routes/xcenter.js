@@ -158,6 +158,8 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
     const id = req.body?.id;
     return typeof id === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(id) ? req.ip + ':' + id : req.ip;
 }), async (req, res) => {
+    let resuming = false;
+    let stage = 'pickup';
     try {
         const { id, verifier } = req.body;
         if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(id)
@@ -210,8 +212,11 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         // still needs the transfer lease, even without a new legacy token.
         const active = !original && parallel() ? await readPrivate(service, 'principals', principalId(profile.sub)) : null;
         const resume = active && !active.data.ready ? active.data.legacyId : null;
+        resuming = Boolean(resume);
+        stage = original || resume ? 'migration' : 'account';
         const account = await transfer(service, original || resume,
             () => accountFor(service, client, profile, original), data.legacyLink?.roster);
+        stage = 'session';
         const session = await issueSession(req, service, account, identity, tokens, data.issuedAt);
         if (prior) {
             // Retire only the old product session. Revoking the entire
@@ -221,9 +226,17 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
         const token = deliverToken(req, res, session.token, session.expiresAt, Boolean(tokens.refresh_token));
         res.json({ success: true, token, userid: account.data.userid, persistent: Boolean(tokens.refresh_token) });
     } catch (error) {
+        if (resuming && error.code === 'LEGACY_BUSY') {
+            return fail(res, 409, 'Continue with the same X-Center ID once the transfer is available.', 'MIGRATION_PENDING');
+        }
         if (error instanceof RequestError) return fail(res, error.status, error.message, error.code);
         if ([404, 409, 412].includes(error.status)) return fail(res, 409, 'Sign-in expired or already used.');
-        console.error('X-Center pickup failed:', error.name);
+        // Neither the provider response nor the request URL is safe to log.
+        const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : null;
+        console.error('X-Center pickup failed:', stage, status || 'unavailable');
+        if (status === 429 || status >= 500) {
+            return fail(res, 503, 'Storage is busy. Sign in again shortly.', 'STORAGE_BUSY');
+        }
         fail(res, 409, 'Sign-in could not be completed. If you already have an account, link it from your existing session.');
     }
 });

@@ -515,6 +515,82 @@ test('ongoing legacy edits, concurrent handoffs and a class join cannot cross a 
     assert.deepEqual((await get(service, 'legacy-activity', 'requests')).data.active, []);
 });
 
+test('only the linked subject resumes an interrupted transfer after the previous lease expires', async t => {
+    const { reserve } = require('./legacyRollout');
+    const { group, account, lesson } = await sourceRecords(t, identity.email);
+    const { service, call, log, begin } = await start(t);
+    process.env.LEGACY_ROLLOUT = 'parallel';
+    process.env.LEGACY_SHARED_CLASSES = 'bridge';
+    t.after(() => {
+        delete process.env.LEGACY_ROLLOUT;
+        delete process.env.LEGACY_SHARED_CLASSES;
+    });
+
+    await call('auth/send', { email: identity.email });
+    const code = log.mail[0].text.match(/\b\d{6}\b/)[0];
+    const proof = await call('auth/verify', { email: identity.email, code });
+    const original = await begin({ Authorization: 'Bearer ' + proof.token }, true);
+    const complete = async (challenge, expected) => {
+        await call('account/callback?code=sample&state=' + challenge.id, null);
+        return call('account/xcenter/pickup', challenge, expected);
+    };
+    const put = service.records.put;
+    let interrupted = false;
+    const fault = t.mock.method(service.records, 'put', async (collection, ...args) => {
+        if (collection === 'classes' || (interrupted && collection === 'legacy-activity')) {
+            interrupted = true;
+            throw Object.assign(new Error('Throttled'), { name: 'XCenterError', status: 429 });
+        }
+        return put(collection, ...args);
+    });
+    assert.equal((await complete(original, 503)).code, 'STORAGE_BUSY');
+    fault.mock.restore();
+    const owner = principalId(identity.sub);
+    assert.equal((await get(service, 'principals', owner)).data.ready, false);
+    assert.equal((await get(service, 'legacy-owners', account.id)).data.principal, owner);
+    const staged = await get(service, 'lessons', lesson.id);
+    assert.equal((await complete(await begin(), 409)).code, 'MIGRATION_PENDING');
+    assert.equal((await service.records.list('sessions-' + owner)).records.length, 0);
+
+    // Let only the fixture's dead process expire. A second subject with
+    // identical profile details must still present separate legacy proof.
+    await amend(service, 'legacy-activity', 'requests', row => ({
+        active: row.active.map(lock => ({ ...lock, until: Date.now() - 1 })),
+    }));
+    log.identity = { ...identity, sub: 'different' };
+    assert.equal((await complete(await begin(), 409)).code, 'LEGACY_REQUIRED');
+    delete log.identity;
+    const restored = await complete(await begin(), 200);
+    const headers = { Authorization: 'Bearer ' + restored.token };
+    assert.deepEqual((await call('account/get', {}, 200, headers)).data.classes, [group.id]);
+    assert.deepEqual(await get(service, 'lessons', lesson.id), staged);
+    assert.equal((await get(service, 'principals', owner)).data.ready, true);
+    assert.equal((await service.records.list('principals')).records.length, 1);
+    assert.equal(log.mail.length, 1);
+    const release = await reserve(service, account.id, 'bridge');
+    await release();
+});
+
+test('a lost release receipt never clears another writer or leaves a transfer blocked', async t => {
+    const { reserve } = require('./legacyRollout');
+    const service = container();
+    const finish = await reserve(service, 'one', 'write');
+    const other = await reserve(service, 'two', 'write');
+    const put = service.records.put;
+    let writes = 0;
+    const fault = t.mock.method(service.records, 'put', async (...args) => {
+        await put(...args);
+        writes++;
+        throw new TypeError('Lost receipt');
+    });
+    await finish();
+    fault.mock.restore();
+    assert.equal(writes, 1);
+    const remaining = (await get(service, 'legacy-activity', 'requests')).data.active;
+    assert.deepEqual(remaining.map(lock => lock.account), ['two']);
+    await other();
+});
+
 test('a paired web preview can return to its own port without authorizing other local origins or sharing a session', async t => {
     const { previewAccess, origin: loopback } = require('./previewAccess');
     const { call, service, begin } = await start(t);
