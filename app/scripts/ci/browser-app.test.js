@@ -860,6 +860,8 @@ test("a web update rejects an incomplete release and preserves a lesson draft in
     await button(editor, en.planner.title + " " + en.agenda.personalHint).click();
     await editor.getByRole("heading", { name: en.planner.title, exact: true }).waitFor();
     await tab(editor, "Home");
+    await editor.waitForURL(site + "/home");
+    await text(editor, draftTitle).first().waitFor();
     await editor.reload();
     await text(editor, draftTitle).first().waitFor();
     assert.equal(await editor.locator('meta[name="school-lab"]').getAttribute("content"), "next");
