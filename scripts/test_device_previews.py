@@ -13,7 +13,7 @@ from ios_guest import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
 from android_pwa import IMAGE, require_phone, school_icon
-from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, validate_runner
+from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, screen, validate_runner
 
 
 class PreviewTests(unittest.TestCase):
@@ -171,6 +171,21 @@ class PreviewTests(unittest.TestCase):
         for bounds in ("[0,0][0,0]", "[25,96][5,95]", "[0,0]", "[]", ""):
             with self.assertRaises(ValueError):
                 target(bounds)
+
+    def test_guest_scroll_skips_a_restore_action_until_it_has_an_area(self):
+        labels = [
+            '<node text="Restore" bounds="[2,1900][820,1900]" />',
+            '<node text="Restore" bounds="[0,0][0,0]" />',
+            '<node text="Restore" visible-to-user="false" bounds="[30,80][200,168]" />',
+            '<node text="Restore" bounds="[30,460][200,560]" />',
+        ]
+
+        def find(rows):
+            output = ("<hierarchy>" + "".join(rows) + "</hierarchy>").encode()
+            return match_node(screen(lambda *args, **kwargs: output), "Restore")
+
+        self.assertIsNone(find(labels[:-1]))
+        self.assertEqual(coordinates(find(labels)), ("115", "510"))
 
 
 class GuestTests(unittest.TestCase):

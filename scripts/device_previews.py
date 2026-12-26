@@ -175,7 +175,19 @@ def screen(adb):
     if start < 0 or b"</hierarchy>" not in raw:
         return []
     end = raw.index(b"</hierarchy>") + len(b"</hierarchy>")
-    return list(ElementTree.fromstring(raw[start:end]).iter("node"))
+    # Recycler and scroll containers can expose the next row's label
+    # while its bounds are still empty. Keep scrolling until it can be
+    # tapped. Duplicate hidden labels must not shadow the visible row.
+    visible = []
+    for node in ElementTree.fromstring(raw[start:end]).iter("node"):
+        if node.get("visible-to-user") == "false" or not node.get("bounds"):
+            continue
+        try:
+            coordinates(node)
+        except ValueError:
+            continue
+        visible.append(node)
+    return visible
 
 
 def picker_checks(adb):
