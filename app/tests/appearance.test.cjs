@@ -156,3 +156,43 @@ test("the browser tab follows the account without changing the shared installati
         assert.equal(document.querySelector("link[rel=manifest]").getAttribute("href"), "/manifest.webmanifest");
     }
 });
+
+test("the simulator probe waits for foreground and verifies the icon UIKit returns", async t => {
+    const { school } = require("./schoolFixture.cjs");
+    const mount = require("./render.cjs");
+    const f = school(undefined, "ios");
+    await f.ready;
+    const files = new Map();
+    const native = f.adapters["react-native"];
+    native.AppState.currentState = "inactive";
+    native.Text = "span";
+    let current = "IconDefault";
+    const calls = [];
+    const { default: Probe } = f.read("scripts/ci/picker-probe.ios.tsx", {
+        "expo-device": { isDevice: false },
+        "expo-file-system": {
+            Paths: { document: "test" },
+            File: class {
+                constructor(directory, name) { this.name = name; }
+                write(value) { files.set(this.name, value); }
+            },
+        },
+        "expo-alternate-app-icons": {
+            supportsAlternateIcons: true,
+            getAppIconName: () => current,
+            async setAlternateAppIcon(name) {
+                calls.push(name);
+                return current = name;
+            },
+        },
+    });
+    const view = await mount(t, Probe);
+    assert.deepEqual(calls, []);
+    assert.equal(files.get("launcher-step.txt"), "awaiting foreground");
+    assert.equal(files.has("launcher.txt"), false);
+    native.AppState.currentState = "active";
+    await view.act(f.foreground);
+    await view.act(f.foreground);
+    assert.deepEqual(calls, ["IconExams"]);
+    assert.equal(files.get("launcher.txt"), "IconExams");
+});

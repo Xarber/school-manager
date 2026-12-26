@@ -134,7 +134,9 @@ def apple(device, bundle):
         # A slow CoreSimulator launch can outlive the simctl client. Only
         # accept output produced by this run, even after a client timeout.
         launcher = directory / "launcher.txt"
-        if launcher.exists() or (directory / "screenshots.json").exists() or any(directory.glob("tour-*.png")):
+        step = directory / "launcher-step.txt"
+        manifest = directory / "screenshots.json"
+        if launcher.exists() or step.exists() or manifest.exists() or any(directory.glob("tour-*.png")):
             raise RuntimeError("The simulator already contains preview files.")
         try:
             simctl("launch", uid, PACKAGE, timeout=360)
@@ -144,12 +146,15 @@ def apple(device, bundle):
         try:
             collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
             result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
-                              "No alternate icon result from UIKit", 60)
+                              "No alternate icon result from UIKit", 120)
             if result != "IconExams":
                 raise RuntimeError(f"Alternate icon failed on {device}: {result[:70]}")
             print("Verified alternate icon selection and readback on", device, flush=True)
         except Exception:
             print("Images written before failure:", len(list(directory.glob("tour-*.png"))), flush=True)
+            progress = step.read_text() if step.is_file() else ""
+            labels = ("awaiting foreground", "loading module", "reading default", "waiting for UIKit", "checking result")
+            print("Last icon step:", progress if progress in labels else "not started", flush=True)
             raise
     finally:
         # A failed shutdown must never mask the actual installation error.
