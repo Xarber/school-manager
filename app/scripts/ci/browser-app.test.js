@@ -791,3 +791,76 @@ test("a verified campus is local to the signed-out tab and never receives accoun
     assert.equal(await button(page, /^School lab/).count(), 0);
     assert.ok(campus.requests.every(item => !item.credentials));
 });
+
+test("a web update rejects an incomplete release and preserves a lesson draft in another tab", async t => {
+    const { browser, release, site } = await lab(t, directory, { webRelease: true });
+    const context = await browser.newContext({ viewport: desktop, locale: "en-GB", reducedMotion: "reduce" });
+    context.setDefaultTimeout(15000);
+    const editor = await context.newPage();
+    await editor.goto(site + "/home");
+    await readyWorker(editor);
+    await button(editor, en.agenda.addSubject).first().click();
+    await field(editor, "Subject Name").fill("Geometry");
+    await button(editor, "Create").click();
+    await editor.waitForURL(site + "/home");
+    await button(editor, en.agenda.addWork).first().click();
+    await button(editor, en.agenda.addLesson).first().click();
+    const draftTitle = "The median of a triangle";
+    const title = field(editor, en.commonActions.title);
+    await title.fill(draftTitle);
+
+    const page = await context.newPage();
+    const check = button(page, en.updates.check);
+    const marker = page.locator('meta[name="school-lab"]');
+    const shells = () => page.evaluate(async () => (await caches.keys())
+        .filter(name => name.startsWith("school-manager-shell-")).map(name => name.slice(-24)).sort());
+
+    await page.goto(site + "/profile/settings/updates");
+    await text(page, en.updates.current).waitFor();
+    assert.deepEqual(await shells(), [release.previous]);
+    release.interrupt();
+    await check.click();
+    await text(page, en.updates.error.check).waitFor();
+    assert.deepEqual(await shells(), [release.previous]);
+    assert.equal(await marker.count(), 0);
+
+    release.publish();
+    await check.click();
+    await button(page, en.updates.action.web).waitFor({ timeout: 45000 });
+    assert.deepEqual(await shells(), [release.previous, release.id].sort());
+    assert.equal(await marker.count(), 0);
+    for (const change of require("./web-shell").releaseSummary().en.highlights) {
+        await text(page, change.title).waitFor();
+    }
+    await button(page, en.updates.action.web).click();
+    await text(page, en.updates.confirm.web).waitFor();
+    assert.equal(await marker.count(), 0);
+    await button(page, en.updates.action.web).click();
+    await marker.waitFor({ state: "attached" });
+    await check.waitFor();
+    assert.equal(await marker.getAttribute("content"), "next");
+    assert.deepEqual(await shells(), [release.id]);
+
+    assert.equal(await title.inputValue(), draftTitle);
+    assert.equal(await editor.locator('meta[name="school-lab"]').count(), 0);
+    await context.setOffline(true);
+    await button(editor, "Create").click();
+    await editor.waitForURL(site + "/home");
+    await text(editor, draftTitle).first().waitFor();
+    assert.equal(await button(editor, en.updates.action.web).count(), 0);
+    const previousFiles = await editor.evaluate(async () => {
+        const name = (await caches.keys()).find(key => key.startsWith("school-manager-previous-"));
+        if (!name) return [];
+        return (await (await caches.open(name)).keys()).map(file => new URL(file.url).pathname);
+    });
+    assert.ok(previousFiles.includes(release.planner));
+    assert.ok(previousFiles.every(file => /^\/_expo\/static\/js\/web\/(planner|entry)-[a-f0-9]{32}\.js$/.test(file)));
+    // A tab still running the old entry point requests the old chunk name.
+    await tab(editor, "Registry");
+    await button(editor, en.planner.title + " " + en.agenda.personalHint).click();
+    await editor.getByRole("heading", { name: en.planner.title, exact: true }).waitFor();
+    await tab(editor, "Home");
+    await editor.reload();
+    await text(editor, draftTitle).first().waitFor();
+    assert.equal(await editor.locator('meta[name="school-lab"]').getAttribute("content"), "next");
+});

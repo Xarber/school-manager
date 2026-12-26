@@ -33,12 +33,27 @@ function register() {
     return registration;
 }
 
-export function listenForUpdates(onChange: () => void) {
+export function listenForUpdates(onChange: (activatedId?: string) => void) {
     listeners.add(onChange);
     // Registration and caching the current version also serve offline users
     // who have turned off the app's periodic discovery checks.
-    if (supported) void register().catch(() => {});
-    return () => { listeners.delete(onChange); };
+    // Another tab may accept the update while this one is editing. Clear
+    // only the matching offer, even offline, without refreshing this page.
+    const activated = () => {
+        const worker = navigator.serviceWorker.controller;
+        if (!worker) return;
+        void releaseFrom(worker).then(({ id }) => {
+            if (listeners.has(onChange) && /^[a-f0-9]{24}$/.test(id)) onChange(id);
+        }).catch(() => {});
+    };
+    if (supported) {
+        navigator.serviceWorker.addEventListener("controllerchange", activated);
+        void register().catch(() => {});
+    }
+    return () => {
+        listeners.delete(onChange);
+        if (supported) navigator.serviceWorker.removeEventListener("controllerchange", activated);
+    };
 }
 
 function releaseFrom(worker: ServiceWorker) {
@@ -112,5 +127,6 @@ export async function discover(_manual: boolean): Promise<CheckResult> {
     if (current.installing) await installation(current.installing);
     const waiting = current.waiting;
     const delivery = waiting && navigator.serviceWorker.controller ? await browserUpdate(waiting, current) : undefined;
-    return { delivery, checked: Date.now() };
+    // The controller can change while waiting for the worker's notes.
+    return { delivery: waiting === current.waiting ? delivery : undefined, checked: Date.now() };
 }

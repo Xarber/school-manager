@@ -21,7 +21,7 @@ function fixture() {
     return { assets, entry };
 }
 
-function browser(blocked) {
+function browser(blocked, windows = []) {
     const { assets } = fixture();
     const { code, id } = prepare(assets);
     const handlers = {};
@@ -34,7 +34,7 @@ function browser(blocked) {
         location: { origin },
         addEventListener(name, callback) { handlers[name] = callback; },
         skipWaiting: async () => { activated = true; },
-        clients: { claim: async () => { claim = true; } },
+        clients: { claim: async () => { claim = true; }, matchAll: async () => windows },
         registration: { update: async () => { update = true; } },
     };
     vm.runInNewContext(code, {
@@ -53,10 +53,18 @@ function browser(blocked) {
         caches: {
             keys: async () => [...caches.keys()],
             delete: async key => caches.delete(key),
+            match: async (request, options) => caches.get(options.cacheName)?.get(request.url),
             open: async key => {
                 if (!caches.has(key)) caches.set(key, new Map());
                 const cache = caches.get(key);
-                return { put: async (name, value) => cache.set(name, value), match: async name => cache.get(name)?.clone() };
+                return {
+                    keys: async () => [...cache.keys()].map(url => ({ url })),
+                    put: async (name, value) => cache.set(name.url || name, value),
+                    match: async name => {
+                        const value = cache.get(name.url || name);
+                        return value?.clone ? value.clone() : value;
+                    },
+                };
             },
         },
     });
@@ -174,5 +182,42 @@ test("localized public manifests agree on the installed identity and provide rea
         for (const item of [...manifest.icons, ...manifest.shortcuts.flatMap(shortcut => shortcut.icons)]) {
             assert.ok(publicAsset(item.src.slice(1)) && fs.existsSync(path.join(directory, item.src)), item.src);
         }
+    }
+});
+
+test("a second tab keeps only the last release's public versioned files", async () => {
+    const hash = "3".repeat(32);
+    const script = origin + "/_expo/static/js/web/[page]-" + hash + ".js";
+    const icon = origin + "/assets/brand/school." + hash + ".png";
+    const blocked = origin + "/_expo/static/js/web/editor-" + hash + ".js";
+    const old = "school-manager-shell-" + "0".repeat(24);
+    const stale = "school-manager-previous-" + "9".repeat(24);
+    for (const count of [1, 2]) {
+        const app = browser(undefined, Array(count).fill({}));
+        await app.emit("install");
+        const earlier = new Map();
+        for (const url of [script, icon, blocked, script + "?key=private", "https://outside.test" + new URL(script).pathname,
+            origin + "/index.html", origin + "/api/messages/" + hash + ".js", origin + "/_expo/static/js/web/editor.js"]) {
+            const headers = new Headers({ "Cache-Control": url === blocked ? "no-store" : "no-cache" });
+            earlier.set(url, { type: "basic", url, headers, ok: true, redirected: false });
+        }
+        app.caches.set(old, earlier);
+        app.caches.set(stale, new Map(earlier));
+        await app.emit("activate");
+        assert.ok(!app.caches.has(old) && !app.caches.has(stale));
+        const retained = app.caches.get("school-manager-previous-" + app.id);
+        if (count === 1) {
+            assert.equal(retained, undefined);
+            continue;
+        }
+        assert.deepEqual([...retained.keys()], [script, icon]);
+        const request = { method: "GET", headers: new Headers(), destination: "script", url: script };
+        const fetch = patch => app.emit("fetch", { clientId: "tab", request: { ...request, ...patch } });
+        assert.equal((await fetch()).url, script);
+        assert.equal((await fetch({ url: icon, destination: "image" })).url, icon);
+        assert.equal(fetch({ headers: new Headers({ Authorization: "Example" }) }), undefined);
+        assert.equal(fetch({ destination: "document" }), undefined);
+        assert.equal(fetch({ url: script + "?private" }), undefined);
+        assert.equal(app.emit("fetch", { request }), undefined);
     }
 });

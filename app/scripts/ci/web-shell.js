@@ -82,7 +82,7 @@ function prepare(input, identity = {}) {
     return { html, code, id, files, total };
 }
 
-function write(directory) {
+function readAssets(directory) {
     const root = path.resolve(directory);
     const files = new Map();
     for (const entry of fs.readdirSync(root, { recursive: true, withFileTypes: true })) {
@@ -96,7 +96,12 @@ function write(directory) {
         }
         if (publicAsset(filename)) files.set(filename, fs.readFileSync(full));
     }
-    const result = prepare(files, {
+    return files;
+}
+
+function write(directory) {
+    const root = path.resolve(directory);
+    const result = prepare(readAssets(root), {
         revision: process.env.BUILD_COMMIT || process.env.GITHUB_SHA, deployment: process.env.SCHOOL_DEPLOYMENT,
     });
     fs.writeFileSync(path.join(root, "index.html"), result.html);
@@ -105,4 +110,4 @@ function write(directory) {
 }
 
 if (require.main === module) write(process.argv[2] || path.join(app, "dist"));
-module.exports = { prepare, publicAsset, always, releaseSummary };
+module.exports = { prepare, publicAsset, readAssets, always, releaseSummary };

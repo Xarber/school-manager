@@ -80,7 +80,13 @@ export function later() {
 }
 
 export function watch() {
-    return listenForUpdates(() => {
+    return listenForUpdates(activatedId => {
+        if (activatedId) {
+            if (state.pending?.kind === "web" && state.pending.id === activatedId) {
+                update({ pending: undefined, later: undefined, stale: false, issue: state.issue === "storage" ? state.issue : undefined });
+            }
+            return;
+        }
         if (!state.options.automatic) return;
         if (state.task === "check") checkAgain = true;
         else void check(false, true);

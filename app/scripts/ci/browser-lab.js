@@ -202,11 +202,70 @@ function campusServer() {
     };
 }
 
-async function lab(t, directory, { regular = false, headless = true, campus = false } = {}) {
+// Simulate a published change to a lazily loaded route. Both versions use
+// the real export and worker. Nothing is written to the export directory.
+function webUpdate(directory) {
+    const { readAssets, prepare } = require("./web-shell");
+    const files = readAssets(directory);
+    const installed = fs.readFileSync(path.resolve(directory, "service-worker.js"), "utf8");
+    const previous = JSON.parse(/^const SHELL = (.+);$/m.exec(installed)[1]).id;
+    const replaced = new Map();
+    const removed = new Set();
+
+    function revise(name, transform) {
+        const original = files.get(name).toString("utf8");
+        const updated = transform(original);
+        assert.notEqual(updated, original);
+        const hash = crypto.createHash("sha256").update(updated).digest("hex").slice(0, 32);
+        const next = name.replace(/[a-f0-9]{32}\.js$/, hash + ".js");
+        if (next !== name) removed.add("/" + name);
+        replaced.set("/" + next, updated);
+        files.delete(name);
+        files.set(next, Buffer.from(updated));
+        return path.basename(next);
+    }
+
+    const find = prefix => {
+        const filename = [...files.keys()].find(name => name.startsWith("_expo/static/js/web/" + prefix + "-"));
+        assert.ok(filename, "Missing " + prefix + " chunk");
+        return filename;
+    };
+    const planner = find("planner");
+    const entry = find("entry");
+    const nextPlanner = revise(planner, code => code + "\n// Newly published planner\n");
+    const nextEntry = revise(entry, code => code.replaceAll(path.basename(planner), nextPlanner));
+    revise("index.html", html => html.replaceAll(path.basename(entry), nextEntry)
+        .replace("</head>", '<meta name="school-lab" content="next"></head>'));
+    const next = prepare(files);
+    replaced.set("/service-worker.js", next.code);
+    let status = "original";
+
+    return {
+        previous, id: next.id, planner: "/" + planner,
+        interrupt() { status = "interrupted"; },
+        publish() { status = "complete"; },
+        handle(req, res) {
+            if (status === "original") return false;
+            if (removed.has(req.url)) {
+                res.writeHead(404).end();
+                return true;
+            }
+            // Serve the old document with the new worker on the first attempt.
+            if (req.url === "/index.html" && status !== "complete") return false;
+            if (!replaced.has(req.url)) return false;
+            const type = req.url === "/index.html" ? "text/html" : "text/javascript";
+            res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" }).end(replaced.get(req.url));
+            return true;
+        },
+    };
+}
+
+async function lab(t, directory, { regular = false, headless = true, campus = false, webRelease = false } = {}) {
     const source = directory && await preview(directory);
     if (source) t.after(() => source.close());
     const instance = await classroom(t);
     if (campus) instance.campus = campusServer();
+    if (webRelease) instance.release = webUpdate(directory);
     const credentials = testCertificate();
     const tls = https.createServer(credentials, (req, res) => {
         const host = "https://" + req.headers.host;
@@ -217,6 +276,7 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
             return res.writeHead(303, { Location: callback + "?code=local-test&state=" + encodeURIComponent(state) }).end();
         }
         if (host !== site) return res.writeHead(404).end();
+        if (instance.release?.handle(req, res)) return;
         if (!source) return res.writeHead(200, { "Content-Type": "text/html" }).end("<title>Cookie test</title>");
         const request = http.request(source.origin, {
             method: req.method, path: req.url, headers: { ...req.headers, host: new URL(source.origin).host },

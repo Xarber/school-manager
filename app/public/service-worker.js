@@ -3,6 +3,7 @@
 // An unprepared copy must never replace a working offline installation.
 const SHELL = null;
 const CACHE = "school-manager-shell-" + SHELL?.id;
+const PREVIOUS = "school-manager-previous-" + SHELL?.id;
 const files = new Map(SHELL?.files);
 const index = "/index.html";
 
@@ -39,12 +40,43 @@ self.addEventListener("install", event => {
   })());
 });
 
+// An open tab may still lazy-load a route from the previous Expo bundle.
+// Only immutable public files can cross this boundary, never the entry
+// document, an account URL or a page response.
+function oldAsset(url) {
+  if (url.origin !== self.location.origin || url.search || files.has(url.pathname)) return false;
+  return /^\/_expo\/static\/(?:js|css)\/[\w./@+\[\]-]+-[a-f0-9]{32}\.(?:js|css)$/.test(url.pathname)
+    || /^\/assets\/[\w./@+-]+\.[a-f0-9]{32}\.(?:png|webp|svg|jpe?g|woff2?|ttf|otf|gif|wasm|bin|avif)$/i.test(url.pathname);
+}
+
+async function keepOpenTabs(names) {
+  const prior = names.find(name => name !== CACHE && /^school-manager-shell-[a-f0-9]{24}$/.test(name));
+  if (!prior) return;
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (windows.length < 2) return;
+
+  // Copy just the changed files once. Never carry older fallback caches
+  // through another activation or store any client identifiers.
+  const source = await caches.open(prior);
+  for (const request of await source.keys()) {
+    if (!oldAsset(new URL(request.url))) continue;
+    const response = await source.match(request);
+    if (!response?.ok || response.type !== "basic" || response.redirected ||
+        response.url !== request.url || response.headers.get("Cache-Control")?.includes("no-store")) continue;
+    const fallback = await caches.open(PREVIOUS);
+    await fallback.put(request, response);
+  }
+}
+
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(name => name !== CACHE &&
-      (name === "school-manager-v1" || name.startsWith("school-manager-shell-")))
-      .map(name => caches.delete(name)));
+    // Cache pressure can evict an older asset. Preserve the completed
+    // installation even if a browser has no room for an optional copy.
+    await keepOpenTabs(names).catch(() => {});
+    await Promise.all(names.filter(name => name !== CACHE && name !== PREVIOUS &&
+      (name === "school-manager-v1" || name.startsWith("school-manager-shell-") ||
+        name.startsWith("school-manager-previous-"))).map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });
@@ -93,7 +125,11 @@ self.addEventListener("fetch", event => {
     event.respondWith(readFile(index));
     return;
   }
-  if (!url.search && files.has(url.pathname)) event.respondWith(readFile(url.pathname));
+  if (!url.search && files.has(url.pathname)) {
+    event.respondWith(readFile(url.pathname));
+  } else if (event.clientId && ["script", "style", "font", "image"].includes(request.destination) && oldAsset(url)) {
+    event.respondWith(caches.match(request, { cacheName: PREVIOUS }).then(found => found || fetch(request)));
+  }
 });
 
 // Push payloads are intentionally generic and never supply a navigation URL.

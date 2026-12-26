@@ -285,3 +285,9 @@ The [regular guest app at 61ca099](https://github.com/Xarber/school-manager/acti
 | Reopen lesson | 1,828 ms | 139.71 MiB | 46 | 89.58 ms | 351.16 ms |
 
 The process started cold both times. TotalTime met the 3,000 ms initial display target. These memory snapshots do not establish peak usage. Frame times under SwiftShader exceeded 16.7 ms. Navigation timing and the frame budget on a representative physical device remain open. The sample includes multiple interactions and launch, so it cannot identify a slow component on its own.
+
+### Multi-tab PWA updates
+
+The browser laboratory can rename a lazy-loaded planner file and rebuild its loader, entry document and worker entirely in memory. The test deliberately withholds the matching document at first. The browser must refuse the incomplete cache and leave the working version active. On retry it must show the release highlights, wait for confirmation and reload only the approving tab. In a separate editor the lesson must still be editable and save offline, the redundant prompt must disappear and My planner must still load from the older tab. A final offline reload verifies the lesson and new entry document.
+
+On 61ca099, replacing only HTML passed. Replacing a route file exposed a stale update offer and an offline module load failure. The worker fix recovered My planner in the old tab. The coordinator and worker tests cover activation while reading notes, manual and automatic checks, two-tab invalidation and filtering the previous cache. Run the full journey against a fresh export after changing client code.

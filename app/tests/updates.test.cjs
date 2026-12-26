@@ -25,7 +25,7 @@ function coordinator(discover, settings = {}, network = "wifi") {
             fetch: async () => ({ type: network, isConnected: true, details: { isConnectionExpensive: network === "cellular" } }),
         },
     }, { AbortController });
-    return { client, disk, change: () => notify?.() };
+    return { client, disk, change: id => notify?.(id) };
 }
 
 test("automatic checks honor opt-out, foreground throttle, manual refresh and clock rollback", async () => {
@@ -165,4 +165,54 @@ test("a waiting web update exposes bilingual notes and reloads the approving tab
     assert.equal(reloads, 1);
     registration.waiting = {};
     await assert.rejects(delivery.apply(), /changed/);
+});
+
+test("an upgrade in a second tab clears the matching offer without checking the network", async () => {
+    const delivery = example({ kind: "web", id: "c".repeat(24) });
+    let requests = 0;
+    const { client, change } = coordinator(async () => {
+        requests++;
+        return { delivery, checked: Date.now() };
+    });
+    const stop = client.watch();
+    change(delivery.id);
+    assert.equal(requests, 0);
+    await client.check(true);
+    client.configure({ automatic: false });
+    change("b".repeat(24));
+    assert.equal(client.snapshot().pending.id, delivery.id);
+    change(delivery.id);
+    assert.equal(client.snapshot().pending, undefined);
+    assert.equal(client.snapshot().later, undefined);
+    assert.equal(requests, 1);
+    stop();
+});
+
+test("a worker activated during release discovery cannot leave a stale update behind", async () => {
+    const id = "d".repeat(24);
+    const notes = releaseSummary();
+    const seen = [];
+    let started;
+    const activated = new Promise(resolve => { started = resolve; });
+    const waiting = {
+        postMessage(message, ports) {
+            assert.equal(message.type, "GET_RELEASE");
+            registration.waiting = null;
+            serviceWorker.controller = waiting;
+            ports[0].postMessage({ id, notes });
+        },
+    };
+    const registration = { waiting, addEventListener() {} };
+    const serviceWorker = Object.assign(new EventTarget(), { controller: {}, register: async () => registration });
+    const browser = load("data/updateClient.ts", new Map(), { "./distribution": distribution }, {
+        __DEV__: false, navigator: { serviceWorker }, MessageChannel, window: {},
+    });
+    const stop = browser.listenForUpdates(value => { seen.push(value); started(); });
+    assert.equal((await browser.discover(false)).delivery, undefined);
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await activated;
+    stop();
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(seen, [id]);
 });
