@@ -132,6 +132,13 @@ def regenerate(previous, release, asset, package, permissions):
         "version": version, "date": release["published_at"], "size": asset["size"],
         "downloadURL": asset["browser_download_url"], "localizedDescription": description, **package,
     }
+    # Backfilling checksums must leave the published notes for the same file intact.
+    for original in app.get("versions", []):
+        if (all(original.get(key) == entry[key] for key in ("version", "date", "size", "downloadURL"))
+                and original.get("sha256", package["sha256"]) == package["sha256"]
+                and isinstance(original.get("localizedDescription"), str) and original["localizedDescription"].strip()):
+            entry["localizedDescription"] = original["localizedDescription"]
+            break
     history = [item for item in app.get("versions", []) if item["version"] != version]
     if any(not TAG.fullmatch("v" + row["version"]) for row in history):
         raise ValueError("Review non-stable history before updating the source")

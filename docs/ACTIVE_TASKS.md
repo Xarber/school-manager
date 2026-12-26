@@ -41,8 +41,9 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-34 | Expo returns Too Many Requests during hosted login | Verified | b31af4d at smtestb31af4dr2. Chrome on the hosted development alias loaded 179 offline files with 19 worker requests. 35 site requests on cold entry, zero HTTP 429 responses. The free hosting quota still applies. |
 | SM-35 | Complete sign-in, then finish saving in previous version | Verified | API c153b2d live. The pending transfer finished. The original owner, membership, records and session were confirmed by read-only checks. No outstanding transfer lease. SM-36 covers browser feedback. |
 | SM-36 | After Authorize the first sign-in appeared to do nothing, then Expo throttled the callback | Implemented | Owner and integrated browser verified the live profile and class. 85d3e00 passed focused and hosted source checks. Verify the added progress and failure feedback with delayed browser responses on the next export. |
+| SM-37 | Correct only the existing AltSource after verifying it | In Progress | Owner approved a metadata repair for the published 1.0.5 package. See RELEASES.md. Confirm the permanent URL and retain a rollback. |
 
-No project folder or worktree created. Existing user-owned DS_Store changes are excluded. Only the limited API and callback changes in SM-28 have production approval. No credential rotation or general publication.
+No project folder or worktree created. Existing user-owned DS_Store changes are excluded. Production approval covers the limited API and callback changes in SM-28 and the existing AltSource listing in SM-37. No credential rotation or general publication.
 
 ## 2026-12-06 usage checkpoint
 

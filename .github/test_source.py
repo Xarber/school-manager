@@ -60,6 +60,22 @@ class SourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_device(data, item, "1.1.0")
 
+    def test_metadata_repair_keeps_original_notes_only_for_the_same_file(self):
+        data, item = sample()
+        metadata, permissions = inspect_device(data, item, "1.0.5")
+        args = (release("v1.0.5"), item, metadata, permissions)
+        source = read(SOURCE)
+        source["apps"][0]["versions"] = []
+        first = regenerate(source, *args)
+        original = first["apps"][0]["versions"][0]
+        original.update(localizedDescription="Original notes")
+        del original["sha256"]
+        repaired = regenerate(first, *args)["apps"][0]["versions"][0]
+        self.assertEqual(repaired, dict(original, sha256=metadata["sha256"]))
+        original.update(sha256="0" * 64)
+        self.assertNotEqual(regenerate(first, *args)["apps"][0]["versions"][0]["localizedDescription"],
+                            "Original notes")
+
     def test_preserve_earlier_versions_and_sync_legacy_fields(self):
         data, item = sample()
         metadata, permissions = inspect_device(data, item, "1.0.5")
