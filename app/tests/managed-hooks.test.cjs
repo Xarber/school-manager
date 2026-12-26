@@ -10,7 +10,7 @@ test("Account Overview refreshes profile and photo, masks protected information 
     const image = "data:image/jpeg;base64,AAAA";
     let status = "active";
     f.respond = ({ path }) => {
-        if (path.endsWith("/connection")) return json({ status });
+        if (path.endsWith("/connection")) return json({ status, accountTotals: true });
         if (path.endsWith("/profile")) return json({ profile: person });
         if (path.endsWith("/avatar")) return json({ photo: image });
         return json({ data: { storage: { used: 100, capacity: 200 }, connectedApps: 2 } });

@@ -186,7 +186,9 @@ test('official SDK exchanges a signed grant and keeps profile, private data and 
     assert.equal((await call('xcenter/profile', null, token)).profile.sub, profile.sub);
     assert.equal((await call('xcenter/avatar', null, token)).photo, 'data:image/png;base64,' + mock.avatar.toString('base64'));
     assert.equal((await call('xcenter/friends', null, token)).friends[0].username, 'peer');
-    assert.deepEqual((await call('overview', null, token)).data, { storage: { used: 250, capacity: 1000 }, connectedApps: 2 });
+    assert.equal((await call('xcenter/connection', null, token)).accountTotals, false);
+    await call('overview', null, token, 403);
+    assert.ok(!mock.seen.has('/v1/account/overview'));
     assert.ok(mock.user.store.has('preferences/settings') && mock.user.store.has('account/personal'));
     assert.ok(!mock.service.store.has('preferences/settings') && !mock.service.store.has('account/personal'));
     assert.ok([...mock.service.store.keys()].some(path => path.startsWith('sessions-')));

@@ -53,12 +53,12 @@ async function start(t) {
             assert.equal(url.searchParams.get('state'), transaction.state);
             assert.equal(url.searchParams.get('code'), 'sample');
             log.exchanged++;
-            return { tokens: tokens(), identity: log.identity || identity };
+            return { tokens: { ...tokens(), scope: log.scope }, identity: log.identity || identity };
         },
         async refresh() {
             if (log.refreshError) throw log.refreshError;
             log.refreshes++;
-            return { ...tokens(), expires_in: 3600 };
+            return { ...tokens(), expires_in: 3600, scope: log.refreshScope };
         },
         async connectionStatus(access, subject) {
             assert.equal(subject, identity.sub);
@@ -113,6 +113,9 @@ test('Android returns to a fixed HTTPS App Link, never supplying a token in the 
 
 test('browser callback is single-use, session rotation is serialized and sign-out revokes access', async t => {
     const { call, begin, log, service } = await start(t);
+    // Exercise an explicitly approved administration app in this fixture
+    // only. The School Manager registration requests no such permission.
+    log.scope = 'openid profile account_overview';
     const browser = { Origin: origin, 'X-School-Client': 'web' };
     const returnUrl = origin + '/welcome/account/login';
     const cancelled = await begin(browser, false, returnUrl);
@@ -149,6 +152,7 @@ test('browser callback is single-use, session rotation is serialized and sign-ou
     assert.equal(info.profile.preferred_username, identity.preferred_username);
     assert.match(avatar.photo, /^data:image\/png;base64,/);
     assert.equal(friends.friends.length, 1);
+    assert.equal((await call('account/xcenter/connection', null, 200, headers)).accountTotals, true);
     const summary = await call('account/overview', null, 200, headers);
     assert.equal(summary.data.storage.used, 120);
     const devices = await call('account/sessions', {}, 200, headers);
@@ -759,4 +763,23 @@ test('a stopped class import resumes once and a lost live class never reverts to
     await service.records.delete('classes', group.id, { revision: root.revision });
     await assert.rejects(movedClass(service, group.id, info.id), { status: 503 });
     await assert.rejects(importClass(service, data), { status: 503 });
+});
+
+test('a reduced grant disables administrative totals on refresh and after restoring the session', async t => {
+    const { call, begin, log, client } = await start(t);
+    log.scope = 'openid profile account_overview';
+    log.refreshScope = 'openid profile';
+    const pending = await begin();
+    await call('account/callback?code=sample&state=' + pending.id, null);
+    const { token } = await call('account/xcenter/pickup', pending);
+    const headers = { Authorization: 'Bearer ' + token };
+    const summary = t.mock.method(client, 'accountOverview');
+    for (let i = 0; i < 2; i++) {
+        const status = await call('account/xcenter/connection', null, 200, headers);
+        assert.equal(status.accountTotals, false);
+        await call('account/overview', null, 403, headers);
+    }
+    assert.equal(summary.mock.callCount(), 0);
+    assert.equal(log.refreshes, 1);
+    assert.equal((await call('account/xcenter/profile', null, 200, headers)).profile.sub, identity.sub);
 });

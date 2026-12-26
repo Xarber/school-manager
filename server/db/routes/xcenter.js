@@ -206,7 +206,7 @@ router.post('/xcenter/pickup', limit(1200), limit(55, 60_000, req => {
 
 router.get('/xcenter/connection', authenticate, (req, res) => {
     if (!req.provider) return res.status(401).json({ code: 'SESSION_EXPIRED', error: 'Invalid token' });
-    res.json({ success: true, status: 'active' });
+    res.json({ success: true, status: 'active', accountTotals: req.provider.accountTotals === true });
 });
 
 async function providerError(res, error) {

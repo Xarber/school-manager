@@ -5,7 +5,7 @@ const { readProfile, restricted } = require("./load.cjs")("utils/managedProfile.
 function account() {
     const calls = [];
     const replies = {
-        connection: { status: "active" },
+        connection: { status: "active", accountTotals: true },
         profile: { profile: { given_name: "Andrea", family_name: "Rossi", preferred_username: "sample",
             email: "student@example.test", xcenter_verified: true } },
         avatar: { photo: "data:image/jpeg;base64,AAAA" },
@@ -75,4 +75,22 @@ test("aborted and untrusted responses never publish a remote avatar URL", async 
     await app.load();
     assert.equal(app.current().profile.photo, undefined);
     assert.ok(app.current().stale);
+});
+
+test("a basic account displays the complete profile without requesting administrative totals", async () => {
+    const app = account();
+    await app.load();
+    assert.ok(app.current().summary);
+    for (const grant of [false, undefined, "true"]) {
+        app.replies.connection.accountTotals = grant;
+        app.calls.length = 0;
+        await app.load();
+        assert.deepEqual(app.calls, ["connection", "profile", "avatar"]);
+        const { profile, summary, stale } = app.current();
+        assert.equal(profile.name, "Andrea Rossi");
+        assert.equal(profile.username, "sample");
+        assert.equal(profile.photo.uri, app.replies.avatar.photo);
+        assert.equal(summary, undefined);
+        assert.equal(stale, false);
+    }
 });

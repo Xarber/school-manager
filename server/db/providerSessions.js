@@ -64,6 +64,7 @@ async function resolveSession(decoded, services, productOnly) {
     const { tokens, accessExpiry, subject } = unseal(entry.data.credentials);
     requireValue(principalId(subject) === principal.id, 401, 'Invalid token');
     let session = entry;
+    let scope = typeof tokens.scope === 'string' ? tokens.scope : '';
     const sdk = await import('@xcenter-id/server');
     const issuer = services.issuer || await (services.oidc || oidc)();
     const source = sdk.createSessionTokenSource({
@@ -75,7 +76,11 @@ async function resolveSession(decoded, services, productOnly) {
         refresh: async refreshToken => {
             session = await replace(service, bucket, entry, { ...entry.data, refreshing: Date.now() });
             try {
-                return await issuer.refresh(refreshToken);
+                const refreshed = await issuer.refresh(refreshToken);
+                // An omitted scope keeps the original grant. A narrower
+                // refresh must drop access before the next provider call.
+                if (typeof refreshed.scope === 'string') scope = refreshed.scope;
+                return refreshed;
             } catch (error) {
                 if (sdk.getAccountIssue(error) === 'email_reauthorization_required') {
                     await replace(service, bucket, session, entry.data);
@@ -91,7 +96,7 @@ async function resolveSession(decoded, services, productOnly) {
             }
         },
         save: async next => {
-            const nextTokens = { access_token: next.accessToken, refresh_token: next.refreshToken };
+            const nextTokens = { access_token: next.accessToken, refresh_token: next.refreshToken, scope };
             session = await replace(service, bucket, session, {
                 ...entry.data, lastUsedAt: Date.now(), expiry: Date.now() + idleMs,
                 credentials: seal({ subject, tokens: nextTokens, accessExpiry: next.expiresAt }),
@@ -113,7 +118,8 @@ async function resolveSession(decoded, services, productOnly) {
     const client = await (services.userClient || userClient)(access);
     context.session.expiresAt = new Date(session.data.expiry);
     context.session.renewed = session.data.expiry > entry.data.expiry;
-    context.provider = { ...context.provider, client, subject };
+    const accountTotals = scope.split(' ').includes('account_overview');
+    context.provider = { ...context.provider, client, subject, accountTotals };
     return context;
 }
 

@@ -81,6 +81,7 @@ router.post('/account/update', endpoint(async req => {
 }));
 
 router.get('/account/overview', endpoint(async req => {
+    requireValue(req.provider.accountTotals === true, 403, 'Account totals unavailable.');
     const { storage, connectedApps } = await req.provider.client.accountOverview();
     requireValue([storage.used, storage.capacity, connectedApps].every(value =>
         Number.isSafeInteger(value) && value >= 0), 503);

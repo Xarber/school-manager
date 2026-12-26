@@ -23,7 +23,13 @@ type Update = (edit: (previous?: Snapshot) => Snapshot | undefined) => void;
 // A temporary network error must not look like the user removed their photo.
 // A permission change, a real 404 or a different session must drop it.
 export async function readProfile(request: Request, token: string, signal: AbortSignal, update: Update) {
-    const { status } = await request<{ status: ConnectionStatus }>("account/xcenter/connection", null, signal);
+    const connection = await request<{ status: ConnectionStatus; accountTotals?: boolean }>(
+        "account/xcenter/connection", null, signal,
+    );
+    const { status } = connection;
+    // The SDK's profile works on every account. Storage and linked-app
+    // totals require a separate, explicitly granted administration scope.
+    const totals = connection.accountTotals === true;
     if (signal.aborted || status === "email_reauthorization_required") return status;
     if (status !== "active") throw new Error("Missing connection status.");
 
@@ -37,14 +43,14 @@ export async function readProfile(request: Request, token: string, signal: Abort
             verified: profile.xcenter_verified, administrator: profile.xcenter_admin,
             photo: previous?.token === token ? previous.profile.photo : undefined,
         },
-        summary: previous?.token === token ? previous.summary : undefined,
+        summary: totals && previous?.token === token ? previous.summary : undefined,
     }));
 
     // Always try the authenticated avatar, even for private profiles without
     // a public picture URL. No credential appears in an image source.
     const [avatar, summary] = await Promise.allSettled([
         request<{ photo: string }>("account/xcenter/avatar", null, signal),
-        request<{ data: AccountSummary }>("account/overview", null, signal),
+        totals ? request<{ data: AccountSummary }>("account/overview", null, signal) : undefined,
     ]);
     if (signal.aborted) return;
     for (const result of [avatar, summary]) {
@@ -60,7 +66,7 @@ export async function readProfile(request: Request, token: string, signal: Abort
         return {
             ...previous,
             profile: { ...previous.profile, photo: uri ? { uri } : missing ? undefined : previous.profile.photo },
-            summary: summary.status === "fulfilled" ? summary.value.data : unavailable ? undefined : previous.summary,
+            summary: summary.status === "fulfilled" ? summary.value?.data : unavailable ? undefined : previous.summary,
             stale: (!uri && !missing) || (summary.status === "rejected" && !unavailable),
         };
     });
