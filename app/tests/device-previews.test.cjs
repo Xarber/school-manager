@@ -95,16 +95,25 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(preview, /contents: read/);
     assert.doesNotMatch(preview, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
     assert.match(preview, /persist-credentials: false/);
-    assert.match(release, /options: \['off', all, android, ios, desktop, pwa, guest, guest-ios\]/);
+    const devices = ["android", "ios", "desktop", "pwa", "guest", "guest-ios", "pwa-ios", "pwa-android"];
+    const options = ["all", ...devices];
+    assert.ok(release.includes("options: ['off', " + options.join(", ") + "]"));
+    assert.ok(release.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.device_checks)"));
+    assert.ok(preview.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.target)"));
+    assert.ok(preview.includes("inputs.target == 'all' && '" + JSON.stringify(devices) + "'"));
     assert.match(preview, /EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
     assert.match(preview, /device_previews.py androidPhone .*\.apk guest/);
-    assert.match(preview, /matrix.target != 'guest' && matrix.target != 'guest-ios' .*\n +uses: actions\/upload-artifact/);
+    assert.match(preview, /!cancelled\(\) && contains\(fromJSON\('\["android","ios","desktop"\]'\), matrix.target\) }}\s+uses: actions\/upload-artifact/);
     assert.match(preview, /if: matrix.target == 'pwa'\s+run: \|\s+npm ci[\s\S]*?npm run export:web\s+xvfb-run -a node --test scripts\/ci\/install-pwa\.test\.js/);
-    for (const device of ["androidPhone", "androidTablet"]) {
-        const step = preview.split("\n      - ").find(block => block.includes("device_previews.py " + device));
+    assert.match(preview, /matrix.target == 'pwa-ios'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
+    assert.match(preview, /matrix.target == 'pwa-android'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
+    for (const family of ["iphone", "ipad"]) assert.ok(preview.includes("safari_pwa.py " + family));
+    const emulators = preview.split("\n      - ").filter(block => block.includes("device_previews.py android"));
+    assert.equal(emulators.length, 4);
+    for (const step of emulators) {
         assert.match(step, /sudo setfacl -m "u:\$USER:rw" \/dev\/kvm\s+"\$ANDROID_HOME\/emulator\/emulator" -accel-check\s+python3/);
     }
-    assert.match(preview, /Select the isolated app entry point\s+if: matrix.target != 'pwa'/);
+    assert.match(preview, /Select the isolated app entry point\s+if: \$\{\{ !startsWith\(matrix.target, 'pwa'\) }}/);
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
         assert.ok(preview.includes("runner.temp }}/" + device + ".zip"));
     }
