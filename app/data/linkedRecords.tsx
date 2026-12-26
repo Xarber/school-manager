@@ -17,14 +17,27 @@ export function useLinkedRecords<T>(keys: DataSource<T>, field: string, ids: str
     const account = useAccountData();
     const owner = ownerScope(account.data);
     const [version, setVersion] = useState(0);
-    const [cache, setCache] = useState<{ owner: string; values: Record<string, T | null> }>({ owner, values: {} });
+    const references = JSON.stringify(ids);
+    type Cache = { owner: string; references: string; values: Record<string, T | null> };
+    const [cache, setCache] = useState<Cache>({ owner, references, values: {} });
+
+    // A withdrawn grant can later be restored under the same ID. Retain
+    // only uninterrupted references, never a previous member's records.
+    if (cache.owner !== owner || cache.references !== references) {
+        const values: Cache["values"] = {};
+        if (cache.owner === owner) {
+            for (const id of ids) {
+                if (cache.values[id] !== undefined) values[id] = cache.values[id];
+            }
+        }
+        setCache({ owner, references, values });
+    }
 
     const receive = useCallback((id: string, entry: { data: T } | null) => {
         const value = entry?.data ?? null;
         setCache(previous => {
-            const values = previous.owner === owner ? previous.values : {};
-            if (values[id] === value) return previous;
-            return { owner, values: { ...values, [id]: value } };
+            if (previous.owner !== owner || previous.values[id] === value) return previous;
+            return { ...previous, values: { ...previous.values, [id]: value } };
         });
     }, [owner]);
 

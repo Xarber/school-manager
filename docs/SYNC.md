@@ -24,6 +24,8 @@ The account store advances an in-memory version when a sign-in, renewal or sign-
 
 On disconnect the record hooks invalidate outstanding reads and reload from the permitted local cache. A record marked `onlineOnly` never enters the ordinary edit queue or device cache. Scheduled lessons and their booking lists finish loading before the agenda reports that it is ready. Missing times contribute to its incomplete-data notice. Private queue delivery requires a literal enabled switch for the specific category.
 
+The foreground worker rechecks mounted online-only records once a minute while active. Returning to the agenda, list, calendar or a detail view also requests a check. Concurrent views share one pass with at most four simultaneous reads. A connection problem hides the affected record and allows a later retry. A denied read also refreshes the parent references. If the record returns under the same ID, the new link starts without the old title. These checks supplement server authorization on every read and change. They cannot withdraw a copy someone already saw.
+
 ### Removing a shared record
 
 A confirmed removal or departure expires the exact account-scoped cached copy and signals mounted readers to drop their results and ignore responses still in flight. The parent index refreshes normally. Restoring an entry reloads the record and its parent. A failed operation leaves the local copy intact. The synced edit queue has a different storage key, so outstanding edits remain available for review if access later changes. Offline classes use their own serialized local recovery flow.

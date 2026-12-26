@@ -1,6 +1,6 @@
 import { activeTheme, type Preference, type ThemeGrant } from "@/constants/appearance";
 import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, updatePayload } from "./outbox";
-import { refreshData, syncNow, watchRefresh } from "./sync";
+import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
 import { createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
@@ -448,6 +448,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
 
     const load = async (quiet = false) => {
         const run = ++generation.current;
+        const live = state.key === appkey && state.onlineOnly;
         if (quiet !== true) setLoading(true);
         let cached;
         let key: string | null = null;
@@ -473,7 +474,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (isAccount) return show({ ...defaultValue, ...account });
             key = scopedCacheKey(appkey, dbkey, account);
             cachedKey.current = key;
-            cached = key ? await AsyncStorage.getItem(key) : null;
+            cached = key && !live ? await AsyncStorage.getItem(key) : null;
             // A direct link can open the local class before Profile has mounted.
             if (!cached && local && key === DataManager.classData.app + ":" + localClassId) {
                 await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
@@ -538,6 +539,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
                 return show({ ...defaultUserData, settings: { ...defaultUserSettings, activeClassId: localClassId } });
             }
+            if (live) return show({ ...defaultValue, _loaded: false }, true);
             const restored = cached ? JSON.parse(cached) : { ...defaultValue, _loaded: false };
             if (isProfile && !account.xcenter) delete restored.themeGrant;
             return show(restored);
@@ -545,8 +547,17 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (generation.current !== run) return;
             setError(cause instanceof Error ? cause.message : "Load failed");
             const status = (cause as { status?: number }).status;
-            if (key && (status === 401 || status === 403 || status === 404)) {
-                await AsyncStorage.removeItem(key).catch(() => {});
+            const denied = status === 401 || status === 403 || status === 404;
+            if (key && (live || denied)) await AsyncStorage.removeItem(key).catch(() => {});
+            if (generation.current !== run) return;
+            if (live) {
+                // A failed check hides the row immediately. Retry transient
+                // failures, but reconcile revoked references with the parent.
+                if (denied && status !== 401) {
+                    if (data.subjectid) refreshData(DataManager.subjectData.app + ":" + data.subjectid);
+                    else if (data.classid) refreshData(DataManager.classData.app + ":" + data.classid);
+                }
+                return show({ ...defaultValue, _loaded: false }, !denied);
             }
             if ((!status || status >= 500) && cached) {
                 try { return show(JSON.parse(cached)); } catch { /* Leave corrupt data recoverable. */ }
@@ -627,6 +638,10 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     };
 
     const reload = useEffectEvent(load);
+    useEffect(() => {
+        if (local || !network.serverPath || !state.onlineOnly || state.key !== appkey) return;
+        return watchLiveWork(() => reload(true));
+    }, [appkey, local, network.serverPath, state.key, state.onlineOnly]);
     const invalidate = useEffectEvent(() => { generation.current++; });
     const removed = useEffectEvent(() => {
         generation.current++;

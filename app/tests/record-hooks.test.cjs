@@ -372,3 +372,85 @@ test("confirmed removal cancels reads, forgets only this member's copy and retai
     assert.equal(f.storage.get(separate), "unchanged");
     assert.equal((await f.outbox.pendingChanges(managed))[0].body.title, "Draft");
 });
+
+test("checking live access refreshes only restricted work and recovers after an outage", async t => {
+    const f = school();
+    await f.ready;
+    const ids = ["private", "public"];
+    f.respond = ({ body }) => json({
+        onlineOnly: body.lessonid === "private",
+        data: { _id: body.lessonid, title: body.lessonid + " topic", subjectid: "art" },
+    });
+    const view = await mount(t, () => f.linked.useLinkedRecords(f.keys.lessonData, "lessonid", ids), value => value.loaders);
+    assert.equal(view.current.records.length, 2);
+    const parent = f.keys.subjectData.app + ":art";
+    const refreshed = [];
+    t.after(f.sync.watchRefresh(key => refreshed.push(key)));
+    const publicItem = view.current.map.public;
+    const key = f.outbox.cacheKeyFor(f.keys.lessonData.app + ":private", managed);
+    f.requests.length = 0;
+    f.storage.set(key, JSON.stringify({ title: "An earlier public copy" }));
+    f.respond = () => json({}, 503);
+    await view.act(f.sync.recheckLiveWork);
+    assert.equal(view.current.map.private, undefined);
+    assert.equal(view.current.map.public, publicItem);
+    assert.equal(f.storage.has(key), false);
+    assert.deepEqual(refreshed, []);
+
+    f.respond = () => json({ onlineOnly: true, data: { _id: "private", title: "New topic", subjectid: "art" } });
+    await view.act(f.sync.recheckLiveWork);
+    assert.equal(view.current.map.private.title, "New topic");
+    f.respond = () => json({}, 404);
+    await view.act(f.sync.recheckLiveWork);
+    assert.deepEqual(refreshed, [parent]);
+    assert.deepEqual([...view.current.missing], ["private"]);
+    await view.act(f.sync.recheckLiveWork);
+    assert.deepEqual(f.requests.map(({ body }) => body.lessonid), ["private", "private", "private"]);
+    assert.equal(view.current.map.public, publicItem);
+});
+
+test("a removed reference cannot momentarily restore a restricted title when it reappears", async t => {
+    const f = school();
+    await f.ready;
+    const ids = ["private"];
+    f.respond = () => json({ onlineOnly: true, data: { _id: "private", title: "Private" } });
+    const view = await mount(t, () => f.linked.useLinkedRecords(f.keys.homeworkData, "homeworkid", ids), value => value.loaders);
+    assert.equal(view.current.map.private.title, "Private");
+    ids.pop();
+    await view.render();
+    let finish;
+    f.respond = () => new Promise(resolve => { finish = resolve; });
+    ids.push("private");
+    await view.render();
+    assert.equal(view.current.map.private, undefined);
+    assert.equal(view.current.loading, true);
+    await view.act(() => finish(json({}, 403)));
+    assert.equal(view.current.loading, false);
+    assert.equal(view.current.map.private, undefined);
+});
+
+test("overlapping focus events bound live checks and omit unmounted readers", async () => {
+    const f = school();
+    await f.ready;
+    let active = 0;
+    let most = 0;
+    const visited = [];
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    const readers = Array.from({ length: 10 }, (_, index) => f.sync.watchLiveWork(async () => {
+        most = Math.max(most, ++active);
+        visited.push(index);
+        await wait;
+        active--;
+    }));
+    const first = f.sync.recheckLiveWork();
+    const next = f.sync.recheckLiveWork();
+    readers[6]();
+    release();
+    await Promise.all([first, next]);
+    assert.equal(most, 4);
+    assert.deepEqual(visited, [0, 1, 2, 3, 4, 5, 7, 8, 9]);
+    for (const stop of readers) stop();
+    await f.sync.recheckLiveWork();
+    assert.equal(visited.length, 9);
+});

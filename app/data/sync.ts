@@ -25,6 +25,33 @@ export function refreshData(key?: string) {
     for (const listener of listeners) listener(key);
 }
 
+// Only records the server marked online-only subscribe here. Re-entering
+// a calendar or lesson must not replay all the user's ordinary offline work.
+type LiveReader = () => Promise<unknown>;
+const live = new Set<LiveReader>();
+let checking: Promise<void> | null = null;
+
+export function watchLiveWork(read: LiveReader) {
+    live.add(read);
+    return () => { live.delete(read); };
+}
+
+async function readLiveWork() {
+    // All four workers consume the same iterator. Removing a reader while
+    // it waits in the set also prevents a request for the previous class.
+    const pending = live.values();
+    const readNext = async () => {
+        for (const read of pending) await read();
+    };
+    await Promise.all(Array.from({ length: Math.min(live.size, 4) }, readNext));
+}
+
+export function recheckLiveWork() {
+    // Two tabs may ask for the same check during a navigation transition.
+    if (!checking) checking = readLiveWork().finally(() => { checking = null; });
+    return checking;
+}
+
 // Once the server confirms removal, invalidate mounted copies before an
 // earlier read can repopulate them. Pending edits live in a separate queue.
 export async function forgetSharedRecord(account: StoredAccount, key: string) {
@@ -84,7 +111,10 @@ export function startForegroundSync(online: boolean) {
     const remove = watchAccount(run);
     const sub = AppState.addEventListener("change", state => { if (state === "active") run(); });
     const timer = setInterval(() => {
-        if (online && AppState.currentState === "active") void syncNow(false).catch(() => {});
+        if (online && AppState.currentState === "active") {
+            void recheckLiveWork();
+            void syncNow(false).catch(() => {});
+        }
     }, 60_000);
     return () => { clearInterval(timer); remove(); sub.remove(); };
 }

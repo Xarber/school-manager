@@ -6,7 +6,7 @@ const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
-const { trash, register, management, planner, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
+const { trash, register, management, planner, booking, agenda, examSchedule, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const back = page => page.getByRole("link", { name: /back$/ }).click();
 const prompt = (template, name) => template.replace("%{name}", name);
@@ -307,4 +307,69 @@ test("legacy mail verification links to X-Center ID without changing the existin
     await page.goto(env.site + "/registry/lessons/" + source.lessonid);
     await text(page, "Circles").waitFor();
     await text(page, "Mathematics").first().waitFor();
+});
+
+test("priority homework and lessons require a current grant even on a previously open tab", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob } = env.group;
+    const staff = await signIn(env, teacher, mobile);
+    const topic = "Stipple marks";
+    const task = "Private drawing";
+    await tab(staff, "Home");
+    for (const [action, title] of [["Add lesson", topic], ["Add homework", task]]) {
+        await button(staff, agenda.addWork).click();
+        await button(staff, action).click();
+        await field(staff, "Title").fill(title);
+        await button(staff, /^Assign to/).click();
+        await staff.getByRole("radio", { name: booking.priorityOnly }).click();
+        await button(staff, "Create").click();
+        await staff.waitForURL(env.site + "/home");
+        await button(staff, agenda.addWork).waitFor();
+    }
+    await tab(staff, "Registry");
+    await staff.waitForURL(env.site + "/registry");
+    await staff.getByRole("heading", { name: "Group 4" }).waitFor();
+    await button(staff, "Lessons and exams").click();
+    await text(staff, topic).first().click();
+    await button(staff, "Edit").waitFor();
+    const lesson = staff.url();
+    await back(staff);
+    await back(staff);
+    await button(staff, "Homework").click();
+    await text(staff, task).first().click();
+    await button(staff, "Edit").waitFor();
+    const homework = staff.url();
+
+    const current = await signIn(env, alice, { width: 320, height: 590 }, { hasTouch: true, isMobile: true });
+    await current.goto(homework);
+    await button(current, "Mark complete").click();
+    await button(current, "Mark incomplete").waitFor();
+    await current.goto(lesson);
+    await text(current, topic).first().waitFor();
+    await tab(current, "Search");
+
+    const other = await signIn(env, bob);
+    await other.goto(homework);
+    await text(other, agenda.missing).waitFor();
+    await other.goto(lesson);
+    await text(other, examSchedule.lessonUnavailable).waitFor();
+    await tab(other, "Search");
+    await field(other, study.search).fill(topic);
+    assert.equal(await text(other, topic).count(), 0);
+
+    await tab(staff, "Profile");
+    await button(staff, "Group 4 Active").click();
+    await button(staff, booking.priority).click();
+    const first = staff.getByRole("checkbox", { name: "Sample first @first" });
+    assert.equal(await first.getAttribute("aria-checked"), "true");
+    await first.click();
+    await button(staff, "Save").click();
+    await button(staff, "Save").waitFor({ state: "hidden" });
+    await tab(current, "Registry");
+    await text(current, examSchedule.lessonUnavailable).waitFor();
+    assert.equal(await text(current, topic).count(), 0);
+    await current.goto(homework);
+    await text(current, agenda.missing).waitFor();
+    const cached = await current.evaluate(() => JSON.stringify(localStorage));
+    for (const title of [topic, task]) assert.ok(!cached.includes(title));
 });

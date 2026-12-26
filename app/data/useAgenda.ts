@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { recheckLiveWork } from "./sync";
 import { useClassData } from "./ClassContext";
 import { useUserData } from "./UserDataContext";
 import { useSubjectData } from "./SubjectMapContext";
@@ -24,6 +26,10 @@ export function useAgenda() {
     const member: string = user.data.userInfo?._id;
     const classid: string = user.data.settings?.activeClassId || "";
     const local = classid === localClassId;
+    useFocusEffect(useCallback(() => {
+        if (!local && classid) void recheckLiveWork();
+    }, [classid, local]));
+
     const teacher = !!member && recordIds(group.teachers).includes(member);
     const loading = user.loading || current.loading || subjects.loading || homework.loading || lessons.loading
         || schedules.loading || personal.loading;
