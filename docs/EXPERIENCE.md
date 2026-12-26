@@ -149,3 +149,9 @@ To change an already scheduled class, open that period in Schedule. This preserv
 Open a scheduled exam from Registry or the calendar. The month opens at your reservation or the first open time. Marked days have exam times, with the selected day's availability shown below or alongside the calendar. Use Previous date and Next date to skip to an exam day, including across months. A free place is a blank outlined card. A single blank card with “No seat limit” represents unlimited places.
 
 Choose a time and confirm to reserve or move your own seat. Changing the displayed day clears the unconfirmed choice. Students see their own place and anonymous occupied cards. Teachers see the names they are allowed to manage and expand a time to change capacity or move an individual. Rules and group operations remain under Manage bookings.
+
+## Class profiles and conversation
+
+Open a class in Profile and expand Teachers or Students. Group membership establishes the role shown. A card contains only the member's name and available username. The teacher group also shows the subjects assigned to each teacher. Subject details are requested only while that section is open. Search appears for longer lists. **Class conversation** opens the shared room. The application resolves a room link against the signed-in directory, and the API checks membership again on read and send. A missing class cannot open a room. Direct messages remain limited to confirmed friends.
+
+The active class's `ClassmateDataContext` resolves the teacher of a lesson, senders and replies from the current roster, including string references. An embedded display label can still identify a historical reply whose author left. The directory uses the specific loaded class even when it is inactive. Neither surface requests a global or public profile. Email, family details, application roles and priority information are outside the roster projection.

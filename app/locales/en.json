@@ -1381,7 +1381,8 @@
             "subjectCount": "%{count} subjects",
             "singleSubject": "1 subject",
             "noSubjects": "No subjects yet.",
-            "unavailable": "This class couldn’t be loaded. Check your connection or class membership."
+            "unavailable": "This class couldn’t be loaded. Check your connection or class membership.",
+            "chat": "Class conversation"
         },
         "settings": {
             "restartrequired": "App restart is required to apply changes.",
@@ -1805,7 +1806,8 @@
         "message": "Message",
         "older": "Load more messages",
         "all": "Conversations",
-        "unavailable": "This conversation is unavailable. Check your friendship or membership."
+        "unavailable": "This conversation is unavailable. Check your friendship or membership.",
+        "missing": "This conversation is unavailable. Check your connection and membership."
     },
     "family": {
         "title": "Family access",

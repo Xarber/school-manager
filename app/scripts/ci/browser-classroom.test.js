@@ -892,3 +892,39 @@ test("Search opens an editable draft and only the teacher can post it to the cla
     await student.goto(env.site + "/modal/review");
     await text(student, searchActions.expired).waitFor();
 });
+
+test("profiles stay within the class and its conversation requires a real membership", async t => {
+    const env = await lab(t, directory);
+    const { alice, bob } = env.group;
+    const { chat } = require("../../locales/en.json");
+    const page = await signIn(env, alice);
+    const paths = [];
+    page.on("request", request => {
+        if (request.method() === "POST") paths.push(new URL(request.url()).pathname);
+    });
+
+    await button(page, "Group 4 Active").click();
+    await button(page, "Teachers 1").click();
+    await text(page, "Sample instructor").waitFor();
+    await text(page, "@instructor").waitFor();
+    await text(page, "Art").waitFor();
+    await button(page, "Students 2").click();
+    await text(page, "@second").waitFor();
+    assert.doesNotMatch(await page.locator("body").innerText(), /second@example\.test|instructor@example\.test/);
+    assert.ok(!paths.some(path => /classmates|userInfo|users\/get/.test(path)));
+    await button(page, profile.class.chat).click();
+    const message = "Does anyone have a spare pencil?";
+    await field(page, chat.message).fill(message);
+    await button(page, commonActions.send).click();
+    await text(page, message).waitFor();
+    const other = await signIn(env, bob);
+    await other.goto(page.url());
+    await text(other, message).waitFor();
+
+    paths.length = 0;
+    await page.goto(env.site + "/profile/chat?classId=unknown");
+    await text(page, chat.missing).waitFor();
+    assert.ok(!paths.some(path => path.includes("/chat/")));
+    await button(page, chat.all).click();
+    await button(page, "Group 4").waitFor();
+});

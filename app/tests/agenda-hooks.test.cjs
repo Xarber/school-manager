@@ -19,6 +19,7 @@ async function install(t, fixture, screen) {
     const { RecordDemandProvider } = include("data/recordDemand.tsx", "./recordDemand");
     const personal = context("Personal");
     const group = context("Class");
+    include("data/register.ts", "./register");
     const classmates = context("ClassmateData");
     const subjects = context("SubjectMap");
     const notices = context("ComunicationMap");
@@ -107,6 +108,11 @@ test("a confirmed exam time flows into the agenda, restricted data and personal 
     assert.equal(app.current.notices.comunications[0].title, "Check in");
     assert.equal(app.current.classmates.classmates.length, 1);
     assert.equal(app.current.classmates.classmateMap.other.name, "Alex");
+    assert.equal(app.current.classmates.findMember("other").name, "Alex");
+    assert.equal(app.current.classmates.findMember(student).name, "Example");
+    assert.equal(app.current.classmates.findMember(undefined), undefined);
+    assert.equal(app.current.classmates.findMember("former"), undefined);
+    assert.equal(app.current.classmates.classmateMap[student._id], undefined);
     assert.equal(app.current.search.rows.some(row => row.title === "Oral"), false);
     const draft = { ...app.entries.newEntry("session", classid), title: "Read a chapter", minutes: 25 };
     const old = app.current.personal;

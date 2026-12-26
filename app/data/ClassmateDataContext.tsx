@@ -1,24 +1,42 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useRecords } from "./recordDemand";
 import { useClassSource } from "./ClassContext";
-import type { UserInfo } from "./datamanager";
 import { useUserData } from "./UserDataContext";
+import { Member, rosterMembers } from "./register";
 
-const ClassmateDataContext = createContext<any>(null);
+type MemberReference = string | { _id: string } | null | undefined;
+type Directory = {
+    classmates: Member[];
+    classmateMap: Record<string, Member>;
+    findMember: (person: MemberReference) => Member | undefined;
+    reload: () => Promise<void>;
+    loading: boolean;
+};
+
+const ClassmateDataContext = createContext<Directory | null>(null);
 
 export function ClassmateDataProvider({ children }: { children: React.ReactNode }) {
     const user = useUserData();
     const current = useClassSource();
-    // The roster already contains display names. Avoid one extra network
-    // request per member on every launch.
-    const classmates = [...current.data.students, ...current.data.teachers].filter((member): member is UserInfo =>
-        Boolean(member?._id) && member._id !== user.data.userInfo?._id);
-    const classmateMap = Object.fromEntries(classmates.map(member => [member._id, member]));
+    const self = user.data.userInfo?._id;
+    const { students, teachers } = current.data;
+
+    // Lessons and notices refer to people by ID. They share the same
+    // display names and never need a separate lookup for each classmate.
+    const directory = useMemo(() => {
+        const members = rosterMembers([...students, ...teachers]);
+        const byId = new Map(members.map(person => [person._id, person]));
+        const classmates = members.filter(person => person._id !== self);
+        const classmateMap = Object.fromEntries(classmates.map(person => [person._id, person]));
+        const findMember = (person: MemberReference) => {
+            const id = typeof person === "string" ? person : person?._id;
+            return id ? byId.get(id) : undefined;
+        };
+        return { classmates, classmateMap, findMember };
+    }, [students, teachers, self]);
 
     return (
-        <ClassmateDataContext.Provider value={{
-            classmates, classmateMap, unloadedClassmates: [], reload: current.load, loading: current.loading,
-        }}>
+        <ClassmateDataContext.Provider value={{ ...directory, reload: current.load, loading: current.loading }}>
             {children}
         </ClassmateDataContext.Provider>
     );
@@ -27,10 +45,6 @@ export function ClassmateDataProvider({ children }: { children: React.ReactNode 
 export function useClassmateData() {
     useRecords("group");
     const context = useContext(ClassmateDataContext);
-
-    if (!context) {
-        throw new Error("useClassmateData must be used inside ClassmateDataProvider");
-    }
-
+    if (!context) throw new Error("Missing ClassmateDataProvider");
     return context;
 }

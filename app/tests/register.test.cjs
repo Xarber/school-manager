@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const load = require("./load.cjs");
-const { gradeGoal, gradeStats, parseScore, memberLabel } = load("data/register.ts");
+const { gradeGoal, gradeStats, parseScore, memberLabel, rosterMembers } = load("data/register.ts");
 
 test("normalize known scales, keep zero grades and exclude missing or nonsensical marks", () => {
     const stats = gradeStats([{ grade: 9, maximum: 10 }, { grade: 60, maximum: 100 }, { grade: 0, maximum: 5 },
@@ -54,4 +54,14 @@ test("slot moves keep the original immutable and never exceed capacity or bypass
     assert.equal(schedule.dates[0].students.length, 1);
     assert.equal(assignSeat(moved, "one", null).dates[1].students.length, 1);
     assert.match(slotTime("2030-01-02T10:00:00Z", "it"), /2030/);
+});
+
+test("class profiles expose only the current roster display fields and omit unresolved IDs", () => {
+    const name = { _id: "a", name: "Alex", surname: "Example", username: "test" };
+    const people = rosterMembers([
+        { ...name, parentemail: ["family@example.test"], email: "private@example.test", role: "admin", priority: true },
+        name, { _id: "legacy", name: "Teacher" }, "unknown", null, {},
+    ]);
+    assert.deepEqual(JSON.parse(JSON.stringify(people)), [name, { _id: "legacy", name: "Teacher", surname: "", username: "" }]);
+    assert.equal(memberLabel(people[1]), "Teacher");
 });

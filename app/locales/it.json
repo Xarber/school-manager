@@ -1381,7 +1381,8 @@
             "subjectCount": "%{count} materie",
             "singleSubject": "1 materia",
             "noSubjects": "Non ci sono ancora materie.",
-            "unavailable": "Non è stato possibile caricare la classe. Verifica la connessione o l’iscrizione."
+            "unavailable": "Non è stato possibile caricare la classe. Verifica la connessione o l’iscrizione.",
+            "chat": "Chat di classe"
         },
         "settings": {
             "restartrequired": "È richiesto il riavvio dell'app per applicare le modifiche.",
@@ -1805,7 +1806,8 @@
         "message": "Messaggio",
         "older": "Carica altri messaggi",
         "all": "Conversazioni",
-        "unavailable": "Conversazione non disponibile. Controlla l’amicizia o la tua iscrizione."
+        "unavailable": "Conversazione non disponibile. Controlla l’amicizia o la tua iscrizione.",
+        "missing": "Questa conversazione non è disponibile. Verifica la connessione e l’iscrizione."
     },
     "family": {
         "title": "Accesso famiglia",

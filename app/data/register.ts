@@ -27,6 +27,18 @@ export type Grade = Result & {
 
 export type Member = Pick<UserInfo, "_id" | "name" | "surname" | "username">;
 
+// Older class records can include the complete user object. Keep only the
+// display fields a class member is allowed to see, even for cached rosters.
+export function rosterMembers(users: (Member | string)[]) {
+    const people = new Map<string, Member>();
+    for (const user of users) {
+        if (!user || typeof user === "string" || !user._id || people.has(user._id)) continue;
+        const { _id, name, surname, username } = user;
+        people.set(_id, { _id, name: name || "", surname: surname || "", username: username || "" });
+    }
+    return [...people.values()];
+}
+
 export function memberLabel(member: Member) {
     return [member.name, member.surname, member.username && "@" + member.username].filter(Boolean).join(" ");
 }

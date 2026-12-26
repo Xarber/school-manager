@@ -8,10 +8,11 @@ import { Choice, OptionLine } from "@/components/OptionList";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import type { ComunicationData, ComunicationResponse } from "@/data/datamanager";
+import { useClassmateData } from "@/data/ClassmateDataContext";
 import { useClassData } from "@/data/ClassContext";
 import { useComunicationData } from "@/data/ComunicationMapContext";
 import { noticeDate, repliesFor, searchNotices } from "@/data/notices";
-import { memberLabel } from "@/data/register";
+import { Member, memberLabel } from "@/data/register";
 import { useRoster } from "@/data/useRegister";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 
@@ -24,10 +25,11 @@ function details(post: ComunicationData) {
         { hour: "2-digit", minute: "2-digit" })].filter(Boolean).join(" · ");
 }
 
-function Reply({ reply }: { reply: ComunicationResponse }) {
+function Reply({ reply, member }: { reply: ComunicationResponse; member?: Member }) {
+    const author = member || (typeof reply.user === "object" ? reply.user : null);
     return (
         <View style={{ gap: 4 }}>
-            {reply.user && typeof reply.user !== "string" && <Note strong>{memberLabel(reply.user)}</Note>}
+            {author && <Note strong>{memberLabel(author)}</Note>}
             <Note>{reply.message || t(reply.state ? "responses.accepted" : "responses.rejected")}</Note>
         </View>
     );
@@ -35,6 +37,7 @@ function Reply({ reply }: { reply: ComunicationResponse }) {
 
 function Replies({ id }: { id: string }) {
     const { self, teacher, student } = useRoster();
+    const { findMember } = useClassmateData();
     const query = useSchoolQuery<{ data: ComunicationData }>("classes/comunications/get", { comunicationid: id });
     const { run, request, error, busy } = useSchoolAction();
     const [message, setMessage] = useState("");
@@ -57,7 +60,7 @@ function Replies({ id }: { id: string }) {
     return (
         <Section icon="chatbubbles-outline" title={t(teacher ? "responses.title" : "reply.title")}>
             {teacher && <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={query.reload} />}
-            {replies.map(reply => <Reply key={reply._id} reply={reply} />)}
+            {replies.map(reply => <Reply key={reply._id} reply={reply} member={findMember(reply.user)} />)}
             {teacher && !replies.length && <Note>{t("responses.none")}</Note>}
             {student && !teacher && !replies.length && (
                 <>
@@ -107,10 +110,12 @@ export default function Noticeboard() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const group = useClassData();
     const feed = useComunicationData();
+    const { findMember } = useClassmateData();
     const { classid, local, teacher } = useRoster();
     const post: ComunicationData | undefined = feed.comunicationMap[id];
     const [refreshing, setRefreshing] = useState(false);
 
+    const sender = findMember(post?.sender) || (typeof post?.sender === "object" ? post.sender : null);
     const reload = async () => {
         if (refreshing) return;
         setRefreshing(true);
@@ -139,7 +144,7 @@ export default function Noticeboard() {
                 <>
                     <Section icon="megaphone-outline" title={post.title}>
                         <Note>{details(post)}</Note>
-                        {post.sender && typeof post.sender !== "string" && <Note strong>{memberLabel(post.sender)}</Note>}
+                        {sender && <Note strong>{memberLabel(sender)}</Note>}
                         <Note>{post.content}</Note>
                     </Section>
                     {post.requiresConfirmation && <Replies key={id} id={id} />}

@@ -8,18 +8,16 @@ import { Disclosure, OptionLine } from "@/components/OptionList";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
 import PriorityRoster from "@/components/PriorityRoster";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ClassData, DataManager, useAppDataSync, UserInfo } from "@/data/datamanager";
+import { ClassData, DataManager, useAppDataSync } from "@/data/datamanager";
 import { localClassId } from "@/data/localClass";
 import { normalizeText } from "@/data/agenda";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
-import { Member, memberLabel } from "@/data/register";
+import { Member, memberLabel, rosterMembers } from "@/data/register";
 import { useUserData } from "@/data/UserDataContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("profile.class." + key);
-const named = (users: ClassData["teachers"]): Member[] =>
-    users.filter((user): user is UserInfo => typeof user === "object" && !!user?._id);
 
 function AllClasses() {
     const directory = useClassDirectory();
@@ -30,7 +28,33 @@ function AllClasses() {
     );
 }
 
-function People({ title, members }: { title: string; members: Member[] }) {
+function Profiles({ members, subjects }: { members: Member[]; subjects?: ClassData["subjects"] }) {
+    // The teacher list is a disclosure. Resolve its subjects only while
+    // it is open and reuse the records for everyone sharing a subject.
+    const courses = useLinkedRecords(DataManager.subjectData, "subjectid", recordIds(subjects));
+    return (
+        <>
+            {courses.loaders}
+            {members.map(person => {
+                const teaching = courses.records.filter(item => recordIds(item.teacher).includes(person._id));
+                const name = [person.name, person.surname].filter(Boolean).join(" ");
+                return (
+                    <View key={person._id} style={{ gap: 4 }}>
+                        <Note strong>{name || memberLabel(person)}</Note>
+                        {!!name && !!person.username && <Note>@{person.username}</Note>}
+                        {!!teaching.length && <Note>{teaching.map(item => item.name).join(" · ")}</Note>}
+                    </View>
+                );
+            })}
+            {courses.loading ? <Loading /> : !!courses.missing.length && (
+                <OptionLine icon="refresh-outline" title={i18n.t("components.unloaded.subject.title")}
+                    detail={i18n.t("commonActions.retry")} onPress={courses.reload} />
+            )}
+        </>
+    );
+}
+
+function People({ title, members, subjects }: { title: string; members: Member[]; subjects?: ClassData["subjects"] }) {
     const [search, setSearch] = useState("");
     const matches = members.filter(member => normalizeText(memberLabel(member)).includes(normalizeText(search)));
     return (
@@ -38,7 +62,7 @@ function People({ title, members }: { title: string; members: Member[] }) {
             {members.length > 8 && (
                 <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />
             )}
-            {matches.map(member => <Note key={member._id}>{memberLabel(member)}</Note>)}
+            <Profiles members={matches} subjects={subjects} />
             {!matches.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
         </Disclosure>
     );
@@ -51,7 +75,7 @@ function Subjects({ group, local, teacher }: Access) {
     const [search, setSearch] = useState("");
     const ids = recordIds(group.subjects);
     const subjects = useLinkedRecords(DataManager.subjectData, "subjectid", ids);
-    const teachers = named(group.teachers);
+    const teachers = rosterMembers(group.teachers);
     const matches = subjects.records.filter(item => normalizeText(item.name).includes(normalizeText(search)));
     const edit = (subjectid?: string) => router.push({
         pathname: "/modal/subject/[action]",
@@ -93,7 +117,7 @@ function Details({ group, local, teacher }: Access) {
     const id = group._id;
     const active = id === user.data.settings?.activeClassId;
     const count = recordIds(group.subjects).length;
-    const students = named(group.students);
+    const students = rosterMembers(group.students);
     const activate = async () => {
         if (busy) return;
         setBusy(true);
@@ -125,7 +149,9 @@ function Details({ group, local, teacher }: Access) {
                     {teacher && <OptionLine icon="person-add-outline" title={t("invite.text")} disabled={!network.serverReachable}
                         onPress={() => router.push({ pathname: "/modal/invitation/[action]",
                             params: { action: "create", for: "class", targetid: id, name: group.name } })} />}
-                    <People title={t("users.teachers.title")} members={named(group.teachers)} />
+                    <OptionLine icon="chatbubbles-outline" title={t("chat")}
+                        onPress={() => router.push({ pathname: "/profile/chat", params: { classId: id } })} />
+                    <People title={t("users.teachers.title")} members={rosterMembers(group.teachers)} subjects={group.subjects} />
                     <People title={t("users.students.title")} members={students} />
                     {teacher && <PriorityRoster key={id} classid={id} students={students} />}
                 </Section>

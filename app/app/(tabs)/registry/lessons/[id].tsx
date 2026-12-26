@@ -7,17 +7,15 @@ import EditClasswork from "@/components/EditClasswork";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
 import { useLessonData } from "@/data/LessonMapContext";
-import type { LessonData, UserInfo } from "@/data/datamanager";
-import { refId } from "@/data/agenda";
+import type { LessonData } from "@/data/datamanager";
+import { useClassmateData } from "@/data/ClassmateDataContext";
 import { memberLabel } from "@/data/register";
 
 function LessonDetails({ id }: { id: string }) {
     const agenda = useAgenda("lessons");
     const lesson: LessonData | undefined = useLessonData().lessonMap[id];
     const item = agenda.items.find(entry => entry.id === id && !entry.personal);
-    const teachers = agenda.group.teachers as (UserInfo | string)[];
-    const teacher = lesson && teachers.find((member): member is UserInfo => typeof member !== "string"
-        && !!lesson.teacher && member._id === refId(lesson.teacher));
+    const teacher = useClassmateData().findMember(lesson?.teacher);
 
     return (
         <Page title={i18n.t(lesson?.isExam ? "registry.lessons.exam" : "planner.lesson")} refresh={agenda}>
@@ -26,7 +24,7 @@ function LessonDetails({ id }: { id: string }) {
                 <>
                     <Section title={lesson.title} icon={lesson.isExam ? "school-outline" : "easel-outline"}>
                         {!!item.subject && <Note strong>{item.subject}</Note>}
-                        {teacher && <Note>{memberLabel(teacher)}</Note>}
+                        {teacher && !!memberLabel(teacher) && <Note>{memberLabel(teacher)}</Note>}
                         {(!item.scheduled || item.booked) && (
                             <Note>{item.date.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" })}</Note>
                         )}

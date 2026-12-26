@@ -464,3 +464,7 @@ Client tests on macOS group instants across local midnight in Europe/Rome, keep 
 ### 2026-12-26 · Search actions and first visit
 
 On the Mac, the new first-visit React check loaded the active class, announcement, subject and ordinary homework from empty caches. The restricted exam stayed out of Search and no seats, priority list or response list were fetched. A regression initially failed when the title included another subject and clock. The parser now separates the title before detecting those tokens. Five action checks cover both languages, fixed destinations, review permissions, date parsing, title length and draft removal. All 235 client tests passed with 89.79% changed lines and 84.76% changed branches. TypeScript and Expo lint passed. The new browser cases for creation, reload, private worksheets and offline drafts need the next export.
+
+### 2026-12-26 · Class display names
+
+Type check, lint, five register checks and 24 React provider and record checks passed on macOS. Projection from an older profile containing contact data, role and priority kept only the identifier, name, surname and username. The directory excluded the current user from classmates while still resolving the author's own name. Missing references returned no profile. The class conversation and teacher profiles have an exported browser regression awaiting a fresh export.
