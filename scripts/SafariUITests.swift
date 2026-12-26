@@ -37,26 +37,29 @@ final class SafariUITests: XCTestCase {
             format: "label BEGINSWITH[c] %@ OR identifier == %@",
             "Add to Home Screen", "com.apple.UIKit.activity.AddToHomeScreen"
         )).firstMatch
+        let more = items.matching(NSPredicate(format: "label == %@", "View More")).firstMatch
         let anchor = items.matching(NSPredicate(
-            format: "label IN %@", ["Copy", "Add Bookmark", "Add to Reading List", "Print"]
+            format: "label IN %@", ["Copy", "Add Bookmark", "Add to Bookmarks", "Add to Reading List", "Print"]
         )).firstMatch
         let popover = browser.popovers.firstMatch
         let sheet = browser.sheets.firstMatch
 
-        // On iPad the activity list is a popover. Swiping the web page
-        // behind it dismisses the picker, even though Share was tapped.
-        _ = addToHome.waitForExistence(timeout: 6)
-        try trace(browser, "share")
-        for attempt in 0..<4 where !addToHome.exists || !addToHome.isHittable {
+        // The compact share sheet and the iPad popover both hide actions
+        // behind View More. Wait for that sheet before trying to scroll it.
+        for attempt in 0..<3 {
+            _ = more.waitForExistence(timeout: 6)
+            try trace(browser, "share")
+            if more.exists && more.isHittable { more.tap() }
+            if addToHome.waitForExistence(timeout: 4) || anchor.exists || popover.exists || sheet.exists { break }
+            if attempt < 2 && share.isHittable { share.tap() }
+        }
+        for _ in 0..<4 where !addToHome.exists || !addToHome.isHittable {
             if anchor.exists && anchor.isHittable {
                 anchor.swipeUp()
             } else if popover.exists {
                 popover.swipeUp()
             } else if sheet.exists {
                 sheet.swipeUp()
-            } else if attempt == 0 && share.isHittable {
-                share.tap()
-                _ = addToHome.waitForExistence(timeout: 4)
             } else {
                 break
             }
@@ -70,10 +73,22 @@ final class SafariUITests: XCTestCase {
         if standalone.exists && standalone.value as? String == "0" {
             standalone.tap()
         }
-        add.tap()
-        // Let Safari finish creating the Web Clip before using Home.
         if #available(iOS 18.0, *) {
-            XCTAssertTrue(add.waitForNonExistence(timeout: 20), "Safari did not complete installation")
+            XCTAssertTrue(add.wait(for: \.isEnabled, toEqual: true, timeout: 15))
+            XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        }
+        try trace(browser, "confirm")
+        add.tap()
+        // Safari can keep its last accessibility tree when SpringBoard
+        // takes focus. Verify the resulting icon and launch, not a stale
+        // off-screen button that may still exist in the suspended app.
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if !home.wait(for: .runningForeground, timeout: 10) && browser.state == .runningForeground {
+            try trace(browser, "after confirmation")
+            if add.exists && add.isHittable {
+                add.tap()
+                _ = home.wait(for: .runningForeground, timeout: 8)
+            }
         }
         let app = try launchFromHome()
         let entry = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open web app")).firstMatch
@@ -99,8 +114,8 @@ final class SafariUITests: XCTestCase {
     private func launchFromHome() throws -> XCUIApplication {
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let icons = home.icons.matching(NSPredicate(
-            format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
-            "School", "School Manager", "School,"
+            format: "label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@",
+            "School", "School"
         ))
         let icon = icons.firstMatch
         // Installation may take the user straight to the new icon on

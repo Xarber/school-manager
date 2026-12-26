@@ -194,3 +194,21 @@ test("the desktop package reuses nonce-bearing sheets and rejects unstyled previ
         assert.throws(() => checkStyles({ ...valid, ...invalid }));
     }
 });
+
+test("a background app or ordinary tab cannot stand in for the Android launcher window", async () => {
+    const { activeWindow } = require("../scripts/ci/installed-android");
+    const page = (visible, installed) => ({
+        url: () => "http://127.0.0.1:19087/",
+        evaluate: async (_fn, origin) => {
+            assert.equal(origin, "http://127.0.0.1:19087");
+            return { visible, installed };
+        },
+    });
+    let inspected = false;
+    const foreign = { url: () => "http://127.0.0.1:19088/", evaluate: () => { inspected = true; } };
+    const installed = page(true, true);
+    const pages = [foreign, page(true, false), page(false, true), installed];
+    const current = await activeWindow({ contexts: () => [{ pages: () => pages }] });
+    assert.equal(current, installed);
+    assert.equal(inspected, false);
+});

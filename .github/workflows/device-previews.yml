@@ -213,6 +213,18 @@ jobs:
           node scripts/ci/device-results.js desktop
           SH
 
+      - name: Keep the failed installation screen for one day
+        if: ${{ failure() && (matrix.target == 'pwa-ios' || matrix.target == 'pwa-android') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: install-check-${{ matrix.target }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/iphone-pwa.png
+            ${{ runner.temp }}/ipad-pwa.png
+            ${{ runner.temp }}/android-pwa.png
+          if-no-files-found: ignore
+          retention-days: 1
+
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only

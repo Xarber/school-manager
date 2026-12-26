@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from simulator_ui import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
-from android_pwa import (CHROME, IMAGE, MENU, browser_actions, disconnect, find_on_launcher,
+from android_pwa import (CHROME, IMAGE, MENU, browser_actions, check_window, disconnect, find_on_launcher,
                          installation_action, installation_state, require_phone, school_icon, startup_dialog,
                          web_packages)
 from device_previews import (apple, choose_simulator, coordinates, create_emulator,
@@ -20,6 +20,20 @@ from device_previews import (apple, choose_simulator, coordinates, create_emulat
 
 
 class PreviewTests(unittest.TestCase):
+    @patch("android_pwa.subprocess.run")
+    def test_installed_window_uses_one_temporary_port_even_on_failure(self, process):
+        adb = Mock(return_value=b"44123\n")
+        process.side_effect = subprocess.CalledProcessError(1, ["node"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            check_window(adb, "offline")
+        adb.assert_any_call("forward", "tcp:0", "localabstract:chrome_devtools_remote")
+        self.assertEqual(process.call_args.args[0], ["node", "scripts/ci/installed-android.js", "44123", "offline"])
+        adb.assert_called_with("forward", "--remove", "tcp:44123", required=False)
+        for port in (b"", b"99999", b"4321/other"):
+            with self.assertRaises(RuntimeError):
+                check_window(Mock(return_value=port), "online")
+        self.assertEqual(process.call_count, 1)
+
     def test_only_a_system_responsiveness_dialog_can_receive_wait(self):
         wait = ElementTree.Element("node", text="Wait", package="android")
         close = ElementTree.Element("node", text="Close app", package="android")

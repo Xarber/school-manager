@@ -26,6 +26,12 @@ def check(product):
             exercise(uid, "SafariUITests", "testInstallFromSafari")
         print("Local server offline. Reopening from the Home Screen.", flush=True)
         exercise(uid, "SafariUITests", "testReopenWithoutServer")
+    except (RuntimeError, subprocess.SubprocessError):
+        # The runner has a fresh simulator, the loopback export and no
+        # accounts. Keep only the screen left by this failed test.
+        output = Path(os.environ["RUNNER_TEMP"]) / (product + "-pwa.png")
+        run("xcrun", "simctl", "io", uid, "screenshot", str(output), required=False)
+        raise
     finally:
         try:
             run("xcrun", "simctl", "shutdown", uid, timeout=90)

@@ -263,7 +263,7 @@
             "icon": "/icons/school-favicon.png"
         },
         "pwainstallprompt": {
-            "ios": "Install the app with:\nShare → Add to Home Screen",
+            "ios": "Choose Share, then Add to Home Screen. Tap View More if needed and turn on Open as Web App when available.",
             "default": "Install the app for a better experience",
             "install": "Install"
         },
@@ -2430,7 +2430,7 @@
         "desktop": "Desktop app"
     },
     "install": {
-        "ios": "To install the web app, choose Share, then Add to Home Screen.",
+        "ios": "Choose Share, then Add to Home Screen. On iPad, tap View More first. Turn on Open as Web App if shown, then tap Add.",
         "action": "Install web app",
         "safari": "To install the web app in Safari, choose File, then Add to Dock.",
         "menu": "If available, choose Install app or Add to Home Screen in your browser’s menu.",

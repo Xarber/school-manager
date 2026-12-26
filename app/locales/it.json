@@ -263,7 +263,7 @@
             "icon": "/icons/school-favicon.png"
         },
         "pwainstallprompt": {
-            "ios": "Installa l'app con:\nCondividi → Aggiungi alla schermata Home",
+            "ios": "Scegli Condividi e poi Aggiungi alla schermata Home. Se necessario, tocca Visualizza altro e attiva Apri come app web.",
             "default": "Installa l'app per un'esperienza migliore",
             "install": "Installa"
         },
@@ -2430,7 +2430,7 @@
         "desktop": "App desktop"
     },
     "install": {
-        "ios": "Per installare l’app web, scegli Condividi e poi Aggiungi alla schermata Home.",
+        "ios": "Scegli Condividi e poi Aggiungi alla schermata Home. Su iPad tocca prima Visualizza altro. Se disponibile, attiva Apri come app web e tocca Aggiungi.",
         "action": "Installa app web",
         "safari": "Per installare l’app web in Safari, scegli File e poi Aggiungi al Dock.",
         "menu": "Se disponibile, scegli Installa app o Aggiungi alla schermata Home dal menu del browser.",

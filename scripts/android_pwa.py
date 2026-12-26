@@ -2,11 +2,13 @@
 """Install from Chrome on an empty phone, then relaunch after disconnecting it."""
 # SPDX-License-Identifier: AGPL-3.0-only
 import os
+from pathlib import Path
 import re
+import subprocess
 import time
 
 from android_guest import match_node
-from installation_preview import PORT, serve
+from installation_preview import APP, PORT, serve
 
 CHROME = "com.android.chrome"
 IMAGE = "system-images;android-35;google_apis_playstore;x86_64"
@@ -130,6 +132,19 @@ def startup_dialog(nodes):
     return match_node(system, "Wait")
 
 
+def check_window(adb, phase):
+    # The forward connects only to the new emulator's local test socket.
+    # It cannot provide web content when the reverse tunnel has been closed.
+    port = adb("forward", "tcp:0", "localabstract:chrome_devtools_remote").decode().strip()
+    if not re.fullmatch(r"[1-9][0-9]{3,4}", port) or int(port) > 65535:
+        raise RuntimeError("No disposable Chrome test port")
+    try:
+        subprocess.run(["node", "scripts/ci/installed-android.js", port, phase],
+                       cwd=APP, check=True, timeout=250)
+    finally:
+        adb("forward", "--remove", "tcp:" + port, required=False)
+
+
 def exercise(adb, screen, coordinates):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
@@ -185,11 +200,18 @@ def exercise(adb, screen, coordinates):
             time.sleep(0.45)
         raise RuntimeError(f"No {pattern} on the disposable phone. Visible controls {labels[:16]}")
 
-    def launch():
+    def launch(phase):
         for _ in range(3):
             icon = find_on_launcher(shell, controls)
             if icon is not None:
                 press(icon)
+                try:
+                    check_window(adb, phase)
+                except (RuntimeError, subprocess.SubprocessError):
+                    image = adb("exec-out", "screencap", "-p", required=False)
+                    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+                        (Path(os.environ["RUNNER_TEMP"]) / "android-pwa.png").write_bytes(image)
+                    raise
                 return
         raise RuntimeError("No School Manager entry on either Home Screen page or in the app drawer")
 
@@ -237,20 +259,8 @@ def exercise(adb, screen, coordinates):
                     print("Chrome installed a new WebAPK", flush=True)
                     break
                 time.sleep(0.8)
-            launch()
-            press(find(r"^Open web app", seconds=60))
-            press(find(r"^Skip$"))
-            find(r"^Add subject$")
-            print("Launched from the Home Screen and skipped the guest tour", flush=True)
+            launch("online")
             disconnect(shell, before)
     finally:
         adb("reverse", "--remove", tunnel)
-    launch()
-    find(r"^Add subject$", seconds=60)
-    nodes = controls()
-    if not nodes:
-        raise RuntimeError("No accessible window on the offline restart")
-    toolbar = any(n.get("resource-id") in {CHROME + ":id/url_bar", CHROME + ":id/toolbar"} for n in nodes)
-    print("Cold launch with no server or port forwarding:", "browser shortcut" if toolbar else "app window", flush=True)
-    if toolbar:
-        raise RuntimeError("The browser created only a tab shortcut on this device")
+    launch("offline")

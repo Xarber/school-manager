@@ -480,3 +480,11 @@ The new server regression caught the missing default before implementation. Afte
 ### Class materials on both sides of migration
 
 A focused regression first returned HTTP 400 for both the original and the X-Center class lists. On macOS with Node, a disposable MongoDB and an isolated service container, both list cases and an interrupted import passed after the repair. The fixtures cover mixed class/subject references, a private reply, invalid addresses, revoked membership, a retried submission, a stale edit and reversible removal through both endpoints. Server lint and 85 server tests passed. Changed logic measured 89.09% lines and 79.35% branches. The browser case in `browser-classroom.test.js` still needs the refreshed export.
+
+### Home Screen installation checks
+
+The [Android attempt on 1a25bdd](https://github.com/Xarber/school-manager/actions/runs/51908996354) found the School icon after the two installation confirmations but UI Automator failed to report the installed window. The [Safari checks on 9badc5b](https://github.com/Xarber/school-manager/actions/runs/51907749206) failed at dismissal on the phone and opening the share actions on the tablet. Neither run established an offline restart.
+
+On the empty Play AVD, `scripts/android_pwa.py` still uses Chrome's installation controls and a real launcher tap. A temporary adb connection lets `app/scripts/ci/installed-android.js` verify a visible standalone window at the loopback origin. It cannot navigate or open another tab. The second launch follows airplane mode, force-stop, server shutdown and removal of the web tunnel. Check for the guest agenda and Registry without another tour. On iPad the updated test follows [Apple's View More step](https://support.apple.com/en-ie/guide/ipad/ipad8f1f7a29/27/ipados/27). Both Apple tests check for a real icon and a separate foreground web app. Only the failure screen of an isolated device may be retained for one day.
+
+Local checks passed for 23 Python device cases, 20 client preview and installation cases, Swift parsing, lint, manifest validation and workflow YAML parsing. These cover the test controls. Actual installed behavior is pending the next hosted run.
