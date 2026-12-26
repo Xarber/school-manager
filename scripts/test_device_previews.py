@@ -80,6 +80,7 @@ class PreviewTests(unittest.TestCase):
             if action == "list":
                 return b'{"devices":{"test.iOS-26":[{"isAvailable":true,"name":"iPhone","udid":"test"}]}}'
             if action == "bootstatus":
+                self.assertGreater(kwargs["timeout"], 360)
                 return b""
             if action == "shutdown":
                 raise subprocess.TimeoutExpired(action, 90)

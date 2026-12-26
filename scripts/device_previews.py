@@ -114,7 +114,16 @@ def apple(device, bundle):
     runtime = next(name for name, devices in installed.items() if item in devices)
     print("Simulator:", runtime, item["name"], uid, flush=True)
     try:
-        simctl("bootstatus", uid, "-b", timeout=360)
+        # A first boot on the hosted runner can spend over six minutes
+        # starting up. Keep boot and install failures distinct.
+        started = time.monotonic()
+        try:
+            simctl("bootstatus", uid, "-b", timeout=720)
+        except subprocess.TimeoutExpired as error:
+            progress = (error.stdout or b"").decode(errors="replace").strip().splitlines()
+            print("Last simulator boot status:", progress[-1][:160] if progress else "unavailable", flush=True)
+            raise
+        print(f"Simulator booted in {time.monotonic() - started:.1f} seconds", flush=True)
         installed_app(simctl, uid, bundle)
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
         simctl("launch", uid, PACKAGE)
