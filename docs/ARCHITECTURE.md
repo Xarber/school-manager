@@ -8,6 +8,14 @@ The app adopts a single deployment from `app/data/db.ts`. API requests pass thro
 
 `app/data/datamanager.ts` defines the record shapes and keys. Shared contexts read the selected class. `linkedRecords.tsx` gathers only the references of the current owner. An offline class has a separate local ID and never enters a remote roster. Guest data survives login and logout. On signed-in devices the owner and server select the cache namespace. A server rejection for lost membership removes the downloaded copy. See [sync](SYNC.md) for drafts and recovery.
 
+## Extension points
+
+Version 1 of the built-in action registry lives in `app/data/shortcuts.ts`. A `FeatureManifest` has a unique owner, API version, permissions and named actions. Only reviewed first-party modules are linked at build time. Add a route, label key and icon to the host before declaring a launcher action. The two public web manifests have to match the native destinations in the same order. Notification entry is restricted to the register. A notification never supplies an executable route.
+
+`DeviceShortcuts.native.tsx` subscribes to platform events and releases listeners on unmount or account change. Its browser counterpart checks that the active service worker sent the message. The host checks the app lock and current route before navigation. An inactive feature is removed from the registry and cannot resolve an earlier event. Tests exercise version mismatch, duplicate owners, capability separation, disabled actions and unknown IDs.
+
+The registry carries no school data or credentials. Screens remain Expo Router modules. A future section or menu contribution should provide named descriptors to host components, with a specific permission per surface. An adapter for any new data source must use the existing server, account, revision and role checks. A future installable extension would also need a sandbox, explicit consent and revocation, per-owner storage and resource limits. There is no runtime code loading or privileged extension variant in either distribution.
+
 ## Service
 
 `server/index.js` constructs the Express application and configures origin checks, request identifiers, health probes and routes. The optional MongoDB connection retains earlier account proofs and supplies records for a restartable import. Managed sessions resolve through `db/providerSessions.js` and the official server SDK. Provider credentials and service keys remain server-side.

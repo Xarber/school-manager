@@ -114,3 +114,38 @@ test("a teacher sees every exam time, a student sees the next choice and exports
     assert.equal(new Set(exported.map(item => item.key)).size, 3);
     assert.equal(slots[0].day, afternoon.toISOString());
 });
+
+test("school actions require a matching source, supported manifest and enabled owner", () => {
+    const { schoolActions, actionRegistry, canOpenShortcut } = load("data/shortcuts.ts");
+    for (const path of ["/", "/welcome", "/welcome/account/login", "/passkeys/add", "/passkeys/login", "/modal/edit"]) {
+        assert.equal(canOpenShortcut(path), false);
+    }
+    assert.equal(canOpenShortcut("/registry"), true);
+    assert.equal(schoolActions.resolve("launcher", "registry"), null);
+    assert.equal(schoolActions.resolve("notification", "homework"), null);
+    assert.equal(schoolActions.resolve("notification", "registry"), "/registry");
+    for (const name of ["constructor", "__proto__", "https://school.test", "/registry?user=demo"]) {
+        assert.equal(schoolActions.resolve("launcher", name), null);
+    }
+    const removed = actionRegistry(undefined, new Set(["agenda", "registry"]));
+    assert.deepEqual(Array.from(removed.shortcuts, item => item.id), ["study", "search"]);
+    assert.equal(removed.resolve("launcher", "calendar"), null);
+    assert.equal(removed.resolve("notification", "registry"), null);
+    for (const locale of ["en", "it"]) {
+        const labels = require("../locales/" + locale + ".json");
+        for (const { key } of schoolActions.shortcuts) {
+            assert.equal(typeof key.split(".").reduce((o, name) => o?.[name], labels), "string");
+        }
+    }
+    const sample = { apiVersion: 1, id: "test", permissions: ["launcher"], actions: [{ source: "launcher", id: "search" }] };
+    for (const change of [{ apiVersion: 2 }, { permissions: [] }, { id: "" },
+        { actions: [{ source: "launcher", id: "constructor" }] },
+        { actions: [{ source: "notification", id: "search" }], permissions: ["notification"] }]) {
+        assert.throws(() => actionRegistry([{ ...sample, ...change }]));
+    }
+    assert.throws(() => actionRegistry([sample, sample]));
+    assert.throws(() => actionRegistry([sample, { ...sample, id: "another" }]));
+    const separate = actionRegistry([sample]);
+    sample.actions[0].id = "homework";
+    assert.equal(separate.resolve("launcher", "search"), "/ai");
+});

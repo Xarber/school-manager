@@ -8,20 +8,16 @@ import i18n from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
 import { useUserData } from "@/data/UserDataContext";
 import { useAccountData } from "@/data/AccountDataContext";
-import { destination, shortcutIds } from "@/data/shortcuts";
+import { canOpenShortcut, schoolActions } from "@/data/shortcuts";
 import { notificationAddress, PushStatus, supportsPush } from "@/data/notifications";
 import { useSchoolApi } from "@/utils/useSchoolApi";
 
-const items = {
-    homework: { icon: "compose", key: "agenda.ownHomework" },
-    calendar: { icon: "date", key: "root.tabs.calendar.label" },
-    study: { icon: "time", key: "study.new" },
-    search: { icon: "search", key: "root.tabs.ai.label" },
-} as const;
+type PendingAction = { source: "launcher" | "notification"; id: string };
 
 export default function DeviceShortcuts() {
     const { locale } = useLanguage();
-    const [pending, setPending] = useState(QuickActions.initial?.id);
+    const [pending, setPending] = useState<PendingAction | undefined>(() =>
+        QuickActions.initial ? { source: "launcher", id: QuickActions.initial.id } : undefined);
     const handled = useRef("");
     const { isAuthenticated } = useAppLockContext();
     const user = useUserData();
@@ -30,14 +26,14 @@ export default function DeviceShortcuts() {
     const pathname = usePathname();
 
     useEffect(() => {
-        const events = QuickActions.addListener(action => setPending(action.id));
+        const events = QuickActions.addListener(action => setPending({ source: "launcher", id: action.id }));
         return () => events.remove();
     }, []);
 
     useEffect(() => {
-        const shortcuts = shortcutIds.slice(0, QuickActions.maxCount ?? 4).map(id => ({
-            id, title: i18n.t(items[id].key, { locale }),
-            icon: Platform.OS === "ios" ? items[id].icon : undefined,
+        const shortcuts = schoolActions.shortcuts.slice(0, QuickActions.maxCount ?? 4).map(({ id, key, icon }) => ({
+            id, title: i18n.t(key, { locale }),
+            icon: Platform.OS === "ios" ? icon : undefined,
         }));
         void QuickActions.isSupported().then(supported => supported ? QuickActions.setItems(shortcuts) : undefined)
             .catch(() => undefined);
@@ -57,7 +53,7 @@ export default function DeviceShortcuts() {
                     || notification.content.data?.screen !== "registry") return;
                 handled.current = notification.identifier;
                 notifications.clearLastNotificationResponse();
-                setPending("registry");
+                setPending({ source: "notification", id: "registry" });
             };
             subscriptions.push(notifications.addNotificationResponseReceivedListener(respond));
             respond(notifications.getLastNotificationResponse());
@@ -82,9 +78,8 @@ export default function DeviceShortcuts() {
     }, [account.data.xcenter, api, locale]);
 
     useEffect(() => {
-        if (!pending || user.loading || account.loading || !isAuthenticated || pathname === "/"
-            || pathname.startsWith("/welcome") || pathname.startsWith("/modal")) return;
-        const path = destination(pending);
+        if (!pending || user.loading || account.loading || !isAuthenticated || !canOpenShortcut(pathname)) return;
+        const path = schoolActions.resolve(pending.source, pending.id);
         const frame = requestAnimationFrame(() => {
             setPending(undefined);
             if (path) router.push(path);
