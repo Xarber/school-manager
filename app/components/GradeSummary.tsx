@@ -19,7 +19,7 @@ export default function GradeSummary() {
         <Section title={i18n.t("register.team")} icon="school-outline">
             <Action label={i18n.t("register.new")} icon="create-outline" onPress={open} />
             <Action label={i18n.t("register.attendance")} icon="people-outline"
-                onPress={() => router.push("/registry/attendance" as import("expo-router").Href)} />
+                onPress={() => router.push("/registry/attendance" as import("expo-router").Href, { withAnchor: true })} />
         </Section>
     );
     if (!roster.student) return null;

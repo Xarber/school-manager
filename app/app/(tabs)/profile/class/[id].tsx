@@ -116,7 +116,7 @@ function Details({ group, local, teacher }: Access) {
                     detail={count === 1 ? t("singleSubject") : i18n.t("profile.class.subjectCount", { count })}
                     onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id, page: "subjects" } })} />
                 {active && <OptionLine icon="time-outline" title={i18n.t("registry.class.schedule.title")}
-                    onPress={() => router.push("/registry/schedule")} />}
+                    onPress={() => router.push("/registry/schedule", { withAnchor: true })} />}
                 {!active && <Note>{t("switchFirst")}</Note>}
             </Section>
             {!local && (

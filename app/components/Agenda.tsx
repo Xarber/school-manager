@@ -15,7 +15,7 @@ import { dayKey, onDay, timeKey } from "@/utils/schoolDates";
 import DateField from "./DateField";
 import { Action, Field, Note, Row, Section } from "./SchoolControls";
 import SubjectChoices from "./SubjectChoices";
-import { Choice } from "./OptionList";
+import { Choice, OptionLine } from "./OptionList";
 import { openPlan } from "./PersonalEditor";
 
 const t = (key: string) => i18n.t("agenda." + key);
@@ -71,8 +71,8 @@ export function Filters({ filter, change, now, subject, children, selection, res
 
 export function openActivity(item: Activity) {
     if (item.personal) return openPlan({ id: item.id });
-    if (item.kind === "homework") return router.push({ pathname: "/registry/homework", params: { id: item.id } });
-    router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } });
+    if (item.kind === "homework") return router.push({ pathname: "/registry/homework", params: { id: item.id } }, { withAnchor: true });
+    router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } }, { withAnchor: true });
 }
 
 const icons = {
@@ -126,7 +126,7 @@ export function PeriodList({ agenda, day, preview }: { agenda: DayAgenda; day: s
                     <Note strong>{period.names.join(" · ") || i18n.t("components.unloaded.subject.title")}</Note>
                 </View>
             ))}
-            {!preview && <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline" onPress={() => router.push("/registry/schedule")} />}
+            {!preview && <Action label={i18n.t("registry.class.schedule.title")} icon="time-outline" onPress={() => router.push("/registry/schedule", { withAnchor: true })} />}
         </View>
     );
 }
@@ -137,14 +137,27 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     const date = dayKey(day);
     const list = calendarActivities(agenda.items).filter(item => dayKey(item.date) === date && !item.completed);
     const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
+    const title = tomorrow ? i18n.t("home.tomorrow.title") : t("today");
+    const icon = tomorrow ? "calendar-outline" : "sunny-outline";
+    const empty = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
+    const openDay = () => router.push({ pathname: "/calendar", params: { day: date } });
+
+    if (empty && !preview) {
+        return (
+            <Section>
+                <OptionLine title={title + " · " + formatDay(day)} icon={icon} detail={t("clear")} onPress={openDay} />
+            </Section>
+        );
+    }
     return (
-        <Section title={tomorrow ? i18n.t("home.tomorrow.title") : t("today")} icon={tomorrow ? "calendar-outline" : "sunny-outline"}>
+        <Section title={title} icon={icon}>
             <Note>{formatDay(day)}</Note>
             <PeriodList agenda={agenda} day={date} preview={preview} />
             {list.slice(0, 6).map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} preview={preview} />)}
-            {!agenda.loading && !agenda.incomplete && !list.length && !periods.length && <Note>{t("clear")}</Note>}
-            {!preview && <Action label={t("viewDay")} icon="calendar-outline"
-                onPress={() => router.push({ pathname: "/calendar", params: { day: date } })} />}
+            {empty && <Note>{t("clear")}</Note>}
+            {!preview && <View style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
+                <Action label={t("viewDay")} icon="calendar-outline" onPress={openDay} />
+            </View>}
         </Section>
     );
 }

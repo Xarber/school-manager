@@ -31,8 +31,8 @@ export default function RegistryTab() {
                             <OptionLine title={i18n.t("registry.class.schedule.title")} icon="time-outline"
                                 onPress={() => router.push("/registry/schedule")} />
                             <OptionLine title={i18n.t("profile.class.subjects.header.title")} icon="book-outline"
-                                onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id: classid, page: "subjects" } })} />
-                            <OptionLine title={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all")} />
+                                onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id: classid, page: "subjects" } }, { withAnchor: true })} />
+                            <OptionLine title={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                         </Section>
                     )}
                     <Section>
@@ -45,7 +45,7 @@ export default function RegistryTab() {
                     {local ? (
                         <Section>
                             <OptionLine title={t("connect")} detail={t("connectHint")} icon="people-outline"
-                                onPress={() => router.push("/profile/class/all")} />
+                                onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                         </Section>
                     ) : (
                         <>
@@ -57,7 +57,7 @@ export default function RegistryTab() {
                                     onPress={() => router.push("/registry/comunications/all")} />
                                 <OptionLine title={i18n.t("registry.class.resources.title")} icon="documents-outline"
                                     onPress={() => router.push("/registry/resources/all")} />
-                                <OptionLine title={i18n.t("chat.title")} icon="chatbubbles-outline" onPress={() => router.push("/profile/chat")} />
+                                <OptionLine title={i18n.t("chat.title")} icon="chatbubbles-outline" onPress={() => router.push("/profile/chat", { withAnchor: true })} />
                             </Section>
                         </>
                     )}

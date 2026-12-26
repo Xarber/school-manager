@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
 import { openPlan } from "@/components/PersonalEditor";
-import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
+import { Action, Page, Row, Section } from "@/components/SchoolControls";
 import ClassActions from "@/components/ClassActions";
 import { OptionLine } from "@/components/OptionList";
 import { useTheme } from "@/constants/useThemes";
@@ -27,6 +27,7 @@ export default function HomeScreen() {
     const exams = items.filter(item => item.kind === "exam" && !item.completed && !item.openSeat && dayKey(item.date) > dates[1]);
     const late = items.filter(item => item.kind === "homework" && !item.completed && item.date.getTime() < now);
     const wide = width / fontScale >= 820;
+    const allLessons = () => router.push("/registry/lessons/all", { withAnchor: true });
 
     return (
         <Page title={i18n.t("root.tabs.home.label")} wide refresh={agenda}>
@@ -41,7 +42,7 @@ export default function HomeScreen() {
                             </Text>
                         </View>
                         <Row>
-                            <Action label={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all")} />
+                            <Action label={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                             <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
                         </Row>
                     </View>
@@ -52,11 +53,11 @@ export default function HomeScreen() {
                                 <Section title={i18n.t("booking.waitingForYou")} icon="calendar-number-outline">
                                     {invitations.slice(0, 3).map(item => (
                                         <OptionLine key={item.id} title={item.title} detail={item.subject}
-                                            onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } })} />
+                                            onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } }, { withAnchor: true })} />
                                     ))}
                                     {invitations.length > 3 && (
                                         <Action label={i18n.t("booking.oral")} icon="list-outline" onPress={() =>
-                                            router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } })} />
+                                            router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } }, { withAnchor: true })} />
                                     )}
                                 </Section>
                             )}
@@ -64,18 +65,23 @@ export default function HomeScreen() {
                             {!!late.length && (
                                 <Section title={t("missed") + " · " + late.length} icon="alarm-outline">
                                     {late.slice(-3).reverse().map(item => <AgendaRow key={item.id} item={item} withDay />)}
-                                    <Action label={t("homeworkList")} onPress={() => router.push("/registry/homework")} />
+                                    <Action label={t("homeworkList")} onPress={() => router.push("/registry/homework", { withAnchor: true })} />
                                 </Section>
                             )}
                             <GradeSummary />
                         </View>
                         <View style={[styles.column, wide && styles.half]}>
                             <AgendaDay day={tomorrow} tomorrow agenda={agenda} />
-                            <Section title={i18n.t("home.upcoming.title")} icon="school-outline">
-                                {!agenda.loading && !exams.length && <Note>{t("noExams")}</Note>}
-                                {exams.slice(0, 3).map(item => <AgendaRow key={item.id} item={item} withDay />)}
-                                <Action label={t("lessonsList")} icon="easel-outline" onPress={() => router.push("/registry/lessons/all")} />
-                            </Section>
+                            {!!exams.length ? (
+                                <Section title={i18n.t("home.upcoming.title")} icon="school-outline">
+                                    {exams.slice(0, 3).map(item => <AgendaRow key={item.id} item={item} withDay />)}
+                                    <OptionLine title={t("lessonsList")} icon="easel-outline" onPress={allLessons} />
+                                </Section>
+                            ) : !agenda.loading && !agenda.incomplete && agenda.subjects.length > 0 && (
+                                <Section>
+                                    <OptionLine title={t("lessonsList")} detail={t("noExams")} icon="school-outline" onPress={allLessons} />
+                                </Section>
+                            )}
                         </View>
                     </View>
                 </>

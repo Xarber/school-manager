@@ -24,7 +24,7 @@ import { useAlertVisible } from "./alert/AlertContext";
 const t = (key: string) => i18n.t("releaseNotes." + key);
 export const showRelease = (identity: string) => router.push({
     pathname: "/profile/settings/[page]", params: { page: "changelog-" + identity },
-});
+}, { withAnchor: true });
 
 export function NoteRow({ change }: { change: string }) {
     const theme = useTheme();

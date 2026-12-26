@@ -75,7 +75,7 @@ function Editor({ homework, classid, subject, initial }: {
                 }),
             });
             if (typeof id !== "string" || !id) return;
-            if (scheduled) router.replace({ pathname: "/registry/lessons/[id]", params: { id } });
+            if (scheduled) router.replace({ pathname: "/registry/lessons/[id]", params: { id } }, { withAnchor: true });
             else if (router.canGoBack()) router.back();
             else router.replace("/registry");
         } finally {

@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { router } from "expo-router";
+import type { ReactNode } from "react";
+import { router, useIsFocused } from "expo-router";
 import { BottomTabBar, BottomTabBarProps, Tabs } from "expo-router/js-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/constants/useThemes";
@@ -16,6 +17,14 @@ const sections = [
     ["ai", "search-outline", "search"],
 ] as const;
 
+// Expo's web fallback stacks mounted tabs with z-index alone. Keep each
+// stack alive for drafts and scroll position, but remove the covered tabs
+// from keyboard navigation, hit testing and the accessibility tree.
+function TabScene({ children }: { children: ReactNode }) {
+    const focused = useIsFocused();
+    return <View style={focused ? styles.active : styles.inactive}>{children}</View>;
+}
+
 function Sidebar(props: BottomTabBarProps) {
     const theme = useTheme();
     const logo = (
@@ -25,7 +34,7 @@ function Sidebar(props: BottomTabBarProps) {
         </View>
     );
     return (
-        <View testID="web-sidebar" style={[styles.sidebar, { backgroundColor: theme.type === "dark" ? "#111824" : "#f4f6fb",
+        <View testID="web-sidebar" style={[styles.sidebar, { backgroundColor: railColor(theme.type),
             borderColor: theme.card }]}>
             {isDesktop ? logo : (
                 <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("introduction.landing.return")}
@@ -39,6 +48,8 @@ function Sidebar(props: BottomTabBarProps) {
     );
 }
 
+const railColor = (mode: string) => mode === "dark" ? "#111824" : "#f4f6fb";
+
 export default function MainTabs() {
     const theme = useTheme();
     useLanguage();
@@ -46,11 +57,12 @@ export default function MainTabs() {
     const sidebar = width / fontScale >= 1060 && height / fontScale >= 500;
     return (
         <Tabs tabBar={sidebar ? props => <Sidebar {...props} /> : undefined}
+            screenLayout={({ children }) => <TabScene>{children}</TabScene>}
             screenOptions={{
                 headerShown: false,
                 tabBarPosition: sidebar ? "left" : "bottom",
                 tabBarLabelPosition: sidebar ? "beside-icon" : "below-icon",
-                tabBarStyle: sidebar ? styles.rail : { backgroundColor: theme.opaqueCard, minHeight: 58 },
+                tabBarStyle: sidebar ? styles.rail : { backgroundColor: railColor(theme.type), minHeight: 58 },
                 tabBarItemStyle: sidebar ? styles.item : undefined,
                 tabBarActiveTintColor: theme.link,
                 tabBarInactiveTintColor: theme.text,
@@ -61,6 +73,7 @@ export default function MainTabs() {
             {sections.map(([name, outline, filled]) => (
                 <Tabs.Screen key={name} name={name} options={{
                     title: i18n.t("root.tabs." + name + ".label"),
+                    tabBarAccessibilityLabel: i18n.t("root.tabs." + name + ".label"),
                     tabBarIcon: ({ focused, color }) => (
                         <Ionicons accessible={false} name={focused ? filled : outline} size={22} color={typeof color === "string" ? color : theme.text} />
                     ),
@@ -71,6 +84,8 @@ export default function MainTabs() {
 }
 
 const styles = StyleSheet.create({
+    active: { flex: 1 },
+    inactive: { display: "none" },
     sidebar: { width: 232, padding: 12, borderRightWidth: 1 },
     logo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 16 },
     // Expo sizes a standalone rail against the entire window. In this layout

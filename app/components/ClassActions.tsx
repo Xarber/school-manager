@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -20,8 +21,12 @@ export default function ClassActions({ agenda }: { agenda: Agenda }) {
     if (canEdit && !subjects.length && !agenda.incomplete) {
         return (
             <Section title={t("first")} icon="book-outline">
-                <Note>{t(local ? "firstHint" : "teacherHint")}</Note>
-                <Action label={t("addSubject")} primary icon="add-circle-outline" disabled={!enabled} onPress={addSubject} />
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+                    <View style={{ flexGrow: 1, flexBasis: 390, maxWidth: "100%" }}>
+                        <Note>{t(local ? "firstHint" : "teacherHint")}</Note>
+                    </View>
+                    <Action label={t("addSubject")} primary icon="add-circle-outline" disabled={!enabled} onPress={addSubject} />
+                </View>
                 {!enabled && <Note>{i18n.t("commonActions.unavailable")}</Note>}
             </Section>
         );

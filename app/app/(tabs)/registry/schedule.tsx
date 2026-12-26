@@ -78,7 +78,7 @@ export default function ScheduleTab() {
             {roster.loading ? <ActivityIndicator /> : !roster.classid ? (
                 <Section>
                     <OptionLine icon="school-outline" title={i18n.t("commonActions.chooseClass")}
-                        onPress={() => router.push("/profile/class/all")} />
+                        onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                 </Section>
             ) : width >= 920 ? (
                 <View style={{ flex: 1, flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 1120 }}>

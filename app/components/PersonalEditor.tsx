@@ -106,5 +106,5 @@ export default function PersonalEditor({ initial, existing, close }: Props) {
 }
 
 export function openPlan(params: { id?: string; add?: Draft["kind"]; day?: string; subjectid?: string } = {}) {
-    router.push({ pathname: "/registry/planner", params });
+    router.push({ pathname: "/registry/planner", params }, { withAnchor: true });
 }

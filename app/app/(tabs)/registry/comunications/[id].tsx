@@ -127,7 +127,7 @@ export default function Noticeboard() {
                 <Section>
                     <Note>{i18n.t("commonActions.chooseClass")}</Note>
                     <OptionLine title={t("warn.noclass.button")} icon="people-outline"
-                        onPress={() => router.push("/profile/class/all")} />
+                        onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                 </Section>
             ) : id === "all" ? (
                 <>

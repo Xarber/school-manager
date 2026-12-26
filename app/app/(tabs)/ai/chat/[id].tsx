@@ -23,7 +23,7 @@ function original(source: Source, active: string) {
         class: { pathname: "/profile/class/[id]", params: { id: active } },
     };
     const href = routes[source.kind];
-    return href ? () => router.push(href) : undefined;
+    return href ? () => router.push(href, { withAnchor: true }) : undefined;
 }
 
 function RecordPage({ id, active }: { id: string; active: string }) {
