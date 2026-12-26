@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from ios_guest import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
-from android_pwa import IMAGE, require_phone, school_icon, startup_dialog
+from android_pwa import CHROME, IMAGE, MENU, browser_actions, require_phone, school_icon, startup_dialog
 from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, screen, validate_runner
 
 
@@ -24,6 +24,16 @@ class PreviewTests(unittest.TestCase):
         self.assertIs(startup_dialog([wait, close]), wait)
         wait.set("package", "com.android.chrome")
         self.assertIsNone(startup_dialog([wait, close]))
+
+    def test_browser_installation_uses_native_controls_only(self):
+        page = ElementTree.Element("node", {"class": "android.webkit.WebView", "package": CHROME})
+        link = ElementTree.SubElement(page, "node", text="Install", package=CHROME)
+        prompt = ElementTree.Element("node", text="Install", package=CHROME)
+        other = ElementTree.Element("node", text="Add", package="other")
+        self.assertEqual(browser_actions([page, link, other, prompt]), [prompt])
+        self.assertRegex("Customize and control Google Chrome", MENU)
+        self.assertRegex("More options", MENU)
+        self.assertNotRegex("More options for School", MENU)
 
     def test_mobile_browser_needs_a_disposable_profile_and_a_real_launcher_icon(self):
         env = {"PREVIEW_IMAGE": IMAGE, "EXPO_PUBLIC_API_URL": "https://school.invalid"}
@@ -222,6 +232,14 @@ class GuestTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still active"), serve():
                 server.terminate.assert_not_called()
             server.terminate.assert_called_once()
+
+    def test_local_server_exit_fails_before_interacting_with_safari(self):
+        with patch("installation_preview.listening", return_value=False), patch("installation_preview.subprocess.Popen") as start:
+            server = start.return_value.__enter__.return_value
+            server.poll.return_value = 5
+            with self.assertRaisesRegex(RuntimeError, r"exited before starting \(5\)"), serve():
+                self.fail("Cannot start Safari after a server crash")
+            server.wait.assert_called_once()
 
     def test_guest_requires_the_test_only_emulator_and_release_mode(self):
         require_disposable("1", "pkgFlags=[ TEST_ONLY HAS_CODE ]")

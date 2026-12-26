@@ -19,6 +19,18 @@ def require_phone(emulator, app, env):
         raise RuntimeError("The Chrome check requires an isolated Play emulator with a bundled browser")
 
 
+MENU = r"^(More options|Customize and control Google Chrome)$"
+INSTALL = r"^(Install|Install app|Add|Add automatically|Create shortcut|Add to Home screen)$"
+
+
+def browser_actions(nodes):
+    # The landing page also has an Install link. A tap inside the page
+    # cannot count as confirmation in a browser or launcher dialog.
+    content = {child for node in nodes if node.get("class") == "android.webkit.WebView"
+               for child in node.iter("node")}
+    return [node for node in nodes if node not in content and node.get("package") in LAUNCHERS | {CHROME, "android"}]
+
+
 def school_icon(nodes):
     # A browser tab, title or suggested search doesn't establish installation.
     rows = (node for node in nodes if node.get("package") in LAUNCHERS and node.get("clickable") == "true")
@@ -67,7 +79,7 @@ def exercise(adb, screen, coordinates):
         press(wait)
         return []
 
-    def find(pattern, seconds=38, welcome=False, launcher=False):
+    def find(pattern, seconds=38, welcome=False, launcher=False, native=False):
         deadline = time.monotonic() + seconds
         labels = []
         while time.monotonic() < deadline:
@@ -75,7 +87,7 @@ def exercise(adb, screen, coordinates):
             if launcher:
                 item = school_icon(nodes)
             else:
-                item = match_node(nodes, re.compile(pattern, re.I))
+                item = match_node(browser_actions(nodes) if native else nodes, re.compile(pattern, re.I))
             if item is not None:
                 return item
             if nodes:
@@ -109,15 +121,15 @@ def exercise(adb, screen, coordinates):
                   f"http://127.0.0.1:{PORT}/", "-p", CHROME)
             find(r"^Open web app", seconds=120, welcome=True)
             print("Loaded School Manager on the emulator", flush=True)
-            press(find(r"^More options$"))
-            press(find(r"^(Add to Home screen|Install app|Install and create shortcut)$"))
-            option = find(r"^(Install|Install app|Add|Create shortcut|Add to Home screen)$")
-            press(option)
+            press(find(MENU, native=True))
+            press(find(r"^(Add to Home screen|Install app|Install and create shortcut)$", native=True))
+            press(find(INSTALL, native=True))
+            print("Confirmed the installation action in Chrome", flush=True)
             # Chrome versions differ in whether the launcher needs a second
             # confirmation. Only click installer actions on this empty AVD.
             for _ in range(3):
                 nodes = controls()
-                action = match_node(nodes, re.compile(r"^(Install|Add|Add automatically|Create shortcut)$", re.I))
+                action = match_node(browser_actions(nodes), re.compile(INSTALL, re.I))
                 if action is None:
                     break
                 press(action)

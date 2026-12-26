@@ -14,11 +14,12 @@ final class SafariUITests: XCTestCase {
         let open = browser.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open web app")).firstMatch
         if !open.waitForExistence(timeout: 12) {
             // Some fresh Safari installations present a welcome sheet.
-            for label in ["Continue", "Not Now", "Done"] where !open.exists {
+            for label in ["Continue", "Not Now", "Done", "Maybe Later", "Don’t Allow"] where !open.exists {
                 let action = browser.buttons[label].firstMatch
                 if action.exists && action.isHittable { action.tap() }
             }
         }
+        if !open.exists && browser.webViews.count == 0 { browser.open(page) }
         try expect(open, "landing page", app: browser, seconds: 45)
 
         // On a compact toolbar Share lives in the page menu.
@@ -33,8 +34,14 @@ final class SafariUITests: XCTestCase {
 
         let addToHome = browser.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "Add to Home Screen")).firstMatch
-        if !addToHome.waitForExistence(timeout: 5) || !addToHome.isHittable {
-            browser.swipeUp()
+        _ = addToHome.waitForExistence(timeout: 5)
+        for _ in 0..<3 where !addToHome.exists || !addToHome.isHittable {
+            // iPad uses a popover anchored to the toolbar. Swiping the
+            // middle of the screen there would scroll the page behind it.
+            let actions = browser.descendants(matching: .any)
+                .matching(NSPredicate(format: "label IN %@", ["Copy", "Add Bookmark", "Add to Reading List"])).firstMatch
+            if actions.exists && actions.isHittable { actions.swipeUp() }
+            else { browser.swipeUp() }
         }
         try expect(addToHome, "Add to Home Screen", app: browser)
         addToHome.tap()
@@ -90,7 +97,17 @@ final class SafariUITests: XCTestCase {
         if !control.waitForExistence(timeout: seconds) {
             // Labels are from a fresh simulator without a signed-in user.
             // Keep the diagnostic limited to actions, never page or form data.
-            let labels = app.buttons.allElementsBoundByIndex.prefix(14).map { String($0.label.prefix(30)) }
+            // Reading separate query results by index races transient
+            // Safari controls. Take one immutable accessibility snapshot.
+            var queue = [try app.snapshot()]
+            var labels = [String]()
+            while !queue.isEmpty && labels.count < 15 {
+                let item = queue.removeFirst()
+                if item.elementType == .button && !item.label.isEmpty {
+                    labels.append(String(item.label.prefix(24)))
+                }
+                if item.elementType != .keyboard { queue.append(contentsOf: item.children) }
+            }
             XCTFail("Missing \(step). Visible buttons \(labels)")
             throw CocoaError(.fileReadUnknown)
         }

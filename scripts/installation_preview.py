@@ -23,7 +23,15 @@ def serve(directory="dist"):
     with subprocess.Popen(["node", "scripts/ci/preview.js", directory], cwd=APP,
                           env={**os.environ, "PORT": str(PORT)}) as server:
         try:
-            wait_for(lambda: server.poll() is None and listening(), "No local web preview", 15)
+            def ready():
+                code = server.poll()
+                if code is not None:
+                    raise RuntimeError(f"Local preview exited before starting ({code})")
+                return listening()
+
+            # A newly booted simulator can be indexing while Node walks
+            # the export. Fail immediately on exit, not on normal contention.
+            wait_for(ready, "No local web preview after 90 seconds", 90)
             yield
             if server.poll() is not None:
                 raise RuntimeError("The preview stopped before installation finished")
