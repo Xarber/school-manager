@@ -12,11 +12,19 @@ from xml.etree import ElementTree
 from ios_guest import test_passed as guest_passed
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
-from android_pwa import IMAGE, require_phone, school_icon
+from android_pwa import IMAGE, require_phone, school_icon, startup_dialog
 from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, screen, validate_runner
 
 
 class PreviewTests(unittest.TestCase):
+    def test_only_a_system_responsiveness_dialog_can_receive_wait(self):
+        wait = ElementTree.Element("node", text="Wait", package="android")
+        close = ElementTree.Element("node", text="Close app", package="android")
+        self.assertIsNone(startup_dialog([wait]))
+        self.assertIs(startup_dialog([wait, close]), wait)
+        wait.set("package", "com.android.chrome")
+        self.assertIsNone(startup_dialog([wait, close]))
+
     def test_mobile_browser_needs_a_disposable_profile_and_a_real_launcher_icon(self):
         env = {"PREVIEW_IMAGE": IMAGE, "EXPO_PUBLIC_API_URL": "https://school.invalid"}
         require_phone("1", "package:/system/Chrome", env)

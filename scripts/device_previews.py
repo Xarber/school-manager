@@ -287,6 +287,8 @@ def android(device, package, guest=False):
         emulator = subprocess.Popen([
             sdk / "emulator/emulator", "-avd", name, "-port", "5554", "-no-window", "-no-snapshot",
             "-no-audio", "-no-boot-anim", "-no-metrics", "-gpu", "swiftshader", "-cores", "2",
+            # The Play image starts Chrome and Google services on first boot.
+            *(["-memory", "4096"] if package is None else []),
         ], stdout=stream, stderr=subprocess.STDOUT, env=env)
         try:
             def booted():

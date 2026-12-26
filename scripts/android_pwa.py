@@ -25,6 +25,15 @@ def school_icon(nodes):
     return match_node(rows, re.compile(r"^(School|School Manager)$"))
 
 
+def startup_dialog(nodes):
+    # Never interact with an ordinary page button named Wait. A slow
+    # virtual first boot can show the system dialog over the launcher.
+    system = [node for node in nodes if node.get("package") == "android"]
+    if match_node(system, "Close app") is None:
+        return None
+    return match_node(system, "Wait")
+
+
 def exercise(adb, screen, coordinates):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
@@ -41,11 +50,28 @@ def exercise(adb, screen, coordinates):
         shell("input", "tap", *coordinates(node))
         time.sleep(0.7)
 
+    waited = False
+
+    def controls():
+        nonlocal waited
+        nodes = screen(adb)
+        wait = startup_dialog(nodes)
+        if wait is None:
+            return nodes
+        message = next((node.get("text") for node in nodes if node.get("package") == "android"
+                        and "responding" in node.get("text", "").lower()), "no process name")
+        print("Android responsiveness dialog:", message[:90], flush=True)
+        if waited:
+            raise RuntimeError("The Android browser environment did not recover")
+        waited = True
+        press(wait)
+        return []
+
     def find(pattern, seconds=38, welcome=False, launcher=False):
         deadline = time.monotonic() + seconds
         labels = []
         while time.monotonic() < deadline:
-            nodes = screen(adb)
+            nodes = controls()
             if launcher:
                 item = school_icon(nodes)
             else:
@@ -68,13 +94,20 @@ def exercise(adb, screen, coordinates):
         shell("input", "keyevent", "KEYCODE_HOME")
         press(find("School icon", launcher=True))
 
+    # Wait for the user-facing launcher. sys.boot_completed alone can
+    # happen well before a fresh Play image can open a browser window.
+    deadline = time.monotonic() + 120
+    while not any(node.get("package") in LAUNCHERS for node in controls()):
+        if time.monotonic() >= deadline:
+            raise RuntimeError("The emulator did not reach its Home Screen")
+        time.sleep(1)
     tunnel = "tcp:" + str(PORT)
     adb("reverse", tunnel, tunnel)
     try:
         with serve():
             shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d",
                   f"http://127.0.0.1:{PORT}/", "-p", CHROME)
-            find(r"^Open web app", seconds=70, welcome=True)
+            find(r"^Open web app", seconds=120, welcome=True)
             print("Loaded School Manager on the emulator", flush=True)
             press(find(r"^More options$"))
             press(find(r"^(Add to Home screen|Install app|Install and create shortcut)$"))
@@ -83,7 +116,7 @@ def exercise(adb, screen, coordinates):
             # Chrome versions differ in whether the launcher needs a second
             # confirmation. Only click installer actions on this empty AVD.
             for _ in range(3):
-                nodes = screen(adb)
+                nodes = controls()
                 action = match_node(nodes, re.compile(r"^(Install|Add|Add automatically|Create shortcut)$", re.I))
                 if action is None:
                     break
@@ -98,7 +131,9 @@ def exercise(adb, screen, coordinates):
         adb("reverse", "--remove", tunnel)
     launch()
     find(r"^Add subject$", seconds=60)
-    nodes = screen(adb)
+    nodes = controls()
+    if not nodes:
+        raise RuntimeError("No accessible window on the offline restart")
     toolbar = any(n.get("resource-id") in {CHROME + ":id/url_bar", CHROME + ":id/toolbar"} for n in nodes)
     print("Cold launch with no server or port forwarding:", "browser shortcut" if toolbar else "app window", flush=True)
     if toolbar:
