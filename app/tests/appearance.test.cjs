@@ -240,3 +240,30 @@ test("a missing Apple callback is bounded and cannot impersonate an applied icon
     await assert.rejects(selectAppleIcon(icons, null), /system refused/);
     assert.equal(timerCleared, 4);
 });
+
+test("saved appearance presets retain only personal, ordinary colors", () => {
+    const { namedAppearance, readThemes } = load("constants/appearance.ts");
+    const settings = { theme: "dark", accent: "#2266DD", tintBackground: true, activeClassId: "private" };
+    const saved = namedAppearance("  Night ", settings);
+    assert.deepEqual(JSON.parse(JSON.stringify(saved)), {
+        theme: "dark", name: "Night", accent: "#2266dd", tintBackground: true,
+    });
+    for (const theme of ["rainbow", "redgradient", "exams", "unknown"]) {
+        assert.equal(namedAppearance("Choice", { ...settings, theme }), undefined);
+        assert.equal(readThemes([{ ...saved, theme }]), null);
+    }
+    for (const name of ["", "  ", "a\tb", "name\u202e.", "a".repeat(37)]) {
+        assert.equal(namedAppearance(name, settings), undefined);
+    }
+    assert.equal(namedAppearance("default", { ...settings, accent: "" }).accent, "");
+    assert.equal(namedAppearance("value", { ...settings, accent: "invalid" }), undefined);
+    assert.equal(namedAppearance("value", { ...settings, tintBackground: "no" }), undefined);
+    assert.equal(readThemes(undefined).length, 0);
+    assert.equal(readThemes([saved, { ...saved, name: " night " }]), null);
+    assert.equal(readThemes([{ ...saved, name: "Caffè" }, { ...saved, name: "caffe\u0300" }]), null);
+    for (const rows of [[null], [1], [{ name: null }], [saved, { ...saved, theme: "exams" }], "bad", Array(13)]) {
+        assert.equal(readThemes(rows), null);
+    }
+    const [look] = readThemes([{ ...saved, activeClassId: "not-an-appearance", themeGrant: {} }]);
+    assert.deepEqual(look, saved);
+});

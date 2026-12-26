@@ -13,6 +13,15 @@ const router = express.Router();
 const syncSchema = z.object({ settings: z.boolean(), planner: z.boolean(), study: z.boolean() }).strict();
 const defaults = { settings: true, planner: true, study: true };
 
+const accent = z.string().regex(/^(#[0-9a-f]{6})?$/i);
+const savedTheme = z.object({
+    name: z.string().trim().min(1).max(36).regex(/^[^\p{Cc}\p{Cf}]+$/u),
+    theme: z.enum(['system', 'light', 'dark', 'schoolmanager']),
+    accent, tintBackground: z.boolean(),
+}).strict();
+const savedThemes = z.array(savedTheme).max(12).refine(rows =>
+    new Set(rows.map(item => item.name.normalize('NFC').toLowerCase())).size === rows.length);
+
 async function syncOptions(client) {
     const record = await readPrivate(client, 'account', 'sync');
     return record ? syncSchema.parse(record.data) : defaults;
@@ -63,12 +72,14 @@ router.post('/account/update', endpoint(async req => {
     if (!checkRevision(current, req.body, principal.id)) return { revision: current.revision };
     const settings = z.object({
         theme: z.enum(['system', 'light', 'dark', 'schoolmanager', 'exams']).optional(),
-        accent: z.string().regex(/^(#[0-9a-f]{6})?$/i).optional(),
+        accent: accent.optional(),
+        savedThemes: savedThemes.optional(),
         tintBackground: z.boolean().optional(),
     }).passthrough().parse(req.body.settings);
     // Keep an older device from erasing newer appearance preferences.
     settings.accent ??= current.data.accent;
     settings.tintBackground ??= current.data.tintBackground;
+    settings.savedThemes ??= current.data.savedThemes;
     const user = new UserData({ userid: req.user.userid, settings, addedAt: principal.data.addedAt, editedAt: Date.now() });
     await user.validate();
     const completed = z.array(z.string().max(120)).max(1500).optional().parse(req.body.completedhomework);

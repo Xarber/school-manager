@@ -2655,5 +2655,18 @@
         "title": "Apple Handoff",
         "note": "Consenti ai tuoi dispositivi Apple vicini di riaprire questa sezione. Nomi, dati scolastici e bozze restano privati.",
         "failed": "Non riesco a leggere o salvare la preferenza di Handoff. Controlla l’interruttore e riprova."
+    },
+    "savedThemes": {
+        "title": "Temi salvati",
+        "name": "Nome del tema",
+        "choose": "Aspetto salvato",
+        "tinted": "Sfondo colorato",
+        "save": "Salva l’aspetto attuale",
+        "apply": "Usa tema",
+        "confirm": "Vuoi eliminare questo tema salvato? L’aspetto attuale resterà invariato.",
+        "limit": "Hai 12 temi. Rimuovine uno per salvarne un altro.",
+        "duplicate": "Esiste già un tema con questo nome.",
+        "invalid": "Scegli un altro nome per questo tema.",
+        "damaged": "Non riesco a leggere i temi salvati. Sono rimasti invariati."
     }
 }

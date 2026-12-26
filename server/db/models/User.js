@@ -11,10 +11,18 @@ const UserInfoSchema = new Schema({
     editedAt: {type: Number, required: true},
 });
 
+const SavedTheme = new Schema({
+    name: { type: String, required: true, maxlength: 36 },
+    theme: { type: String, required: true, enum: ['system', 'light', 'dark', 'schoolmanager'] },
+    accent: { type: String, match: /^(#[0-9a-f]{6})?$/i, default: '' },
+    tintBackground: { type: Boolean, default: false },
+}, { _id: false });
+
 const UserSettingsSchema = new Schema({
     theme: {type: String, required: false, enum: ['light', 'dark', 'schoolmanager', 'exams', 'system', 'rainbow', 'redgradient'], default: 'system'},
     accent: {type: String, match: /^(#[0-9a-f]{6})?$/i, default: ''},
     tintBackground: {type: Boolean, default: false},
+    savedThemes: { type: [SavedTheme], default: [], validate: themes => themes.length <= 12 },
     notifications: {type: Boolean, required: false, default: false},
     language: {type: String, required: false, default: 'en'},
     activeClassId: {type: String, required: false, default: ''},

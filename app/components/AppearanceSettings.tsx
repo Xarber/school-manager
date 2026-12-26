@@ -8,11 +8,13 @@ import i18n, { translations } from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
 import { useTheme } from "@/constants/useThemes";
 import { UserSettings } from "@/data/datamanager";
+import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { Action, Field, Note, Page, Section } from "./SchoolControls";
 import { Choice, Disclosure, OptionLine } from "./OptionList";
 import { useAlert } from "./alert/AlertContext";
 import { DeveloperEntry } from "./DeveloperOptions";
+import SavedThemes from "./SavedThemes";
 import { LauncherStatus } from "./LauncherIcons";
 
 const t = (key: string) => i18n.t("profile.settings.appearance." + key);
@@ -72,6 +74,8 @@ export function LanguageSettings() {
 export default function AppearanceSettings() {
     const { current, settings, busy, save, failed } = usePreferences();
     const theme = useTheme();
+    const { data: account } = useAccountData();
+    const supportsPresets = !account.active || (account.xcenter && settings.savedThemes !== undefined);
     const alert = useAlert();
     const focused = useIsFocused();
     const [custom, setCustom] = useState<string>();
@@ -148,6 +152,11 @@ export default function AppearanceSettings() {
                     {["system", "light", "dark"].includes(current) && (
                         <OptionLine checked={!!settings.tintBackground} title={t("tint")} icon="water-outline" disabled={busy}
                             onPress={() => save({ tintBackground: !settings.tintBackground })} />
+                    )}
+                    {!special && supportsPresets && (
+                        <Disclosure title={i18n.t("savedThemes.title")} icon="bookmarks-outline">
+                            <SavedThemes settings={settings} save={save} busy={busy} onApply={() => setCustom(undefined)} />
+                        </Disclosure>
                     )}
                     <LauncherStatus />
                     {failed && <Note alert>{i18n.t("commonActions.error")}</Note>}

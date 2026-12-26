@@ -88,3 +88,34 @@ test('Red can be declined but never self-issued or reapplied by an old preferenc
     await user.request('account/theme/leave', grant);
     assert.notEqual((await read()).themeGrant.id, grant.id);
 });
+
+test('saved looks stay private and cannot activate restricted themes through preferences', async t => {
+    const { add } = await fixture(t);
+    const owner = await add('themes');
+    const peer = await add('reader');
+    const read = async actor => (await actor.request('account/get')).data;
+    const initial = await read(owner);
+    assert.deepEqual(initial.settings.savedThemes, []);
+    const look = { name: 'Evening', theme: 'dark', accent: '#1270ab', tintBackground: true };
+    const write = (current, savedThemes, status = 200) => owner.request('account/update', {
+        _revision: current._revision, settings: { ...current.settings, savedThemes },
+    }, status);
+    await write(initial, [look]);
+    const saved = await read(owner);
+    assert.deepEqual(saved.settings.savedThemes, [look]);
+    assert.deepEqual((await read(peer)).settings.savedThemes, []);
+    await write(initial, [], 409);
+    await write(saved, undefined);
+    const after = await read(owner);
+    assert.deepEqual(after.settings.savedThemes, [look]);
+    for (const patch of [
+        { name: '' }, { name: 'x'.repeat(37) }, { name: 'a\nb' }, { name: 'abc\u202ed' },
+        { theme: 'exams' }, { theme: 'rainbow' }, { theme: 'redgradient' }, { accent: 'teal' },
+        { accent: null }, { tintBackground: 'false' }, { grant: 'test' },
+    ]) await write(after, [{ ...look, ...patch }], 400);
+    await write(after, [look, { ...look, name: '  EVENING ' }], 400);
+    await write(after, Array.from({ length: 13 }, (_, i) => ({ ...look, name: String(i) })), 400);
+    assert.deepEqual((await read(owner)).settings.savedThemes, [look]);
+    await write(after, []);
+    assert.deepEqual((await read(owner)).settings.savedThemes, []);
+});

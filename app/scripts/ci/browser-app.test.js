@@ -1031,3 +1031,57 @@ test("guest Search handles an invalid time and opens a lesson draft while offlin
     await text(page, en.searchActions.expired).waitFor();
     assert.equal(await field(page, "Title").count(), 0);
 });
+
+test("saved themes follow one account and never appear as an escape from a locked appearance", async t => {
+    const env = await lab(t, directory);
+    const { alice, bob } = env.group;
+    const url = env.site + "/profile/settings/appearance";
+    const labels = en.savedThemes;
+    const page = await signIn(env, alice);
+    const save = target => target.waitForResponse(item =>
+        item.url() === env.api + "/api/account/update" && item.status() === 200);
+    const mode = async (target, name) => {
+        await button(target, /^App Theme /).click();
+        const saved = save(target);
+        await target.getByRole("radio", { name, exact: true }).click();
+        await saved;
+    };
+    await page.goto(url);
+    await mode(page, "Dark");
+    await button(page, labels.title).click();
+    await field(page, labels.name).fill("Cinema");
+    const saved = save(page);
+    await button(page, labels.save).click();
+    await saved;
+    await field(page, labels.name).fill("cinema");
+    await text(page, labels.duplicate).waitFor();
+    assert.ok(await button(page, labels.save).isDisabled());
+    await mode(page, "Light");
+
+    const second = await signIn(env, alice, mobile);
+    await second.goto(url);
+    await button(second, labels.title).click();
+    await button(second, "Saved appearance Cinema").waitFor();
+    const applied = save(second);
+    await button(second, labels.apply).click();
+    await applied;
+    await button(second, "App Theme Dark").waitFor();
+    const peer = await signIn(env, bob);
+    await peer.goto(url);
+    await button(peer, labels.title).click();
+    assert.equal(await button(peer, "Saved appearance Cinema").count(), 0);
+
+    await assign(env, alice, "rainbow");
+    await second.reload();
+    await text(second, en.profile.settings.appearance.assigned).waitFor();
+    assert.equal(await button(second, labels.title).count(), 0);
+    await assign(env, alice, null);
+    await second.reload();
+    await button(second, labels.title).click();
+    await button(second, "Saved appearance Cinema").waitFor();
+    const removed = save(second);
+    await confirm(second, en.commonActions.remove, labels.confirm);
+    await removed;
+    await button(second, "Saved appearance Cinema").waitFor({ state: "hidden" });
+    await button(second, "App Theme Dark").waitFor();
+});

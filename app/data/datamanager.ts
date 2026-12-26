@@ -1,4 +1,4 @@
-import { activeTheme, type Preference, type ThemeGrant } from "@/constants/appearance";
+import { activeTheme, type Preference, type SavedTheme, type ThemeGrant } from "@/constants/appearance";
 import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, serializeChanges, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
 import { randomUUID } from "expo-crypto";
@@ -81,6 +81,7 @@ const defaultUserSettings = {
     theme: 'system' as Preference,
     accent: '' as string,
     tintBackground: false as boolean,
+    savedThemes: [] as SavedTheme[],
     notifications: false as boolean,
     language: 'system' as string,
     activeClassId: '' as string,

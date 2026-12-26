@@ -41,6 +41,43 @@ export function accentColor(input: unknown): string | undefined {
     return /^[a-f0-9]{6}$/i.test(hex) ? "#" + hex.toLowerCase() : undefined;
 }
 
+export type SavedTheme = {
+    name: string;
+    theme: typeof publicThemes[number];
+    accent: string;
+    tintBackground: boolean;
+};
+
+export const themeLimit = 12;
+export const themeName = (name: string) => name.trim().normalize("NFC").toLowerCase();
+
+export function namedAppearance(name: string, value: AppearanceOptions): SavedTheme | undefined {
+    const label = name.trim();
+    const theme = publicThemes.find(key => key === value.theme);
+    if (!theme || !label || label.length > 36 || /[\p{Cc}\p{Cf}]/u.test(label)) return;
+    const accent = value.accent === "" ? "" : accentColor(value.accent);
+    if (accent === undefined || typeof value.tintBackground !== "boolean") return;
+    return { name: label, theme, accent, tintBackground: value.tintBackground };
+}
+
+// Keep a damaged collection intact for recovery. Never copy unknown
+// fields from stored data into live preferences when applying a look.
+export function readThemes(value: unknown) {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > themeLimit) return null;
+    const themes: SavedTheme[] = [];
+    const names = new Set<string>();
+    for (const item of value) {
+        if (!item || typeof item.name !== "string") return null;
+        const entry = namedAppearance(item.name, item);
+        const key = themeName(item.name);
+        if (!entry || names.has(key)) return null;
+        names.add(key);
+        themes.push(entry);
+    }
+    return themes;
+}
+
 function channels(hex: string) {
     return [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
 }

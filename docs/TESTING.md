@@ -472,3 +472,7 @@ Type check, lint, five register checks and 24 React provider and record checks p
 ### 2026-12-26 · Apple continuity preparation
 
 The live association URL returned 200 with an HTML fallback. The Mac had a development identity but no verified School Manager entitlement or association. The development and deployed defaults remain off. Sixteen local Handoff, callback and packaging tests passed. A synthetic team ID resolved both associated domains and the correct head origin in Expo config, without selecting a signer. The React fixture verified the opt-in and suppression for an app lock, custom server, individual record, query, hash, draft and callback. These are configuration and component checks. No authorized Handoff site deployment, signed Apple transfer or Spotlight verification occurred.
+
+### 2026-12-26 · Saved appearances
+
+The new server regression caught the missing default before implementation. Afterward the tests covered two account containers, older settings writes, explicit removal, stale revisions, duplicate names and attempts to use protected schemes. Client checks rejected invalid names and ignored extra fields when reading a saved theme. TypeScript, lint and all 241 app and 84 API tests passed locally. The changed-logic reports measured 89.91% lines and 84.87% branches in the app, 88.91% lines and 78.94% branches in the service. Cross-device browser verification uses the exported app in a later step.
