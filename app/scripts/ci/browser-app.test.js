@@ -1124,4 +1124,22 @@ test("the keyboard calendar separates focus from selection and keeps one tab sto
     await page.emulateMedia({ colorScheme: "dark" });
     await layout(page, "Small calendar");
     await accessibility(page, "Small dark calendar");
+    await page.addStyleTag({ content: "html{font-size:200% !important}" });
+    await text(page, en.monthGrid.scroll).waitFor();
+    await cursor.focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => {
+        const viewport = document.querySelector(".sm-month-viewport");
+        const selected = viewport.querySelector('td[aria-selected="true"] time');
+        if (!selected) return false;
+        const frame = viewport.getBoundingClientRect();
+        const date = selected.getBoundingClientRect();
+        return frame.right >= date.right && frame.left <= date.left;
+    });
+    assert.ok(await month.locator("time").evaluateAll(entries => entries.every(time =>
+        time.getBoundingClientRect().width + 4 < time.closest("td").getBoundingClientRect().width
+    )));
+    await accessibility(page, "Double-size keyboard calendar");
 });

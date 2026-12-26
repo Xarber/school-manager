@@ -148,7 +148,7 @@ To change an already scheduled class, open that period in Schedule. This preserv
 
 ### Navigating a month
 
-The agenda and exam calendar share Monday-first weeks, local dates and markers. On web and desktop there is one keyboard stop in the grid. The arrow keys move one day or one week, Home and End reach Monday and Sunday, Page Up and Page Down move by a month and Shift moves by a year with those keys. Enter and Space select the focused day. The month buttons and horizontal swipe also work on touch screens. A date announces its type of work or availability without exposing assignment titles. The native calendar keeps its system touch behavior and uses the same markings.
+The agenda and exam calendar share Monday-first weeks, local dates and markers. On web and desktop there is one keyboard stop in the grid. The arrow keys move one day or one week, Home and End reach Monday and Sunday, Page Up and Page Down move by a month and Shift moves by a year with those keys. Enter and Space select the focused day. The month buttons and horizontal swipe also work on touch screens. With larger text on narrow screens, horizontal swipes reveal later weekdays. Use the buttons to switch months. A date announces its type of work or availability without exposing assignment titles. The native calendar keeps its system touch behavior and uses the same markings.
 
 ### Exam seat calendar
 

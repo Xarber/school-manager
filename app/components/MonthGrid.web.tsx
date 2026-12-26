@@ -17,6 +17,7 @@ function Month(props: MonthProps) {
     const [cursor, setCursor] = useState(() => localNoon(day));
     const focusDay = useRef(false);
     const active = useRef<HTMLButtonElement>(null);
+    const viewport = useRef<HTMLDivElement>(null);
     const touch = useRef<{ x: number; y: number } | null>(null);
     const heading = useId();
     const help = useId();
@@ -27,7 +28,16 @@ function Month(props: MonthProps) {
     // Navigation moves focus without choosing a date or changing a reservation.
     // Leave focus on the arrow buttons when paging through several months.
     useLayoutEffect(() => {
-        if (focusDay.current) active.current?.focus();
+        const container = viewport.current;
+        const button = active.current;
+        if (button && container) {
+            if (focusDay.current) button.focus();
+            // With large text the week scrolls independently of the rest of the page.
+            const bounds = container.getBoundingClientRect();
+            const cell = button.getBoundingClientRect();
+            if (cell.left < bounds.left) container.scrollLeft += cell.left - bounds.left;
+            if (cell.right > bounds.right) container.scrollLeft += cell.right - bounds.right;
+        }
         focusDay.current = false;
     }, [cursor]);
 
@@ -52,6 +62,8 @@ function Month(props: MonthProps) {
         const start = touch.current;
         touch.current = null;
         if (!start || event.touches.length || event.changedTouches.length !== 1) return;
+        const container = viewport.current;
+        if (container && container.scrollWidth > container.clientWidth) return;
         const { clientX, clientY } = event.changedTouches[0];
         const distance = clientX - start.x;
         if (Math.abs(distance) > Math.max(50, Math.abs(clientY - start.y) * 2)) page(distance < 0 ? 1 : -1);
@@ -71,51 +83,57 @@ function Month(props: MonthProps) {
                 </button>
             </div>
             <span hidden id={help}>{t("help")}</span>
-            <table role="grid" aria-labelledby={heading} aria-describedby={help}
-                onTouchStart={event => {
-                    const point = event.touches[0];
-                    touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-                }}
-                onTouchCancel={() => { touch.current = null; }} onTouchEnd={swipe}>
-                <thead>
-                    <tr style={{ color: muted }}>
-                        {weekdays.map(index => (
-                            <th key={index} scope="col" abbr={names[index]} aria-label={names[index]}>{short[index]}</th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {calendarWeeks(cursor).map(week => (
-                        <tr key={dayKey(week[0])}>
-                            {week.map(date => {
-                                const key = dayKey(date);
-                                const mark = marked[key];
-                                const current = key === today;
-                                const selected = !!mark?.selected;
-                                const focused = key === dayKey(cursor);
-                                const normal = date.getMonth() === cursor.getMonth() ? theme.text : muted;
-                                const color = selected ? "#fff" : current ? theme.link : normal;
-                                return (
-                                    <td key={key} aria-selected={selected}>
-                                        <button type="button" ref={focused ? active : undefined} tabIndex={focused ? 0 : -1}
-                                            aria-label={mark?.accessibilityLabel || format.format(date)}
-                                            aria-current={current ? "date" : undefined}
-                                            style={{ color, backgroundColor: mark?.selectedColor }}
-                                            onKeyDown={event => move(event, date)}
-                                            onClick={() => { setCursor(date); select(date); }}>
-                                            <time dateTime={key}>{date.getDate()}</time>
-                                            <span aria-hidden="true">
-                                                {mark?.dots?.map(dot => <i key={dot.key}
-                                                    style={{ backgroundColor: selected ? dot.selectedDotColor : dot.color }} />)}
-                                            </span>
-                                        </button>
-                                    </td>
-                                );
-                            })}
+            <div className="sm-month-scroll-hint" style={{ color: muted }}>
+                <Ionicons aria-hidden name="swap-horizontal-outline" size={18} color="currentColor" />
+                <span>{t("scroll")}</span>
+            </div>
+            <div className="sm-month-viewport" ref={viewport}>
+                <table role="grid" aria-labelledby={heading} aria-describedby={help}
+                    onTouchStart={event => {
+                        const point = event.touches[0];
+                        touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+                    }}
+                    onTouchCancel={() => { touch.current = null; }} onTouchEnd={swipe}>
+                    <thead>
+                        <tr style={{ color: muted }}>
+                            {weekdays.map(index => (
+                                <th key={index} scope="col" abbr={names[index]} aria-label={names[index]}>{short[index]}</th>
+                            ))}
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {calendarWeeks(cursor).map(week => (
+                            <tr key={dayKey(week[0])}>
+                                {week.map(date => {
+                                    const key = dayKey(date);
+                                    const mark = marked[key];
+                                    const current = key === today;
+                                    const selected = !!mark?.selected;
+                                    const focused = key === dayKey(cursor);
+                                    const normal = date.getMonth() === cursor.getMonth() ? theme.text : muted;
+                                    const color = selected ? "#fff" : current ? theme.link : normal;
+                                    return (
+                                        <td key={key} aria-selected={selected}>
+                                            <button type="button" ref={focused ? active : undefined} tabIndex={focused ? 0 : -1}
+                                                aria-label={mark?.accessibilityLabel || format.format(date)}
+                                                aria-current={current ? "date" : undefined}
+                                                style={{ color, backgroundColor: mark?.selectedColor }}
+                                                onKeyDown={event => move(event, date)}
+                                                onClick={() => { setCursor(date); select(date); }}>
+                                                <time dateTime={key}>{date.getDate()}</time>
+                                                <span aria-hidden="true">
+                                                    {mark?.dots?.map(dot => <i key={dot.key}
+                                                        style={{ backgroundColor: selected ? dot.selectedDotColor : dot.color }} />)}
+                                                </span>
+                                            </button>
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }

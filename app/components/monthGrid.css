@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .sm-month {
+    container-type: inline-size;
     font: 400 1rem/1.3 system-ui, sans-serif;
     min-width: 0;
     user-select: none;
@@ -19,8 +20,18 @@
     text-transform: capitalize;
 }
 
+.sm-month-viewport {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+}
+
+.sm-month-scroll-hint {
+    display: none;
+}
+
 .sm-month table {
     width: 100%;
+    font-variant-numeric: tabular-nums;
     border-spacing: 0 2px;
     table-layout: fixed;
     text-align: center;
@@ -28,6 +39,7 @@
 }
 
 .sm-month th {
+    scroll-snap-align: start;
     padding: 6px 0;
     font-size: .82rem;
     font-weight: 500;
@@ -44,7 +56,8 @@
     justify-content: center;
     flex-direction: column;
     width: 100%;
-    max-width: 44px;
+    flex-shrink: 0;
+    max-width: max(44px, 2em);
     min-height: 44px;
     padding: 4px 0;
     border-radius: 22px;
@@ -85,6 +98,31 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
+}
+
+/* At larger text scales, scroll by weekday with the labels attached.
+   Horizontal gestures now reach every date instead of paging the month. */
+@container (max-width: 13em) {
+    .sm-month table {
+        width: 140%;
+        min-width: calc(14ch + 3.5em);
+        touch-action: auto;
+    }
+
+    .sm-month-scroll-hint {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin: .4em 0;
+        font-size: .75rem;
+    }
+}
+
+@container (max-width: 9em) {
+    .sm-month table {
+        width: 175%;
+    }
 }
 
 @media (hover: hover) {

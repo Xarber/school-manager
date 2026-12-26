@@ -2687,6 +2687,7 @@
     "monthGrid": {
         "previous": "Mese precedente",
         "next": "Mese successivo",
-        "help": "Usa le frecce per spostarti. Pagina su e Pagina giù cambiano mese. Premi Invio per scegliere un giorno."
+        "help": "Usa le frecce per spostarti. Pagina su e Pagina giù cambiano mese. Premi Invio per scegliere un giorno.",
+        "scroll": "Scorri di lato per vedere gli altri giorni"
     }
 }

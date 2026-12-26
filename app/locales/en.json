@@ -2687,6 +2687,7 @@
     "monthGrid": {
         "previous": "Previous month",
         "next": "Next month",
-        "help": "Use the arrow keys to move. Page Up and Page Down change month. Press Enter to select a day."
+        "help": "Use the arrow keys to move. Page Up and Page Down change month. Press Enter to select a day.",
+        "scroll": "Scroll sideways for more days"
     }
 }
