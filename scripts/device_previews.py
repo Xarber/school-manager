@@ -205,14 +205,32 @@ def picker_checks(adb):
     print("Picker cancellation, retry, confirmation, rotation, foreground return and launcher changes passed.", flush=True)
 
 
+def create_emulator(sdk, device, image, temporary):
+    # Older command-line tools and current emulators can disagree about
+    # the default AVD directory. Give both the same private profile.
+    name = "School" + device
+    root = temporary / name
+    home = root / ".android"
+    profiles = home / "avd"
+    profiles.mkdir(parents=True)
+    env = dict(os.environ, ANDROID_SDK_HOME=str(root), ANDROID_USER_HOME=str(home),
+               ANDROID_EMULATOR_HOME=str(home), ANDROID_AVD_HOME=str(profiles))
+    path = profiles / (name + ".avd")
+    subprocess.run([sdk / "cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", name,
+                    "-k", image, "-d", DEVICES[device], "-p", path], env=env, check=True, input=b"no\n")
+    if not (path / "config.ini").is_file():
+        raise RuntimeError(f"No {device} configuration after AVD creation")
+    devices = subprocess.run([sdk / "emulator/emulator", "-list-avds"], env=env,
+                             stdout=subprocess.PIPE, check=True, timeout=30)
+    if name not in devices.stdout.decode().splitlines():
+        raise RuntimeError(f"The emulator did not find {name} in {profiles}")
+    print("Verified Android profile:", name, DEVICES[device], image, flush=True)
+    return name, env
+
+
 def android(device, package):
     sdk = Path(os.environ["ANDROID_HOME"])
-    image = os.environ["PREVIEW_IMAGE"]
-    # Reuse the runner's installed toolchain. Each profile is a new AVD
-    # owned exclusively by this job, with no account, documents or permissions.
-    name = "School" + device
-    subprocess.run([sdk / "cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", name,
-                    "-k", image, "-d", DEVICES[device]], check=True, input=b"no\n")
+    name, env = create_emulator(sdk, device, os.environ["PREVIEW_IMAGE"], Path(os.environ["RUNNER_TEMP"]))
     adb_path = sdk / "platform-tools/adb"
     run(adb_path, "start-server")
 
@@ -228,7 +246,7 @@ def android(device, package):
         emulator = subprocess.Popen([
             sdk / "emulator/emulator", "-avd", name, "-port", "5554", "-no-window", "-no-snapshot",
             "-no-audio", "-no-boot-anim", "-no-metrics", "-gpu", "swiftshader", "-cores", "2",
-        ], stdout=stream, stderr=subprocess.STDOUT)
+        ], stdout=stream, stderr=subprocess.STDOUT, env=env)
         try:
             def booted():
                 if emulator.poll() is not None:
@@ -246,12 +264,19 @@ def android(device, package):
         except Exception:
             # There are no users in this isolated build. Keep only the
             # application crash buffer, never a full device log.
-            crash = adb("logcat", "-d", "-b", "crash", "-t", "60", required=False)
-            print(crash.decode(errors="replace")[-3000:], file=sys.stderr)
+            if emulator.poll() is None:
+                try:
+                    crash = adb("logcat", "-d", "-b", "crash", "-t", "60", timeout=10, required=False)
+                    print(crash.decode(errors="replace")[-3000:], file=sys.stderr)
+                except subprocess.TimeoutExpired:
+                    print("Device no longer available for crash logs", file=sys.stderr)
             raise
         finally:
             if emulator.poll() is None:
-                adb("emu", "kill", required=False)
+                try:
+                    adb("emu", "kill", timeout=10, required=False)
+                except subprocess.TimeoutExpired:
+                    emulator.terminate()
                 try:
                     emulator.wait(timeout=20)
                 except subprocess.TimeoutExpired:

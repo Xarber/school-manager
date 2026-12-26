@@ -9,10 +9,29 @@ import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from device_previews import apple, choose_simulator, coordinates, installed_app, validate_runner
+from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, validate_runner
 
 
 class PreviewTests(unittest.TestCase):
+    def test_android_profile_is_visible_to_the_same_emulator(self):
+        def sdk(command, env, **kwargs):
+            folder = Path(env["ANDROID_AVD_HOME"])
+            self.assertEqual(folder.parent, Path(env["ANDROID_USER_HOME"]))
+            self.assertEqual(folder.parent, Path(env["ANDROID_EMULATOR_HOME"]))
+            self.assertEqual(folder.parent.parent, Path(env["ANDROID_SDK_HOME"]))
+            if command[-1] == "-list-avds":
+                return subprocess.CompletedProcess(command, 0, stdout=b"SchoolandroidPhone\n")
+            directory = command[command.index("-p") + 1]
+            self.assertEqual(folder, directory.parent)
+            directory.mkdir()
+            (directory / "config.ini").touch()
+
+        with TemporaryDirectory() as output, patch("device_previews.subprocess.run", sdk):
+            name, _ = create_emulator(Path("sdk"), "androidPhone", "image", Path(output))
+            self.assertEqual(name, "SchoolandroidPhone")
+            with self.assertRaisesRegex(RuntimeError, "did not find SchoolandroidTablet"):
+                create_emulator(Path("sdk"), "androidTablet", "image", Path(output))
+
     def test_device_access_needs_the_hosted_manual_workflow(self):
         env = {
             "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
