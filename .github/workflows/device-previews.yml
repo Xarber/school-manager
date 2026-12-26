@@ -16,18 +16,18 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
       github.repository == 'Xarber/school-manager' &&
-      contains(fromJSON('["all","android","ios","desktop","pwa","guest","guest-ios"]'), inputs.target)
+      contains(fromJSON('["all","android","ios","desktop","pwa","guest","guest-ios","pwa-ios","pwa-android"]'), inputs.target)
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest","guest-ios"]' || format('["{0}"]', inputs.target)) }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest","guest-ios","pwa-ios","pwa-android"]' || format('["{0}"]', inputs.target)) }}
     # Use a second supported runtime for the simulator exercise. The
     # established release workflow still builds its packages on xcode-27.
-    runs-on: ${{ (matrix.target == 'ios' || matrix.target == 'guest-ios') && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) && 'macos-26' || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false
-    timeout-minutes: ${{ (matrix.target == 'ios' || matrix.target == 'guest-ios') && 65 || 55 }}
+    timeout-minutes: ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) && 65 || 55 }}
     defaults:
       run:
         working-directory: app
@@ -49,7 +49,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - if: matrix.target == 'android' || matrix.target == 'guest'
+      - if: matrix.target == 'android' || matrix.target == 'guest' || matrix.target == 'pwa-android'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -61,8 +61,42 @@ jobs:
           npm ci --prefix ../server --ignore-scripts
           npm run export:web
           xvfb-run -a node --test scripts/ci/install-pwa.test.js
+      - name: Install from Chrome on an offline Pixel emulator
+        if: matrix.target == 'pwa-android'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+          PREVIEW_IMAGE: system-images;android-35;google_apis_playstore;x86_64
+        run: |
+          npm run export:web
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          python3 -B ../scripts/device_previews.py androidPhone pwa
+      - name: Prepare the Safari installation tests
+        id: safari
+        if: matrix.target == 'pwa-ios'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: |
+          xcodebuild -version
+          npm run export:web
+          if ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' 2>/dev/null; then
+            ruby ../scripts/safari_target.rb
+          else
+            GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/safari_target.rb
+          fi
+      - name: Install from iPhone Safari and reopen offline
+        if: steps.safari.outcome == 'success'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: python3 -B ../scripts/safari_pwa.py iphone
+      - name: Install from iPad Safari and reopen offline
+        if: ${{ !cancelled() && steps.safari.outcome == 'success' }}
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: python3 -B ../scripts/safari_pwa.py ipad
       - name: Select the isolated app entry point
-        if: matrix.target != 'pwa'
+        if: ${{ !startsWith(matrix.target, 'pwa') }}
         env:
           TARGET: ${{ matrix.target }}
         run: node scripts/ci/prepare-capture.js "$TARGET"
@@ -177,7 +211,7 @@ jobs:
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only
-        if: ${{ !cancelled() && matrix.target != 'pwa' && matrix.target != 'guest' && matrix.target != 'guest-ios' }}
+        if: ${{ !cancelled() && contains(fromJSON('["android","ios","desktop"]'), matrix.target) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens-${{ matrix.target }}-${{ github.sha }}

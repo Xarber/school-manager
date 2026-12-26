@@ -13,10 +13,10 @@ import sys
 from device_previews import APP, DEVICES, choose_simulator, run, validate_runner
 
 
-def test_passed(output):
+def test_passed(output, case="testReopenLocalLesson"):
     # A scheme with no scheduled tests can still build successfully.
     return "** TEST SUCCEEDED **" in output and bool(re.search(
-        r"Test [Cc]ase .*\btestReopenLocalLesson\b.*\bpassed\b", output))
+        rf"Test [Cc]ase .*\b{re.escape(case)}\b.*\bpassed\b", output))
 
 
 def check(product):

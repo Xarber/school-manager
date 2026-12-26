@@ -10,11 +10,25 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 
 from ios_guest import test_passed as guest_passed
+from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable
+from android_pwa import IMAGE, require_phone, school_icon
 from device_previews import apple, choose_simulator, coordinates, create_emulator, installed_app, validate_runner
 
 
 class PreviewTests(unittest.TestCase):
+    def test_mobile_browser_needs_a_disposable_profile_and_a_real_launcher_icon(self):
+        env = {"PREVIEW_IMAGE": IMAGE, "EXPO_PUBLIC_API_URL": "https://school.invalid"}
+        require_phone("1", "package:/system/Chrome", env)
+        for args in (("0", "package:no", env), ("1", "", env), ("1", "package:no", {})):
+            with self.assertRaises(RuntimeError):
+                require_phone(*args)
+        attributes = {"clickable": "true", "text": "School", "package": "com.android.launcher3"}
+        icon = ElementTree.Element("node", attributes)
+        self.assertIs(school_icon([icon]), icon)
+        for change in ({"package": "com.android.chrome"}, {"text": "School day"}, {"clickable": "false"}):
+            self.assertIsNone(school_icon([ElementTree.Element("node", {**attributes, **change})]))
+
     def test_android_profile_is_visible_to_the_same_emulator(self):
         def sdk(command, env, **kwargs):
             folder = Path(env["ANDROID_AVD_HOME"])
@@ -166,6 +180,25 @@ class GuestTests(unittest.TestCase):
         self.assertFalse(guest_passed(title))
         self.assertFalse(guest_passed("** TEST SUCCEEDED **"))
         self.assertFalse(guest_passed(title.replace("passed", "failed") + "\n** TEST SUCCEEDED **"))
+
+    def test_offline_web_app_check_requires_a_new_launch(self):
+        title = "Test Case '-[SchoolWebTests.SafariUITests testInstallFromSafari]' passed."
+        output = title + "\n** TEST SUCCEEDED **"
+        self.assertTrue(guest_passed(output, "testInstallFromSafari"))
+        self.assertFalse(guest_passed(output, "testReopenWithoutServer"))
+        self.assertFalse(guest_passed(output.replace("passed", "failed"), "testInstallFromSafari"))
+
+        with patch("installation_preview.listening", return_value=True), patch("installation_preview.subprocess.Popen") as start:
+            with self.assertRaisesRegex(RuntimeError, "already in use"), serve():
+                self.fail("An unrelated listener must never be treated as the preview")
+            start.assert_not_called()
+
+        with patch("installation_preview.listening", side_effect=[False, True, True]), patch("installation_preview.subprocess.Popen") as start:
+            server = start.return_value.__enter__.return_value
+            server.poll.return_value = None
+            with self.assertRaisesRegex(RuntimeError, "still active"), serve():
+                server.terminate.assert_not_called()
+            server.terminate.assert_called_once()
 
     def test_guest_requires_the_test_only_emulator_and_release_mode(self):
         require_disposable("1", "pkgFlags=[ TEST_ONLY HAS_CODE ]")

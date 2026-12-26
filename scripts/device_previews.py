@@ -286,6 +286,10 @@ def android(device, package, guest=False):
             adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
             adb("shell", "wm", "dismiss-keyguard")
             print("Emulator:", device, adb("shell", "wm", "size").decode().strip(), flush=True)
+            if package is None:
+                from android_pwa import exercise
+                exercise(adb, screen, coordinates)
+                return
             adb("install", "-t", package, timeout=180)
             if guest:
                 from android_guest import exercise
@@ -320,6 +324,9 @@ def android(device, package, guest=False):
 if __name__ == "__main__":
     target = sys.argv[1]
     validate_runner(os.environ, target)
+    if sys.argv[2:] == ["pwa"] and target == "androidPhone":
+        android(target, None)
+        sys.exit(0)
     binary = Path(sys.argv[2]).resolve(strict=True)
     options = sys.argv[3:]
     if options and (options != ["guest"] or target != "androidPhone"):
