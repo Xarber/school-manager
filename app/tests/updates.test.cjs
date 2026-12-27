@@ -216,3 +216,74 @@ test("a worker activated during release discovery cannot leave a stale update be
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(seen, [id]);
 });
+
+test("the installed web app checks only its own active worker, even across a tab update", async () => {
+    const serviceWorker = Object.assign(new EventTarget(), { controller: null });
+    const window = new EventTarget();
+    const browser = load("data/updateClient.ts", new Map(), { "./distribution": distribution }, {
+        __DEV__: false, navigator: { serviceWorker }, MessageChannel, window,
+    });
+    const states = [];
+    let complete;
+    const next = () => new Promise(resolve => { complete = resolve; });
+    const stop = browser.watchOfflineAccess(state => {
+        states.push(state);
+        complete?.(state);
+    });
+    assert.deepEqual(states, ["preparing"]);
+
+    let old;
+    serviceWorker.controller = {
+        postMessage(message, ports) {
+            assert.equal(message.type, "CHECK_OFFLINE");
+            old = ports[0];
+        },
+    };
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    let present = true;
+    serviceWorker.controller = { postMessage: (_, ports) => ports[0].postMessage(present) };
+    const installed = next();
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    old.postMessage(false);
+    assert.equal(await installed, "ready");
+
+    present = false;
+    const evicted = next();
+    window.dispatchEvent(new Event("pageshow"));
+    assert.equal(await evicted, "unavailable");
+    assert.deepEqual(states, ["preparing", "ready", "unavailable"]);
+    stop();
+    serviceWorker.controller = null;
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    window.dispatchEvent(new Event("pageshow"));
+    assert.equal(states.length, 3);
+});
+
+test("incomplete or blocked offline setup cannot claim readiness or prevent a later check", async () => {
+    const window = new EventTarget();
+    const serviceWorker = Object.assign(new EventTarget(), { controller: null });
+    const timers = new Map();
+    const create = navigator => load("data/updateClient.ts", new Map(), { "./distribution": distribution }, {
+        window, navigator, __DEV__: false, MessageChannel,
+        setTimeout: (callback, delay) => { timers.set(delay, callback); return delay; },
+        clearTimeout: id => timers.delete(id),
+    });
+    const seen = [];
+    create({}).watchOfflineAccess(state => seen.push(state));
+    const stop = create({ serviceWorker }).watchOfflineAccess(state => seen.push(state));
+    timers.get(60_000)();
+    assert.deepEqual(seen, ["unavailable", "preparing", "unavailable"]);
+    serviceWorker.controller = { postMessage() { throw new Error("Old worker closed"); } };
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(seen.at(-1), "unavailable");
+    assert.equal(timers.size, 0);
+    serviceWorker.controller = { postMessage() {} };
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    timers.get(5000)();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(seen.at(-1), "unavailable");
+    assert.equal(seen.length, 5);
+    stop();
+    assert.equal(timers.size, 0);
+});

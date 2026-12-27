@@ -1,9 +1,10 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { installMethod, Installation } from "@/data/installation";
+import { OfflineState, watchOfflineAccess } from "@/data/updateClient";
 import { isDesktop } from "@/utils/desktop";
 
 type InstallPrompt = Event & {
@@ -45,6 +46,35 @@ function method(): Installation {
     if (!display) return "none";
     const standalone = (navigator as Navigator & { standalone?: boolean }).standalone;
     return installMethod(navigator.userAgent, navigator.maxTouchPoints, !!standalone || installed || display.matches, !!promptEvent);
+}
+
+// Opening the app is always allowed. If someone enters before their
+// Home Screen copy is saved, keep the short reminder in the agenda.
+export function OfflineNotice({ landing = false }: { landing?: boolean }) {
+    const theme = useTheme();
+    const installed = useSyncExternalStore(subscribe, method, () => "none" as const) === "installed";
+    const [state, setState] = useState<OfflineState>();
+    const visible = landing || installed;
+    useEffect(() => {
+        if (visible) return watchOfflineAccess(setState);
+    }, [visible]);
+
+    if (!visible || (!landing && (!state || state === "ready"))) return null;
+    const icon = state === "ready" ? "checkmark-circle-outline"
+        : state === "unavailable" ? "cloud-offline-outline" : "cloud-download-outline";
+    const label = i18n.t("install.offline." + (state || "preparing"));
+    if (landing) return (
+        <small role="status">
+            <Ionicons aria-hidden color="currentColor" name={icon} size={18} />
+            <span>{label}</span>
+        </small>
+    );
+    return (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Ionicons aria-hidden accessible={false} color={theme.text} name={icon} size={19} />
+            <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: theme.text, fontSize: 15 }}>{label}</Text>
+        </View>
+    );
 }
 
 export default function PwaInstallPrompt() {

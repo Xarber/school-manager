@@ -70,6 +70,7 @@ test("Chrome launches School Manager as a standalone app with offline navigation
         await session.send("PWA.getOsAppState", { manifestId });
         const installed = await launch(true);
         await installed.getByRole("button", { name: /Open web app/ }).first().waitFor();
+        await text(installed, en.install.offline.ready).waitFor();
         await button(installed, en.introduction.landing.install).click();
         assert.equal(await button(installed, en.install.action).count(), 0);
         assert.equal(await text(installed, en.install.menu).count(), 0);

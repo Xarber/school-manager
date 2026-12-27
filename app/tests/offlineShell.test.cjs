@@ -100,6 +100,35 @@ test("single-page export prepares metadata, versions cache by content and refuse
     }
 });
 
+test("offline readiness requires every public file, including the entry and deferred routes", async () => {
+    const app = browser();
+    const check = async () => {
+        let reply;
+        await app.emit("message", {
+            data: { type: "CHECK_OFFLINE" },
+            ports: [{ postMessage: value => { reply = value; } }],
+        });
+        return reply;
+    };
+
+    assert.equal(await check(), false);
+    await app.emit("install");
+    await app.emit("activate");
+    const requests = app.requests.length;
+    assert.equal(await check(), true);
+    for (const file of ["/index.html", "/_expo/static/js/web/[page]-1234.js"]) {
+        const previous = app.current().get(file);
+        assert.ok(previous);
+        app.current().delete(file);
+        // A stale or unrelated URL must not make up the missing entry.
+        app.current().set(file + "?old", previous);
+        assert.equal(await check(), false);
+        app.current().set(file, previous);
+        assert.equal(await check(), true);
+    }
+    assert.equal(app.requests.length, requests);
+});
+
 test("incomplete install preserves the active release and discards the partial copy", async () => {
     const app = browser(target => target.endsWith(".bin"));
     await assert.rejects(app.emit("install"), /Offline/);

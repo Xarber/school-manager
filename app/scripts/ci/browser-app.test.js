@@ -258,6 +258,47 @@ test("the tour keeps image proportions, keyboard scrolling and navigation on sma
     await page.waitForURL(site + "/home");
 });
 
+test("offline status follows the installed window's cache without holding up entry", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    const { preparing, ready, unavailable } = en.install.offline;
+    const context = page.context();
+    // Hold the first real offline pack. Never synthesize a worker
+    // response or let this interception change the file contents.
+    const gate = Promise.withResolvers();
+    await context.route(site + "/offline-*.bin", async route => {
+        await gate.promise;
+        await route.continue();
+    }, { times: 1 });
+    try {
+        await page.goto(site);
+        await text(page, preparing).waitFor();
+        await page.getByRole("button", { name: /^Open web app/ }).first().click();
+        await button(page, en.introduction.skip).click();
+        await button(page, en.agenda.addSubject).first().waitFor();
+        await text(page, preparing).waitFor();
+    } finally {
+        gate.resolve();
+    }
+
+    await readyWorker(page);
+    await text(page, preparing).waitFor({ state: "hidden" });
+    await page.goto(site + "/?landing=1");
+    await text(page, ready).waitFor();
+    // Simulate eviction in this empty profile. A previous success is
+    // insufficient if a file has since disappeared.
+    assert.ok(await page.evaluate(async () => {
+        const key = (await caches.keys()).find(name => name.startsWith("school-manager-shell-"));
+        return (await caches.open(key)).delete("/icons/school-mono.png");
+    }));
+    await page.reload();
+    await text(page, unavailable).waitFor();
+    assert.equal(await text(page, ready).count(), 0);
+    await page.getByRole("button", { name: /^Open web app/ }).first().click();
+    await button(page, en.agenda.addSubject).first().waitFor();
+});
+
 test("a cold offline launch recovers the tour after a lost browser storage flush", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, mobile);

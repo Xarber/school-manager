@@ -45,7 +45,6 @@
             "guide": "Guida rapida",
             "return": "Informazioni su School Manager",
             "accent": "in un solo posto.",
-            "guest": "Inizia offline senza un account",
             "preview": "Esplora School Manager",
             "previous": "Anteprima precedente",
             "next": "Anteprima successiva",
@@ -132,7 +131,7 @@
         },
         "webEntry": {
             "title": "Meno download al primo accesso",
-            "description": "L’app web salva i progressi della guida e scarica i file per l’uso offline in gruppi."
+            "description": "L’app web salva i progressi della guida, raggruppa i download e ti avvisa quando è pronta per l’uso offline."
         },
         "local": {
             "title": "Una classe offline",
@@ -2491,6 +2490,11 @@
         "desktop": "App desktop"
     },
     "install": {
+        "offline": {
+            "preparing": "Tieni aperta l’app mentre salva i file per l’uso offline.",
+            "ready": "Puoi usare l’app offline senza un account",
+            "unavailable": "Impossibile verificare l’accesso offline. Riapri l’app con una connessione attiva."
+        },
         "ios": "Scegli Condividi e poi Aggiungi alla schermata Home. Su iPad tocca prima Visualizza altro. Se disponibile, attiva Apri come app web e tocca Aggiungi.",
         "action": "Installa app web",
         "safari": "Per installare l’app web in Safari, scegli File e poi Aggiungi al Dock.",

@@ -45,7 +45,6 @@
             "guide": "Quick-start guide",
             "return": "About School Manager",
             "accent": "in one place.",
-            "guest": "Start offline without an account",
             "preview": "Explore School Manager",
             "previous": "Previous preview",
             "next": "Next preview",
@@ -132,7 +131,7 @@
         },
         "webEntry": {
             "title": "Fewer downloads at first sign-in",
-            "description": "The web app saves the tour as you go and downloads its offline files in groups."
+            "description": "The web app saves your tour progress, groups its downloads and tells you when it’s ready offline."
         },
         "local": {
             "title": "An offline class",
@@ -2491,6 +2490,11 @@
         "desktop": "Desktop app"
     },
     "install": {
+        "offline": {
+            "preparing": "Keep the app open while it saves files for offline use.",
+            "ready": "Ready offline without an account",
+            "unavailable": "Can’t confirm offline access. Reopen while connected."
+        },
         "ios": "Choose Share, then Add to Home Screen. On iPad, tap View More first. Turn on Open as Web App if shown, then tap Add.",
         "action": "Install web app",
         "safari": "To install the web app in Safari, choose File, then Add to Dock.",

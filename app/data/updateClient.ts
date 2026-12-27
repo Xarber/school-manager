@@ -56,8 +56,8 @@ export function listenForUpdates(onChange: (activatedId?: string) => void) {
     };
 }
 
-function releaseFrom(worker: ServiceWorker) {
-    return new Promise<{ id: string; notes: unknown }>((resolve, reject) => {
+function askWorker<T>(worker: ServiceWorker, type: "GET_RELEASE" | "CHECK_OFFLINE") {
+    return new Promise<T>((resolve, reject) => {
         const channel = new MessageChannel();
         const finish = () => {
             channel.port1.close();
@@ -65,14 +65,63 @@ function releaseFrom(worker: ServiceWorker) {
         };
         const timeout = setTimeout(() => {
             finish();
-            reject(new Error("Missing release data."));
+            reject(new Error("The web app did not respond."));
         }, 5000);
         channel.port1.onmessage = event => {
             finish();
             resolve(event.data);
         };
-        worker.postMessage({ type: "GET_RELEASE" }, [channel.port2]);
+        try {
+            worker.postMessage({ type }, [channel.port2]);
+        } catch (error) {
+            finish();
+            reject(error);
+        }
     });
+}
+
+function releaseFrom(worker: ServiceWorker) {
+    return askWorker<{ id: string; notes: unknown }>(worker, "GET_RELEASE");
+}
+
+export type OfflineState = "preparing" | "ready" | "unavailable";
+
+// Registration is shared with the updater. A worker can be installing
+// or waiting for approval, so only ask the one serving this window.
+export function watchOfflineAccess(show: (state: OfflineState) => void) {
+    if (!supported) {
+        show("unavailable");
+        return;
+    }
+
+    const container = navigator.serviceWorker;
+    let generation = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+        const current = ++generation;
+        const worker = container.controller;
+        clearTimeout(timer);
+        if (!worker) {
+            show("preparing");
+            timer = setTimeout(() => show("unavailable"), 60_000);
+            return;
+        }
+        void askWorker<boolean>(worker, "CHECK_OFFLINE").catch(() => false).then(ready => {
+            if (generation === current && worker === container.controller) {
+                show(ready === true ? "ready" : "unavailable");
+            }
+        });
+    };
+
+    container.addEventListener("controllerchange", check);
+    window.addEventListener("pageshow", check);
+    check();
+    return () => {
+        generation++;
+        clearTimeout(timer);
+        container.removeEventListener("controllerchange", check);
+        window.removeEventListener("pageshow", check);
+    };
 }
 
 async function browserUpdate(worker: ServiceWorker, current: ServiceWorkerRegistration): Promise<Delivery> {

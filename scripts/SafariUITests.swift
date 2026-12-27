@@ -95,6 +95,13 @@ final class SafariUITests: XCTestCase {
             entry = installedButton("Open web app", in: app)
         }
         try expect(entry, "installed landing page", app: app, seconds: 45)
+        // Safari and the Home Screen window prepare separate copies. Do
+        // not terminate the app merely because its first page has drawn.
+        let offline = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@", "Ready offline without an account"
+        )).firstMatch
+        try expect(offline, "saved offline files", app: app, seconds: 90)
+        print("Safari preview confirmed the installed window's offline files")
         entry.tap()
         let skip = installedButton("Skip", in: app)
         try expect(skip, "installed welcome tour", app: app)

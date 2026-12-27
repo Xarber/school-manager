@@ -7,7 +7,7 @@ import { altDirect, altSource, obtainium, Published, repository } from "@/data/d
 import { Catalog, releaseCatalog } from "@/data/releaseCatalog";
 import { sampleFeatures } from "@/data/samples";
 import ScreenshotFrame from "./ScreenshotFrame";
-import PwaInstallPrompt from "./PwaInstallPrompt";
+import PwaInstallPrompt, { OfflineNotice } from "./PwaInstallPrompt";
 import "./landing.css";
 
 const t = (id: string) => i18n.t("introduction.landing." + id);
@@ -160,7 +160,7 @@ export default function WebLanding({ open }: { open: () => void }) {
                             <button className="sm-open" onClick={open}>
                                 {t("open")} <Ionicons aria-hidden color="currentColor" name="arrow-forward" size={21} />
                             </button>
-                            <small><Ionicons aria-hidden color="currentColor" name="cloud-offline-outline" size={18} /> {t("guest")}</small>
+                            <OfflineNotice landing />
                         </div>
                         <Preview />
                     </div>

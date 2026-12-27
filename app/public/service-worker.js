@@ -124,7 +124,21 @@ self.addEventListener("activate", event => {
   })());
 });
 
+// A Home Screen app can have a different cache from its browser. Check
+// this worker's complete public file list without downloading anything.
+async function availableOffline() {
+  const cache = await caches.open(CACHE);
+  const keys = new Set((await cache.keys()).map(request => new URL(request.url, self.location.origin).href));
+  for (const path of files.keys()) {
+    if (!keys.has(new URL(path, self.location.origin).href)) return false;
+  }
+  return keys.has(new URL(index, self.location.origin).href);
+}
+
 self.addEventListener("message", event => {
+  if (event.data?.type === "CHECK_OFFLINE" && event.ports[0]) {
+    event.waitUntil(availableOffline().catch(() => false).then(ready => event.ports[0].postMessage(ready)));
+  }
   if (event.data?.type === "GET_RELEASE") {
     event.ports[0]?.postMessage({ id: SHELL.id, notes: SHELL.notes });
   }

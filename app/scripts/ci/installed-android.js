@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 const { chromium } = require("playwright-core");
 const { requireRunner } = require("./prepare-capture");
-const { button, readyWorker } = require("./browser-helpers");
+const { button, readyWorker, text } = require("./browser-helpers");
 const en = require("../../locales/en.json");
 
 const site = "http://127.0.0.1:19087";
@@ -38,6 +38,7 @@ async function check(browser, phase) {
     console.log("The launcher opened the standalone School Manager window", phase);
     await readyWorker(page);
     if (phase === "online") {
+        await text(page, en.install.offline.ready).waitFor();
         await button(page, /^Open web app/).first().click();
         await button(page, en.introduction.skip).click();
     } else {

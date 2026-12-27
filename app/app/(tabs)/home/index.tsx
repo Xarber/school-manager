@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
+import { OfflineNotice } from "@/components/PwaInstallPrompt";
 import { openPlan } from "@/components/PersonalEditor";
 import { Action, Page, Row, Section } from "@/components/SchoolControls";
 import ClassActions from "@/components/ClassActions";
@@ -31,6 +32,7 @@ export default function HomeScreen() {
 
     return (
         <Page title={i18n.t("root.tabs.home.label")} wide refresh={agenda}>
+            <OfflineNotice />
             <AgendaStatus agenda={agenda} />
             {!!classid && (
                 <>
