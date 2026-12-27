@@ -1,19 +1,25 @@
-import { useState } from "react";
-import { useLocalSearchParams } from "expo-router";
-import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useCallback, useState } from "react";
+import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Action, Note, Page, QueryStatus } from "@/components/SchoolControls";
+import { useChatColors } from "@/components/ChatIdentity";
+import ChatInbox from "@/components/ChatInbox";
 import ChatRoom from "@/components/ChatRoom";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import type { Conversation } from "@/data/chat";
+import { Conversation, InboxEntry, ThreadState, clearPreviews, threadKey, updateThread } from "@/data/chat";
 import { DataManager } from "@/data/datamanager";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import { ownerScope } from "@/data/outbox";
 import type { SchoolDirectory } from "@/data/school";
 import { useSchoolQuery } from "@/utils/useSchoolQuery";
 
 const t = (key: string) => i18n.t("chat." + key);
 type Friend = { username: string; sub?: string };
-
 type Target = { schoolId?: string; classId?: string };
 
 function Chats({ schoolId, classId }: Target) {
@@ -22,29 +28,47 @@ function Chats({ schoolId, classId }: Target) {
     const { data: user, loading } = useUserData();
     const [search, setSearch] = useState("");
     const [imported, setImported] = useState(false);
+    const [width, setWidth] = useState(0);
+    const { fontScale } = useWindowDimensions();
+    const { left, right, top } = useSafeAreaInsets();
+    const { muted, line, surface } = useChatColors();
+    const [activity, setActivity] = useState(() => new Map<string, ThreadState>());
     const classIds = recordIds(user.classes);
     const requested = fromDirectory && classId ? classIds.filter(id => id === classId) : classIds;
     const classes = useLinkedRecords(DataManager.classData, "classid", fromDirectory && schoolId ? [] : requested);
-    const schools = useSchoolQuery<SchoolDirectory>("schools", null, !selected && !(fromDirectory && classId));
-    const friends = useSchoolQuery<{ friends: Friend[] }>("account/xcenter/friends", null, imported && !selected);
+    const schools = useSchoolQuery<SchoolDirectory>("schools", null, !(fromDirectory && classId));
+    const friends = useSchoolQuery<{ friends: Friend[] }>("account/xcenter/friends", null, imported);
     const joined = schools.data?.schools.filter(item => item.joined) ?? [];
+
     // A deep link may only open a room found in the user's own directory.
     const school = fromDirectory && joined.find(item => item.id === schoolId);
     const group = fromDirectory && classes.records.find(item => item._id === classId);
-    const conversation: Conversation | undefined = selected || (school ? {
+    const room: Conversation | undefined = selected || (school ? {
         kind: "school", title: school.name, target: school.id,
     } : group ? {
         kind: "class", title: group.name, target: group._id,
     } : undefined);
-    const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase().replace(/^@/, ""));
-    const contacts = friends.data?.friends.filter(friend => matches(friend.username)) ?? [];
+    const key = room && threadKey(room);
+    const back = useCallback(() => {
+        setSelected(undefined);
+        setFromDirectory(false);
+    }, []);
 
-    if (conversation) return (
-        <ChatRoom key={conversation.kind + conversation.target} conversation={conversation}
-            back={() => { setSelected(undefined); setFromDirectory(false); }} />
-    );
+    // Keep unsent work in this screen, but drop excerpts whenever the inbox
+    // leaves the foreground. Each room rechecks membership when reopened.
+    useFocusEffect(useCallback(() => {
+        const hide = () => setActivity(clearPreviews);
+        const listener = AppState.addEventListener("change", stage => {
+            if (stage !== "active") hide();
+        });
+        return () => { listener.remove(); hide(); };
+    }, []));
 
-    if (fromDirectory) {
+    const update = useCallback((change: Partial<ThreadState> | null, receipt?: string) => {
+        if (key) setActivity(current => updateThread(current, key, change, receipt));
+    }, [key]);
+
+    if (fromDirectory && !room) {
         const waiting = loading || (schoolId ? schools.loading : classes.loading);
         return (
             <Page title={t("title")}>
@@ -52,47 +76,53 @@ function Chats({ schoolId, classId }: Target) {
                 {waiting ? <Note>{i18n.t("commonActions.loading")}</Note> : (
                     <>
                         <Note alert>{t("missing")}</Note>
-                        <Action label={t("all")} icon="chevron-back-outline" onPress={() => setFromDirectory(false)} />
+                        <Action label={t("all")} icon="chevron-back-outline" onPress={back} />
                     </>
                 )}
             </Page>
         );
     }
 
+    const rooms: InboxEntry[] = [
+        ...(friends.data?.friends ?? []).map(friend => ({
+            kind: "direct" as const, title: "@" + friend.username,
+            target: friend.sub ?? friend.username, unavailable: !friend.sub,
+        })),
+        ...classes.records.map(item => ({ kind: "class" as const, title: item.name, target: item._id })),
+        ...joined.map(item => ({ kind: "school" as const, title: item.name, target: item.id })),
+    ];
+    const split = !fromDirectory && (width - left - right) / fontScale >= 820;
+    const showList = split || !room;
+    const pending = schools.loading || classes.loading || friends.loading;
+
     return (
-        <Page title={t("title")}>
+        <View onLayout={event => setWidth(event.nativeEvent.layout.width)}
+            style={[styles.page, { paddingLeft: left, paddingRight: right, backgroundColor: surface,
+                paddingTop: !showList && Platform.OS === "web" ? top : 0 }]}>
+            <Stack.Screen options={{ title: t("title"), headerShown: showList }} />
             {classes.loaders}
-            <Field label={t("find")} value={search} onChangeText={setSearch} autoCorrect={false} />
-            <Section icon="people-outline" title={t("friends")}>
-                <Note>{t("about")}</Note>
-                <Action label={t(imported ? "refresh" : "import")} icon={imported ? "refresh-outline" : "person-add-outline"}
-                    primary={!imported} onPress={() => imported ? friends.reload() : setImported(true)} disabled={friends.loading} />
-                <QueryStatus query={friends} />
-                {friends.data && !contacts.length && <Note>{t("noFriends")}</Note>}
-                {contacts.map(friend => (
-                    <Action key={friend.username} icon="person-circle-outline" disabled={!friend.sub}
-                        label={"@" + friend.username + (friend.sub ? "" : " · " + t("notLinked"))}
-                        onPress={() => {
-                            if (friend.sub) setSelected({ kind: "direct", target: friend.sub, title: "@" + friend.username });
-                        }} />
-                ))}
-            </Section>
-            <Section icon="school-outline" title={t("classes")}>
-                {!classes.loading && !classes.records.length && <Note>{t("noClasses")}</Note>}
-                {classes.records.filter(item => matches(item.name)).map(item => (
-                    <Action key={item._id} icon="chatbubbles-outline" label={item.name}
-                        onPress={() => setSelected({ kind: "class", target: item._id, title: item.name })} />
-                ))}
-            </Section>
-            <Section icon="business-outline" title={t("schools")}>
-                <QueryStatus query={schools} />
-                {!joined.length && schools.data && <Note>{t("noSchools")}</Note>}
-                {joined.filter(item => matches(item.name)).map(item => (
-                    <Action key={item.id} icon="chatbubbles-outline" label={item.name}
-                        onPress={() => setSelected({ kind: "school", target: item.id, title: item.name })} />
-                ))}
-            </Section>
-        </Page>
+            {showList && (
+                <View style={split ? [styles.column, { borderRightColor: line }] : styles.single}>
+                    <ChatInbox rooms={rooms} open={setSelected} selected={room} activity={activity}
+                        imported={imported} refreshing={friends.loading} search={search} onSearch={setSearch}
+                        importFriends={() => imported ? friends.reload() : setImported(true)}
+                        pending={pending || !!schools.error || !!friends.error}
+                        status={<>
+                            <QueryStatus query={friends} />
+                            <QueryStatus query={schools} />
+                            {friends.data && !friends.data.friends.length && rooms.length > 0 && <Note>{t("noFriends")}</Note>}
+                        </>} />
+                </View>
+            )}
+            {room && key ? (
+                <ChatRoom key={key} conversation={room} back={back} state={activity.get(key)} update={update} />
+            ) : split && (
+                <View style={styles.empty}>
+                    <Ionicons name="chatbubbles-outline" aria-hidden accessible={false} color={muted} size={42} />
+                    <Text style={{ color: muted, fontSize: 17, textAlign: "center" }}>{t("choose")}</Text>
+                </View>
+            )}
+        </View>
     );
 }
 
@@ -100,5 +130,12 @@ export default function ChatPage() {
     const { schoolId, classId } = useLocalSearchParams<Target>();
     const { data: account } = useAccountData();
     if (!account.xcenter || !account.active) return <Page title={t("title")} managed>{null}</Page>;
-    return <Chats key={[account.userid, schoolId, classId].join(":")} schoolId={schoolId} classId={classId} />;
+    return <Chats key={JSON.stringify([ownerScope(account), schoolId, classId])} schoolId={schoolId} classId={classId} />;
 }
+
+const styles = StyleSheet.create({
+    page: { flexDirection: "row", flex: 1, minHeight: 0 },
+    single: { flex: 1, width: "100%", maxWidth: 740, marginHorizontal: "auto" },
+    column: { width: "35%", minWidth: 300, maxWidth: 385, borderRightWidth: StyleSheet.hairlineWidth },
+    empty: { flex: 1, padding: 18, alignItems: "center", justifyContent: "center", gap: 12 },
+});

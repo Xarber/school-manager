@@ -162,6 +162,14 @@ Open a class in Profile and expand Teachers or Students. Group membership establ
 
 The active class's `ClassmateDataContext` resolves the teacher of a lesson, senders and replies from the current roster, including string references. An embedded display label can still identify a historical reply whose author left. The directory uses the specific loaded class even when it is inactive. Neither surface requests a global or public profile. Email, family details, application roles and priority information are outside the roster projection.
 
+### Messages
+
+Open **Profile → Messages** to search your friends, classes and schools together. **Import friends** reads X-Center ID friends for this visit. A friend without a linked account cannot receive a message. The inbox shows a short excerpt and time for rooms opened on this screen. New activity moves a room up the list. We do not guess at delivery or unread status. Leaving Messages hides excerpts. Your unfinished drafts stay in memory while this screen is mounted. A draft belongs to just one room and takes precedence over its excerpt.
+
+On a phone, choose a row to enter its conversation and use the back arrow to return to the same search. Wide windows with at least 820 points after text scaling show the list beside the conversation. Class and school links go straight to their own room. The header refreshes just that room. Tap a message's time and ellipsis to see removal when available, then confirm. Consecutive posts by one author within five minutes share a group until the day or author changes.
+
+The text field grows for longer messages. Enter adds a line. On the web, Control or Command with Enter sends the message. There is also a labeled send arrow. An unsuccessful send keeps its text. Messages require a connection.
+
 ## Apple Handoff on provisioned builds
 
 The normal unsigned build, Expo Go, Android, Tauri and browser versions have no Handoff setting. A provisioned standalone iOS app can opt in from Settings → Apple Handoff. The preference belongs to this device and starts off. Handoff suggests the current section on another Apple device. It does not copy an editor, account, selected date or lesson. The destination applies its own login, app lock and class selection.

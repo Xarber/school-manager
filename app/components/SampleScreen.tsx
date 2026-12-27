@@ -6,7 +6,7 @@ import { SampleFeature, samples } from "@/data/samples";
 import { worksheet } from "@/data/study";
 import { addDays } from "@/utils/schoolDates";
 import { AgendaDay } from "./Agenda";
-import { Bubble } from "./ChatRoom";
+import { Bubble } from "./MessageBubble";
 import { ChooseSlot } from "./ExamSchedule";
 import GradeGoal from "./GradeGoal";
 import MonthGrid from "./MonthGrid";
@@ -51,7 +51,10 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
                     <ChooseSlot schedule={schedule} self="sample:self" disabled={false} now={day.getTime()} book={ignore} />
                 </Section>}
                 {feature === "chat" && <View>
-                    {messages.map(item => <Bubble key={item.id} item={item} remove={ignore} busy={false} />)}
+                    {messages.map((item, index) => (
+                        <Bubble key={item.id} item={item} group older={messages[index - 1]}
+                            newer={messages[index + 1]} remove={ignore} busy={false} />
+                    ))}
                 </View>}
                 {feature === "grades" && <>
                     <View style={column}>

@@ -176,7 +176,7 @@
         },
         "talk": {
             "title": "Chat di classe e di istituto",
-            "description": "Apri la chat dalla tua classe, partecipa alla conversazione della scuola o importa gli amici da X-Center ID per scrivere in privato."
+            "description": "Cerca amici di X-Center ID, classi e scuole in Messaggi. Quando cambi chat, ritrovi la bozza nella conversazione giusta."
         },
         "library": {
             "title": "Materiali condivisi",
@@ -1812,6 +1812,17 @@
         "all": "Tutte le risorse"
     },
     "chat": {
+        "direct": "Messaggio privato",
+        "class": "Chat di classe",
+        "school": "Bacheca scolastica",
+        "search": "Cerca nelle chat",
+        "clear": "Cancella ricerca",
+        "you": "Tu",
+        "draft": "Bozza",
+        "yesterday": "Ieri",
+        "choose": "Seleziona una conversazione",
+        "noResults": "Nessuna conversazione trovata.",
+        "start": "Importa i tuoi amici, entra in una classe o verifica la tua scuola per iniziare a scrivere.",
         "title": "Messaggi",
         "intro": "Amici, classi e bacheche scolastiche",
         "friends": "Amici di X-Center ID",

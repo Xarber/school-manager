@@ -68,3 +68,103 @@ test("school panels follow the current membership and never grant membership thr
     const suspended = { joined: false, suspended: true, staff: false };
     for (const screen of ["join", "events", "documents", "office"]) assert.equal(schoolPanel(suspended, screen), undefined);
 });
+
+test("a conversation groups only adjacent messages from the same person on one day", () => {
+    const { grouped, sameDay } = load("data/chat.ts");
+    const start = new Date(2026, 9, 12, 23, 58).getTime();
+    const item = { createdAt: start, username: "aria", mine: false };
+    const close = { ...item, createdAt: start + 45_000 };
+    assert.ok(grouped(item, close));
+    assert.ok(grouped({ ...item, mine: true }, { ...close, mine: true, username: "renamed" }));
+    assert.ok(!sameDay(start, start + 120_000));
+    for (const other of [undefined, { ...close, removed: true }, { ...close, mine: true },
+        { ...close, username: "kai" }, { ...close, createdAt: start + 120_000 },
+        { ...close, createdAt: start - 300_000 }]) assert.ok(!grouped(item, other));
+    assert.ok(!grouped({ ...item, removed: true }, close));
+    assert.ok(!grouped({ ...item, username: undefined }, close));
+});
+
+test("inbox search uses only current names and recency stays within a room kind", () => {
+    const { inboxRows, initials, threadKey } = load("data/chat.ts");
+    const rows = [
+        { kind: "class", target: "a", title: "4B" },
+        { kind: "school", target: "b", title: "Liceo" },
+        { kind: "direct", target: "a", title: "@giulia.luna" },
+    ];
+    const activity = new Map([[threadKey(rows[2]), { lastMessage: 50, draft: "personal" }],
+        ["class:gone", { lastMessage: 99, draft: "private" }]]);
+    assert.deepEqual(inboxRows(rows, activity, "").map(row => row.kind), ["direct", "class", "school"]);
+    assert.deepEqual(inboxRows(rows, activity, " @GIULIA "), [rows[2]]);
+    assert.deepEqual(inboxRows(rows, activity, "personal"), []);
+    assert.equal(initials(rows[2].title), "GL");
+    assert.equal(initials("Éva"), "É");
+    assert.equal(initials(" @ "), "");
+    assert.equal(initials("🌖 science lab"), "🌖L");
+    assert.equal(rows[0].kind, "class");
+});
+
+test("chat refresh finds replies after page one without unbounded polling or reviving removed text", async () => {
+    const { readMessages } = load("data/chat.ts");
+    const first = { id: "1", createdAt: 12, revision: 1, text: "hello" };
+    const removed = { id: "1", createdAt: 12, revision: 2, removed: true };
+    const reply = { ...first, id: "2", createdAt: 24 };
+    const pages = [
+        { messages: [first], nextCursor: "1" },
+        { messages: [reply], nextCursor: "2" },
+        { messages: [removed], nextCursor: "3" },
+        { messages: [first], nextCursor: null },
+    ];
+    const requested = [];
+    const read = async cursor => { requested.push(cursor); return pages[Number(cursor || 0)]; };
+    const recent = await readMessages(read);
+    assert.deepEqual(requested, [undefined, "1", "2"]);
+    assert.deepEqual([...recent.messages], [reply, removed]);
+    const poll = await readMessages(read, recent.cursor, 1);
+    assert.equal(requested[3], "3");
+    assert.equal(poll.cursor, undefined);
+    assert.equal((await readMessages(read, undefined, 1)).cursor, "1");
+    await assert.rejects(readMessages(() => Promise.resolve(pages[0])), /Repeated/);
+    await assert.rejects(readMessages(async cursor => {
+        if (cursor) throw new Error("Denied");
+        return pages[0];
+    }), /Denied/);
+});
+
+test("a late receipt cannot erase a new draft and revoked rooms lose their local activity", () => {
+    const { updateThread, threadKey } = load("data/chat.ts");
+    const room = { kind: "direct", target: "id" };
+    const key = threadKey(room);
+    assert.notEqual(key, threadKey({ ...room, unavailable: true }));
+    const current = new Map([[key, { draft: "first", draftId: "a", lastMessage: 50 }]]);
+    const changed = updateThread(current, key, { draft: "second", draftId: undefined });
+    assert.equal(updateThread(changed, key, { draft: "" }, "a"), changed);
+    assert.equal(updateThread(changed, key, { lastMessage: 40 }), changed);
+    assert.equal(updateThread(current, key, { draft: "", lastMessage: 60 }, "a").get(key).draft, "");
+    const revoked = updateThread(changed, key, null);
+    assert.equal(revoked.has(key), false);
+    assert.equal(updateThread(revoked, key, { draft: "" }, "a"), revoked);
+    assert.equal(current.get(key).draft, "first");
+});
+
+test("inbox excerpts are bounded, cleared on blur and cannot revive moderated content", () => {
+    const { activityFor, updateThread, clearPreviews } = load("data/chat.ts");
+    const item = { id: "a", mine: false, revision: 1, username: "writer", text: "One\n two " + "📖".repeat(115), createdAt: 12 };
+    const seen = activityFor(item);
+    assert.ok(seen.preview.text.startsWith("One two "));
+    assert.equal(Array.from(seen.preview.text).length, 100);
+    const current = new Map([["class:1", { draft: "later", draftId: "send", ...seen }]]);
+    const hidden = clearPreviews(current);
+    assert.deepEqual({ ...hidden.get("class:1") }, { draft: "later", draftId: "send", lastMessage: 12, preview: undefined });
+    assert.equal(current.get("class:1").preview.username, "writer");
+    const removed = activityFor({ ...item, revision: 2, removed: true });
+    const updated = updateThread(current, "class:1", removed);
+    assert.equal(updated.get("class:1").preview.text, undefined);
+    assert.equal(updated.get("class:1").preview.username, undefined);
+    assert.equal(updateThread(updated, "class:1", seen), updated);
+    const reply = activityFor({ ...item, id: "b", createdAt: 42 });
+    const sent = updateThread(updated, "class:1", reply);
+    const receipt = updateThread(sent, "class:1", { draft: "", draftId: undefined, ...seen }, "send");
+    assert.equal(receipt.get("class:1").draft, "");
+    assert.equal(receipt.get("class:1").preview.id, "b");
+    assert.equal(activityFor({ ...item, text: undefined }).preview.text, "");
+});

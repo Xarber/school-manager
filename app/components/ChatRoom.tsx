@@ -1,63 +1,49 @@
-import Loading from "@/components/Loading";
-import { useCallback, useRef, useState } from "react";
-import { AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
-import { Stack, useFocusEffect } from "expo-router";
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { randomUUID } from "expo-crypto";
-import { Action, ConfirmAction, Field, Note, Row } from "@/components/SchoolControls";
+import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
-import { useTheme } from "@/constants/useThemes";
-import { ChatMessage, Conversation, mergeMessages } from "@/data/chat";
+import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, readMessages, ThreadState } from "@/data/chat";
 import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
+import { Action, Note } from "./SchoolControls";
+import { Avatar, ChatControl, ChatHeading, useChatColors } from "./ChatIdentity";
+import ChatComposer from "./ChatComposer";
+import { Bubble } from "./MessageBubble";
+import Loading from "./Loading";
 
 const t = (key: string) => i18n.t("chat." + key);
-type Batch = { messages: ChatMessage[]; nextCursor?: string };
+type Props = {
+    conversation: Conversation;
+    back: () => void;
+    state?: ThreadState;
+    update: (change: Partial<ThreadState> | null, receipt?: string) => void;
+};
 
-export function Bubble({ item, remove, busy }: { item: ChatMessage; remove: () => void; busy: boolean }) {
-    const theme = useTheme();
-    const [expanded, setExpanded] = useState(false);
-    const color = item.mine ? "#fff" : theme.text;
-    const timestamp = new Date(item.createdAt).toLocaleString(i18n.locale, { dateStyle: "short", timeStyle: "short" });
-    return (
-        <View style={{ maxWidth: "89%", alignSelf: item.mine ? "flex-end" : "flex-start", gap: 4, marginVertical: 5 }}>
-            <View style={{ gap: 5, padding: 14, borderRadius: 18, backgroundColor: item.mine ? "#1556a5" : theme.card }}>
-                {!item.removed && !item.mine && <Text style={{ color, fontWeight: "600" }}>@{item.username}</Text>}
-                <Text selectable style={{ color, fontSize: 16, lineHeight: 22 }}>
-                    {item.removed ? t("removed") : item.text}
-                </Text>
-                <Pressable disabled={!item.canRemove} accessibilityRole={item.canRemove ? "button" : "text"}
-                    onPress={() => setExpanded(open => !open)}
-                    accessibilityLabel={item.canRemove ? timestamp + " · " + t("options") : undefined}
-                    aria-expanded={item.canRemove ? expanded : undefined}
-                    accessibilityState={item.canRemove ? { expanded } : undefined}
-                    style={{ alignSelf: "flex-end", justifyContent: "center", minHeight: item.canRemove ? 48 : 24 }}>
-                    <Text style={{ color, fontSize: 13 }}>
-                        {timestamp}
-                        {item.canRemove && "  •••"}
-                    </Text>
-                </Pressable>
-            </View>
-            {expanded && item.canRemove && <ConfirmAction label={t("remove")} prompt={t("confirm")}
-                danger disabled={busy} icon="trash-outline" onPress={remove} />}
-        </View>
-    );
-}
-
-export default function ChatRoom({ conversation, back }: { conversation: Conversation; back: () => void }) {
+export default function ChatRoom({ conversation, back, state, update }: Props) {
     const { kind, target, title } = conversation;
     const api = useSchoolApi();
     const { busy, run, error, clear } = useSchoolAction();
-    const { bottom, left, right } = useSafeAreaInsets();
+    const { bottom } = useSafeAreaInsets();
+    const { muted, line } = useChatColors();
+    const reduced = useReducedMotion();
+    const list = useRef<FlatList<ChatMessage>>(null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [cursor, setCursor] = useState<string>();
     const [loading, setLoading] = useState(true);
     const [failure, setFailure] = useState("");
     const [blocked, setBlocked] = useState(false);
-    const [draft, setDraft] = useState("");
-    const draftId = useRef("");
+    const draft = state?.draft ?? "";
     const refresh = useRef<() => void>(() => {});
     const generation = useRef(0);
+    const latest = messages[0];
+
+    useEffect(() => {
+        if (latest && AppState.currentState === "active") update(activityFor(latest));
+    }, [latest, update]);
 
     const resetAccess = useCallback(() => {
         generation.current++;
@@ -65,22 +51,39 @@ export default function ChatRoom({ conversation, back }: { conversation: Convers
         setCursor(undefined);
         setBlocked(true);
         setFailure(t("unavailable"));
-    }, []);
+        update(null);
+    }, [update]);
+
+    useFocusEffect(useCallback(() => {
+        const handler = BackHandler.addEventListener("hardwareBackPress", () => { back(); return true; });
+        return () => handler.remove();
+    }, [back]));
 
     useFocusEffect(useCallback(() => {
         const abort = new AbortController();
         const signal = abort.signal;
         let pending = false;
         let denied = false;
-        const read = async () => {
+        let scan: string | undefined;
+        let complete = false;
+        const read = async (explicit = false) => {
             if (pending || denied || signal.aborted) return;
             const request = generation.current;
             pending = true;
             try {
-                const page = await api<Batch>("chat/messages", { kind, target }, signal);
+                // A background tick costs one page, even in a long thread.
+                // Don't assume records arrive in chronological order.
+                const start = explicit ? undefined : scan;
+                const page = await readMessages(after => api<MessagePage>("chat/messages",
+                    { kind, target, cursor: after }, signal), start, explicit ? 3 : 1);
                 if (signal.aborted || generation.current !== request) return;
+                scan = page.cursor;
                 setMessages(previous => mergeMessages(previous, page.messages));
-                setCursor(previous => previous ?? (page.nextCursor || ""));
+                // Once we have covered the history, subsequent polling
+                // passes need no extra action at the top of the list.
+                if (!page.cursor) complete = true;
+                setCursor(previous => complete ? undefined
+                    : previous === undefined || previous === start ? page.cursor : previous);
                 setFailure("");
                 setBlocked(false);
             } catch (cause) {
@@ -96,9 +99,9 @@ export default function ChatRoom({ conversation, back }: { conversation: Convers
         };
         refresh.current = () => {
             denied = false;
-            void read();
+            void read(true);
         };
-        void read();
+        void read(true);
         const timer = setInterval(() => { if (AppState.currentState === "active") void read(); }, 15_000);
         const listener = AppState.addEventListener("change", stage => { if (stage === "active") void read(); });
         return () => {
@@ -116,20 +119,21 @@ export default function ChatRoom({ conversation, back }: { conversation: Convers
     };
     const previousPage = () => run(async () => {
         const request = generation.current;
-        const batch = await api<Batch>("chat/messages", { kind, target, cursor });
+        const batch = await api<MessagePage>("chat/messages", { kind, target, cursor });
         if (generation.current !== request) return;
         setMessages(current => mergeMessages(current, batch.messages));
         setCursor(batch.nextCursor || "");
     }, report);
     const send = () => run(async () => {
         const request = generation.current;
-        if (!draft.trim() || blocked) return;
-        draftId.current ||= randomUUID();
-        const result = await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id: draftId.current });
+        if (!draft.trim() || blocked || loading) return;
+        const id = state?.draftId || randomUUID();
+        update({ draftId: id });
+        const result = await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id });
         if (generation.current !== request) return;
         setMessages(current => mergeMessages(current, [result.message]));
-        setDraft("");
-        draftId.current = "";
+        update({ draft: "", draftId: undefined, lastMessage: result.message.createdAt }, id);
+        list.current?.scrollToOffset({ offset: 0, animated: !reduced });
     }, report);
     const remove = (item: ChatMessage) => run(async () => {
         const request = generation.current;
@@ -139,36 +143,44 @@ export default function ChatRoom({ conversation, back }: { conversation: Convers
     }, report);
 
     return (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <Stack.Screen options={{ title }} />
-            <View style={{ flex: 1, width: "100%", maxWidth: 840, alignSelf: "center", gap: 8,
-                paddingLeft: left + 14, paddingRight: right + 14, paddingBottom: bottom + 12 }}>
-                <Row>
-                    <Action label={t("all")} icon="chevron-back-outline" onPress={back} />
-                    <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={() => {
-                        clear(); refresh.current();
-                    }} />
-                </Row>
+        <KeyboardAvoidingView style={styles.room} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            <View style={[styles.toolbar, { borderBottomColor: line }]}>
+                <ChatControl label={t("all")} icon="chevron-back" onPress={back} />
+                <ChatHeading conversation={conversation} />
+                <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={() => {
+                    clear(); refresh.current();
+                }} />
+            </View>
+            <View style={[styles.content, { paddingBottom: bottom + 8 }]}>
                 {!!(failure || error) && <Note alert>{failure || error}</Note>}
-                {loading ? <Loading /> : (
-                    <FlatList data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
-                        style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                        ListEmptyComponent={failure ? undefined : <Note>{t("empty")}</Note>}
-                        renderItem={({ item }) => <Bubble item={item} remove={() => remove(item)} busy={busy} />}
+                {loading ? <View style={styles.center}><Loading /></View> : (
+                    <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
+                        style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+                        contentContainerStyle={messages.length ? styles.history : styles.center}
+                        ListEmptyComponent={failure ? undefined : (
+                            <View style={styles.empty}>
+                                <Avatar title={title} kind={kind} size={60} />
+                                <Text style={{ color: muted, textAlign: "center", fontSize: 16 }}>{t("empty")}</Text>
+                            </View>
+                        )}
+                        renderItem={({ item, index }) => (
+                            <Bubble item={item} group={kind !== "direct"} remove={() => remove(item)} busy={busy}
+                                older={messages[index + 1]} newer={messages[index - 1]} />
+                        )}
                         ListFooterComponent={cursor ? <Action label={t("older")} onPress={previousPage} busy={busy} /> : undefined} />
                 )}
-                {!blocked && (
-                    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
-                        <View style={{ flex: 1 }}>
-                            <Field label={t("message")} multiline value={draft} maxLength={4000} editable={!busy}
-                                onChangeText={value => { setDraft(value); draftId.current = ""; }}
-                                style={{ minHeight: 48, maxHeight: 130 }} />
-                        </View>
-                        <Action label={i18n.t("commonActions.send")} icon="send-outline" primary busy={busy}
-                            onPress={send} disabled={!draft.trim() || loading} />
-                    </View>
-                )}
+                {!blocked && <ChatComposer value={draft} loading={loading} busy={busy} onSend={send}
+                    onChange={value => update({ draft: value, draftId: undefined })} />}
             </View>
         </KeyboardAvoidingView>
     );
 }
+
+const styles = StyleSheet.create({
+    room: { flex: 1, minWidth: 0, minHeight: 0 },
+    toolbar: { flexDirection: "row", alignItems: "center", gap: 4, padding: 5, borderBottomWidth: StyleSheet.hairlineWidth },
+    content: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center", paddingHorizontal: 12, minHeight: 0 },
+    history: { paddingVertical: 8 },
+    empty: { maxWidth: 265, alignItems: "center", gap: 14 },
+    center: { flexGrow: 1, justifyContent: "center", alignItems: "center" },
+});

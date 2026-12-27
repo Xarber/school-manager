@@ -176,7 +176,7 @@
         },
         "talk": {
             "title": "Class and school chats",
-            "description": "Open a conversation from your class, join the school chat or import X-Center ID friends for direct messages."
+            "description": "Search X-Center ID friends, classes and schools in Messages. Switch chats and find your draft where you left it."
         },
         "library": {
             "title": "Shared resources",
@@ -1812,6 +1812,17 @@
         "all": "All resources"
     },
     "chat": {
+        "direct": "Direct message",
+        "class": "Class chat",
+        "school": "School feed",
+        "search": "Search chats",
+        "clear": "Clear search",
+        "you": "You",
+        "draft": "Draft",
+        "yesterday": "Yesterday",
+        "choose": "Select a conversation",
+        "noResults": "No conversations match your search.",
+        "start": "Import a friend, join a class or verify your school to start chatting.",
         "title": "Messages",
         "intro": "Friends, classes and school feeds",
         "friends": "X-Center ID friends",

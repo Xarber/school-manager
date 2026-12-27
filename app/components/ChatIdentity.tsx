@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { ComponentProps } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useReducedMotion } from "react-native-reanimated";
+import i18n from "@/constants/i18n";
+import { useTheme } from "@/constants/useThemes";
+import { Conversation, initials } from "@/data/chat";
+import Loading from "./Loading";
+
+type Kind = Conversation["kind"];
+type Icon = ComponentProps<typeof Ionicons>["name"];
+const t = (key: string) => i18n.t("chat." + key);
+const tones = ["#4357a5", "#9d3c61", "#256c75", "#7751a3", "#975218", "#337053"];
+
+export function useChatColors() {
+    const theme = useTheme();
+    const dark = theme.type === "dark";
+    return {
+        theme, dark,
+        muted: dark ? "#bac5d5" : "#505f72",
+        field: dark ? "#222936" : "#f0f3f7",
+        surface: dark ? "#131924" : "#ffffff",
+        line: dark ? "#343d4c" : "#e2e7ee",
+    };
+}
+
+export function Avatar({ title, kind = "direct", size = 48 }: { title: string; kind?: Kind; size?: number }) {
+    const name = initials(title);
+    const tone = Array.from(title).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const backgroundColor = kind === "school" ? "#74519c" : kind === "class" ? "#136963" : tones[tone % tones.length];
+    const icon = kind === "school" ? "school" : kind === "class" ? "people" : "person";
+
+    return (
+        <View aria-hidden accessible={false} style={[styles.center, {
+            width: size, height: size, borderRadius: size / 2, backgroundColor,
+        }]}>
+            {kind === "direct" && name ? (
+                <Text allowFontScaling={false} style={{ color: "white", fontSize: Math.round(size * .38), fontWeight: "700" }}>
+                    {name}
+                </Text>
+            ) : <Ionicons name={icon} color="white" size={Math.round(size * .51)} />}
+        </View>
+    );
+}
+
+type ControlProps = {
+    label: string;
+    icon: Icon;
+    onPress: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    send?: boolean;
+};
+
+export function ChatControl({ label, icon, onPress, busy, disabled, send }: ControlProps) {
+    const { theme, field, muted } = useChatColors();
+    const reduced = useReducedMotion();
+    const color = send ? disabled ? muted : "#fff" : theme.link;
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled || busy}
+            accessibilityState={{ disabled: disabled || busy, busy }} onPress={onPress}
+            style={({ pressed }) => [styles.center, styles.control, {
+                opacity: pressed ? .74 : 1, transform: [{ scale: pressed && !reduced ? .95 : 1 }],
+            }]}>
+            <View style={[styles.center, styles.circle, send && { backgroundColor: disabled ? field : theme.primary }]}>
+                {busy ? <Loading color={color} size="small" /> : (
+                    <Ionicons aria-hidden accessible={false} name={icon} color={color} size={send ? 23 : 22} />
+                )}
+            </View>
+        </Pressable>
+    );
+}
+
+export function ChatHeading({ conversation }: { conversation: Conversation }) {
+    const { theme, muted } = useChatColors();
+    return (
+        <View style={styles.identity}>
+            <Avatar title={conversation.title} kind={conversation.kind} size={38} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+                <Text accessibilityRole="header" numberOfLines={1}
+                    style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>{conversation.title}</Text>
+                <Text numberOfLines={1} style={{ color: muted, fontSize: 13 }}>{t(conversation.kind)}</Text>
+            </View>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    center: { alignItems: "center", justifyContent: "center" },
+    control: { width: 46, minHeight: 46 },
+    circle: { width: 38, height: 38, borderRadius: 19 },
+    identity: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 10 },
+});

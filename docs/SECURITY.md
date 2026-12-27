@@ -4,6 +4,12 @@ School Manager processes student identity, class membership, grades, communicati
 
 Threats include account linking takeover, replay, stolen pickup proof, concurrent refreshes, cross-class access, school impersonation, unsafe uploads and unauthorized analytics. The integration binds issuer+subject, uses single-use state/PKCE/nonce, verifies the pickup challenge, checks class membership, checks exact institutional email domains, and restricts file formats by content. Existing legacy authentication and shared records still require audit and migration. No complete security or privacy compliance is claimed; see the active queue.
 
+## Conversation privacy
+
+The signed-in inbox is keyed by account and endpoint. Direct rooms use pairwise subjects. Class and school rooms use separate identifiers. The server verifies friendship, participation and removal rights on every relevant operation. An incoming denial clears the thread, draft and excerpt. A removed record cannot repopulate its excerpt from an earlier page. A late send receipt can clear only the matching draft. Do not copy drafts, inbox excerpts or message history to persistent storage, notifications, logs or diagnostic exports.
+
+Someone looking at an unlocked screen can read an open conversation and its previews. The list shows at most 100 characters of a message already opened this visit, replacing it with any unsent draft. It drops excerpts on background or navigation away. Access changes made elsewhere become visible at the next server check. Recheck using two isolated accounts, a newer removal, a late acknowledgment and a revoked membership.
+
 ## Identity and record controls
 
 The [website return route](XCENTER_ID.md#website-return-route) receives a short-lived authorization code and state. Treat the full query as confidential. Never record the URL in application logs, replay it, forward fragments or allow the caller to choose a destination. The fixed document loads no other resources. It rejects framing and restricts scripts by hash. Test it through a form with the issuer’s origin restriction, confirm the absence of a referrer and verify that the service worker bypasses both return paths. Hosting and API infrastructure may still see request URLs. Limit log access and redact queries. If scripting is disabled, restart in a supported browser. No unrelated origin needs permission to submit the issuer form.

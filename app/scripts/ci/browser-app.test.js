@@ -636,10 +636,92 @@ test("account details use the signed-in profile and only imported friends can ex
     await button(sender, /Message actions/).click();
     await button(sender, en.chat.remove).click();
     await button(sender, en.chat.remove).click();
-    await text(sender, en.chat.removed).waitFor();
+    await text(sender, en.chat.removed).last().waitFor();
     await button(receiver, en.commonActions.refresh).click();
     await text(receiver, en.chat.removed).waitFor();
     assert.equal(await text(receiver, message).count(), 0);
+});
+
+test("mobile conversations show later replies and keep drafts separate across rooms and sizes", async t => {
+    const env = await lab(t, directory);
+    const { chat, commonActions } = en;
+    async function inbox(actor, friend) {
+        const page = await signIn(env, actor, mobile, { colorScheme: "dark", hasTouch: true });
+        await page.goto(env.site + "/profile/chat");
+        await button(page, chat.import).click();
+        await button(page, friend).waitFor();
+        return page;
+    }
+    async function send(page, value, shortcut = false) {
+        const composer = field(page, chat.message);
+        await composer.fill(value);
+        if (shortcut) await composer.press("Control+Enter");
+        else await button(page, commonActions.send).click();
+        await text(page, value).waitFor();
+        assert.equal(await composer.inputValue(), "");
+    }
+
+    const first = await inbox(env.group.alice, "@second");
+    const search = field(first, chat.find);
+    await button(first, "Group 4").waitFor();
+    await accessibility(first, "Mobile inbox");
+    await search.fill("unknown");
+    await text(first, chat.noResults).waitFor();
+    await search.fill("@SEC");
+    assert.equal(await button(first, "Group 4").count(), 0);
+    await button(first, chat.clear).click();
+    await button(first, "@second").click();
+    await text(first, chat.empty).waitFor();
+    assert.equal(await search.count(), 0);
+    await send(first, "Are you going to the library?");
+    await send(first, "I have the maths notes.", true);
+
+    // The test provider puts only two records on each page. Fetching
+    // just the first page after a reply used to silently drop messages.
+    const second = await inbox(env.group.bob, "@first");
+    await button(second, "@first").click();
+    await text(second, "I have the maths notes.").waitFor();
+    await send(second, "Yes, just after lunch.");
+    await send(second, "I can bring the exercises.");
+    await button(first, commonActions.refresh).click();
+    await text(first, "I can bring the exercises.").waitFor();
+    await text(first, "Yes, just after lunch.").waitFor();
+    assert.equal(await button(first, /Message actions/).count(), 2);
+    await accessibility(first, "Mobile message history");
+    await button(first, chat.all).click();
+    await text(first, "I can bring the exercises.").waitFor();
+    await button(first, "@second").click();
+    await text(first, "Yes, just after lunch.").waitFor();
+
+    const composer = field(first, chat.message);
+    const draft = "I'll save us a table.\nSee you soon!";
+    await composer.fill(draft);
+    await button(first, chat.all).click();
+    await button(first, "Group 4").click();
+    await text(first, chat.empty).waitFor();
+    assert.equal(await composer.inputValue(), "");
+    await button(first, chat.all).click();
+    await button(first, "@second").click();
+    assert.equal(await composer.inputValue(), draft);
+    await first.setViewportSize({ width: 320, height: 480 });
+    await send(first, "x".repeat(150));
+    await layout(first, "Narrow conversation");
+    const outOfBounds = await text(first, "x".repeat(150)).evaluate(node => node.scrollWidth > node.clientWidth + 1);
+    assert.equal(outOfBounds, false);
+    await first.setViewportSize(desktop);
+    await search.waitFor();
+    await button(first, "Group 4").waitFor();
+    assert.equal(await composer.isVisible(), true);
+    await accessibility(first, "Split conversation");
+
+    await composer.fill("Private unfinished text");
+    await first.route(env.api + "/api/chat/messages", route => route.fulfill({
+        status: 403, json: { success: false, error: "Membership revoked" },
+    }));
+    await button(first, commonActions.refresh).click();
+    await text(first, chat.unavailable).waitFor();
+    assert.equal(await composer.count(), 0);
+    assert.doesNotMatch(await first.locator("body").innerText(), /Private unfinished|going to the library|x{80}/);
 });
 
 test("a separately granted administration fixture can also show the provider storage total", async t => {
