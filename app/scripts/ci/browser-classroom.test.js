@@ -459,11 +459,59 @@ test("the direct logout route can be cancelled by keyboard before signing out by
     await page.waitForURL(env.site + "/profile");
 });
 
+async function checkNativePasskey(t, env, source, page, cdp) {
+    // A native client has its own HTTP session. The browser only sees
+    // short-lived codes and must keep its currently signed-in account.
+    const server = env.handler.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await once(server, "listening");
+    async function exchange(step, body, status = 200) {
+        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/passkeys/exchange/" + step, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "login", ...body }),
+        });
+        assert.equal(response.status, status);
+        return response.json();
+    }
+    const codeVerifier = randomBytes(32).toString("hex");
+    const codeChallenge = createHash("sha256").update(codeVerifier).digest("hex");
+    const callbackUrl = "schoolmanager://passkeys/login";
+    const start = await exchange("start", { callbackUrl, codeChallenge });
+    assert.equal(new URL(start.browserUrl).origin, env.site);
+    await page.goto(start.browserUrl);
+    // Check the navigation requested by the page without logging the return URL.
+    await cdp.send("Page.enable");
+    const callbacks = [];
+    cdp.on("Page.frameRequestedNavigation", ({ url }) => {
+        if (url.startsWith("schoolmanager:")) callbacks.push(url);
+    });
+    const handoff = page.waitForResponse(response => response.url().endsWith("/api/passkeys/update") &&
+        response.request().method() === "POST" && response.request().postDataJSON()?.mode === "verify");
+    await button(page, passkeys.login.continue).click();
+    const response = await handoff;
+    assert.equal(response.status(), 200);
+    const result = await response.json();
+    assert.equal(result.callbackUrl, callbackUrl);
+    assert.ok(!result.token && !result.email && result.exchangeCode);
+    // The response can arrive while the user is still on the key prompt.
+    await text(page, passkeys.returnToApp).waitFor();
+    assert.equal(callbacks.length, 1);
+    assert.ok(callbacks[0] === callbackUrl + "?exchangeCode=" + result.exchangeCode, "Wrong app return");
+    const receipt = { codeVerifier, exchangeCode: new URL(callbacks[0]).searchParams.get("exchangeCode") };
+    const separate = await exchange("complete", receipt);
+    assert.ok(separate.success && separate.token && separate.email === source.email);
+    await exchange("complete", receipt, 400);
+}
+
 test("legacy passkey registration, rename, browser login and linking keep the same class", async t => {
     const env = await lab(t, directory, { consent: true });
     const source = await env.legacy();
-    const page = await openPage(env.browser, mobile);
-    const cdp = await page.context().newCDPSession(page);
+    const context = await env.browser.newContext({
+        viewport: mobile, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+    });
+    context.setDefaultTimeout(10000);
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
     await cdp.send("WebAuthn.addVirtualAuthenticator", { options: {
         protocol: "ctap2", transport: "usb", hasResidentKey: true, hasUserVerification: true,
@@ -487,52 +535,10 @@ test("legacy passkey registration, rename, browser login and linking keep the sa
     await button(page, profile.settings.security.passkeys.actions.save).click();
     await button(page, "Backup key").waitFor();
 
-    // A native client has its own HTTP session. The browser only sees
-    // short-lived codes and must keep its currently signed-in account.
-    const server = env.handler.listen(0, "127.0.0.1");
-    t.after(() => server.close());
-    await once(server, "listening");
-    async function exchange(step, body, status = 200) {
-        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/passkeys/exchange/" + step, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "login", ...body }),
-        });
-        assert.equal(response.status, status);
-        return response.json();
-    }
-    const codeVerifier = randomBytes(32).toString("hex");
-    const codeChallenge = createHash("sha256").update(codeVerifier).digest("hex");
-    const callbackUrl = "schoolmanager://passkeys/login";
-    const start = await exchange("start", { callbackUrl, codeChallenge });
-    assert.equal(new URL(start.browserUrl).origin, env.site);
-    await page.goto(start.browserUrl);
-    const handoff = page.waitForResponse(response => response.url().endsWith("/api/passkeys/update") &&
-        response.request().method() === "POST" && response.request().postDataJSON()?.mode === "verify");
-    await button(page, passkeys.login.continue).click();
-    const response = await handoff;
-    assert.equal(response.status(), 200);
-    const result = await response.json();
-    assert.equal(result.callbackUrl, callbackUrl);
-    assert.ok(!result.token && !result.email && result.exchangeCode);
-    // Let the browser finish the handoff before navigating the same tab.
-    // The response can arrive while the user is still on the key prompt.
-    await text(page, passkeys.returnToApp).waitFor();
-    const receipt = { codeVerifier, exchangeCode: result.exchangeCode };
-    const separate = await exchange("complete", receipt);
-    assert.ok(separate.success && separate.token && separate.email === source.email);
-    await exchange("complete", receipt, 400);
-
-    // Both clients have signed in. Verify that returning through the
-    // system browser still leaves the original browser session usable.
-    await page.goto(env.site + "/profile/settings/security");
-    await button(page, "Backup key").waitFor();
-    const device = page.getByRole("button", { name: /\(this device\)$/ });
-    await device.click();
+    await page.getByRole("button", { name: /\(this device\)$/ }).click();
     await button(page, profile.settings.security.sessions.revoke.confirm).click();
     await page.waitForURL(env.site + "/welcome/account/logout");
-    await clickAfterReturn(page, welcome.account.logout.continue);
-    await text(page, welcome.account.logout.description).waitFor();
-    await button(page, welcome.account.logout.continue).click();
+    await confirm(page, welcome.account.logout.continue, welcome.account.logout.description);
     await page.waitForURL(env.site + "/profile");
     await page.goto(env.site + "/welcome/account/login");
     await button(page, welcome.account.migration.entry).click();
@@ -541,7 +547,33 @@ test("legacy passkey registration, rename, browser login and linking keep the sa
     await accessibility(page, "Verify an old account");
     await button(page, passkeys.login.continue).click();
     await text(page, welcome.account.migration.linkTitle).waitFor();
-    await linkAndCheckLesson(env, source, page);
+
+    // An unrelated tab needs its own proof, even with a shared cookie jar.
+    const unrelated = await context.newPage();
+    await unrelated.goto(env.site + "/welcome/account/link");
+    await field(unrelated, welcome.account.auth.input.email.title).waitFor();
+    assert.equal(await text(unrelated, welcome.account.migration.linkTitle).count(), 0);
+    await unrelated.close();
+
+    // Chrome keeps the test authenticator on its original tab. Reserve it
+    // for the temporary system browser and open Settings from the signed-in
+    // page so the browser carries the session without the test reading it.
+    await page.bringToFront();
+    const opened = context.waitForEvent("page");
+    await page.evaluate(() => { window.open("/profile/settings/security", "_blank"); });
+    const settings = await opened;
+    await button(settings, "Backup key").waitFor();
+    await page.bringToFront();
+    await checkNativePasskey(t, env, source, page, cdp);
+    await page.close();
+
+    await settings.bringToFront();
+    await settings.reload();
+    await clickAfterReturn(settings, "Backup key");
+    await field(settings, profile.settings.security.passkeys.rename.placeholder).waitFor();
+    await settings.goto(env.site + "/welcome/account/link");
+    await text(settings, welcome.account.migration.linkTitle).waitFor();
+    await linkAndCheckLesson(env, source, settings);
 });
 
 test("priority homework and lessons require a current grant even on a previously open tab", async t => {
