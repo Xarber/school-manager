@@ -561,8 +561,19 @@
     {
       "id": "UADS-GIT-027",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/OPERATIONS.md",
+        "docs/RELEASES.md"
+      ],
+      "proof": {
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "GitHub Actions and Expo development environment",
+        "method": "Compare revisions, branch triggers, destinations and testing permissions",
+        "scope": "Pushed testing only. Builds are manual with delivery disabled. The development alias and earlier scoped API, callback and existing source corrections are recorded separately. No release promotion."
+      }
     },
     {
       "id": "UADS-DOC-028",
@@ -641,8 +652,18 @@
     {
       "id": "UADS-GIT-034",
       "applicability": "conditional",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/TESTING.md"
+      ],
+      "proof": {
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "macOS, existing checkout and GitHub",
+        "method": "Inspect Git integrity, active pull requests, references, worktrees and ancestry",
+        "scope": "One active checkout. The requested overhaul branch matches testing. No disposable worktree, remote feature branch or open pull request. Verified all 20 references after moving Finder metadata out of the refs directory."
+      }
     },
     {
       "id": "UADS-DEV-035",
@@ -737,8 +758,20 @@
     {
       "id": "UADS-QA-042",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "config/performance-budgets.json",
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
+      ],
+      "proof": {
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Hosted Linux, Node 24, Python 3.12",
+        "method": "Source checks and changed business logic budgets",
+        "scope": "Coverage, lint, configuration, audits and isolated tests passed. The separate device frame budget remains failed under UADS-QA-104.",
+        "run": 52054250938
+      }
     },
     {
       "id": "UADS-SEC-043",
@@ -1149,15 +1182,15 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "app/scripts/ci/browser-app.test.js",
-        "app/scripts/ci/browser-classroom.test.js"
+        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
       ],
       "proof": {
-        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
-        "measuredAt": "2026-12-27T01:29:55Z",
-        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
-        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
-        "scope": "Subject, lesson and homework creation without signing in. Checked an offline reload, concurrent guest edits, deletion and recovery."
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Chrome 390 × 844 and 1280 × 790",
+        "method": "Offline guest on the staging and development hosts",
+        "scope": "Created a subject, deleted it and restored it across reloads. Created a lesson and homework then reopened the lesson without network access.",
+        "run": 52054476531
       }
     },
     {
@@ -1371,16 +1404,17 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
+        "docs/OPERATIONS.md",
         "docs/TESTING.md",
-        "app/public/service-worker.js",
-        "app/scripts/ci/browser-app.test.js"
+        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
       ],
       "proof": {
-        "revision": "d9777f55e7571004ad7f3a8b1a225b415428e911",
-        "measuredAt": "2026-12-27T01:13:22Z",
-        "platform": "Chrome 159 on macOS, local HTTPS and development host",
-        "method": "Tested the initial visit and cached navigation on the served worker and repeated the isolated browser suite.",
-        "scope": "187 cached files, 19 worker requests across four binary groups and essentials. Reloaded sign-in and all seven previews offline. No 429 during the cold check. No authenticated path or query stored."
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Chrome desktop and phone layouts at 1280 × 790 and 390 × 844",
+        "method": "Isolated installation and offline review of the staged export and development alias",
+        "scope": "No API or authentication paths in the shell. 19 worker requests cached 187 public resources. Offline navigation, the gallery and recovery after an offline refresh succeeded.",
+        "run": 52054476531
       }
     },
     {
@@ -1426,16 +1460,15 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "app/assets/images/screenshots.json",
-        "https://github.com/Xarber/school-manager/actions/runs/52038069073"
+        "https://github.com/Xarber/school-manager/actions/runs/52054485670"
       ],
       "proof": {
-        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
-        "measuredAt": "2026-12-27T01:36:27Z",
-        "platform": "Hosted Linux Xvfb, WebKitGTK and Tauri 2.10.2",
-        "method": "Compiled the desktop client and exercised its browser handoff under isolation. Verified the screenshot archive and all 28 imports.",
-        "scope": "Both navigation tests passed. Rejected a foreign provider, opened a permitted test URL in Chrome and prepared the QR reader. Reviewed English and Italian light and dark captures for seven sample screens.",
-        "run": 52038069073
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Hosted Linux, Xvfb and WebKitGTK",
+        "method": "Two Rust checks, the isolated Tauri route and a browser handoff",
+        "scope": "Both tests, the approved browser handoff and 28 preview images passed on Linux. No macOS or Windows runtime claim.",
+        "run": 52054485670
       }
     },
     {
@@ -1445,16 +1478,15 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/52037825342"
+        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
       ],
       "proof": {
-        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
-        "measuredAt": "2026-12-27T01:29:55Z",
-        "platform": "Hosted Linux runners on Node 24",
-        "method": "Verified the two archive digests and changed logic reports against b92291c.",
-        "scope": "Client 90.54% lines and 85.72% branches. API 89.53% lines and 80% branches. Components are exercised separately.",
-        "run": 52037825342
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Hosted Linux, Node 24",
+        "method": "Check both coverage report digests and changed code against the configured base",
+        "scope": "278 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
+        "run": 52054250938
       }
     },
     {
@@ -1463,15 +1495,16 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "app/scripts/ci/browser-quality.js",
-        "config/performance-budgets.json"
+        "config/performance-budgets.json",
+        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
       ],
       "proof": {
-        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
-        "measuredAt": "2026-12-27T01:29:55Z",
-        "platform": "Chrome 159 on macOS over isolated HTTPS",
-        "method": "Measured Web Vitals and compressed startup scripts with browser-quality.js.",
-        "scope": "One mobile lab sample gave LCP 464 ms, INP 24 ms, CLS 0 and 1,155,457 compressed bytes. No field measurements."
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "Hosted Linux Chrome, mobile onboarding",
+        "method": "Measure the browser startup on the exported website",
+        "scope": "LCP 732 ms, INP 48 ms, CLS 0.0024, gzip startup JavaScript 1,172,733 bytes and 19 worker requests in the controlled run.",
+        "run": 52054476531
       }
     },
     {
@@ -1572,17 +1605,17 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:13:33Z",
-        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
-        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51907544750,
-        "scope": "All three jobs completed on the testing branch without a publishing or full-build job."
+        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
+        "measuredAt": "2026-12-27T04:25:59Z",
+        "platform": "GitHub Actions, testing",
+        "method": "Validate source checks on a normal push",
+        "scope": "All three jobs passed, including repository checks, app and server audits, source checks and changed-code measurements. No full builds or publications ran automatically.",
+        "run": 52054250938
       }
     },
     {
