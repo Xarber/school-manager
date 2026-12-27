@@ -10,12 +10,15 @@ final class IconUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.xarber.schoolmanager")
         XCTAssertNotEqual(app.state, .notRunning, "The preview stopped after saving its images")
         app.activate()
-        let draft = app.textViews["Messaggio"].firstMatch
+        XCTAssertTrue(app.staticTexts["Draft probe"].waitForExistence(timeout: 20), "Missing keyboard check")
+        let draft = app.descendants(matching: .any)["chat-draft"].firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 20), "Missing message composer")
+        XCTAssertEqual(draft.label, "Messaggio")
         draft.tap()
         XCTAssertTrue(app.staticTexts["Keyboard open"].waitForExistence(timeout: 20))
         draft.typeText("2048")
         XCTAssertTrue(app.staticTexts["Draft ready"].waitForExistence(timeout: 10))
+        XCTAssertEqual(draft.label, "Messaggio")
         let send = app.buttons["Invia"].firstMatch
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists && send.isHittable)

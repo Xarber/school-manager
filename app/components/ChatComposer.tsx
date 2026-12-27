@@ -30,11 +30,14 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
     const size = fitsContent ? { minHeight: minimum, maxHeight: maximum, fieldSizing: "content" }
         : { height: value ? Math.min(maximum, Math.max(minimum, content)) : minimum };
     const label = i18n.t("chat.message");
+    // On iOS an empty multiline input appends its placeholder to the
+    // accessible name. Supply the same name once the placeholder is gone.
+    const name = Platform.OS === "ios" && !value ? undefined : label;
     const disabled = loading || !value.trim();
 
     return (
         <View style={[styles.bar, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineStyle: "solid", outlineWidth: 2 }]}>
-            <TextInput multiline placeholder={label} accessibilityLabel={label} placeholderTextColor={muted}
+            <TextInput testID="chat-draft" multiline placeholder={label} accessibilityLabel={name} placeholderTextColor={muted}
                 value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
                 onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                 onContentSizeChange={fitsContent ? undefined : event => setContent(event.nativeEvent.contentSize.height + (web ? 24 : 0))}
