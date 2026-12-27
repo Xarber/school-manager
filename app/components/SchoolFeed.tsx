@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactElement, RefObject, useCallback, useRef, useState } from "react";
-import { AppState, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import type { ChatMessage } from "@/data/chat";
+import { useVisibleMedia } from "./ChatAttachments";
+import { ChatMessage, messageKey } from "@/data/chat";
 import { addressedDraft } from "@/data/schoolPost";
 import { useChatColors } from "./ChatIdentity";
 import { keyboardDismissMode } from "./ChatViewport";
@@ -21,6 +22,10 @@ type Props = {
     onChange: (value: string) => void;
     publish: () => Promise<boolean | undefined>;
     remove: (item: ChatMessage) => void;
+    tools?: ReactElement;
+    tray?: ReactElement;
+    attached?: boolean;
+    disabled?: boolean;
     more?: ReactElement;
     busy: boolean;
     blocked: boolean;
@@ -48,12 +53,21 @@ export default function SchoolFeed(props: Props) {
 // Keep the clock and account outside the list. The isolated device check
 // can exercise the same reply action without loading a real school.
 export function SchoolTimeline({
-    list, posts, draft, onChange, publish, remove, more, busy, blocked, failed, author, now,
+    list, posts, draft, onChange, publish, remove, more, busy, blocked, failed, author, now, tools, tray, attached, disabled,
 }: Props & { author?: string; now: number }) {
     const editor = useRef<ComponentRef<typeof TextInput>>(null);
     const [full, setFull] = useState(false);
     const [availableHeight, setAvailableHeight] = useState<number>();
-    const { muted } = useChatColors();
+    const { muted, theme, field } = useChatColors();
+    const { visible, changed } = useVisibleMedia();
+    const [filter, setFilter] = useState("all");
+    const filters = ["all"];
+    if (posts.some(post => post.announcement)) filters.push("notices");
+    if (posts.some(post => post.event)) filters.push("events");
+    const selected = filters.includes(filter) ? filter : "all";
+    const shown = selected === "all" ? posts
+        : posts.filter(post => selected === "events" ? post.event : post.announcement);
+    if (selected === "events") shown.sort((a, b) => Date.parse(a.event!.date) - Date.parse(b.event!.date));
 
     const change = (value: string) => {
         setFull(false);
@@ -68,17 +82,35 @@ export function SchoolTimeline({
     };
 
     return (
-        <FlatList ref={list} data={posts} keyExtractor={post => post.id} style={styles.list}
+        <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
+            onViewableItemsChanged={changed} extraData={visible}
             onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)}
             keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
             ListHeaderComponent={blocked ? undefined : (
                 <View>
                     <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
-                        busy={busy} onPost={async () => { if (await publish()) editor.current?.blur(); }} />
+                        busy={busy} tools={tools} tray={tray} attached={attached} disabled={disabled}
+                        onPost={async () => {
+                            if (await publish()) { setFilter("all"); editor.current?.blur(); }
+                        }} />
+                    {filters.length > 1 && (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+                            {filters.map(key => (
+                                <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === selected }}
+                                    onPress={() => setFilter(key)} style={({ pressed }) => [styles.filter, {
+                                        backgroundColor: key === selected || pressed ? field : "transparent",
+                                    }]}>
+                                    <Text style={{ color: key === selected ? theme.link : muted, fontWeight: "600" }}>
+                                        {i18n.t("media." + key)}
+                                    </Text>
+                                </Pressable>
+                            ))}
+                        </ScrollView>
+                    )}
                     {full && <Note alert>{i18n.t("schoolPost.full")}</Note>}
                 </View>
             )}
-            renderItem={({ item }) => <SchoolPost item={item} now={now} busy={busy}
+            renderItem={({ item }) => <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
                 mention={mention} remove={() => remove(item)} />}
             ListEmptyComponent={failed || blocked ? undefined : (
                 <View style={styles.empty}>
@@ -86,11 +118,13 @@ export function SchoolTimeline({
                     <Text style={{ color: muted, fontSize: 16, textAlign: "center" }}>{i18n.t("schoolPost.empty")}</Text>
                 </View>
             )}
-            ListFooterComponent={more} />
+            ListFooterComponent={selected === "events" ? undefined : more} />
     );
 }
 
 const styles = StyleSheet.create({
+    filters: { paddingHorizontal: 13, paddingTop: 7, gap: 3 },
+    filter: { minHeight: 44, paddingHorizontal: 15, justifyContent: "center", borderRadius: 22 },
     list: { flex: 1, minHeight: 0 },
     empty: { gap: 12, margin: 32, alignItems: "center" },
 });

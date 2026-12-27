@@ -7,6 +7,7 @@ import i18n from "@/constants/i18n";
 import { ChatMessage, grouped, sameDay } from "@/data/chat";
 import { addDays } from "@/utils/schoolDates";
 import { Avatar, useChatColors } from "./ChatIdentity";
+import ChatAttachments from "./ChatAttachments";
 import { ConfirmAction } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("chat." + key);
@@ -26,15 +27,17 @@ type Props = {
     group: boolean;
     remove: () => void;
     busy: boolean;
+    visible?: boolean;
 };
 
 // Use chronological neighbours here so the inverted live list and
 // the read-only, oldest-first sample render the same groups.
-export function Bubble({ item, older, newer, group, remove, busy }: Props) {
+export function Bubble({ item, older, newer, group, remove, busy, visible = true }: Props) {
     const { theme, field, muted } = useChatColors();
     const [expanded, setExpanded] = useState(false);
     const first = !grouped(item, older);
     const last = !grouped(item, newer);
+    const attached = !!item.media?.length && !item.removed;
     const incoming = !item.mine;
     const outgoing = item.mine && !item.removed;
     const author = incoming && !item.removed && group && item.username;
@@ -56,15 +59,16 @@ export function Bubble({ item, older, newer, group, remove, busy }: Props) {
                         {last && author && <Avatar title={author} size={28} />}
                     </View>
                 )}
-                <View style={[styles.bubble, corners, { backgroundColor: outgoing ? theme.primary : field }]}>
+                <View style={[styles.bubble, corners, attached && styles.album, { backgroundColor: outgoing ? theme.primary : field }]}>
                     {first && author && (
                         <Text numberOfLines={1} style={[styles.author, { color: theme.link }]}>@{author}</Text>
                     )}
-                    <View style={[styles.body, !last && styles.continued]}>
-                        <Text selectable style={[styles.message, { color: item.removed ? muted : color, flexShrink: last ? 0 : 1 },
+                    {attached && <ChatAttachments item={item} visible={visible} />}
+                    <View style={[styles.body, attached && !item.text && { justifyContent: "flex-end" }, !last && styles.continued]}>
+                        {(!!item.text || !!item.removed) && <Text selectable style={[styles.message, { color: item.removed ? muted : color, flexShrink: last ? 0 : 1 },
                             item.removed && styles.removed]}>
                             {item.removed ? t("removed") : item.text}
-                        </Text>
+                        </Text>}
                         {item.canRemove ? (
                             <Pressable accessibilityRole="button" onPress={toggle}
                                 accessibilityLabel={t("options") + " · " + time} aria-expanded={expanded}
@@ -90,6 +94,7 @@ const styles = StyleSheet.create({
     day: { fontWeight: "600", textAlign: "center", fontSize: 13, marginTop: 16, marginBottom: 5 },
     line: { flexDirection: "row", alignItems: "flex-end" },
     gutter: { width: 35, paddingBottom: 1 },
+    album: { width: "85%", maxWidth: 360, paddingHorizontal: 8, paddingTop: 2 },
     bubble: { maxWidth: "86%", flexShrink: 1, minWidth: 0, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 19 },
     author: { fontSize: 13, fontWeight: "700", marginBottom: 2 },
     body: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: 9, rowGap: 2 },

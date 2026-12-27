@@ -5,12 +5,16 @@ import { useFocusEffect } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
-import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, readMessages, ThreadState } from "@/data/chat";
+import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, messageKey, readMessages, Sharing, ThreadState } from "@/data/chat";
+import type { SchoolEvent } from "@/data/school";
+import { publicationBody, updateTimeline } from "@/data/chatMedia";
 import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
 import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
+import { LoadMedia, MediaContext, useVisibleMedia } from "./ChatAttachments";
+import { useMediaComposer } from "./MediaComposer";
 import ChatViewport, { keyboardDismissMode } from "./ChatViewport";
 import SchoolFeed from "./SchoolFeed";
 import { Bubble } from "./MessageBubble";
@@ -29,6 +33,9 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     const { kind, target, title } = conversation;
     const feed = kind === "school";
     const api = useSchoolApi();
+    const download = useSchoolApi("xcenter", "binary");
+    const { visible, changed } = useVisibleMedia();
+    const [sharing, setSharing] = useState<Sharing>();
     const { busy, run, error, clear } = useSchoolAction();
     const { muted } = useChatColors();
     const reduced = useReducedMotion();
@@ -42,9 +49,14 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     const refresh = useRef<() => void>(() => {});
     const generation = useRef(0);
     const latest = messages[0];
+    const media = useMediaComposer(sharing, feed, busy, state?.attachments, attachments => {
+        clear();
+        update({ draftId: undefined, attachments });
+    });
+    const { reset: resetMedia, stop: stopRecording } = media;
 
     useEffect(() => {
-        if (latest && AppState.currentState === "active") update(activityFor(latest));
+        if (latest?.createdAt && AppState.currentState === "active") update(activityFor(latest));
     }, [latest, update]);
 
     const resetAccess = useCallback(() => {
@@ -52,9 +64,21 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         setMessages([]);
         setCursor(undefined);
         setBlocked(true);
+        setSharing(undefined);
+        void stopRecording(false);
+        resetMedia();
         setFailure(t("unavailable"));
         update(null);
-    }, [update]);
+    }, [update, resetMedia, stopRecording]);
+
+    const loadMedia = useCallback<LoadMedia>(async (id, event, index, signal) => {
+        try {
+            return await download<ArrayBuffer>("chat/attachment", { kind, target, id, index, event }, signal);
+        } catch (cause) {
+            if (!signal.aborted && cause instanceof ApiError && [401, 403].includes(cause.status)) resetAccess();
+            throw cause;
+        }
+    }, [download, kind, target, resetAccess]);
 
     useFocusEffect(useCallback(() => {
         const handler = BackHandler.addEventListener("hardwareBackPress", () => { back(); return true; });
@@ -68,6 +92,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         let denied = false;
         let scan: string | undefined;
         let complete = false;
+        let calendarRead = 0;
         const read = async (explicit = false) => {
             if (pending || denied || signal.aborted) return;
             const request = generation.current;
@@ -76,11 +101,30 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                 // A background tick costs one page, even in a long thread.
                 // Don't assume records arrive in chronological order.
                 const start = explicit ? undefined : scan;
-                const page = await readMessages(after => api<MessagePage>("chat/messages",
-                    { kind, target, cursor: after }, signal), start, explicit ? 3 : 1);
+                let events: ChatMessage[] | undefined;
+                let permissions: Sharing | undefined;
+                const page = await readMessages(async after => {
+                    const includeEvents = feed && !after && (explicit || Date.now() - calendarRead >= 60_000);
+                    const batch = await api<MessagePage>("chat/messages", { kind, target, cursor: after, includeEvents }, signal);
+                    permissions = batch.sharing;
+                    if (includeEvents) {
+                        events = batch.events;
+                        // A previous deployment has the calendar but no rich posts.
+                        if (!permissions && !events) {
+                            const result = await api<{ data: SchoolEvent[] }>("schools/events", { schoolId: target }, signal);
+                            events = result.data.map(item => ({
+                                id: item.id, revision: item._revision, createdAt: 0, mine: false, canRemove: false,
+                                event: { title: item.title, date: item.date, location: item.location }, text: item.description,
+                            }));
+                        }
+                    }
+                    return batch;
+                }, start, explicit ? 3 : 1);
                 if (signal.aborted || generation.current !== request) return;
                 scan = page.cursor;
-                setMessages(previous => mergeMessages(previous, page.messages));
+                if (events) calendarRead = Date.now();
+                setSharing(permissions);
+                setMessages(previous => updateTimeline(previous, page.messages, events));
                 // Once we have covered the history, subsequent polling
                 // passes need no extra action at the top of the list.
                 if (!page.cursor) complete = true;
@@ -112,9 +156,14 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
             clearInterval(timer);
             listener.remove();
         };
-    }, [api, kind, target, resetAccess]));
+    }, [api, kind, target, feed, resetAccess]));
 
     const report = (cause: ApiError) => {
+        if (cause.code === "MEDIA_TYPE") return i18n.t("media.invalid");
+        if (cause.code === "MEDIA_SIZE" || cause.status === 413) return i18n.t("media.size");
+        if (cause.code === "UPLOADS_DISABLED") return i18n.t("media.unavailable");
+        if (cause.status === 429) return i18n.t("media.wait");
+        if (cause.status === 409) { refresh.current(); return i18n.t("media.conflict"); }
         if (![401, 403, 404].includes(cause.status)) return;
         resetAccess();
         return t("unavailable");
@@ -128,18 +177,31 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     }, report);
     const send = () => run(async () => {
         const request = generation.current;
-        if (!draft.trim() || blocked || loading) return;
+        if (!media.ready || (!draft.trim() && !media.hasContent) || blocked || loading) return;
         const id = state?.draftId || randomUUID();
         update({ draftId: id });
-        const result = await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id });
+        const rich = media.type !== "message" || media.files.length > 0;
+        const result = rich
+            ? await api<{ message: ChatMessage }>("chat/publish",
+                publicationBody(conversation, id, draft, media.type, media.files, media.event))
+            : await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id });
         if (generation.current !== request) return;
+        if (result.message.event) generation.current++;
+        resetMedia();
         setMessages(current => mergeMessages(current, [result.message]));
-        update({ draft: "", draftId: undefined, lastMessage: result.message.createdAt }, id);
+        update({ draft: "", draftId: undefined, attachments: undefined, lastMessage: result.message.createdAt }, id);
         list.current?.scrollToOffset({ offset: 0, animated: !reduced });
         return true;
     }, report);
     const remove = (item: ChatMessage) => run(async () => {
         const request = generation.current;
+        if (item.event) {
+            await api("schools/event", { schoolId: target, id: item.id, revision: item.revision, remove: true });
+            if (generation.current !== request) return;
+            generation.current++;
+            setMessages(current => current.filter(entry => messageKey(entry) !== messageKey(item)));
+            return;
+        }
         const result = await api<{ message: ChatMessage }>("chat/remove", { kind, target, id: item.id, revision: item.revision });
         if (generation.current !== request) return;
         setMessages(current => mergeMessages(current, [result.message]));
@@ -150,35 +212,45 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         onPress={previousPage} busy={busy} /> : undefined;
 
     return (
-        <ChatViewport>
-            <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
-                clear();
-                refresh.current();
-            }} />
-            <View style={[styles.content, feed && styles.feed]}>
-                {!!(failure || error) && <Note alert>{failure || error}</Note>}
-                {loading ? <View style={styles.center}><Loading /></View> : feed ? (
-                    <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
-                        remove={remove} more={more} busy={busy} blocked={blocked} failed={!!failure} />
-                ) : (
-                    <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
-                        style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
-                        contentContainerStyle={messages.length ? styles.history : styles.center}
-                        ListEmptyComponent={failure ? undefined : (
-                            <View style={styles.empty}>
-                                <Avatar title={title} kind={kind} size={60} />
-                                <Text style={{ color: muted, textAlign: "center", fontSize: 16 }}>{t("empty")}</Text>
-                            </View>
-                        )}
-                        renderItem={({ item, index }) => (
-                            <Bubble item={item} group={kind !== "direct"} remove={() => remove(item)} busy={busy}
-                                older={messages[index + 1]} newer={messages[index - 1]} />
-                        )}
-                        ListFooterComponent={more} />
-                )}
-                {!feed && !blocked && <ChatComposer value={draft} loading={loading} busy={busy} onSend={send} onChange={change} />}
-            </View>
-        </ChatViewport>
+        <MediaContext.Provider value={loadMedia}>
+            <ChatViewport>
+                <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
+                    clear();
+                    refresh.current();
+                }} />
+                <View style={[styles.content, feed && styles.feed]}>
+                    {!!(failure || error) && <Note alert>{failure || error}</Note>}
+                    {loading ? <View style={styles.center}><Loading /></View> : feed ? (
+                        <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
+                            tools={media.button} tray={media.tray} attached={media.hasContent} disabled={!media.ready}
+                            remove={remove} more={more} busy={busy} blocked={blocked} failed={!!failure} />
+                    ) : (
+                        <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
+                            onViewableItemsChanged={changed} extraData={visible}
+                            style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
+                            contentContainerStyle={messages.length ? styles.history : styles.center}
+                            ListEmptyComponent={failure ? undefined : (
+                                <View style={styles.empty}>
+                                    <Avatar title={title} kind={kind} size={60} />
+                                    <Text style={{ color: muted, textAlign: "center", fontSize: 16 }}>{t("empty")}</Text>
+                                </View>
+                            )}
+                            renderItem={({ item, index }) => (
+                                <Bubble item={item} visible={visible.has(item.id)} group={kind !== "direct"} remove={() => remove(item)} busy={busy}
+                                    older={messages[index + 1]} newer={messages[index - 1]} />
+                            )}
+                            ListFooterComponent={more} />
+                    )}
+                    {!feed && !blocked && (
+                        <>
+                            {media.tray}
+                            <ChatComposer value={draft} loading={loading || !media.ready} busy={busy} onSend={send}
+                                onChange={change} tools={media.button} attached={media.hasContent} />
+                        </>
+                    )}
+                </View>
+            </ChatViewport>
+        </MediaContext.Provider>
     );
 }
 

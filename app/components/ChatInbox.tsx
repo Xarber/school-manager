@@ -27,7 +27,9 @@ type RowProps = {
 function ConversationRow({ item, state, active, open }: RowProps) {
     const { theme, field, line, muted } = useChatColors();
     const reduced = useReducedMotion();
-    const draft = !item.unavailable && Array.from(state?.draft.trim() ?? "").slice(0, 100).join("");
+    const media = state?.attachments;
+    const excerpt = state?.draft.trim() || media?.title || (media?.files.length ? i18n.t("media.file") : "");
+    const draft = !item.unavailable && Array.from(excerpt ?? "").slice(0, 100).join("");
     const subtitle = item.unavailable ? t("notLinked") : t(item.kind);
     const preview = !item.unavailable && state?.preview;
     const prefix = preview && !preview.removed && (preview.mine ? t("you")
@@ -53,7 +55,8 @@ function ConversationRow({ item, state, active, open }: RowProps) {
                         {draft}
                     </> : preview ? <>
                         {prefix ? <Text style={{ fontWeight: "600" }}>{prefix} · </Text> : null}
-                        {preview.removed ? t("removed") : preview.text}
+                        {preview.removed ? t("removed") : preview.text || i18n.t("media." +
+                            (["audio", "video", "image"].includes(preview.mediaKind ?? "") ? preview.mediaKind : "file"))}
                     </> : subtitle}
                 </Text>
             </View>

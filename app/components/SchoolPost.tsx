@@ -8,6 +8,7 @@ import i18n from "@/constants/i18n";
 import type { ChatMessage } from "@/data/chat";
 import { postExcerpt, postTime } from "@/data/schoolPost";
 import { Avatar, ChatControl, useChatColors } from "./ChatIdentity";
+import ChatAttachments from "./ChatAttachments";
 import { Action, ConfirmAction, Row } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("schoolPost." + key);
@@ -28,24 +29,50 @@ function WebPostTime({ date, short, full }: { date: Date; short: string; full: s
 
 type Props = {
     item: ChatMessage;
+    visible?: boolean;
     now: number;
     busy: boolean;
     mention: (username: string) => void;
     remove: () => void;
 };
 
-export default function SchoolPost({ item, now, busy, mention, remove }: Props) {
+function EventDetails({ event }: { event: NonNullable<ChatMessage["event"]> }) {
+    const { theme, field, muted, surface } = useChatColors();
+    const date = new Date(event.date);
+    const when = date.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" });
+    return (
+        <View style={[styles.event, { backgroundColor: field }]}>
+            <View aria-hidden accessible={false} style={[styles.calendar, { backgroundColor: surface }]}>
+                <Text style={{ color: theme.link, fontSize: 13, fontWeight: "700" }}>
+                    {date.toLocaleDateString(i18n.locale, { month: "short" }).toLocaleUpperCase(i18n.locale)}
+                </Text>
+                <Text style={{ color: theme.text, fontSize: 23, fontWeight: "600" }}>{date.getDate()}</Text>
+            </View>
+            <View style={styles.content}>
+                <Text accessibilityRole="header" style={[styles.author, { color: theme.text }]}>{event.title}</Text>
+                <Text style={{ color: muted, marginTop: 4 }}>{when}</Text>
+                {!!event.location && <Text style={{ color: muted, marginTop: 3 }}>{event.location}</Text>}
+            </View>
+        </View>
+    );
+}
+
+export default function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props) {
     const { theme, field, muted, line } = useChatColors();
     const [expanded, setExpanded] = useState(false);
     const [options, setOptions] = useState(false);
     const [copied, setCopied] = useState<boolean>();
     const username = item.username?.replace(/^@/, "");
-    const author = username ? "@" + username : t("member");
+    const author = username ? "@" + username : item.event ? i18n.t("media.calendar") : t("member");
     const text = item.text || "";
     const excerpt = postExcerpt(text);
     const time = postTime(item.createdAt, now, i18n.locale, t("now"));
     const published = new Date(item.createdAt);
     const date = published.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" });
+
+    const details = item.event;
+    const copy = details ? [details.title, new Date(details.date).toLocaleString(i18n.locale),
+        details.location, text].filter(Boolean).join("\n") : text;
 
     if (item.removed) {
         return (
@@ -59,26 +86,36 @@ export default function SchoolPost({ item, now, busy, mention, remove }: Props) 
     return (
         <View role={Platform.OS === "web" ? "article" : undefined} style={[styles.post, { borderBottomColor: line }]}>
             <View style={styles.row}>
-                <Avatar title={username || ""} size={42} />
+                <Avatar title={username || ""} kind={details || item.announcement ? "school" : "direct"} size={42} />
                 <View style={styles.content}>
                     <View style={styles.heading}>
                         <Text numberOfLines={1} style={[styles.author, { color: theme.text }]}>{author}</Text>
                         {item.mine && <Text style={{ color: muted }}>{i18n.t("chat.you")}</Text>}
-                        <Text style={[styles.time, { color: muted }]} accessibilityLabel={Platform.OS === "web" ? undefined : date}>
+                        {!!item.createdAt && <Text style={[styles.time, { color: muted }]} accessibilityLabel={Platform.OS === "web" ? undefined : date}>
                             {Platform.OS === "web" ? <WebPostTime date={published} short={time} full={date} /> : "· " + time}
-                        </Text>
-                        <View style={styles.menu}>
+                        </Text>}
+                        {(!!copy || item.canRemove) && <View style={styles.menu}>
                             <ChatControl icon="ellipsis-horizontal" label={t("options") + " · " + author}
                                 expanded={options} onPress={() => { setOptions(!options); setCopied(undefined); }} />
-                        </View>
+                        </View>}
                     </View>
-                    <Text selectable style={[styles.body, { color: theme.text }]}>{expanded ? text : excerpt}</Text>
+                    {item.announcement && (
+                        <View style={styles.notice}>
+                            <Ionicons aria-hidden accessible={false} name="megaphone" color={theme.link} size={16} />
+                            <Text style={{ color: theme.link, fontSize: 14, fontWeight: "600", flexShrink: 1 }}>
+                                {i18n.t("media.announcement")}
+                            </Text>
+                        </View>
+                    )}
+                    {details && <EventDetails event={details} />}
+                    {!!text && <Text selectable style={[styles.body, { color: theme.text }]}>{expanded ? text : excerpt}</Text>}
                     {excerpt !== text && (
                         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
                             style={styles.more} onPress={() => setExpanded(!expanded)}>
                             <Text style={{ color: theme.link, fontWeight: "600" }}>{t(expanded ? "less" : "more")}</Text>
                         </Pressable>
                     )}
+                    {!!item.media?.length && <ChatAttachments item={item} visible={visible} />}
                     {username && !item.mine && (
                         <Pressable accessibilityRole="button" accessibilityLabel={t("reply") + " · " + author}
                             accessibilityHint={t("replyHint")} disabled={busy}
@@ -92,12 +129,12 @@ export default function SchoolPost({ item, now, busy, mention, remove }: Props) 
             </View>
             {options && (
                 <Animated.View entering={appear} style={[styles.actions, { backgroundColor: field }]}>
-                    <Text style={{ color: muted, fontSize: 14 }}>{author} · {date}</Text>
+                    <Text style={{ color: muted, fontSize: 14 }}>{author}{item.createdAt ? " · " + date : ""}</Text>
                     <Row>
-                        <Action label={t("copy")} icon="copy-outline" onPress={async () => {
-                            setCopied(await Clipboard.setStringAsync(text).catch(() => false));
-                        }} />
-                        {item.canRemove && <ConfirmAction label={t("remove")} prompt={t("confirm")}
+                        {!!copy && <Action label={t("copy")} icon="copy-outline" onPress={async () => {
+                            setCopied(await Clipboard.setStringAsync(copy).catch(() => false));
+                        }} />}
+                        {item.canRemove && <ConfirmAction label={t("remove")} prompt={details ? i18n.t("media.removeEvent") : t("confirm")}
                             danger disabled={busy} icon="trash-outline" onPress={remove} />}
                     </Row>
                     {copied !== undefined && (
@@ -113,6 +150,9 @@ export default function SchoolPost({ item, now, busy, mention, remove }: Props) 
 
 const styles = StyleSheet.create({
     post: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 15, borderBottomWidth: StyleSheet.hairlineWidth },
+    event: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 8, padding: 12, borderRadius: 16 },
+    calendar: { minWidth: 51, padding: 6, alignItems: "center", borderRadius: 11 },
+    notice: { flexDirection: "row", alignItems: "center", gap: 7, marginVertical: 5 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
     content: { flex: 1, minWidth: 0 },
     heading: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 25 },

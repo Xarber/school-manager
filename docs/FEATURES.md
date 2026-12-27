@@ -18,7 +18,9 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 **Profile → Schools → School feed**
 
-Verify your school email and enter or scan the office code. If the scanner can’t load, retry or type the code under the QR. Check the code before choosing **Join**. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Open the school’s other tabs for events, documents and forms.
+Verify your school email and enter or scan the office code. If the scanner can’t load, retry or type the code under the QR. Check the code before choosing **Join**. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Use **Events** for the schedule or **Announcements** for official notices. Filters appear when those posts exist. School officers who have joined can open **+** and choose **Announcement** or **Event**. Events share one record with the calendar, including changes to the time or location. Removing an event takes it off both screens.
+
+Tap **+** to add photos, videos or files when sharing is enabled. Choose several photos at once to make an album. You can describe individual images for screen readers. Swipe between items or use the arrows. Tap a photo to see the full frame. Video and audio load on request. The school’s documents section still holds official forms.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-feed-webMobile-dark-en.png" />
@@ -35,6 +37,8 @@ Verify your school email and enter or scan the office code. If the scanner can�
 **Profile → Messages**
 
 Choose a class or import X-Center ID friends for a direct conversation. Switch rooms and return to your draft while Messages stays open. Send or save it elsewhere before closing the page. Teachers can moderate their class chats.
+
+Use **+** for photos, video, documents or a voice message. Record for up to two minutes. Stop to review, then choose Send or discard the recording. Backgrounding the app ends an active recording. Draft attachments stay in memory while switching rooms. Leaving Messages discards temporary files. File sharing needs an online account and access to that conversation. The offline planner stays local.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-chat-webMobile-dark-en.png" />

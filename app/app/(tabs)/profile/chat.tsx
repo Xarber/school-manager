@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Action, Note, Page, QueryStatus } from "@/components/SchoolControls";
 import { useChatColors } from "@/components/ChatIdentity";
 import ChatInbox from "@/components/ChatInbox";
+import { retainDrafts } from "@/data/chatMedia";
 import ChatRoom from "@/components/ChatRoom";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
@@ -33,6 +34,12 @@ function Chats({ schoolId, classId }: Target) {
     const { left, right, top } = useSafeAreaInsets();
     const { muted, line, surface } = useChatColors();
     const [activity, setActivity] = useState(() => new Map<string, ThreadState>());
+    const retained = useRef(new Set<() => void>());
+    useEffect(() => {
+        retained.current = retainDrafts(retained.current, activity.values());
+    }, [activity]);
+    useEffect(() => () => { retained.current = retainDrafts(retained.current, []); }, []);
+
     const classIds = recordIds(user.classes);
     const requested = fromDirectory && classId ? classIds.filter(id => id === classId) : classIds;
     const classes = useLinkedRecords(DataManager.classData, "classid", fromDirectory && schoolId ? [] : requested);

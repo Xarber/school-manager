@@ -991,3 +991,11 @@ For UADS review, this verifies the four-format testing matrix, packaged tour and
 ### Conversation publishing API, 27 December 2026
 
 All 100 API tests and server ESLint passed on the first implementation. Seven new cases exercise the Express router and isolated service files. They cover ordered media and descriptions, byte retrieval, changed friendship and membership, official role enforcement, calendar edits and removal, lost publication receipts, interrupted cleanup, hidden partial uploads and invalid formats. Header fixtures test classification only. Playback and device permission behavior require separate runtime tests.
+
+### Conversation media and events, 27 December 2026
+
+Compared with `90dcd57`, the isolated API suite (101 tests) covered 90.43% of changed executable lines and 85.45% of branches. The app suite (289 tests) covered 100% and 85.29% of the instrumented changes in data and utility modules. These are logic metrics, excluding React layouts. The server revision was `e16feb5`. TypeScript and targeted lint also passed. The test container stores files in memory. An authenticated read verified the live X-Center ID service file interface without creating records or inspecting anyone’s content.
+
+Exercise the album with a teacher and a student in the isolated browser lab. Check an interrupted receipt, school membership, ordering, captions, full-screen images, event edits, removal, a generated silent video, an original file download and a synthetic voice draft. Also check mobile selection, real camera and microphone permission denial, app suspension, gallery paging, file export and playback on the actual operating systems. Browser media automation cannot establish physical microphone or speaker behavior.
+
+Use new standalone builds for these checks. The photo, audio and video modules add native code. Do not send this update over the air to earlier development builds, including build 155.

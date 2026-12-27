@@ -1,5 +1,13 @@
+import type { MediaDraft } from "./chatMedia";
+
 export type Conversation = { kind: "direct" | "class" | "school"; target: string; title: string };
+export type ChatMedia = { name: string; mimetype: string; size: number; alt: string; sha256: string };
+export type Sharing = { maxFiles: number; maxBytes: number; canPublish: boolean };
+export type EventDetails = { title: string; date: string; location: string };
 export type ChatMessage = {
+    announcement?: boolean;
+    event?: EventDetails;
+    media?: ChatMedia[];
     id: string;
     revision: number;
     username?: string;
@@ -10,21 +18,25 @@ export type ChatMessage = {
     canRemove: boolean;
 };
 
+export function messageKey(item: ChatMessage) {
+    return item.event ? "event:" + item.id : item.id;
+}
+
 export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
-    const byId = new Map(current.map(item => [item.id, item]));
+    const byId = new Map(current.map(item => [messageKey(item), item]));
     for (const item of incoming) {
-        const previous = byId.get(item.id);
+        const previous = byId.get(messageKey(item));
         // An older page can arrive after a moderator removed a message.
         if (!previous || previous.revision < item.revision || previous.revision === item.revision && !previous.removed) {
-            byId.set(item.id, item);
+            byId.set(messageKey(item), item);
         }
     }
     return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
 }
 
-export type MessagePage = { messages: ChatMessage[]; nextCursor?: string | null };
-type Preview = Pick<ChatMessage, "id" | "revision" | "mine" | "text" | "username" | "removed">;
-export type ThreadState = { draft: string; draftId?: string; lastMessage?: number; preview?: Preview };
+export type MessagePage = { messages: ChatMessage[]; nextCursor?: string | null; sharing?: Sharing; events?: ChatMessage[] };
+type Preview = Pick<ChatMessage, "id" | "revision" | "mine" | "text" | "username" | "removed"> & { mediaKind?: string };
+export type ThreadState = { draft: string; draftId?: string; attachments?: MediaDraft; lastMessage?: number; preview?: Preview };
 export type InboxEntry = Conversation & { unavailable?: boolean };
 
 export function threadKey(room: InboxEntry) {
@@ -38,7 +50,8 @@ export function activityFor(message: ChatMessage) {
     const preview: Preview = { id, revision, mine, removed };
     if (!removed) {
         preview.username = message.username;
-        preview.text = Array.from(message.text?.replace(/\s+/gu, " ").trim() ?? "").slice(0, 100).join("");
+        preview.text = Array.from((message.event?.title || message.text || "").replace(/\s+/gu, " ").trim()).slice(0, 100).join("");
+        if (message.media?.length) preview.mediaKind = message.media[0].mimetype.split("/")[0];
     }
     return { lastMessage: createdAt, preview };
 }

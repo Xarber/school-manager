@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ComponentRef, Ref, useState } from "react";
+import { ComponentRef, ReactElement, Ref, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
@@ -19,16 +19,21 @@ type Props = {
     onPost: () => void;
     busy?: boolean;
     readOnly?: boolean;
+    tools?: ReactElement;
+    tray?: ReactElement;
+    attached?: boolean;
+    disabled?: boolean;
 };
 
-export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly }: Props) {
+export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly,
+    tools, tray, attached, disabled: waiting }: Props) {
     const { theme, field, line, muted } = useChatColors();
     const [focused, setFocused] = useState(false);
     const { height, width, fontScale } = useWindowDimensions();
     const reduced = useReducedMotion();
-    const disabled = busy || readOnly || !value.trim();
+    const disabled = busy || readOnly || waiting || (!value.trim() && !attached);
     const compact = width / fontScale < 360;
-    const editing = focused || !!value;
+    const editing = focused || !!value || !!tray;
     const remaining = postLimit - value.length;
     // Measure the feed below the toolbar. On a landscape phone the
     // keyboard can leave room for just one row, even in a tall window.
@@ -69,11 +74,14 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                         if (!disabled) onPost();
                     }}
                     style={[styles.input, { color: theme.text, height: inline ? 24 * fontScale + 22 : inputHeight }]} />
+                {(!editing || inline) && tools}
                 {inline && count}
                 {(inline || (!editing && !compact)) && post}
             </View>
+            {tray}
             {editing && !inline && (
                 <View style={styles.actions}>
+                    {tools}
                     {audience}
                     {count}
                     {post}

@@ -934,7 +934,8 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.publish).click();
     await button(page, /^Parent consent /).waitFor();
     await button(page, school.feed).click();
-    await text(page, en.schoolPost.empty).waitFor();
+    await page.getByRole("article").filter({ hasText: "Science evening" }).waitFor();
+    assert.equal(await text(page, en.schoolPost.empty).count(), 0);
     await field(page, en.schoolPost.placeholder).fill("The form is available.");
     await publishPost(page);
     await text(page, "The form is available.").waitFor();
@@ -1769,7 +1770,9 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     await button(student, commonActions.refresh).click();
     await text(student, post.removed).waitFor();
     assert.equal(await sent.count(), 0);
-    assert.equal(await student.getByRole("article").count(), 1);
+    // The moderation tombstone is not a post. The calendar entry remains.
+    assert.equal(await student.getByRole("article").count(), 2);
+    await text(student, "Art gallery visit").waitFor();
 
     const long = "Workshop details\n" + "Bring a notebook and a pencil. ".repeat(20);
     const editor = field(staff, post.placeholder);
@@ -1791,4 +1794,180 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     assert.equal(await composer.count(), 0);
     assert.equal(await firstPost.count(), 0);
     assert.equal(await text(student, "Private draft").count(), 0);
+});
+
+async function chooseAttachments(page, source, files) {
+    await button(page, en.media.add).click();
+    const picker = page.waitForEvent("filechooser");
+    await button(page, source).click();
+    await (await picker).setFiles(files);
+    await button(page, en.media.discard + " " + files.length).waitFor();
+}
+
+test("a school album stays ordered across a lost receipt and calendar edits", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { schoolId, group } = env;
+    const { media, schoolPost, commonActions } = en;
+    const url = env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId);
+    const staff = await signIn(env, group.teacher, desktop);
+    await staff.goto(url);
+    const photos = await staff.evaluate(() => ["#115daf", "#efbd46"].map(color => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 120;
+        canvas.height = 80;
+        const drawing = canvas.getContext("2d");
+        drawing.fillStyle = color;
+        drawing.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL().split(",")[1];
+    }));
+    await chooseAttachments(staff, media.library, photos.map((image, index) => ({
+        name: index + ".png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
+    })));
+    await field(staff, media.describe + " 1").fill("Blue team");
+    await field(staff, media.describe + " 2").fill("Gold team");
+    await button(staff, media.add).click();
+    await button(staff, media.event).click();
+    await field(staff, media.title).fill("Sports day");
+    await field(staff, en.school.location).fill("West field");
+    await field(staff, schoolPost.placeholder).fill("Bring water.");
+    await loseReceipt(staff, env.api + "/api/chat/publish", async () => {
+        await button(staff, schoolPost.post).click();
+        await text(staff, commonActions.unavailable).waitFor();
+    });
+    assert.equal(await field(staff, media.title).inputValue(), "Sports day");
+    await publishPost(staff);
+    await text(staff, "Sports day").waitFor();
+    const { data } = await group.alice.request("schools/events", { schoolId });
+    const events = data.filter(event => event.title === "Sports day");
+    assert.equal(events.length, 1);
+    const [sports] = events;
+    await group.teacher.request("schools/event", {
+        schoolId, ...sports, revision: sports._revision, location: "East field",
+    });
+    await button(staff, media.add).click();
+    await button(staff, media.announcement).click();
+    await field(staff, schoolPost.placeholder).fill("Check the new meeting point.");
+    await publishPost(staff);
+
+    const reader = await signIn(env, group.alice, mobile, { colorScheme: "dark", hasTouch: true });
+    await reader.goto(url);
+    await button(reader, media.add).click();
+    assert.equal(await button(reader, media.event).count(), 0);
+    assert.equal(await button(reader, media.announcement).count(), 0);
+    await button(reader, media.add).click();
+    await button(reader, media.notices).click();
+    await text(reader, "Check the new meeting point.").waitFor();
+    assert.equal(await text(reader, "Sports day").count(), 0);
+    await button(reader, media.events).click();
+    const article = reader.getByRole("article").filter({ hasText: "Sports day" });
+    await text(article, "East field").waitFor();
+    await article.scrollIntoViewIfNeeded();
+    await button(article, media.open + " · Blue team").click();
+    await button(reader, media.close).click();
+    await button(article, media.next).press("Enter");
+    await button(article, media.open + " · Gold team").waitFor();
+    await layout(reader, "Event album at phone width");
+    await accessibility(reader, "School event with two photos");
+    await button(article, media.previous).click();
+    await button(article, media.open + " · Blue team").waitFor();
+    await group.teacher.request("schools/event", { schoolId, id: sports.id, revision: sports._revision + 1, remove: true });
+    await button(reader, commonActions.refresh).click();
+    await article.waitFor({ state: "detached" });
+    assert.equal(await text(reader, "Sports day").count(), 0);
+});
+
+test("classmates can download a document and review a voice message without using a real microphone", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { media, commonActions } = en;
+    const page = await signIn(env, env.group.alice, mobile);
+    const url = env.site + "/profile/chat?classId=" + encodeURIComponent(env.group.classid);
+    await page.addInitScript(() => {
+        window.labTracks = [];
+        Object.defineProperty(navigator.mediaDevices, "getUserMedia", { value: async () => {
+            const audio = new AudioContext();
+            const destination = audio.createMediaStreamDestination();
+            const source = audio.createConstantSource();
+            source.offset.value = 0;
+            source.connect(destination);
+            source.start();
+            await audio.resume();
+            window.labTracks.push(...destination.stream.getTracks());
+            return destination.stream;
+        } });
+    });
+    await page.goto(url);
+    const content = "Sample study notes";
+    await chooseAttachments(page, media.files, [{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from(content) }]);
+    await button(page, commonActions.send).click();
+    await button(page, media.save + " · notes.txt").waitFor();
+    const record = async () => {
+        await button(page, media.add).click();
+        await button(page, media.voice).click();
+        await page.getByText(/^0:01 \/ 2:00$/).waitFor();
+    };
+    await record();
+    await button(page, media.cancel).click();
+    await page.waitForFunction(() => window.labTracks[0]?.readyState === "ended");
+    assert.equal(await button(page, media.discard + " 1").count(), 0);
+    await record();
+    await button(page, media.stop).click();
+    await button(page, media.play).waitFor();
+    assert.equal(await page.evaluate(() => window.labTracks.every(track => track.readyState === "ended")), true);
+    const messages = async () => (await env.group.teacher.request("chat/messages", {
+        kind: "class", target: env.group.classid,
+    })).messages.filter(message => message.media?.length);
+    assert.equal((await messages()).length, 1);
+    await button(page, commonActions.send).click();
+    await button(page, media.listen).waitFor();
+    assert.equal((await messages()).length, 2);
+    const recipient = await signIn(env, env.group.teacher, desktop);
+    await recipient.goto(url);
+    const download = recipient.waitForEvent("download");
+    await button(recipient, media.save + " · notes.txt").click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), "notes.txt");
+    assert.equal(await readFile(await file.path(), "utf8"), content);
+    await button(recipient, media.listen).click();
+    await button(recipient, media.play).click();
+    await button(recipient, media.pause).waitFor();
+    await layout(recipient, "Received voice message");
+});
+
+test("a school video is fetched on request and displayed with playback controls", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const page = await signIn(env, env.group.alice, desktop);
+    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
+    await button(page, en.media.add).waitFor();
+
+    // A real, silent WebM encoded from two canvas frames. Never use a
+    // camera, a microphone, an external fixture or a student's account.
+    const bytes = await page.evaluate(async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 160;
+        canvas.height = 90;
+        const context = canvas.getContext("2d");
+        const stream = canvas.captureStream(10);
+        const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8" });
+        const complete = new Promise(resolve => { recorder.ondataavailable = event => resolve(event.data); });
+        recorder.start();
+        for (const color of ["#2963c4", "#57a19d"]) {
+            context.fillStyle = color;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        recorder.stop();
+        stream.getTracks().forEach(track => track.stop());
+        return Array.from(new Uint8Array(await (await complete).arrayBuffer()));
+    });
+    let requests = 0;
+    page.on("request", req => { if (req.url() === env.api + "/api/chat/attachment") requests++; });
+    await chooseAttachments(page, en.media.library, [{ name: "lab.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) }]);
+    await field(page, en.media.describe + " 1").fill("Light experiment");
+    await button(page, en.schoolPost.post).click();
+    await button(page, en.media.watch).waitFor();
+    assert.equal(requests, 0);
+    await button(page, en.media.watch).click();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("video")).some(video =>
+        video.controls && !video.autoplay && video.videoWidth === 160 && video.paused));
+    assert.equal(requests, 1);
 });

@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const load = require("./load.cjs");
+
+const chat = load("data/chat.ts");
+const media = load("data/chatMedia.ts", new Map(), { "./chat": chat }, { FormData });
+const room = { kind: "school", target: "school", title: "Not shared" };
+const event = { title: "Workshop", date: new Date().toISOString(), location: "Library" };
+
+test("a calendar snapshot replaces removed events and leaves messages and moderation intact", () => {
+    const message = { id: "same", revision: 1, createdAt: 1, text: "Hello" };
+    const entry = { ...message, createdAt: 2, event };
+    const next = media.updateTimeline([], [message], [entry]);
+    assert.deepEqual(Array.from(next, chat.messageKey), ["event:same", "same"]);
+    const revised = media.updateTimeline(next, [{ ...message, removed: true, revision: 2 }]);
+    assert.equal(revised[0], entry);
+    assert.ok(revised[1].removed);
+    const deleted = media.updateTimeline(revised, [message], []);
+    assert.equal(deleted.length, 1);
+    assert.ok(deleted[0].removed);
+    assert.equal(chat.activityFor(entry).preview.text, "Workshop");
+    assert.equal(chat.activityFor({ ...message, text: "", media: [{ mimetype: "image/png" }] }).preview.mediaKind, "image");
+});
+
+test("album validation is cumulative and rejects empty, invalid and oversized selections", () => {
+    const check = sizes => media.selectionError(sizes.map(size => ({ size })), { maxFiles: 2, maxBytes: 120 });
+    assert.equal(check([90, 30]), undefined);
+    assert.equal(check([90, 31]), "size");
+    assert.equal(check([20, 20, 20]), "count");
+    for (const size of [-1, 0, .1, NaN, Infinity]) assert.equal(check([size]), "invalid");
+    assert.equal(media.fileSize(35), "1 KB");
+    assert.equal(media.fileSize(1572864), "1.5 MB");
+    assert.equal(media.elapsed(61.9), "1:01");
+    assert.equal(media.elapsed(media.maxVoiceSeconds), "2:00");
+    assert.equal(media.elapsed(Infinity), "0:00");
+    assert.equal(media.elapsed(-1), "0:00");
+});
+
+test("one idempotency key binds an ordered album, its descriptions and the school event", async () => {
+    const items = ["first", "second"].map((name, i) => ({
+        name: name + ".txt", alt: i === 0 ? "schedule" : "", file: new Blob([name]), uri: "blob:private" + i,
+    }));
+    const form = media.publicationBody(room, "token", "", "event", items, event);
+    assert.deepEqual(JSON.parse(form.get("post")), {
+        kind: room.kind, target: room.target, id: "token", type: "event", text: "", event, descriptions: ["schedule", ""],
+    });
+    const files = form.getAll("file");
+    assert.deepEqual(files.map(item => item.name), ["first.txt", "second.txt"]);
+    assert.equal(await files[1].text(), "second");
+    const notice = media.publicationBody(room, "notice", "Closing early", "announcement", []);
+    assert.equal(notice.type, "announcement");
+    assert.equal(notice.title, undefined);
+    class NativeForm {
+        parts = [];
+        append(key, data) { this.parts.push([key, data]); }
+    }
+    const mobile = load("data/chatMedia.ts", new Map(), { "./chat": chat }, { FormData: NativeForm });
+    const body = mobile.publicationBody(room, "voice", "", "message",
+        [{ uri: "file:///cache/audio", name: "voice.m4a", mimetype: "audio/mp4" }]);
+    assert.equal(body.parts[1][1].type, "audio/mp4");
+    assert.equal(body.parts[1][1].uri, "file:///cache/audio");
+});
+
+test("picker removes only its private working copy and releases both image handles", async () => {
+    const removed = [];
+    let releases = 0;
+    let dimensions;
+    let fail = false;
+    class File {
+        constructor(uri, name) { this.uri = name ? uri.uri + name : uri; }
+        exists = true;
+        size = 955;
+        delete() { removed.push(this.uri); }
+        write(bytes) { if (!bytes.length) throw new Error("empty"); }
+    }
+    const context = {
+        resize(value) { dimensions = value; },
+        release() { releases++; },
+        async renderAsync() {
+            return {
+                release: context.release,
+                async saveAsync() {
+                    if (fail) throw new Error("save failed");
+                    return { uri: "file:///cache/photo.jpg" };
+                },
+            };
+        },
+    };
+    const photo = { type: "image", width: 4000, height: 2100, uri: "file:///cache/source.heic" };
+    const movie = { type: "video", mimeType: "video/quicktime", uri: "file:///Library/Original.mov" };
+    const picker = { UIImagePickerPreferredAssetRepresentationMode: { Compatible: 1 },
+        launchImageLibraryAsync: async options => {
+            assert.equal(options.orderedSelection, true);
+            assert.equal(options.selectionLimit, 2);
+            return { assets: [photo, movie] };
+        } };
+    const docs = { getDocumentAsync: async () => ({ assets: [{ uri: "file:///Documents/memo.txt", name: "memo.txt" }] }) };
+    const api = load("utils/localMedia.ts", new Map(), {
+        "expo-image-picker": picker, "expo-file-system": { File, Paths: { cache: { uri: "file:///cache/" } } },
+        "expo-document-picker": docs, "expo-image-manipulator": { ImageManipulator: { manipulate: () => context }, SaveFormat: {} },
+    });
+    const [image, video] = await api.pickMedia("library", 2);
+    assert.equal(image.name, "Photo.jpg");
+    assert.equal(dimensions.width, 2048);
+    assert.equal(releases, 2);
+    const [doc] = await api.pickMedia("files", 1);
+    for (const file of [image, video, doc]) file.dispose();
+    assert.deepEqual(removed, ["file:///cache/source.heic", "file:///cache/photo.jpg"]);
+    const preview = await api.temporaryMedia(new Uint8Array([5]).buffer, "school.txt", "text/plain");
+    preview.dispose();
+    assert.match(removed.at(-1), /^file:\/\/\/cache\/sm-media-.*\.txt$/);
+    await assert.rejects(api.temporaryMedia(new ArrayBuffer(0), "school.txt", "text/plain"));
+    fail = true;
+    await assert.rejects(api.pickMedia("library", 2));
+    assert.equal(releases, 4);
+    picker.launchImageLibraryAsync = docs.getDocumentAsync = async () => ({ canceled: true });
+    assert.equal((await api.pickMedia("library", 2)).length, 0);
+    assert.equal((await api.pickMedia("files", 1)).length, 0);
+});
+
+test("web voice capture releases microphone tracks on success, permission races and encoder failure", async () => {
+    let count = 0;
+    let blocked = false;
+    let failure = false;
+    const stream = { getTracks: () => [{ stop: () => count++ }] };
+    class Recorder {
+        static isTypeSupported(type) { return type.startsWith("audio/webm"); }
+        start() { if (failure) throw new Error("No recorder"); }
+        stop() {
+            this.ondataavailable({ data: new Blob(["sound"]) });
+            this.onstop();
+        }
+    }
+    const browser = load("utils/localMedia.web.ts", new Map(), { "expo-document-picker": {} }, { Blob });
+    const { useVoiceCapture } = load("utils/useVoiceCapture.web.ts", new Map(), { "./localMedia.web": browser }, {
+        Blob, MediaRecorder: Recorder, navigator: { mediaDevices: {
+            getUserMedia: async () => { if (blocked) throw new Error("Denied"); return stream; },
+        } },
+    });
+    const start = useVoiceCapture();
+    const finish = await start(new AbortController().signal);
+    const recording = await finish();
+    assert.equal(recording.mimetype, "audio/webm");
+    assert.equal(recording.size, 5);
+    recording.dispose();
+    assert.equal(count, 1);
+    await assert.rejects(start(AbortSignal.abort()));
+    assert.equal(count, 2);
+    failure = true;
+    await assert.rejects(start(new AbortController().signal));
+    assert.equal(count, 3);
+    blocked = true;
+    await assert.rejects(start(new AbortController().signal));
+    assert.equal(count, 3);
+});
+
+test("native voice capture restores the playback route after interruption and successful review", async () => {
+    let permitted = true;
+    let failed = false;
+    const recording = [];
+    const { useVoiceCapture } = load("utils/useVoiceCapture.ts", new Map(), {
+        react: { useCallback: fn => fn },
+        "./localMedia": { localFile: (uri, name, mimetype) => ({ uri, name, mimetype }) },
+        "expo-audio": {
+            RecordingPresets: {}, requestRecordingPermissionsAsync: async () => ({ granted: permitted }),
+            setAudioModeAsync: async mode => recording.push(mode.allowsRecording),
+            useAudioRecorder: () => ({
+                uri: "file:///cache/voice.m4a", record: () => {}, stop: async () => {},
+                prepareToRecordAsync: async () => { if (failed) throw new Error("Interrupted"); },
+            }),
+        },
+    });
+    const start = useVoiceCapture();
+    const finish = await start(new AbortController().signal);
+    assert.equal((await finish()).mimetype, "audio/mp4");
+    failed = true;
+    await assert.rejects(start(new AbortController().signal));
+    permitted = false;
+    await assert.rejects(start(new AbortController().signal));
+    assert.deepEqual(recording, [true, false, true, false]);
+});
+
+test("web selection re-encodes photos, preserves documents and releases every temporary URL", async () => {
+    const revoked = [];
+    let made = 0;
+    const uri = { createObjectURL: () => "blob:" + (++made), revokeObjectURL: name => revoked.push(name) };
+    const canvas = {
+        getContext: () => ({ fillRect() {}, drawImage() {} }),
+        toBlob: (callback, type) => callback(new Blob(["pixels"], { type })),
+    };
+    class Image {
+        naturalWidth = 4096;
+        naturalHeight = 2048;
+        async decode() {}
+    }
+    const selection = { assets: [{ uri: "blob:photo", name: "original.png", file: new Blob(["GPS"], { type: "image/png" }) }] };
+    const browser = load("utils/localMedia.web.ts", new Map(), {
+        "expo-document-picker": { getDocumentAsync: async () => selection },
+    }, { Blob, URL: uri, Image, document: { createElement: () => canvas } });
+    const [image] = await browser.pickMedia("library", 2);
+    assert.deepEqual([canvas.width, canvas.height], [2048, 1024]);
+    assert.equal(image.mimetype, "image/jpeg");
+    assert.equal(await image.file.text(), "pixels");
+    assert.deepEqual(revoked, ["blob:photo"]);
+    image.dispose();
+    const [original] = await browser.pickMedia("files", 1);
+    assert.equal(await original.file.text(), "GPS");
+    original.dispose();
+    const preview = await browser.temporaryMedia(new Uint8Array([5]).buffer, "small.txt", "text/plain");
+    preview.dispose();
+    assert.ok(revoked.includes("blob:3"));
+    selection.assets.push({ uri: "blob:bad", file: new Blob(["x"], { type: "text/html" }) });
+    await assert.rejects(browser.pickMedia("library", 1), { name: "RangeError" });
+    await assert.rejects(browser.pickMedia("library", 2), /Unsupported/);
+    assert.ok(revoked.includes("blob:4"));
+    selection.assets[1] = { uri: "blob:missing" };
+    await assert.rejects(browser.pickMedia("files", 2), /Missing/);
+    selection.canceled = true;
+    assert.equal((await browser.pickMedia("library", 3)).length, 0);
+});
+
+test("voice drafts discard on blur, tolerate delayed permission and stop at two minutes without sending", async () => {
+    const saved = [];
+    let discarded = 0;
+    let failures = 0;
+    let stopCount = 0;
+    let state, blur, tick, pending;
+    let now = 0;
+    const closed = () => { tick = undefined; };
+    const finish = async () => {
+        stopCount++;
+        return { dispose() { discarded++; } };
+    };
+    let capture = async () => finish;
+    const { useVoiceDraft } = load("utils/useVoiceDraft.ts", new Map(), {
+        react: {
+            useCallback: fn => fn, useRef: current => ({ current }), useEffect: fn => fn(),
+            useState: initial => [initial, next => { if (typeof next === "boolean") pending = next; }],
+        },
+        "react-native": { AppState: { addEventListener(_, fn) { state = fn; return { remove() {} }; } } },
+        "expo-router": { useFocusEffect(fn) { blur = fn(); } },
+        "@/data/chatMedia": media,
+        "./useVoiceCapture": { useVoiceCapture: () => signal => capture(signal) },
+    }, { Date: { now: () => now }, AbortController, setInterval(fn) { tick = fn; return 1; }, clearInterval: closed });
+    const voice = useVoiceDraft(item => saved.push(item), () => failures++);
+    await voice.start();
+    await voice.start();
+    tick();
+    state("inactive");
+    assert.equal(stopCount, 0);
+    state("background");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(discarded, 1);
+    assert.equal(saved.length, 0);
+    assert.equal(tick, undefined);
+    await voice.start();
+    now = 120000;
+    tick();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(saved.length, 1);
+    assert.equal(pending, false);
+    await voice.start();
+    await voice.stop(true);
+    assert.equal(saved.length, 2);
+    capture = async () => { throw new Error("Permission denied"); };
+    await voice.start();
+    assert.equal(failures, 1);
+    capture = async () => async () => { throw new Error("Interrupted"); };
+    await voice.start();
+    await voice.stop(true);
+    assert.equal(failures, 2);
+    const permission = Promise.withResolvers();
+    capture = () => permission.promise;
+    const started = voice.start();
+    blur();
+    permission.resolve(finish);
+    await started;
+    await voice.stop(false);
+    assert.equal(discarded, 2);
+    assert.equal(saved.length, 2);
+    assert.equal(failures, 2);
+});
+
+test("room changes preserve local media until sending, losing access or closing the inbox", () => {
+    let count = 0;
+    const photo = { dispose() { count++; } };
+    const sender = { attachments: { files: [photo] } };
+    const drafts = new Map([["a", sender], ["b", { draft: "" }]]);
+    let kept = media.retainDrafts(new Set(), drafts.values());
+    drafts.set("a", { attachments: { files: [{ ...photo, alt: "Garden" }] } });
+    kept = media.retainDrafts(kept, drafts.values());
+    assert.equal(count, 0);
+    drafts.delete("a");
+    kept = media.retainDrafts(kept, drafts.values());
+    assert.equal(count, 1);
+    kept = media.retainDrafts(kept, [sender]);
+    media.retainDrafts(kept, []);
+    assert.equal(count, 2);
+});

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
+import { ReactElement, useState } from "react";
 import { Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import i18n from "@/constants/i18n";
 import { ChatControl, draftLabel, useChatColors } from "./ChatIdentity";
@@ -14,9 +14,11 @@ type Props = {
     loading: boolean;
     busy: boolean;
     readOnly?: boolean;
+    tools?: ReactElement;
+    attached?: boolean;
 };
 
-export default function ChatComposer({ value, onChange, onSend, loading, busy, readOnly }: Props) {
+export default function ChatComposer({ value, onChange, onSend, loading, busy, readOnly, tools, attached }: Props) {
     const { theme, field, muted } = useChatColors();
     const [content, setContent] = useState(0);
     const [focused, setFocused] = useState(false);
@@ -29,10 +31,11 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
     // Older browsers and native inputs report their measured text size.
     const size = fitsContent ? { minHeight: minimum, maxHeight: maximum, fieldSizing: "content" }
         : { height: value ? Math.min(maximum, Math.max(minimum, content)) : minimum };
-    const disabled = loading || !value.trim();
+    const disabled = loading || (!value.trim() && !attached);
 
     return (
         <View style={[styles.bar, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineStyle: "solid", outlineWidth: 2 }]}>
+            {tools}
             <TextInput testID="chat-draft" multiline {...draftLabel(i18n.t("chat.message"), value)} placeholderTextColor={muted}
                 value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
                 onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -45,7 +48,7 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
                     event.preventDefault();
                     if (!disabled && !busy) onSend();
                 }}
-                style={[styles.input, web ? styles.webInsets : styles.nativeInsets, size, { color: theme.text }]} />
+                style={[styles.input, tools && { paddingLeft: 1 }, web ? styles.webInsets : styles.nativeInsets, size, { color: theme.text }]} />
             <ChatControl label={i18n.t("commonActions.send")} icon="arrow-up"
                 onPress={onSend} send busy={busy} disabled={disabled} />
         </View>

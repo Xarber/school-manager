@@ -83,11 +83,29 @@
         "expo-camera",
         {
           "cameraPermission": "Scan a one-minute school verification code when you choose Scan QR code.",
-          "microphonePermission": false,
+          "microphonePermission": "Record a voice message only when you choose the microphone.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos and videos to share in a conversation or school post.",
+          "cameraPermission": "Scan a one-minute school verification code when you choose Scan QR code.",
+          "microphonePermission": "Record a voice message only when you choose the microphone."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record a voice message only when you choose the microphone.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-video",
       "expo-sqlite",
       "expo-background-task",
       [

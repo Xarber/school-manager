@@ -23,7 +23,7 @@ const securityPaths = new Set([
 
 // Restrict account requests to the configured deployment. An async reply
 // from a previous user cannot be applied after switching accounts.
-export function useSchoolApi(scope: AccountScope = "xcenter") {
+export function useSchoolApi(scope: AccountScope = "xcenter", format: "json" | "binary" = "json") {
     const { data: account } = useAccountData();
     const { serverPath } = useNetworkContext();
     const { token, origin, xcenter } = account;
@@ -41,14 +41,15 @@ export function useSchoolApi(scope: AccountScope = "xcenter") {
             },
             body: body === null ? undefined : multipart ? body : JSON.stringify(body),
         });
-        const result = await response.json().catch(() => null);
+        const binary = response.ok && format === "binary";
+        const result = binary ? await response.arrayBuffer() : await response.json().catch(() => null);
         const current = await readAccount(DataManager.accountData.app);
         if (current.token !== token || current.origin !== origin || signal?.aborted) throw new Error("Session changed");
-        if (!response.ok || !result?.success) {
+        if (!response.ok || (!binary && !result?.success)) {
             const message = result?.code === "MAINTENANCE" ? i18n.t("hosting.maintenance")
                 : scope === "legacySecurity" ? i18n.t("commonActions.unavailable") : result?.error;
             throw new ApiError(message || i18n.t("commonActions.error"), response.status, result?.code);
         }
         return result as T;
-    }, [token, serverPath, xcenter, origin, scope]);
+    }, [token, serverPath, xcenter, origin, scope, format]);
 }
