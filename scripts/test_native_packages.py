@@ -170,6 +170,27 @@ class AndroidPackages(unittest.TestCase):
             with self.assertRaises(ValueError):
                 certificate(text, "apk", expected, False)
 
+    def test_build_tools_37_reports_the_apk_certificate_by_scheme(self):
+        digest = "f1" * 32
+        cert = "V2 Signer: certificate SHA-256 digest: " + digest
+        key = "V2 Signer: public key SHA-256 digest: " + "ab" * 32
+        report = "Number of signers: 1\n" + cert + "\n" + key
+        self.assertEqual(certificate(report, "apk", "", True), digest)
+        self.assertEqual(certificate(report, "apk", digest, False), digest)
+
+        with self.assertRaisesRegex(ValueError, "changed"):
+            certificate(report, "apk", "ab" * 32, False)
+        with self.assertRaisesRegex(ValueError, "debug signer"):
+            certificate("V2 Signer: certificate DN: CN=Android Debug\n" + report, "apk", digest, False)
+
+        for invalid in (
+            key, cert.replace("V2", "Source Stamp"), report.replace("signers: 1", "signers: 2"),
+            report + "\n" + cert, report + "\n" + cert.replace("V2 Signer:", "Signer #2"),
+            report + "\n" + cert.replace("V2", "Unknown"), report.replace(digest, digest[:-1]),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                certificate(invalid, "apk", "", True)
+
     def test_testing_android_variants_must_work_without_a_server_or_ota(self):
         dev = self.xml.replace(self.permission, "").replace("sm-direct", "sm-development")
         dev = dev.replace("sm-stable", "sm-development").replace("release", "development")

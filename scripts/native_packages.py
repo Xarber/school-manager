@@ -96,7 +96,15 @@ def android_metadata(xml, files, kind, info):
 
 def certificate(report, kind, expected, development):
     if kind == "apk":
-        matches = re.findall(r"^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-fA-F:]+)$", report, re.M)
+        # Build Tools 37 labels the certificate by scheme. Keep the public key
+        # digest separate and reject additional certificates, even unfamiliar ones.
+        lines = report.splitlines()
+        counts = [line for line in lines if line.startswith("Number of signers:")]
+        require(not counts or counts == ["Number of signers: 1"], "Expected one APK signer")
+        fingerprints = [line for line in lines if "certificate SHA-256 digest:" in line]
+        require(len(fingerprints) == 1, "Expected one APK signing certificate")
+        matches = re.findall(r"^(?:Signer #1|V2 Signer:) certificate SHA-256 digest:\s*([0-9a-fA-F:]+)$",
+                             fingerprints[0])
     else:
         matches = re.findall(r"^\s*SHA256:\s*([0-9a-fA-F:]+)$", report, re.M)
         require(len(re.findall(r"^Signer #\d+", report, re.M)) == 1, "Expected one bundle signer")
