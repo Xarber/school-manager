@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import { AppState, BackHandler, FlatList, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { randomUUID } from "expo-crypto";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
@@ -12,6 +11,7 @@ import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
 import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
+import ChatViewport from "./ChatViewport";
 import { Bubble } from "./MessageBubble";
 import Loading from "./Loading";
 
@@ -28,7 +28,6 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     const { kind, target, title } = conversation;
     const api = useSchoolApi();
     const { busy, run, error, clear } = useSchoolAction();
-    const { bottom } = useSafeAreaInsets();
     const { muted } = useChatColors();
     const reduced = useReducedMotion();
     const list = useRef<FlatList<ChatMessage>>(null);
@@ -144,12 +143,12 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     }, report);
 
     return (
-        <KeyboardAvoidingView style={styles.room} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ChatViewport>
             <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                 clear();
                 refresh.current();
             }} />
-            <View style={[styles.content, { paddingBottom: bottom + 8 }]}>
+            <View style={styles.content}>
                 {!!(failure || error) && <Note alert>{failure || error}</Note>}
                 {loading ? <View style={styles.center}><Loading /></View> : (
                     <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
@@ -170,7 +169,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                 {!blocked && <ChatComposer value={draft} loading={loading} busy={busy} onSend={send}
                     onChange={value => update({ draft: value, draftId: undefined })} />}
             </View>
-        </KeyboardAvoidingView>
+        </ChatViewport>
     );
 }
 

@@ -642,6 +642,54 @@ test("account details use the signed-in profile and only imported friends can ex
     assert.equal(await text(receiver, message).count(), 0);
 });
 
+test("the chat stays in the visible area when a mobile browser pans above its keyboard", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
+    await page.goto(env.site + "/profile/chat");
+    await chatRow(page, "Group 4").click();
+    await text(page, en.chat.empty).waitFor();
+    const input = field(page, en.chat.message);
+    const send = button(page, en.commonActions.send);
+    const back = button(page, en.chat.all);
+    const draft = "Where should we meet?";
+    await input.fill(draft);
+    const initial = await send.boundingBox();
+
+    // Simulate only the visual viewport, as happens when the OS keyboard
+    // covers the bottom of a page. A normal window resize hides this bug.
+    async function viewport(height, offsetTop, scale = 1) {
+        await page.evaluate(metrics => {
+            for (const [key, value] of Object.entries(metrics)) {
+                if (metrics.height) Object.defineProperty(visualViewport, key, { configurable: true, value });
+                else delete visualViewport[key];
+            }
+            visualViewport.dispatchEvent(new Event("resize"));
+            visualViewport.dispatchEvent(new Event("scroll"));
+        }, { height, offsetTop, scale });
+    }
+
+    for (const [height, top] of [[470, 0], [434, 114], [434, 296]]) {
+        await viewport(height, top);
+        await page.waitForFunction(([send, back]) => {
+            const button = label => document.querySelector('[aria-label="' + label + '"]');
+            const bottom = button(send)?.getBoundingClientRect().bottom;
+            const top = button(back)?.getBoundingClientRect().top;
+            return top >= visualViewport.offsetTop && bottom <= visualViewport.offsetTop + visualViewport.height;
+        }, [en.commonActions.send, en.chat.all]);
+        assert.ok((await back.boundingBox()).y >= top);
+        const box = await send.boundingBox();
+        assert.ok(box.y > top && box.y + box.height <= top + height);
+        assert.equal(await input.inputValue(), draft);
+    }
+    // Zoom should not reflow the message list into the magnified area.
+    await viewport(400, 50, 2);
+    await page.waitForFunction(([name, y]) => {
+        return document.querySelector('[aria-label="' + name + '"]')?.getBoundingClientRect().top === y;
+    }, [en.commonActions.send, initial.y]);
+    await viewport(0, 0);
+    assert.deepEqual(await send.boundingBox(), initial);
+});
+
 test("mobile conversations show later replies and keep drafts separate across rooms and sizes", async t => {
     const env = await lab(t, directory);
     const { chat, commonActions } = en;

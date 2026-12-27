@@ -168,7 +168,7 @@ Open **Profile → Messages** to search your friends, classes and schools togeth
 
 On a phone, choose a row to enter its conversation and use the back arrow to return to the same search. Wide windows with at least 820 points after text scaling show the list beside the conversation. Class and school links go straight to their own room. The back arrow there reopens the original class roster or school section. The header refreshes just that room. Tap a message's time and ellipsis to see removal when available, then confirm. Consecutive posts by one author within five minutes share a group until the day or author changes.
 
-The text field grows for longer messages. Enter adds a line. On the web, Control or Command with Enter sends the message. There is also a labeled send arrow. An unsuccessful send keeps its text. Messages require a connection.
+The text field grows for longer messages. Only the conversation adjusts around a mobile browser keyboard, leaving pinch zoom to the browser. The iOS layout accounts for the stack above the conversation and the existing lower inset. Enter adds a line. On the web, Control or Command with Enter sends the message. There is also a labeled send arrow. An unsuccessful send keeps its text. Messages require a connection.
 
 ## Apple Handoff on provisioned builds
 

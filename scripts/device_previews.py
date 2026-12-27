@@ -231,7 +231,17 @@ def picker_checks(adb):
     original = adb("shell", "pidof", PACKAGE).strip()
     if not original:
         raise RuntimeError("The Android preview has stopped")
+    # This AVD is discarded with the job. A hardware keyboard alone would
+    # never exercise the inset between the input and the on-screen keys.
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+    element("Draft probe")
+    tap("Messaggio")
+    element("Keyboard open")
+    adb("shell", "input", "text", "2048")
+    element("Draft ready")
+    tap("Invia")
     element("Ready")
+    print("Chat composer accepted the draft with the keyboard open.", flush=True)
     tap("Probe date")
     element("android:id/button1")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")

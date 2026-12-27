@@ -10,8 +10,21 @@ final class IconUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.xarber.schoolmanager")
         XCTAssertNotEqual(app.state, .notRunning, "The preview stopped after saving its images")
         app.activate()
+        let draft = app.textViews["Messaggio"].firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 20), "Missing message composer")
+        draft.tap()
+        XCTAssertTrue(app.staticTexts["Keyboard open"].waitForExistence(timeout: 20))
+        draft.typeText("2048")
+        XCTAssertTrue(app.staticTexts["Draft ready"].waitForExistence(timeout: 10))
+        let send = app.buttons["Invia"].firstMatch
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists && send.isHittable)
+        XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Send")
+        send.tap()
+
         let check = app.buttons["Check launcher icon"].firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 20), "The capture preview is not ready")
+        print("Icon preview reached the launcher check after using the chat keyboard")
         check.tap()
 
         // Depending on the runtime, the acknowledgement belongs to the
