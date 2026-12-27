@@ -49,6 +49,20 @@ def validate_runner(env, device):
         raise RuntimeError("Only the manual testing workflow may operate a preview device.")
 
 
+def failed_preview(device, capture):
+    """Keep only the last isolated preview frame, separate from the tour."""
+    try:
+        validate_runner(os.environ, device)
+        frame = capture()
+        if frame.startswith(b"\x89PNG\r\n\x1a\n") and len(frame) <= 12_000_000:
+            target = Path(os.environ["RUNNER_TEMP"]) / (device + "-preview.png")
+            with target.open("xb") as file:
+                file.write(frame)
+    except (OSError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        # A failed capture must not hide the report from the actual test.
+        print("No diagnostic screen:", type(error).__name__, file=sys.stderr)
+
+
 def collect(device, read):
     output = Path(os.environ["RUNNER_TEMP"]) / device
     output.mkdir(exist_ok=False)
@@ -171,6 +185,7 @@ def apple(device, bundle):
             print("Verified alternate icon selection and readback on", device, flush=True)
         except Exception:
             print("Images written before failure:", len(list(directory.glob("tour-*.png"))), flush=True)
+            failed_preview(device, lambda: simctl("io", uid, "screenshot", "--type=png", "-", timeout=15))
             progress = step.read_text() if step.is_file() else ""
             labels = ("awaiting foreground", "loading module", "reading default", "waiting for UIKit", "checking result")
             print("Last icon step:", progress if progress in labels else "not started", flush=True)
@@ -183,13 +198,18 @@ def apple(device, bundle):
             print("Simulator cleanup warning:", error, file=sys.stderr)
 
 
-def coordinates(node):
+def rectangle(node):
     bounds = re.fullmatch(r"\[(\d+),(\d+)]\[(\d+),(\d+)]", node.attrib["bounds"])
     if not bounds:
         raise ValueError("Invalid UI element bounds")
     x, y, right, bottom = map(int, bounds.groups())
     if x >= right or y >= bottom:
         raise ValueError("Picker control is hidden")
+    return x, y, right, bottom
+
+
+def coordinates(node):
+    x, y, right, bottom = rectangle(node)
     return str((x + right) // 2), str((y + bottom) // 2)
 
 
@@ -212,6 +232,31 @@ def screen(adb):
             continue
         visible.append(node)
     return visible
+
+
+def chat_send(nodes):
+    """Require the whole app button above the IME in the same frame."""
+    send = None
+    keyboard = None
+    ready = False
+    for node in nodes:
+        if node.get("package") != PACKAGE:
+            continue
+        label = node.get("content-desc") or node.get("text", "")
+        edge = re.fullmatch(r"Keyboard edge (\d+)", label)
+        if edge:
+            keyboard = int(edge[1])
+        elif label == "Draft ready":
+            ready = True
+        elif label == "Invia" and node.get("enabled") == "true" and node.get("clickable") == "true":
+            send = node
+    if not ready or send is None or not keyboard:
+        return None
+    bottom = rectangle(send)[3]
+    if bottom > keyboard:
+        raise RuntimeError(f"Keyboard covers Send: button bottom {bottom}, keyboard top {keyboard}")
+    print(f"Chat keyboard top {keyboard}, Send bottom {bottom} px", flush=True)
+    return coordinates(send)
 
 
 def picker_checks(adb):
@@ -239,7 +284,8 @@ def picker_checks(adb):
     element("Keyboard open")
     adb("shell", "input", "text", "2048")
     element("Draft ready")
-    tap("Invia")
+    send = wait_for(lambda: chat_send(screen(adb)), "Missing active Send or keyboard edge", 25)
+    adb("shell", "input", "tap", *send)
     element("Ready")
     print("Chat composer accepted the draft with the keyboard open.", flush=True)
     tap("Probe date")
@@ -359,9 +405,10 @@ def android(device, package, guest=False):
             collect(device, read)
             picker_checks(adb)
         except Exception:
-            # There are no users in this isolated build. Keep only the
-            # application crash buffer, never a full device log.
+            # Never collect the entire device log or a guest's screen.
             if emulator.poll() is None:
+                if package is not None and not guest:
+                    failed_preview(device, lambda: adb("exec-out", "screencap", "-p", timeout=15))
                 try:
                     crash = adb("logcat", "-d", "-b", "crash", "-t", "60", timeout=10, required=False)
                     print(crash.decode(errors="replace")[-3000:], file=sys.stderr)

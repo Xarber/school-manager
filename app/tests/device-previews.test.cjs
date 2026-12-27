@@ -162,6 +162,33 @@ test("the disposable browser handler rejects non-fixture URLs before opening a b
     }
 });
 
+test("native keyboard changes require new mobile evidence and preserve only the separate web renderer", () => {
+    const { resolve } = require("metro-resolver");
+    const { changesCapture } = require("../scripts/ci/screenshots");
+    const context = {
+        originModulePath: path.resolve(__dirname, "../components/ChatRoom.tsx"),
+        sourceExts: ["js", "jsx", "ts", "tsx"], assetExts: new Set(), preferNativePlatform: true,
+        getPackageForModule: () => null, resolveAsset: () => null,
+        fileSystemLookup: file => fs.existsSync(file)
+            ? { exists: true, type: fs.statSync(file).isFile() ? "f" : "d", realPath: file }
+            : { exists: false },
+    };
+    const native = "components/ChatViewport.tsx";
+    const browser = "components/ChatViewport.web.tsx";
+    for (const platform of ["ios", "android", "web"]) {
+        const selected = resolve(context, "./ChatViewport", platform).filePath;
+        assert.equal(path.relative(path.join(__dirname, ".."), selected), platform === "web" ? browser : native);
+    }
+    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet"]) {
+        assert.equal(changesCapture([native], device), true);
+    }
+    for (const device of ["webDesktop", "webMobile", "desktop"]) {
+        assert.equal(changesCapture([native], device), false);
+        assert.equal(changesCapture([native, browser], device), true);
+        assert.equal(changesCapture([native, "components/ChatComposer.tsx"], device), true);
+    }
+});
+
 test("changes to the image reader never hide changes inside a capture", () => {
     const { changesCapture } = require("../scripts/ci/screenshots");
     const readers = ["components/ScreenshotFrame.tsx", "components/Introduction.tsx"];

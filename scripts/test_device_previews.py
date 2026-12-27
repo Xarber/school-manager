@@ -15,7 +15,7 @@ from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, req
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
-from device_previews import (apple, choose_simulator, coordinates, create_emulator,
+from device_previews import (PACKAGE, apple, chat_send, choose_simulator, coordinates, create_emulator, failed_preview,
                              installed_app, launch_preview, screen, validate_runner, wake_emulator)
 
 
@@ -203,6 +203,23 @@ class PreviewTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             validate_runner(env, "other")
 
+    def test_preview_diagnostics_require_isolation_and_never_replace_a_capture(self):
+        image = b"\x89PNG\r\n\x1a\n" + b"preview"
+        capture = Mock(return_value=image)
+        with patch.dict("os.environ", {}, clear=True):
+            failed_preview("iphone", capture)
+            capture.assert_not_called()
+        with TemporaryDirectory() as folder, patch.dict("os.environ", {"RUNNER_TEMP": folder}), \
+                patch("device_previews.validate_runner"):
+            target = Path(folder) / "iphone-preview.png"
+            failed_preview("iphone", lambda: b"error")
+            self.assertFalse(target.exists())
+            failed_preview("iphone", capture)
+            failed_preview("iphone", lambda: image + b"unexpected")
+            self.assertEqual(target.read_bytes(), image)
+            failed_preview("ipad", Mock(side_effect=subprocess.TimeoutExpired("screenshot", 15)))
+            self.assertEqual(list(Path(folder).iterdir()), [target])
+
     def test_timed_out_install_requires_an_exact_simulator_bundle(self):
         with TemporaryDirectory() as output:
             bundle = Path(output)
@@ -348,6 +365,25 @@ class PreviewTests(unittest.TestCase):
         for bounds in ("[0,0][0,0]", "[25,96][5,95]", "[0,0]", "[]", ""):
             with self.assertRaises(ValueError):
                 target(bounds)
+
+    def test_chat_send_must_clear_the_keyboard_on_the_active_app(self):
+        state = ElementTree.Element("node", package=PACKAGE, text="Draft ready")
+        edge = ElementTree.Element("node", package=PACKAGE, text="Keyboard edge 1264")
+        send = ElementTree.Element("node", {
+            "package": PACKAGE, "content-desc": "Invia", "bounds": "[910,1100][1040,1240]",
+            "enabled": "true", "clickable": "true",
+        })
+        self.assertIsNone(chat_send([state, send]))
+        self.assertIsNone(chat_send([edge, send]))
+        self.assertEqual(chat_send([state, edge, send]), ("975", "1170"))
+        send.set("bounds", "[910,1190][1040,1330]")
+        with self.assertRaisesRegex(RuntimeError, "Keyboard covers Send"):
+            chat_send([state, edge, send])
+        send.set("enabled", "false")
+        self.assertIsNone(chat_send([state, edge, send]))
+        send.set("enabled", "true")
+        send.set("package", "keyboard")
+        self.assertIsNone(chat_send([state, edge, send]))
 
     def test_guest_scroll_reverses_for_a_missed_restore_control(self):
         nodes = [ElementTree.Element("node", scrollable="true")]

@@ -225,6 +225,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+      - name: Inspect a failed isolated preview for one day
+        if: ${{ failure() && (matrix.target == 'ios' || matrix.target == 'android') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-check-${{ matrix.target }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/iphone-preview.png
+            ${{ runner.temp }}/ipad-preview.png
+            ${{ runner.temp }}/androidPhone-preview.png
+            ${{ runner.temp }}/androidTablet-preview.png
+          if-no-files-found: ignore
+          retention-days: 1
+
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only

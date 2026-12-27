@@ -132,6 +132,10 @@ function changesCapture(paths, device) {
         if (file === "components/landing.css" || file === "components/PwaInstallPrompt.web.tsx") {
             return !device || device.startsWith("web");
         }
+        // Metro resolves both browser and Tauri imports to the web adapter.
+        // A change to that adapter, including its removal, still requires recapture.
+        if (web && file === "components/ChatViewport.tsx" &&
+            fs.existsSync(path.join(app, "components/ChatViewport.web.tsx"))) return false;
         if (file === "scripts/patch-web-images.js" || file === "scripts/patch-desktop-styles.js") return web;
         if (file === "src-tauri/tauri.conf.json" || file === "scripts/ci/desktop-styles.js") return device === "desktop";
         return !viewers.has(file);
