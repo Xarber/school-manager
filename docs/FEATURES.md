@@ -1,6 +1,6 @@
 # School Manager feature guide
 
-This is the development branch for 1.1.0. The installed version can differ. The list follows the 27 unfinished entries in the [original roadmap](https://github.com/Xarber/school-manager/blob/b92291cd00814a66b72300e543b7cf3c21d8d6ca/README.md) in order, compared with source through `9808789`. The [queue](ACTIVE_TASKS.md) and [test record](TESTING.md) track platform checks separately. A working screen in development does not establish a published release.
+This is the development branch for 1.1.0. The installed version can differ. The list follows the 27 unfinished entries in the [original roadmap](https://github.com/Xarber/school-manager/blob/b92291cd00814a66b72300e543b7cf3c21d8d6ca/README.md) in order, compared with source through `d9777f5`. The [queue](ACTIVE_TASKS.md) and [test record](TESTING.md) track platform checks separately. A working screen in development does not establish a published release.
 
 ## Which account to use
 
@@ -11,7 +11,7 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 ## Visual guide
 
-Open a section to see the mobile layout and where to find it. These English browser captures use fictional records in the development version. [Italian](#italian-previews) and desktop views are available too. Access to shared screens depends on your school, class and role.
+[Browse all seven previews](https://schoolmanager--development.expo.app/?landing=1) without signing in or joining a school. Use the arrows to switch screens. Open a section below to see where each one lives. These English browser captures use fictional records in the development version. [Italian](#italian-previews) and desktop views are available too. Access to shared screens depends on your school, class and role.
 
 <details>
 <summary><strong>School feed</strong></summary>
@@ -34,7 +34,7 @@ Verify your school email and enter or scan the office code. Read the newest post
 
 **Profile → Messages**
 
-Choose a class or import X-Center ID friends for a direct conversation. Switch rooms and return to your draft. Teachers can moderate their class chats.
+Choose a class or import X-Center ID friends for a direct conversation. Switch rooms and return to your draft while Messages stays open. Send or save it elsewhere before closing the page. Teachers can moderate their class chats.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-chat-webMobile-dark-en.png" />

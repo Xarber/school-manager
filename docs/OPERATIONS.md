@@ -48,6 +48,10 @@ For an API incident, suspend affected writes and check for transfers, new upload
 
 The served development alias changed to `smtest681cf15` at 23:56 UTC after the stage and alias checks. A clean mobile-sized Chrome profile loaded 179 offline files in four groups, with 33 origin requests including 19 worker requests. No request returned 429 and the offline reload passed. Preserve `smtestb31af4dr2` for rollback. The approved stable callback remained at `smxreturn03`.
 
+### Development website on 27 December 2026
+
+At 01:02 UTC the development alias served `smtestd9777f5` from `d9777f55e7571004ad7f3a8b1a225b415428e911`. Its login page and worker matched the staged files. The [updated inbox and gallery checks](TESTING.md#hosted-inbox-and-school-feed) cover both a clean browser and a returning account. Retain `smtest681cf15` for rollback. To revert only this preview, confirm the active deployment first, then move the `development` alias back to the previous verified deployment and compare the served document and worker again. Keep the public callback, API and account data unchanged.
+
 ## Incident response
 
 SEV1 covers outage, data loss or confirmed compromise. Contain immediately, preserve restricted evidence, block impacted writes and coordinate recovery. SEV2 covers a major unavailable feature, repeated authentication failures or serious partial outage. Isolate that component and revert to its last verified compatible version. SEV3 covers smaller recoverable degradation. Record, reproduce with synthetic input and assign a fix. SEV4 covers minor problems without service impact.

@@ -779,6 +779,12 @@ test("mobile conversations show later replies and keep drafts separate across ro
     assert.equal(await composer.inputValue(), draft);
     await first.setViewportSize({ width: 320, height: 480 });
     await composer.fill("A longer draft with line breaks.\n".repeat(12));
+    // The browser updates visualViewport before React Native receives its
+    // resize event. Measure the input after the new height limit applies.
+    await first.waitForFunction(label => [...document.querySelectorAll("textarea")].some(input =>
+        input.getAttribute("aria-label") === label &&
+        parseFloat(getComputedStyle(input).maxHeight) <= window.visualViewport.height / 4
+    ), chat.message, { timeout: 1500 });
     const box = await composer.boundingBox();
     assert.ok(box.height <= 120 && box.height > 46, "The composer should grow within a quarter of the viewport");
     const focus = await composer.evaluate(input => ({
