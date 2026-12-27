@@ -73,12 +73,25 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.value as? String, topic)
 
-        // Also check a single continuous input burst once the keyboard
-        // is up. Leave the field unsaved on this disposable installation.
+        // Type once, then allow the accessibility tree to catch up with
+        // the native edit. Never retype or fill in missing characters.
         let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         end.tap()
+        let expected = topic + " geometry"
         title.typeText(" geometry")
-        XCTAssertEqual(title.value as? String, topic + " geometry")
+        let complete = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: title)
+        XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 10), .completed, "Rapid edit ended at \(String(describing: title.value))")
+        tap(app, "Save")
+        XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 20))
+        app.terminate()
+        app.launch()
+
+        let edited = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", expected)).firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 35), "Reopening should preserve the full edit")
+        edited.tap()
+        tap(app, "Edit")
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertEqual(title.value as? String, expected)
     }
 
     @MainActor
