@@ -4,6 +4,9 @@ import { Platform, StyleSheet, TextInput, useWindowDimensions, View } from "reac
 import i18n from "@/constants/i18n";
 import { ChatControl, useChatColors } from "./ChatIdentity";
 
+const web = Platform.OS === "web";
+const fitsContent = web && typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+
 type Props = {
     value: string;
     onChange: (value: string) => void;
@@ -18,9 +21,14 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
     const [content, setContent] = useState(0);
     const [focused, setFocused] = useState(false);
     const { height, fontScale } = useWindowDimensions();
-    const line = Math.max(46, 22 * fontScale + 22);
-    const limit = Math.max(line, Math.min(132, height * .25));
-    const inputHeight = value ? Math.min(limit, Math.max(line, content)) : line;
+    const line = Math.round(22 * fontScale);
+    const minimum = Math.max(46, line + 24);
+    const rows = Math.max(1, Math.min(5, Math.floor((height * .25 - 24) / line)));
+    const maximum = Math.max(minimum, line * rows + 24);
+    // Keep room for the first and last line outside the web scroll area.
+    // Older browsers and native inputs report their measured text size.
+    const size = fitsContent ? { minHeight: minimum, maxHeight: maximum, fieldSizing: "content" }
+        : { height: value ? Math.min(maximum, Math.max(minimum, content)) : minimum };
     const label = i18n.t("chat.message");
     const disabled = loading || !value.trim();
 
@@ -29,7 +37,7 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
             <TextInput multiline placeholder={label} accessibilityLabel={label} placeholderTextColor={muted}
                 value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
                 onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-                onContentSizeChange={event => setContent(event.nativeEvent.contentSize.height)}
+                onContentSizeChange={fitsContent ? undefined : event => setContent(event.nativeEvent.contentSize.height + (web ? 24 : 0))}
                 onKeyPress={event => {
                     // Enter keeps its ordinary newline and IME behavior.
                     if (Platform.OS !== "web") return;
@@ -38,7 +46,7 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
                     event.preventDefault();
                     if (!disabled && !busy) onSend();
                 }}
-                style={[styles.input, { height: inputHeight, color: theme.text }]} />
+                style={[styles.input, web ? styles.webInsets : styles.nativeInsets, size, { color: theme.text }]} />
             <ChatControl label={i18n.t("commonActions.send")} icon="arrow-up"
                 onPress={onSend} send busy={busy} disabled={disabled} />
         </View>
@@ -47,5 +55,7 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
 
 const styles = StyleSheet.create({
     bar: { flexDirection: "row", alignItems: "flex-end", borderRadius: 24, marginTop: 6 },
-    input: { flex: 1, outlineWidth: 0, minWidth: 0, fontSize: 16, lineHeight: 22, paddingVertical: 12, paddingLeft: 17, paddingRight: 6 },
+    input: { flex: 1, outlineWidth: 0, outlineStyle: "solid", minWidth: 0, fontSize: 16, lineHeight: 22, paddingLeft: 17, paddingRight: 6 },
+    webInsets: { borderTopWidth: 12, borderBottomWidth: 12, borderColor: "transparent", paddingVertical: 0 },
+    nativeInsets: { paddingVertical: 12 },
 });

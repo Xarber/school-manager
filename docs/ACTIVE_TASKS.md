@@ -556,3 +556,5 @@ The owner added SM-38 after the previous run started. It shares the browser, mob
 ### 27 December 2026 • 00:19 UTC, SM-38
 
 The first visual check and axe audit exposed two [browser issues](TESTING.md#conversation-layout-at-b3ac2c9). Corrected both, checked types and lint. No independent preparation remains before the replacement web export. Wait for its targeted browser results before dispatching new device previews. The previous iOS guest flow remains independent.
+
+SM-38 follow-up, 00:22 UTC. The [5410bca check](TESTING.md#conversation-layout-at-b3ac2c9) passed after the receipt correction. Resolved the long draft and outline issues found during review. Types and lint passed. The next step is a replacement export and a 320 × 480 editing test. No other known implementation can advance independently of new results or external access.

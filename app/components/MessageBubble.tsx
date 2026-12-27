@@ -60,8 +60,8 @@ export function Bubble({ item, older, newer, group, remove, busy }: Props) {
                     {first && author && (
                         <Text numberOfLines={1} style={[styles.author, { color: theme.link }]}>@{author}</Text>
                     )}
-                    <View style={styles.body}>
-                        <Text selectable style={[styles.message, { color: item.removed ? muted : color },
+                    <View style={[styles.body, !last && styles.continued]}>
+                        <Text selectable style={[styles.message, { color: item.removed ? muted : color, flexShrink: last ? 0 : 1 },
                             item.removed && styles.removed]}>
                             {item.removed ? t("removed") : item.text}
                         </Text>
@@ -90,12 +90,13 @@ const styles = StyleSheet.create({
     day: { fontWeight: "600", textAlign: "center", fontSize: 13, marginTop: 16, marginBottom: 5 },
     line: { flexDirection: "row", alignItems: "flex-end" },
     gutter: { width: 35, paddingBottom: 1 },
-    bubble: { maxWidth: "84%", minWidth: 0, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 19 },
+    bubble: { maxWidth: "86%", flexShrink: 1, minWidth: 0, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 19 },
     author: { fontSize: 13, fontWeight: "700", marginBottom: 2 },
     body: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: 9, rowGap: 2 },
+    continued: { flexWrap: "nowrap", columnGap: 3 },
     message: { fontSize: 16, lineHeight: 22, maxWidth: "100%" },
     removed: { fontStyle: "italic", fontSize: 15 },
     time: { fontSize: 12, lineHeight: 18, marginLeft: "auto", fontVariant: ["tabular-nums"] },
-    options: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 5, minHeight: 24, minWidth: 26, justifyContent: "flex-end" },
+    options: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 5, minHeight: 24, minWidth: 24, justifyContent: "flex-end" },
     confirm: { maxWidth: 390, paddingVertical: 6 },
 });

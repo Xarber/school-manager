@@ -655,8 +655,13 @@ test("mobile conversations show later replies and keep drafts separate across ro
     async function send(page, value, shortcut = false) {
         const composer = field(page, chat.message);
         await composer.fill(value);
+        // The text area contains the same text until the server accepts it.
+        const sent = page.waitForResponse(response => response.url().endsWith("/api/chat/send"));
         if (shortcut) await composer.press("Control+Enter");
         else await button(page, commonActions.send).click();
+        assert.equal((await sent).status(), 200);
+        await page.waitForFunction(label => [...document.querySelectorAll("textarea")].some(input =>
+            input.getAttribute("aria-label") === label && input.value === ""), chat.message);
         await text(page, value).waitFor();
         assert.equal(await composer.inputValue(), "");
     }
@@ -704,6 +709,17 @@ test("mobile conversations show later replies and keep drafts separate across ro
     await chatRow(first, "@second").click();
     assert.equal(await composer.inputValue(), draft);
     await first.setViewportSize({ width: 320, height: 480 });
+    await composer.fill("A longer draft with line breaks.\n".repeat(12));
+    const box = await composer.boundingBox();
+    assert.ok(box.height <= 120 && box.height > 46, "The composer should grow within a quarter of the viewport");
+    const focus = await composer.evaluate(input => ({
+        stroke: getComputedStyle(input.parentElement).outlineWidth,
+        inner: getComputedStyle(input).outlineStyle,
+        scroll: input.scrollHeight > input.clientHeight,
+    }));
+    assert.deepEqual(focus, { stroke: "2px", inner: "solid", scroll: true });
+    await composer.fill("Short");
+    assert.equal((await composer.boundingBox()).height, 46);
     await send(first, "x".repeat(150));
     await layout(first, "Narrow conversation");
     const outOfBounds = await text(first, "x".repeat(150)).evaluate(node => node.scrollWidth > node.clientWidth + 1);

@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     list: { flex: 1, minHeight: 0 },
     tools: { flexDirection: "row", alignItems: "center", gap: 5, marginHorizontal: 14, marginVertical: 11 },
     search: { flexDirection: "row", gap: 9, flex: 1, alignItems: "center", paddingLeft: 13, borderRadius: 23 },
-    input: { flex: 1, outlineWidth: 0, minHeight: 46, minWidth: 0, fontSize: 16, paddingVertical: 8, paddingRight: 8 },
+    input: { flex: 1, outlineWidth: 0, outlineStyle: "solid", minHeight: 46, minWidth: 0, fontSize: 16, paddingVertical: 8, paddingRight: 8 },
     importRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
     import: { flexDirection: "row", alignItems: "center", flex: 1, gap: 12, paddingVertical: 9 },
     add: { alignItems: "center", justifyContent: "center", borderRadius: 24, width: 48, height: 48 },
