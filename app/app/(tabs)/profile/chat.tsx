@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useState } from "react";
 import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Action, Note, Page, QueryStatus } from "@/components/SchoolControls";
@@ -49,10 +49,17 @@ function Chats({ schoolId, classId }: Target) {
         kind: "class", title: group.name, target: group._id,
     } : undefined);
     const key = room && threadKey(room);
-    const back = useCallback(() => {
+    const showInbox = useCallback(() => {
         setSelected(undefined);
         setFromDirectory(false);
     }, []);
+
+    // A feed opened from a class or school owns a stack entry. Pop it so
+    // the previous screen keeps its current section and scroll position.
+    const back = useCallback(() => {
+        if (fromDirectory && router.canGoBack()) router.back();
+        else showInbox();
+    }, [fromDirectory, showInbox]);
 
     // Keep unsent work in this screen, but drop excerpts whenever the inbox
     // leaves the foreground. Each room rechecks membership when reopened.
@@ -76,7 +83,7 @@ function Chats({ schoolId, classId }: Target) {
                 {waiting ? <Note>{i18n.t("commonActions.loading")}</Note> : (
                     <>
                         <Note alert>{t("missing")}</Note>
-                        <Action label={t("all")} icon="chevron-back-outline" onPress={back} />
+                        <Action label={t("all")} icon="chevron-back-outline" onPress={showInbox} />
                     </>
                 )}
             </Page>
@@ -115,7 +122,8 @@ function Chats({ schoolId, classId }: Target) {
                 </View>
             )}
             {room && key ? (
-                <ChatRoom key={key} conversation={room} back={back} state={activity.get(key)} update={update} />
+                <ChatRoom key={key} conversation={room} back={back} state={activity.get(key)} update={update}
+                    backLabel={fromDirectory ? i18n.t("commonActions.back") : t("all")} />
             ) : split && (
                 <View style={styles.empty}>
                     <Ionicons name="chatbubbles-outline" aria-hidden accessible={false} color={muted} size={42} />

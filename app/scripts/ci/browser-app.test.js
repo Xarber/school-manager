@@ -811,7 +811,8 @@ test("school admission requires the school's email domain, a verified email and 
     await text(page, "The form is available.").waitFor();
     await confirm(office, school.demote, school.demoteInfo);
     await button(office, school.disable).waitFor();
-    await page.getByRole("link", { name: /back$/ }).click();
+    await button(page, commonActions.back).click();
+    await page.waitForURL(env.site + "/profile/schools");
     await button(page, /^Parent consent /).waitFor();
     await button(page, library.add).waitFor({ state: "hidden" });
     await confirm(office, school.disable, school.disableInfo);

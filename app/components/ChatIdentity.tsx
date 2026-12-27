@@ -75,14 +75,15 @@ export function ChatControl({ label, icon, onPress, busy, disabled, send }: Cont
 type HeaderProps = {
     conversation: Conversation;
     back: () => void;
+    backLabel?: string;
     refresh: () => void;
 };
 
-export function ChatHeader({ conversation, back, refresh }: HeaderProps) {
+export function ChatHeader({ conversation, back, backLabel, refresh }: HeaderProps) {
     const { line } = useChatColors();
     return (
         <View style={[styles.toolbar, { borderBottomColor: line }]}>
-            <ChatControl label={t("all")} icon="chevron-back" onPress={back} />
+            <ChatControl label={backLabel ?? t("all")} icon="chevron-back" onPress={back} />
             <ChatHeading conversation={conversation} />
             <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
         </View>

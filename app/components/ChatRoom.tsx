@@ -19,11 +19,12 @@ const t = (key: string) => i18n.t("chat." + key);
 type Props = {
     conversation: Conversation;
     back: () => void;
+    backLabel: string;
     state?: ThreadState;
     update: (change: Partial<ThreadState> | null, receipt?: string) => void;
 };
 
-export default function ChatRoom({ conversation, back, state, update }: Props) {
+export default function ChatRoom({ conversation, back, backLabel, state, update }: Props) {
     const { kind, target, title } = conversation;
     const api = useSchoolApi();
     const { busy, run, error, clear } = useSchoolAction();
@@ -144,7 +145,7 @@ export default function ChatRoom({ conversation, back, state, update }: Props) {
 
     return (
         <KeyboardAvoidingView style={styles.room} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <ChatHeader conversation={conversation} back={back} refresh={() => {
+            <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                 clear();
                 refresh.current();
             }} />

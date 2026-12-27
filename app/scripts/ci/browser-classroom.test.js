@@ -955,6 +955,9 @@ test("profiles stay within the class and its conversation requires a real member
     const other = await signIn(env, bob);
     await other.goto(page.url());
     await text(other, message).waitFor();
+    await button(page, commonActions.back).click();
+    await button(page, profile.class.chat).waitFor();
+    await text(page, "@second").waitFor();
 
     paths.length = 0;
     await page.goto(env.site + "/profile/chat?classId=unknown");
