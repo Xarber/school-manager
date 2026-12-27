@@ -1178,6 +1178,8 @@ test("the desktop content policy permits app styles and icons but blocks unrelat
     await button(page, "Render · 1").click();
     await button(page, en.samples.zip).waitFor();
     assert.deepEqual(await page.evaluate(() => window.blockedStyles), []);
+    assert.ok(await page.evaluate(() => document.getElementById("expo-image-styles")?.sheet?.cssRules.length > 0));
+    assert.match(csp, /(?:^|; )media-src 'self' blob:;/);
     const accepted = await page.evaluate(() => {
         const style = document.createElement("style");
         style.textContent = "body { --unexpected: value; }";
@@ -1917,9 +1919,23 @@ test("classmates can download a document and review a voice message without usin
     await button(page, media.stop).click();
     await button(page, media.play).waitFor();
     assert.equal(await page.evaluate(() => window.labTracks.every(track => track.readyState === "ended")), true);
-    const messages = async () => (await env.group.teacher.request("chat/messages", {
-        kind: "class", target: env.group.classid,
-    })).messages.filter(message => message.media?.length);
+    // The sample class already contains two messages. The test service
+    // returns two records per page, including pages without attachments.
+    const messages = async () => {
+        const found = [];
+        let cursor;
+        const seen = new Set();
+        do {
+            assert.ok(!seen.has(cursor), "The service repeated a message cursor");
+            seen.add(cursor);
+            const page = await env.group.teacher.request("chat/messages", {
+                kind: "class", target: env.group.classid, cursor,
+            });
+            found.push(...page.messages.filter(message => message.media?.length));
+            cursor = page.nextCursor;
+        } while (cursor);
+        return found;
+    };
     assert.equal((await messages()).length, 1);
     await button(page, commonActions.send).click();
     await button(page, media.listen).waitFor();

@@ -29,6 +29,19 @@ function capture(source) {
     return source.replace(/^( +)useCORS: true,/m, "$&\n$1cspNonce: " + nonce + ",");
 }
 
+function image(source) {
+    return source.replace(/^( +)styleTag.textContent = style;/m,
+        "$1const nonce = " + nonce + ";\n$1if (nonce) styleTag.nonce = nonce;\n$&");
+}
+
+apply("expo-image/src/web/imageStyles.tsx",
+    "a9c536bd3f150379d9bdf7c612d2c4a2547aa395ae3865c814ad6e65923b668f",
+    "f97c4553a7b8f61fe694bbe4e6c457c08746902454208cdf56a3ee3b7cf3ddeb", image);
+
+apply("expo-image/build/web/imageStyles.js",
+    "13ba59b1af9a328e5ad28b38ca9df3aec92cd2acbba74e5bf0f692d71c86af3c",
+    "bda853eba4474e9129e2565f0e296bb8554e062f1ef1f9fe67152a9fc644533b", image);
+
 apply("react-native-reanimated/src/layoutReanimation/web/domUtils.ts",
     "459eb01b58bf231e05574f206e0a8dbfd00f28f17746ade1805e029caabd1b93",
     "3c4215ae2ed447a846745eb2f4db4ad6baffc93dede9938cb652e6fdc48b378d", animations);

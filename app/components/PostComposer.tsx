@@ -61,7 +61,13 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     return (
         <View style={[styles.container, inline && styles.short, { borderBottomColor: focused ? theme.link : line }]}>
             <View style={[styles.row, inline && styles.inline]}>
-                {inline ? audience : <Avatar title={author || ""} size={40} />}
+                {inline ? audience : (
+                    <View style={styles.leading}>
+                        <Avatar title={author || ""} size={40} />
+                        {editing && tools}
+                    </View>
+                )}
+                {inline && tools}
                 <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
                     {...draftLabel(t("placeholder"), value)} placeholderTextColor={muted}
                     accessibilityHint={t("new") + ". " + t("audience")} editable={!busy && !readOnly}
@@ -74,14 +80,13 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                         if (!disabled) onPost();
                     }}
                     style={[styles.input, { color: theme.text, height: inline ? 24 * fontScale + 22 : inputHeight }]} />
-                {(!editing || inline) && tools}
+                {!editing && tools}
                 {inline && count}
                 {(inline || (!editing && !compact)) && post}
             </View>
             {tray}
             {editing && !inline && (
                 <View style={styles.actions}>
-                    {tools}
                     {audience}
                     {count}
                     {post}
@@ -95,6 +100,7 @@ const styles = StyleSheet.create({
     container: { paddingHorizontal: 15, paddingVertical: 11, borderBottomWidth: 1, gap: 7 },
     short: { paddingVertical: 5, paddingHorizontal: 10 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
+    leading: { alignItems: "center", gap: 5 },
     inline: { alignItems: "center", gap: 7 },
     audience: { flexDirection: "row", alignItems: "center", gap: 8 },
     grow: { flex: 1 },

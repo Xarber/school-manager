@@ -1019,3 +1019,13 @@ The follow-up UADS-SEC-105 and UADS-SEC-107 checks cover 103 server tests and 29
 ### Conversation focus in the standalone previews
 
 [The first desktop preview](https://github.com/Xarber/school-manager/actions/runs/52094940046) stopped twice after Booking, before Chat. File rows depended on the router even though the isolated capture entry has no navigation tree. A new component regression in `tests/chat-media.test.cjs` reproduced the dependency without a router. The live room now owns visibility and focus, while the sample only shows file details. A solitary file or audio note avoids nested paging. All ten media tests now pass, including the read-only sample, active room and hidden/offscreen states. Focused lint and TypeScript passed. Repeat the desktop and mobile captures to check the native and WebKit paths.
+
+### Media browser regressions • 27 December 2026
+
+[First browser export](https://github.com/Xarber/school-manager/actions/runs/52094938825) passed the desktop PWA install, both web capture sizes and 64 of 67 browser cases. Actual QR decoding with an isolated school, lost badge response, calendar edits, interrupted two-photo publication, keyboard paging, media filters and generated WebM playback passed. The browser audit flagged badge confirmation contrast for manual review. Three failures held back this site.
+
+- The new Expo Image sheet triggered a desktop style violation. Apply the per-document nonce only to the reviewed sheet and require both a readable image stylesheet and rejection of an unrelated inline style. Allow locally created blob URLs for video and audio in the desktop policy.
+- At 320 × 480, Tab after replying reached the new attachment control. Move that control ahead of the active editor. Keep the existing Post focus assertion.
+- The teacher's inspection of an unsent voice note stopped after the two seeded messages. Follow each cursor and count attachments over the entire test class before and after Send. Check the recipient's saved bytes and playback separately.
+
+The dependency patch and its repeat check, TypeScript, focused lint and 39 targeted tests passed. Recheck all three in the replacement export.
