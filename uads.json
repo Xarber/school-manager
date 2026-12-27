@@ -774,15 +774,15 @@
       "evidence": [
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
+        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
       ],
       "proof": {
-        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-        "measuredAt": "2026-12-27T04:45:37Z",
+        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
+        "measuredAt": "2026-12-27T05:39:18Z",
         "platform": "Hosted Linux, Node 24, Python 3.12",
         "method": "Source checks and changed business logic budgets",
         "scope": "Coverage, lint, configuration, audits and isolated tests passed. The separate device frame budget remains failed under UADS-QA-104.",
-        "run": 52056628501
+        "run": 52059639917
       }
     },
     {
@@ -1261,9 +1261,21 @@
     {
       "id": "UADS-UI-105",
       "applicability": "required",
-      "state": "blocked",
-      "evidence": [],
-      "reason": "The device, simulator and desktop capture sets are incomplete."
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/assets/images/screenshots.json",
+        "app/scripts/ci/screenshots.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52059891410"
+      ],
+      "proof": {
+        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
+        "measuredAt": "2026-12-27T05:39:18Z",
+        "platform": "iOS 26.5 simulators, API 35 emulators, browser and Linux desktop",
+        "method": "Verify source, SHA-256, pixels and archive inventory. Review every visual sheet.",
+        "scope": "Seven targets, seven screens, two themes and two languages. 196 unique images verified. The five f0b6d4c layouts have unchanged render dependencies at 2113595.",
+        "run": 52059891410
+      }
     },
     {
       "id": "UADS-UI-106",
@@ -1490,15 +1502,15 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
+        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
       ],
       "proof": {
-        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-        "measuredAt": "2026-12-27T04:45:37Z",
+        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
+        "measuredAt": "2026-12-27T05:39:18Z",
         "platform": "Hosted Linux, Node 24",
         "method": "Check both coverage report digests and changed code against the configured base",
-        "scope": "279 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
-        "run": 52056628501
+        "scope": "280 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
+        "run": 52059639917
       }
     },
     {
@@ -1619,15 +1631,15 @@
       "evidence": [
         ".github/workflows/uads-quality.yml",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
+        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
       ],
       "proof": {
-        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-        "measuredAt": "2026-12-27T04:45:37Z",
+        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
+        "measuredAt": "2026-12-27T05:39:18Z",
         "platform": "GitHub Actions, testing",
         "method": "Validate source checks on a normal push",
         "scope": "All three jobs passed, including repository checks, app and server audits, source checks and changed-code measurements. No full builds or publications ran automatically.",
-        "run": 52056628501
+        "run": 52059639917
       }
     },
     {

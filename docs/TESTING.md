@@ -943,3 +943,18 @@ At 04:54 UTC the public development URL matched the source, delivery identifier,
 The [Android job](https://github.com/Xarber/school-manager/actions/runs/52057004163) at f0b6d4c repeated the two keyboard actions, mention, picker and launcher checks on both device sizes. The measured button and keyboard edges matched a28e451. Checked the current source identity, outer digests, dimensions, image digests and visual sheets of archives 17955452472 (Android), 17954868218 (Linux desktop) and 17955072464 (web). Imported 28 captures per target across five targets. Apple images are independent of these results.
 
 The local TypeScript, screenshot and browser checks use the 1.1.0 development configuration. [Source quality at 215614f](https://github.com/Xarber/school-manager/actions/runs/52058900080) passed all three jobs. Its two new browser cases ran in the Mac lab against f0b6d4c. The added code is test-only.
+
+### Complete 1.1.0 development previews, 27 December 2026
+
+The [Apple job](https://github.com/Xarber/school-manager/actions/runs/52059891410/job/160970298519) on `2113595060de42c414cce9a3b74a708c4176ae67` verified the embedded app and passed the full keyboard and icon check on iOS 26.5 iPhone 17 and iPad A16 simulators. Both tests waited for the system keyboard and app event, checked the Italian draft names before and after input, sent simulated text, exercised the school reply and verified the assigned alternate icon through UIKit. No live account was used. All eight reserved seat images now show the selected date, time and seat. The intermittent failure on the earlier iPhone did not recur in this run.
+
+| Reviewed targets | Source | Archive | SHA-256 |
+| --- | --- | --- | --- |
+| [Mobile and desktop web](https://github.com/Xarber/school-manager/actions/runs/52056993156) | f0b6d4c | 17955072464 | `b2c73a3aa0bfcdefd50189b47625e11d7d42bc1662d6877c9d02d5b05d707515` |
+| [Linux desktop](https://github.com/Xarber/school-manager/actions/runs/52057014823) | f0b6d4c | 17954868218 | `5cc39431e2f2d98d0ecab19eb8d8a844ae9b21bca1e9284effaaf1c12d30887d` |
+| [Android phone and tablet](https://github.com/Xarber/school-manager/actions/runs/52057004163) | f0b6d4c | 17955452472 | `6e9ea92c708c0b8a9b603ddd9300f35ea116d73f7ef7e700e232d51a1c87e4f8` |
+| [iPhone and iPad](https://github.com/Xarber/school-manager/actions/runs/52059891410) | 2113595 | 17956769276 | `567bcb21ff5e0e6dc2b6b917fab5faef9eb5b2a419e8e89d7922ca4526dcbe73` |
+
+Verified archive hashes and image identity, inspected all seven visual sheets and checked the [individual capture records](../app/assets/images/screenshots.json). These are isolated samples generated using the actual screens. The five earlier targets remain current because the intervening changes affect tests, validation, documentation and capture files only. The first combined `node scripts/ci/screenshots.js --release` check found **196 unique captures, 0 stale, 0 missing**. Each target has the same seven features in both languages and both appearances.
+
+[Source validation](https://github.com/Xarber/school-manager/actions/runs/52059639917) passed all three jobs, including 280 app tests and 93 API tests. Verified the two coverage archive hashes. Changed-line and changed-branch coverage remained 90.68% and 85.75% in the app, 89.53% and 80% in the API. After the Apple import the local TypeScript, capture index lint and 16 device preview tests passed. These checks cover UADS-UI-105 and browser and simulator portions of UADS-UI-018, UADS-UI-037 and UADS-QA-022. This is a development check. Physical device behavior and native installation packages require separate evidence.
