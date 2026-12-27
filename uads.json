@@ -1194,15 +1194,15 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
+        "https://github.com/Xarber/school-manager/actions/runs/52056993156"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:55:14Z",
         "platform": "Chrome 390 × 844 and 1280 × 790",
         "method": "Offline guest on the staging and development hosts",
         "scope": "Created a subject, deleted it and restored it across reloads. Created a lesson and homework then reopened the lesson without network access.",
-        "run": 52054476531
+        "run": 52056993156
       }
     },
     {
@@ -1418,15 +1418,15 @@
       "evidence": [
         "docs/OPERATIONS.md",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
+        "https://github.com/Xarber/school-manager/actions/runs/52056993156"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:55:14Z",
         "platform": "Chrome desktop and phone layouts at 1280 × 790 and 390 × 844",
         "method": "Isolated installation and offline review of the staged export and development alias",
         "scope": "No API or authentication paths in the shell. 19 worker requests cached 187 public resources. Offline navigation, the gallery and recovery after an offline refresh succeeded.",
-        "run": 52054476531
+        "run": 52056993156
       }
     },
     {
