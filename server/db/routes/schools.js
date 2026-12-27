@@ -7,9 +7,11 @@ const { hash, seal, unseal } = require('../xcenter');
 const { codeDigest } = require('../mail');
 const { readPrivate } = require('../privateData');
 const { limit } = require('../middleware/limits');
+const { eventFields, calendarEntry, visibleEvents } = require('../schoolEvents');
+const { removeWithMedia } = require('../chatMedia');
 const { memberName } = require('../principals');
 const { administrator, isAdministrator, schoolAccess, schoolById, schoolStaff } = require('../schoolAccess');
-const { endpoint, text, requireValue, create, all, get, amend, replace, ensure, versioned } = require('../records');
+const { endpoint, text, requireValue, create, all, get, amend, replace, ensure } = require('../records');
 
 const router = express.Router();
 const perPerson = req => req.provider.principal.id;
@@ -211,8 +213,8 @@ async function schoolPublisher(req) {
 
 router.post('/events', endpoint(async req => {
     const { school } = await schoolAccess(req, req.body.schoolId);
-    const events = await all(req.provider.service, 'events-' + school.id);
-    return { data: events.filter(item => !item.data.archived).map(versioned).sort((a, b) => a.date.localeCompare(b.date)) };
+    const events = await visibleEvents(req.provider.service, school.id);
+    return { data: events.map(calendarEntry).sort((a, b) => a.date.localeCompare(b.date)) };
 }));
 
 router.post('/event', endpoint(async req => {
@@ -220,12 +222,18 @@ router.post('/event', endpoint(async req => {
     const collection = 'events-' + school.id;
     const { service } = req.provider;
     const entry = req.body.id ? await get(service, collection, req.body.id) : { id: crypto.randomUUID(), revision: 0 };
-    requireValue(!entry.data?.archived && entry.revision === req.body.revision, 409);
-    const event = req.body.remove && entry.revision ? { ...entry.data, archived: true } : {
-        id: entry.id, title: text(req.body.title, 120), description: text(req.body.description, 4000, true),
-        date: z.iso.datetime().parse(req.body.date), location: text(req.body.location, 150, true),
+    requireValue(!entry.data?.archived && !entry.data?.preparing && entry.revision === req.body.revision, 409);
+    if (req.body.remove) {
+        requireValue(entry.revision, 409);
+        const archived = { ...entry.data, archived: true };
+        delete archived.media;
+        return { data: calendarEntry(await removeWithMedia(service, collection, entry, archived)) };
+    }
+    const event = {
+        ...entry.data, id: entry.id, ...eventFields(req.body), description: text(req.body.description, 4000, true),
+        createdAt: entry.data?.createdAt || Date.now(),
     };
-    return { data: versioned(await replace(service, collection, entry, event)) };
+    return { data: calendarEntry(await replace(service, collection, entry, event)) };
 }));
 
 module.exports = { router, normalizeDomain, institutionalEmail, schoolPublisher };

@@ -987,3 +987,7 @@ Verified the SHA-256 of each outer archive against GitHub and the upload log. Ea
 The [development site](https://schoolmanager--development.expo.app/) still serves `smtest52056993156r1` at `f0b6d4c`. The 07:48 UTC check matched its root and service worker. The live API at `c153b2d` passed health, issuer registration and cancellation checks again. The temporary request was removed without creating a session. No new release, OTA, production site, provider registration or distribution change accompanied this build.
 
 For UADS review, this verifies the four-format testing matrix, packaged tour and source checks in the scope above. UADS-QA-104 remains failed on the software-rendered emulator. Production signing, institutional access, physical devices, protected restoration and distribution are listed in the [queue](ACTIVE_TASKS.md). No waiver was applied.
+
+### Conversation publishing API, 27 December 2026
+
+All 100 API tests and server ESLint passed on the first implementation. Seven new cases exercise the Express router and isolated service files. They cover ordered media and descriptions, byte retrieval, changed friendship and membership, official role enforcement, calendar edits and removal, lost publication receipts, interrupted cleanup, hidden partial uploads and invalid formats. Header fixtures test classification only. Playback and device permission behavior require separate runtime tests.

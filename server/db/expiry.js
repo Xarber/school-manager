@@ -1,4 +1,5 @@
 const { serviceRecords } = require('./xcenter');
+const { sweepMedia } = require('./chatMedia');
 
 // Only expiring credentials and admission challenges belong here. Permanent
 // owner links, school memberships and student records must never be swept.
@@ -44,6 +45,8 @@ function expirationSweep() {
                 owners.push(owner);
             } else cursors.delete(bucket);
         }
+        // File cleanup must not prevent expired credentials being cleared.
+        cursors.set('media', await sweepMedia({ records }, cursors.get('media'), now));
     };
 }
 

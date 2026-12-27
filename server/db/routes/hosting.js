@@ -32,9 +32,9 @@ async function enforcePolicy(req, res, next) {
     if (!req.app.locals.hosting || req.method === 'GET') return next();
     const path = req.path.toLowerCase().replace(/\/+$/, '');
     const enrollment = /^\/(?:invitation\/(?:add|update)|schools\/(?:email|verify-email|verification-code|join))$/.test(path);
-    const upload = path === '/resources/file';
+    const upload = path === '/resources/file' || (path === '/chat/publish' && req.is('multipart/form-data'));
     const publishing = /^\/(classes|resources|schools|chat)\//.test(path)
-        && !/\/(get|list|read|history|text|members|events|directory|threads|messages)$/.test(path);
+        && !/\/(get|list|read|history|text|members|events|directory|threads|messages|attachment)$/.test(path);
     if (!enrollment && !upload && !publishing) return next();
     const { data } = await currentPolicy(req.provider.service);
     const state = policy.parse(data.policy);

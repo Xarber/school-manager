@@ -3,7 +3,10 @@ const { z } = require('zod');
 const { principalId } = require('../principals');
 const { membership } = require('../classAccess');
 const { schoolAccess } = require('../schoolAccess');
-const { create, endpoint, get, replace, requireValue, text } = require('../records');
+const { create, endpoint, get, requireValue, text } = require('../records');
+const { capabilities, describeFiles, receive } = require('../chatUploads');
+const { download, publish, removeWithMedia } = require('../chatMedia');
+const { eventFields, visibleEvents } = require('../schoolEvents');
 const { readPrivate } = require('../privateData');
 const { hash } = require('../xcenter');
 const { limit } = require('../middleware/limits');
@@ -35,7 +38,11 @@ async function thread(req) {
     }
     if (kind === 'school') {
         const { school } = await schoolAccess(req, target);
-        return { collection: 'school-chat-' + target, moderator: school.data.administrators.some(id => id === principal.id || id === subject) };
+        const admins = school.data.administrators;
+        return {
+            collection: 'school-chat-' + target, moderator: admins.includes(principal.id) || admins.includes(subject),
+            canPublish: admins.includes(principal.id),
+        };
     }
     requireValue(false, 400, 'Unknown conversation.');
 }
@@ -43,17 +50,73 @@ async function thread(req) {
 function messageFor(req, record, moderator) {
     const { data, id, revision } = record;
     const mine = data.sender === req.provider.principal.id || data.sender === req.provider.subject;
-    const details = data.removed ? { removed: true } : { username: data.username, text: data.text };
+    const details = data.removed ? { removed: true } : {
+        username: data.username, text: data.text, media: data.media, announcement: data.announcement,
+    };
     return { ...details, createdAt: data.createdAt, id, revision, mine, canRemove: !data.removed && (mine || moderator) };
 }
 
+function eventFor(req, record, canPublish) {
+    const { id, revision, data } = record;
+    return {
+        id, revision, username: data.username, text: data.description, media: data.media,
+        mine: data.sender === req.provider.principal.id, canRemove: canPublish,
+        event: { title: data.title, date: data.date, location: data.location },
+        // The schedule of an older event isn't its publication time.
+        createdAt: data.createdAt ?? 0,
+    };
+}
+
 router.post('/messages', limit(90, 60_000, user), endpoint(async req => {
-    const { collection, moderator } = await thread(req);
+    const { collection, moderator, canPublish } = await thread(req);
     const cursor = z.string().max(2048).optional().parse(req.body.cursor);
     const result = await req.provider.service.records.list(collection, { cursor });
-    const messages = result.records.map(item => messageFor(req, item, moderator))
+    const messages = result.records.filter(item => !item.data.preparing && !item.data.abandoned)
+        .map(item => messageFor(req, item, moderator))
         .sort((a, b) => a.createdAt - b.createdAt);
-    return { messages, nextCursor: result.nextCursor };
+    let events;
+    if (!cursor && req.body.kind === 'school' && req.body.includeEvents === true) {
+        const current = await visibleEvents(req.provider.service, req.body.target);
+        events = current.map(entry => eventFor(req, entry, canPublish));
+    }
+    return { messages, events, sharing: { ...capabilities(), canPublish: Boolean(canPublish) }, nextCursor: result.nextCursor };
+}));
+
+// Rich sends have their own route. Older servers must never accept only a
+// caption when the author intended to send an album or an official notice.
+router.post('/publish', limit(16, 60_000, user), receive, endpoint(async req => {
+    const { collection, moderator, canPublish } = await thread(req);
+    const { service, client, subject, principal } = req.provider;
+    const type = z.enum(['message', 'announcement', 'event']).parse(req.body.type);
+    const id = hash(subject + ':' + z.uuid().parse(req.body.id));
+    const authorize = current => requireValue(type === 'message' || current.canPublish, 403);
+    authorize({ canPublish });
+    const files = req.files || [];
+    const media = await describeFiles(files, req.body.descriptions);
+    const content = text(req.body.text, 4000, true);
+    requireValue(media.length || content || type === 'event');
+    const event = type === 'event';
+    const details = event
+        ? { id, ...eventFields(req.body.event), description: content }
+        : { text: content, announcement: type === 'announcement' };
+    const profile = await client.userInfo();
+    requireValue(profile.sub === subject && profile.preferred_username, 403);
+    const destination = event ? 'events-' + req.body.target : collection;
+    const saved = await publish(service, destination, id, {
+        sender: principal.id, username: profile.preferred_username, media, ...details,
+    }, files, async () => authorize(await thread(req)));
+    return { message: event ? eventFor(req, saved, canPublish) : messageFor(req, saved, moderator) };
+}));
+
+router.post('/attachment', limit(120, 60_000, user), endpoint(async (req, res) => {
+    const { collection } = await thread(req);
+    const { service } = req.provider;
+    const { event, target, kind, id } = req.body;
+    requireValue(!event || (event === true && kind === 'school'));
+    const destination = event ? 'events-' + target : collection;
+    const index = z.number().int().min(0).max(7).parse(req.body.index);
+    const record = await get(service, destination, id);
+    await download(service, destination, record, index, res);
 }));
 
 router.post('/send', limit(40, 60_000, user), endpoint(async req => {
@@ -74,7 +137,8 @@ router.post('/send', limit(40, 60_000, user), endpoint(async req => {
     } catch (error) {
         if (![409, 412].includes(error.status)) throw error;
         saved = await get(service, collection, messageId);
-        requireValue(!saved.data.removed && saved.data.text === content, 409, 'Message identifier already used.');
+        requireValue(!saved.data.removed && !saved.data.signature && saved.data.text === content,
+            409, 'Message identifier already used.');
     }
     return { message: messageFor(req, saved, moderator) };
 }));
@@ -84,9 +148,9 @@ router.post('/remove', limit(30, 60_000, user), endpoint(async req => {
     const { service } = req.provider;
     const record = await get(service, collection, req.body.id);
     const visible = messageFor(req, record, moderator);
-    requireValue(visible.canRemove, 403);
+    requireValue(!record.data.preparing && visible.canRemove, 403);
     requireValue(visible.revision === req.body.revision, 409);
-    const saved = await replace(service, collection, record, { removed: true, createdAt: record.data.createdAt });
+    const saved = await removeWithMedia(service, collection, record, { removed: true, createdAt: record.data.createdAt });
     return { message: messageFor(req, saved, moderator) };
 }));
 

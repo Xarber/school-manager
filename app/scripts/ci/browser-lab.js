@@ -50,30 +50,6 @@ function testCertificate() {
     return { key: data[0], cert: data[1], pin: crypto.createHash("sha256").update(publicKey).digest("base64") };
 }
 
-// Exercise the service SDK's transfer contract on memory-only files. No
-// upload, download, document extraction or cleanup may use a real bucket.
-function fileStore() {
-    const bytes = new Map();
-    const read = id => {
-        assert.ok(bytes.has(id), "Missing test file");
-        return bytes.get(id);
-    };
-    return {
-        transfers: { start: async () => ({ id: crypto.randomUUID() }), cancel: async () => {} },
-        async uploadChunks(file, get, transfer) {
-            const id = transfer.id;
-            bytes.set(id, Buffer.from(get(0, file.size), "base64"));
-            return { id };
-        },
-        async get(id) {
-            const data = read(id);
-            return { id, size: data.length, sha256: crypto.createHash("sha256").update(data).digest("hex") };
-        },
-        download: async id => new Response(read(id)),
-        delete: async id => { bytes.delete(id); },
-    };
-}
-
 async function classroom(t, { sample, administrative }) {
     // Set before loading the API modules. Never load a local server .env.
     delete process.env.MONGODB_URI;
@@ -83,9 +59,10 @@ async function classroom(t, { sample, administrative }) {
         RP_ID: new URL(site).hostname, RP_ORIGINS: site, APP_SCHEME: "schoolmanager",
         PASSKEY_WEB_ORIGIN: site, PASSKEY_API_ORIGIN: api,
         NODE_ENV: "test", XCENTER_CLIENT_ID: client, XCENTER_WEB_ORIGINS: site, XCENTER_REDIRECT_URI: callback,
-        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false", ALLOW_UPLOADS: "true",
+        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false", ALLOW_UPLOADS: "true", CHAT_UPLOADS: "true",
     });
     const { fixture } = require("../../../server/db/testApi");
+    const { fileStore } = require("../../../server/db/testContainer");
     const { createApp } = require("../../../server");
     const { service, classroom, mailbox, add, base } = await fixture(t);
     service.files = fileStore();

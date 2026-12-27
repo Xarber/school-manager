@@ -168,3 +168,13 @@ The optional `settings.savedThemes` array is part of the revisioned private pref
 ### Interrupted sign-in
 
 A pickup can return `MIGRATION_PENDING` (409) when the same X-Center ID tries to resume an unfinished import while a transfer lock remains. `LEGACY_BUSY` also covers ordinary edits and joins. `STORAGE_BUSY` (503) means a provider limit or temporary storage failure prevented completion. A consumed pickup cannot be reused. After the wait, start a new sign-in with the same subject. The API rechecks ownership, class membership and principal readiness before issuing a session. Logs contain only the operation stage and a numeric status when available.
+
+### Conversation media and school publishing
+
+`POST /api/chat/messages` returns the existing message page plus a `sharing` object with `maxBytes`, `maxFiles` and `canPublish`. A school request with `includeEvents: true` and no cursor includes the current visible calendar entries as `events`. Replace the previous event list with this snapshot. Existing clients can ignore both new fields. Ordinary text messages continue using `chat/send`.
+
+`POST /api/chat/publish` accepts JSON or multipart FormData. Supply a UUID `id`, a conversation `kind` and `target`, `type` (message, announcement or event) and `text`. Events add `event` with title, ISO date and location. In multipart form, encode the object as JSON in `post` and append up to eight ordered `file` fields. Optional `descriptions` follow that order. The server independently checks current membership and school publishing authority. An event uses the calendar record itself. Edit or archive it through `schools/event` with its current revision. Notices and posts use `chat/remove`. Older deployments do not advertise publishing.
+
+`POST /api/chat/attachment` takes the same conversation scope, the published record ID, zero-based index and `event: true` only for calendar media. It returns an authenticated binary attachment with caching disabled. Storage IDs and grants never go to readers. This is separate from school documents. `CHAT_UPLOADS=true` enables new conversation uploads. The default is off. `CHAT_UPLOAD_LIMIT` is the maximum total MiB per album, clamped to 1–25, default 25. Independent server maintenance can pause uploads. Existing downloads require live authorization even when posting is disabled.
+
+See [the sharing boundary](SECURITY.md#conversation-attachments) and [the Android and Apple testing procedure](RELEASES.md#standalone-test-builds).
