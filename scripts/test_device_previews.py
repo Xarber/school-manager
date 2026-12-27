@@ -18,8 +18,9 @@ from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, req
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
-from device_previews import (APP, PACKAGE, apple, chat_send, choose_simulator, coordinates, create_emulator, failed_preview,
-                             installed_app, launch_preview, screen, validate_runner, wake_emulator)
+from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, choose_simulator, coordinates,
+                             create_emulator, failed_preview, installed_app, launch_preview, screen,
+                             validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -279,6 +280,23 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), image)
             failed_preview("ipad", Mock(side_effect=subprocess.TimeoutExpired("screenshot", 15)))
             self.assertEqual(list(Path(folder).iterdir()), [target])
+
+    def test_simulator_frame_uses_the_named_file_and_cleans_up_partial_writes(self):
+        image = b"\x89PNG\r\n\x1a\n" + b"preview"
+        with TemporaryDirectory() as output, patch.dict("os.environ", {"RUNNER_TEMP": output}):
+            def capture(*args, timeout):
+                self.assertEqual(args[:3], ("io", "phone", "screenshot"))
+                frame = Path(args[-1])
+                self.assertEqual(frame.suffix, ".png")
+                self.assertTrue(frame.is_relative_to(Path(output)))
+                frame.write_bytes(image)
+                return b"Simulator status, not image data"
+
+            self.assertEqual(apple_frame(capture, "phone"), image)
+            self.assertEqual(list(Path(output).iterdir()), [])
+            with self.assertRaises(FileNotFoundError):
+                apple_frame(Mock(return_value=image), "phone")
+            self.assertEqual(list(Path(output).iterdir()), [])
 
     def test_timed_out_install_requires_an_exact_simulator_bundle(self):
         with TemporaryDirectory() as output:

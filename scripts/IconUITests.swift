@@ -10,17 +10,21 @@ final class IconUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.xarber.schoolmanager")
         XCTAssertNotEqual(app.state, .notRunning, "The preview stopped after saving its images")
         app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "The preview did not regain focus")
         XCTAssertTrue(app.staticTexts["Draft probe"].waitForExistence(timeout: 20), "Missing keyboard check")
         let draft = app.descendants(matching: .any)["chat-draft"].firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 20), "Missing message composer")
         XCTAssertEqual(draft.label, "Messaggio")
+        XCTAssertTrue(draft.isHittable, "The message field is covered")
         draft.tap()
-        XCTAssertTrue(app.staticTexts["Keyboard open"].waitForExistence(timeout: 20))
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 20), "No software keyboard after tapping Message")
+        XCTAssertTrue(app.staticTexts["Keyboard open"].waitForExistence(timeout: 20),
+                      "The keyboard appeared but the app did not report it")
         draft.typeText("2048")
         XCTAssertTrue(app.staticTexts["Draft ready"].waitForExistence(timeout: 10))
         XCTAssertEqual(draft.label, "Messaggio")
         let send = app.buttons["Invia"].firstMatch
-        let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists && send.isHittable)
         XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Send")
         send.tap()
@@ -31,9 +35,11 @@ final class IconUITests: XCTestCase {
         reply.tap()
         XCTAssertTrue(app.staticTexts["Reply open"].waitForExistence(timeout: 20))
         let editor = app.descendants(matching: .any)["school-post-draft"].firstMatch
+        XCTAssertEqual(editor.label, "Che succede?")
         XCTAssertEqual(editor.value as? String, "@music.club ")
         editor.typeText("3402")
         XCTAssertTrue(app.staticTexts["Reply ready"].waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.label, "Che succede?")
         let post = app.buttons["Pubblica"].firstMatch
         XCTAssertTrue(keyboard.exists && post.isHittable)
         XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Post")

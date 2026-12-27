@@ -11,6 +11,7 @@ import plistlib
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 from xml.etree import ElementTree
 
@@ -54,10 +55,12 @@ def failed_preview(device, capture):
     try:
         validate_runner(os.environ, device)
         frame = capture()
-        if frame.startswith(b"\x89PNG\r\n\x1a\n") and len(frame) <= 12_000_000:
-            target = Path(os.environ["RUNNER_TEMP"]) / (device + "-preview.png")
-            with target.open("xb") as file:
-                file.write(frame)
+        if not frame.startswith(b"\x89PNG\r\n\x1a\n") or len(frame) > 12_000_000:
+            print("No diagnostic screen: invalid or oversized PNG", file=sys.stderr)
+            return
+        target = Path(os.environ["RUNNER_TEMP"]) / (device + "-preview.png")
+        with target.open("xb") as file:
+            file.write(frame)
     except (OSError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         # A failed capture must not hide the report from the actual test.
         print("No diagnostic screen:", type(error).__name__, file=sys.stderr)
@@ -149,6 +152,16 @@ def launch_preview(simctl, uid, directory):
                     print("Retry timed out. Require fresh captures before accepting the result.", flush=True)
 
 
+def apple_frame(simctl, uid):
+    # simctl can print status text on stdout. Read only the PNG written
+    # by this invocation, as in the isolated Safari installation check.
+    with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as folder:
+        frame = Path(folder) / "screen.png"
+        simctl("io", uid, "screenshot", str(frame), timeout=30)
+        with frame.open("rb") as file:
+            return file.read(12_000_001)
+
+
 def apple(device, bundle, *, launch_check=None):
     def simctl(*args, **kwargs):
         return run("xcrun", "simctl", *args, **kwargs)
@@ -189,7 +202,7 @@ def apple(device, bundle, *, launch_check=None):
             print("Verified alternate icon selection and readback on", device, flush=True)
         except Exception:
             print("Images written before failure:", len(list(directory.glob("tour-*.png"))), flush=True)
-            failed_preview(device, lambda: simctl("io", uid, "screenshot", "--type=png", "-", timeout=15))
+            failed_preview(device, lambda: apple_frame(simctl, uid))
             progress = step.read_text() if step.is_file() else ""
             labels = ("awaiting foreground", "loading module", "reading default", "waiting for UIKit", "checking result")
             print("Last icon step:", progress if progress in labels else "not started", flush=True)
