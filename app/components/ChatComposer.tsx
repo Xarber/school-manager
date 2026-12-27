@@ -10,9 +10,10 @@ type Props = {
     onSend: () => void;
     loading: boolean;
     busy: boolean;
+    readOnly?: boolean;
 };
 
-export default function ChatComposer({ value, onChange, onSend, loading, busy }: Props) {
+export default function ChatComposer({ value, onChange, onSend, loading, busy, readOnly }: Props) {
     const { theme, field, muted } = useChatColors();
     const [content, setContent] = useState(0);
     const { height, fontScale } = useWindowDimensions();
@@ -25,7 +26,7 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy }:
     return (
         <View style={[styles.bar, { backgroundColor: field }]}>
             <TextInput multiline placeholder={label} accessibilityLabel={label} placeholderTextColor={muted}
-                value={value} editable={!busy} maxLength={4000} onChangeText={onChange}
+                value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
                 onContentSizeChange={event => setContent(event.nativeEvent.contentSize.height)}
                 onKeyPress={event => {
                     // Enter keeps its ordinary newline and IME behavior.

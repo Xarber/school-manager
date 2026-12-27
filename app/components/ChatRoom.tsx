@@ -10,7 +10,7 @@ import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, rea
 import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
-import { Avatar, ChatControl, ChatHeading, useChatColors } from "./ChatIdentity";
+import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
 import { Bubble } from "./MessageBubble";
 import Loading from "./Loading";
@@ -28,7 +28,7 @@ export default function ChatRoom({ conversation, back, state, update }: Props) {
     const api = useSchoolApi();
     const { busy, run, error, clear } = useSchoolAction();
     const { bottom } = useSafeAreaInsets();
-    const { muted, line } = useChatColors();
+    const { muted } = useChatColors();
     const reduced = useReducedMotion();
     const list = useRef<FlatList<ChatMessage>>(null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -144,13 +144,10 @@ export default function ChatRoom({ conversation, back, state, update }: Props) {
 
     return (
         <KeyboardAvoidingView style={styles.room} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <View style={[styles.toolbar, { borderBottomColor: line }]}>
-                <ChatControl label={t("all")} icon="chevron-back" onPress={back} />
-                <ChatHeading conversation={conversation} />
-                <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={() => {
-                    clear(); refresh.current();
-                }} />
-            </View>
+            <ChatHeader conversation={conversation} back={back} refresh={() => {
+                clear();
+                refresh.current();
+            }} />
             <View style={[styles.content, { paddingBottom: bottom + 8 }]}>
                 {!!(failure || error) && <Note alert>{failure || error}</Note>}
                 {loading ? <View style={styles.center}><Loading /></View> : (
@@ -178,7 +175,6 @@ export default function ChatRoom({ conversation, back, state, update }: Props) {
 
 const styles = StyleSheet.create({
     room: { flex: 1, minWidth: 0, minHeight: 0 },
-    toolbar: { flexDirection: "row", alignItems: "center", gap: 4, padding: 5, borderBottomWidth: StyleSheet.hairlineWidth },
     content: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center", paddingHorizontal: 12, minHeight: 0 },
     history: { paddingVertical: 8 },
     empty: { maxWidth: 265, alignItems: "center", gap: 14 },

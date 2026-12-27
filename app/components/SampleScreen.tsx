@@ -1,11 +1,12 @@
 import { View } from "react-native";
-import { useTheme } from "@/constants/useThemes";
 import { SurfaceTheme } from "@/constants/ThemeContext";
 import i18n from "@/constants/i18n";
 import { SampleFeature, samples } from "@/data/samples";
 import { worksheet } from "@/data/study";
 import { addDays } from "@/utils/schoolDates";
 import { AgendaDay } from "./Agenda";
+import { ChatHeader, useChatColors } from "./ChatIdentity";
+import ChatComposer from "./ChatComposer";
 import { Bubble } from "./MessageBubble";
 import { ChooseSlot } from "./ExamSchedule";
 import GradeGoal from "./GradeGoal";
@@ -27,14 +28,14 @@ type Props = {
 // navigation hooks. A preview never has access to a real chat or exam ID.
 function Content({ feature, wide }: Omit<Props, "theme">) {
     const { day, agenda, schedule, messages, grades } = samples(t);
-    const theme = useTheme();
+    const { theme, surface } = useChatColors();
     const sheet = feature === "study" ? worksheet(i18n.locale === "it" ? "it" : "en", t("topic"), t("notes"), "guided") : "";
     const columns = wide && ["agenda", "calendar", "grades"].includes(feature);
     const column = columns ? { flex: 1, minWidth: 0 } : undefined;
     const today = <AgendaDay agenda={agenda} day={day} preview />;
 
     return (
-        <View style={{ backgroundColor: theme.background, alignItems: "center", padding: wide ? 28 : 16 }}>
+        <View style={{ backgroundColor: feature === "chat" ? surface : theme.background, alignItems: "center", padding: wide ? 28 : 16 }}>
             <View style={{ width: "100%", maxWidth: columns ? 1080 : 680, gap: 16, alignItems: "stretch",
                 flexDirection: columns ? "row" : "column" }}>
                 {feature === "agenda" && <>
@@ -51,10 +52,13 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
                     <ChooseSlot schedule={schedule} self="sample:self" disabled={false} now={day.getTime()} book={ignore} />
                 </Section>}
                 {feature === "chat" && <View>
+                    <ChatHeader conversation={{ kind: "class", title: "4B", target: "sample:class" }}
+                        back={ignore} refresh={ignore} />
                     {messages.map((item, index) => (
                         <Bubble key={item.id} item={item} group older={messages[index - 1]}
                             newer={messages[index + 1]} remove={ignore} busy={false} />
                     ))}
+                    <ChatComposer value="" onChange={ignore} onSend={ignore} loading={false} busy={false} readOnly />
                 </View>}
                 {feature === "grades" && <>
                     <View style={column}>

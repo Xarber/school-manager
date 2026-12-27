@@ -72,7 +72,24 @@ export function ChatControl({ label, icon, onPress, busy, disabled, send }: Cont
     );
 }
 
-export function ChatHeading({ conversation }: { conversation: Conversation }) {
+type HeaderProps = {
+    conversation: Conversation;
+    back: () => void;
+    refresh: () => void;
+};
+
+export function ChatHeader({ conversation, back, refresh }: HeaderProps) {
+    const { line } = useChatColors();
+    return (
+        <View style={[styles.toolbar, { borderBottomColor: line }]}>
+            <ChatControl label={t("all")} icon="chevron-back" onPress={back} />
+            <ChatHeading conversation={conversation} />
+            <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
+        </View>
+    );
+}
+
+function ChatHeading({ conversation }: { conversation: Conversation }) {
     const { theme, muted } = useChatColors();
     return (
         <View style={styles.identity}>
@@ -87,6 +104,7 @@ export function ChatHeading({ conversation }: { conversation: Conversation }) {
 }
 
 const styles = StyleSheet.create({
+    toolbar: { flexDirection: "row", alignItems: "center", gap: 4, padding: 5, borderBottomWidth: StyleSheet.hairlineWidth },
     center: { alignItems: "center", justifyContent: "center" },
     control: { width: 46, minHeight: 46 },
     circle: { width: 38, height: 38, borderRadius: 19 },
