@@ -577,3 +577,7 @@ SM-17, 00:57 UTC. Closed an abandoned font stream that [stalled the local test f
 ### 27 December 2026 • 01:05 UTC, SM-17, SM-38 and SM-39
 
 The development alias serves d9777f5 with [returning account and offline gallery evidence](TESTING.md#hosted-inbox-and-school-feed). Corrected the timing of the narrow composer measurement without changing its assertions. The three focused checks passed. Repeat the entire browser suite alongside source checks. The eight testing-only device jobs are the next step once those checks pass. No further independent implementation is pending. The standalone test packages depend on the verified captures and any fixes they expose. Production changes, paid services and promotion remain outside this step.
+
+### 27 December 2026 • 01:14 UTC, SM-16, SM-17 and SM-39
+
+[All 57 browser journeys and the 4880607 source gates passed](TESTING.md#browser-and-standalone-package-checks-27-december-2026). Added stricter standalone package inspection in 7e9d6af after inspecting the previous artifacts. The accessibility tree omitted the exact post time. A new check reproduced the missing article on d9777f5. Addressed that on the web while retaining native labeling. Refresh the browser export before the device run, confirm the full date and review the resulting captures. The new browser export is the next required verification and the only remaining independent implementation is complete. Keep smtestd9777f5 available for rollback.

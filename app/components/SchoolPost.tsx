@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
@@ -12,6 +12,19 @@ import { Action, ConfirmAction, Row } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("schoolPost." + key);
 const appear = FadeIn.duration(120).reduceMotion(ReduceMotion.System);
+
+// Keep the full local timestamp in the reading order. Browsers can drop
+// an accessibility label on plain text, even when it works on native.
+function WebPostTime({ date, short, full }: { date: Date; short: string; full: string }) {
+    return (
+        <time dateTime={Number.isFinite(date.getTime()) ? date.toISOString() : undefined} title={full}>
+            <span aria-hidden="true">· {short}</span>
+            <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>
+                {full}
+            </span>
+        </time>
+    );
+}
 
 type Props = {
     item: ChatMessage;
@@ -31,7 +44,8 @@ export default function SchoolPost({ item, now, busy, mention, remove }: Props) 
     const text = item.text || "";
     const excerpt = postExcerpt(text);
     const time = postTime(item.createdAt, now, i18n.locale, t("now"));
-    const date = new Date(item.createdAt).toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" });
+    const published = new Date(item.createdAt);
+    const date = published.toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" });
 
     if (item.removed) {
         return (
@@ -43,14 +57,16 @@ export default function SchoolPost({ item, now, busy, mention, remove }: Props) 
     }
 
     return (
-        <View style={[styles.post, { borderBottomColor: line }]}>
+        <View role={Platform.OS === "web" ? "article" : undefined} style={[styles.post, { borderBottomColor: line }]}>
             <View style={styles.row}>
                 <Avatar title={username || ""} size={42} />
                 <View style={styles.content}>
                     <View style={styles.heading}>
                         <Text numberOfLines={1} style={[styles.author, { color: theme.text }]}>{author}</Text>
                         {item.mine && <Text style={{ color: muted }}>{i18n.t("chat.you")}</Text>}
-                        <Text style={[styles.time, { color: muted }]} accessibilityLabel={date}>· {time}</Text>
+                        <Text style={[styles.time, { color: muted }]} accessibilityLabel={Platform.OS === "web" ? undefined : date}>
+                            {Platform.OS === "web" ? <WebPostTime date={published} short={time} full={date} /> : "· " + time}
+                        </Text>
                         <View style={styles.menu}>
                             <ChatControl icon="ellipsis-horizontal" label={t("options") + " · " + author}
                                 expanded={options} onPress={() => { setOptions(!options); setCopied(undefined); }} />

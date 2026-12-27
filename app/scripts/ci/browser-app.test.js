@@ -1495,6 +1495,14 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     const firstPost = student.getByText(/^The gallery visit form/);
     await firstPost.waitFor();
     assert.equal(await field(student, en.chat.message).count(), 0);
+    const article = student.getByRole("article").filter({ has: firstPost });
+    assert.equal(await article.count(), 1);
+    const published = article.locator("time");
+    const instant = new Date(await published.getAttribute("datetime"));
+    assert.ok(Number.isFinite(instant.getTime()) && instant.getFullYear() > 2000);
+    const fullDate = await published.getAttribute("title");
+    assert.ok(fullDate.includes(String(instant.getFullYear())));
+    assert.ok((await article.ariaSnapshot()).includes(fullDate), "The accessible post should include the full date");
     const options = button(student, post.options + " · " + author);
     await options.click();
     await button(student, post.copy).waitFor();
@@ -1524,6 +1532,7 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     await button(student, commonActions.refresh).click();
     await text(student, post.removed).waitFor();
     assert.equal(await sent.count(), 0);
+    assert.equal(await student.getByRole("article").count(), 1);
 
     const long = "Workshop details\n" + "Bring a notebook and a pencil. ".repeat(20);
     const editor = field(staff, post.new);
