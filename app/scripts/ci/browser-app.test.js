@@ -1526,6 +1526,91 @@ test("the keyboard calendar separates focus from selection and keeps one tab sto
     await accessibility(page, "Double-size keyboard calendar");
 });
 
+test("school post actions and replies work from the keyboard with either motion preference", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const post = en.schoolPost;
+    const author = "@" + env.group.teacher.subject;
+    const focused = async item => assert.ok(await item.evaluate(node => document.activeElement === node));
+
+    for (const reducedMotion of ["reduce", "no-preference"]) {
+        const page = await signIn(env, env.group.alice, desktop, { reducedMotion });
+        await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
+        const article = page.getByRole("article").filter({ has: page.getByText(/^The gallery visit form/) });
+        const options = button(article, post.options + " · " + author);
+        const reply = button(article, post.reply + " · " + author);
+        const copy = button(article, post.copy);
+        const editor = field(page, post.placeholder);
+
+        if (reducedMotion === "reduce") {
+            await article.evaluate(node => {
+                node.addEventListener("animationstart", () => { node.dataset.motion = "played"; });
+            });
+        }
+        await options.focus();
+        await page.keyboard.press("Enter");
+        await copy.waitFor();
+        assert.equal(await options.getAttribute("aria-expanded"), "true");
+        await focused(options);
+        await page.keyboard.press("Tab");
+        await focused(reply);
+        await page.keyboard.press("Tab");
+        await focused(copy);
+        if (reducedMotion === "reduce") assert.equal(await article.getAttribute("data-motion"), null);
+
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Shift+Tab");
+        await focused(options);
+        await page.keyboard.press("Space");
+        await copy.waitFor({ state: "detached" });
+        assert.equal(await options.getAttribute("aria-expanded"), "false");
+        await page.keyboard.press("Tab");
+        await focused(reply);
+        await page.keyboard.press("Enter");
+        await focused(editor);
+        await page.keyboard.type("See you there.");
+        await page.keyboard.press("Enter");
+        assert.equal(await editor.inputValue(), author + " See you there.\n");
+        await page.close();
+    }
+});
+
+test("long links wrap inside individual and grouped messages and school posts", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const page = await signIn(env, env.group.alice, { width: 320, height: 568 }, { hasTouch: true });
+    const link = "https://library.example.invalid/units/" + "c".repeat(220);
+
+    // A clipped bubble can pass the page width check. Measure the actual
+    // lines in the delivered message, excluding the draft in the textarea.
+    const wrapped = async name => {
+        const body = text(page, link).and(page.locator("div, span"));
+        await body.scrollIntoViewIfNeeded();
+        await layout(page, name);
+        const fits = await body.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const lines = Array.from(range.getClientRects());
+            const box = node.getBoundingClientRect();
+            return lines.length > 1 && box.left >= -1 && box.right <= document.documentElement.clientWidth + 1
+                && lines.every(line => line.left >= box.left - 1 && line.right <= box.right + 1);
+        });
+        assert.ok(fits, name);
+    };
+
+    await page.goto(env.site + "/profile/chat");
+    await chatRow(page, "Group 4").click();
+    for (const message of [link, "Bring your worksheet"]) {
+        await field(page, en.chat.message).fill(message);
+        await button(page, en.commonActions.send).click();
+        await text(page, message).and(page.locator("div, span")).waitFor();
+        await wrapped(message === link ? "Message" : "Grouped message");
+    }
+
+    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
+    await field(page, en.schoolPost.placeholder).fill(link);
+    await publishPost(page);
+    await wrapped("School post");
+});
+
 test("replying from further down the feed keeps the keyboard in the editor", async t => {
     const env = await lab(t, directory, { sample: true });
     const { schoolId, group: { teacher, alice } } = env;

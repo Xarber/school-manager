@@ -446,8 +446,20 @@
     {
       "id": "UADS-UI-018",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/scripts/ci/browser-app.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52056993156"
+      ],
+      "proof": {
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:48:08Z",
+        "platform": "Chrome 159 on macOS and hosted Chromium",
+        "method": "Exercise the social screens with keyboard navigation, 200% zoom, motion preferences and measured contrast",
+        "scope": "Scoped web checks only. The three visible prompts and accessible names match. Verified active navigation, menu traversal, reply focus and long link wrapping. Physical screen readers remain separate.",
+        "run": 52056993156
+      }
     },
     {
       "id": "UADS-DATA-019",
@@ -762,15 +774,15 @@
       "evidence": [
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
+        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:45:37Z",
         "platform": "Hosted Linux, Node 24, Python 3.12",
         "method": "Source checks and changed business logic budgets",
         "scope": "Coverage, lint, configuration, audits and isolated tests passed. The separate device frame budget remains failed under UADS-QA-104.",
-        "run": 52054250938
+        "run": 52056628501
       }
     },
     {
@@ -1460,15 +1472,15 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52054485670"
+        "https://github.com/Xarber/school-manager/actions/runs/52057014823"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:45:37Z",
         "platform": "Hosted Linux, Xvfb and WebKitGTK",
         "method": "Two Rust checks, the isolated Tauri route and a browser handoff",
         "scope": "Both tests, the approved browser handoff and 28 preview images passed on Linux. No macOS or Windows runtime claim.",
-        "run": 52054485670
+        "run": 52057014823
       }
     },
     {
@@ -1478,15 +1490,15 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
+        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:45:37Z",
         "platform": "Hosted Linux, Node 24",
         "method": "Check both coverage report digests and changed code against the configured base",
-        "scope": "278 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
-        "run": 52054250938
+        "scope": "279 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
+        "run": 52056628501
       }
     },
     {
@@ -1496,15 +1508,15 @@
       "evidence": [
         "docs/TESTING.md",
         "config/performance-budgets.json",
-        "https://github.com/Xarber/school-manager/actions/runs/52054476531"
+        "https://github.com/Xarber/school-manager/actions/runs/52056993156"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:45:37Z",
         "platform": "Hosted Linux Chrome, mobile onboarding",
         "method": "Measure the browser startup on the exported website",
-        "scope": "LCP 732 ms, INP 48 ms, CLS 0.0024, gzip startup JavaScript 1,172,733 bytes and 19 worker requests in the controlled run.",
-        "run": 52054476531
+        "scope": "LCP 632 ms, INP 48 ms, CLS 0.00238, gzip startup JavaScript 1,172,931 bytes. The staged browser measured 19 worker requests. These are isolated samples.",
+        "run": 52056993156
       }
     },
     {
@@ -1607,15 +1619,15 @@
       "evidence": [
         ".github/workflows/uads-quality.yml",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52054250938"
+        "https://github.com/Xarber/school-manager/actions/runs/52056628501"
       ],
       "proof": {
-        "revision": "a28e451e65f1fff16554299a8f73cc953479e57a",
-        "measuredAt": "2026-12-27T04:25:59Z",
+        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
+        "measuredAt": "2026-12-27T04:45:37Z",
         "platform": "GitHub Actions, testing",
         "method": "Validate source checks on a normal push",
         "scope": "All three jobs passed, including repository checks, app and server audits, source checks and changed-code measurements. No full builds or publications ran automatically.",
-        "run": 52054250938
+        "run": 52056628501
       }
     },
     {

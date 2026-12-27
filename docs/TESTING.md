@@ -1,8 +1,25 @@
 # Testing
 
-API: run npm test in server to exercise encryption, identity claims, institutional domain matching, file detection, and private preferences conflict handling. Tests use isolated in-memory fakes and never contact student accounts. Expo: run npx tsc --noEmit and npm run lint under app. Device and browser checks must be recorded separately. No application release build should begin until independent queue work is complete.
+## Test on a phone or computer
 
-The X-Center integration requires real sign-in, callback, user consent, per-account storage and native browser verification. A service-record test does not establish these.
+[Open the development site](https://schoolmanager--development.expo.app/) or [browse all seven previews](https://schoolmanager--development.expo.app/?landing=1). Both work with the Mac switched off. The gallery shows sample data. **Signing in connects to the live service.** Posts, messages, requests and class edits there can affect other people. Use the gallery or an isolated school for experiments.
+
+| What to check | Expected result |
+| --- | --- |
+| Local work | In a fresh browser profile, skip the tour. Choose **Home → Add subject**, make a lesson and open it from Calendar. Wait for offline setup to finish, disconnect and reopen. The lesson should remain. Reconnect after the check. |
+| Deletion and recovery | In a disposable Offline Class, cancel deletion once. Confirm on the second try. Restore from **Profile → Offline Class → Deleted items**, then check the restored item after reopening. |
+| An already linked account | Use **Continue with X-Center ID**. Open Profile and Account Overview. Check your picture, name, surname and username. Open an existing class and one familiar lesson. Migration is a one-time step for an unlinked account. |
+| [Messages](https://schoolmanager--development.expo.app/profile/chat) | Search by class name. Open a conversation and check that the latest messages and Send stay in view when the keyboard opens. In an isolated class, switch between drafts and check that each stays with its own conversation. |
+| [School feed](https://schoolmanager--development.expo.app/profile/schools) | Choose a verified school. In an isolated school, try Reply and check the editable mention. Publishing is visible to the school. Without membership, use the [feed preview](FEATURES.md#visual-guide). |
+| Android pickers | In the disposable class, open, cancel and reopen each date, time and file picker. Rotate and return from the background. A cancelled choice should leave the old value intact. Confirming should change it once. |
+
+[Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
+
+## Source checks
+
+Run `npm test` from `server` and from `app`. In `app`, also run `npm run typecheck` and `npm run lint`. The tests use isolated records. Record browser, simulator, emulator and physical device evidence separately. A database check alone cannot verify provider consent, account storage or the return to a signed-in client. Review the [active queue](ACTIVE_TASKS.md) before starting a build.
+
+The following entries preserve earlier results. Check the revision and date before relying on an observation about the current app.
 
 ## Source checkpoint
 
@@ -890,3 +907,23 @@ A clean Chrome session on the development alias at 4ef6c54 repeated the offline 
 [The Linux browser job](https://github.com/Xarber/school-manager/actions/runs/52054476531) passed the desktop install check and all 62 Chromium journeys. Guest onboarding measured 732 ms LCP, 48 ms INP, 0.0024 CLS and 1,172,733 gzip bytes of startup JavaScript. These are isolated samples. In [Linux desktop](https://github.com/Xarber/school-manager/actions/runs/52054485670) both Rust tests, the external handoff and 28 WebKit captures passed. Archive 17953024169 contained the same 28 image hashes as the tracked desktop set.
 
 The [staged website](OPERATIONS.md#development-website-on-27-december-2026) and its development alias at a28e451 matched the checked entry files, manifest, JavaScript, worker and account route. Chrome at 390 × 844 and 1280 × 790 opened all seven gallery features with matching PNG hashes from 17953873493 after disconnecting. A fresh sign-in page needed 33 origin requests including 19 worker requests. Four packs populated 187 public cache entries. No HTTP 429 or server error. The same guest recovery, classwork and sidebar sequence passed on both hosts. These are development and deployment checks, separate from a real institutional login.
+
+### Preview and source checks, 27 December 2026
+
+The [Android preview](https://github.com/Xarber/school-manager/actions/runs/52054467323) at a28e451 passed on both API 35 emulators. All eight booking images now show the selected time and reserved seat on first display. The phone's Send and Post buttons ended at y=1,478 and y=787 px, above the keyboard at y=1,499. On the tablet the corresponding edges were 668 and 542 px with the keyboard at 684. Date, time and file picker cancellation, retry, confirmation and return from background were also checked. Physical devices remain separate.
+
+[Source quality](https://github.com/Xarber/school-manager/actions/runs/52056628501) passed at `f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a`. Verified both coverage archive digests. The changed production logic reports show 90.68% lines and 85.75% branches in the app, 89.53% lines and 80% branches on the server. These reports do not measure screen-reader or physical-device performance. The [Linux desktop job](https://github.com/Xarber/school-manager/actions/runs/52057014823) passed both Rust tests, QR preparation and external sign-in routing. The 28 checked desktop images match the earlier rendered pixels.
+
+Chrome 159.0.8154.113 in a fresh macOS profile exposed the language model interface in a secure context. Its availability result was `unavailable`. Only the availability query ran. Local inference needs a compatible installed model. The isolated API cancellation probe against c153b2d passed service health, registration, redirection and rejection of a cancelled pickup. It removed its own temporary request. The earlier account confirmation remains the evidence for successful consent.
+
+### Chat, school feed and web staging at f0b6d4c
+
+The [web preview](https://github.com/Xarber/school-manager/actions/runs/52056993156) passed the desktop Chrome installation and offline relaunch, then all 62 hosted browser journeys without skips. The isolated initial page sample gave LCP 632 ms, INP 48 ms, CLS 0.00238 and 1,172,931 compressed startup script bytes. These are measurements from a test runner. Real-user network and hardware conditions vary.
+
+In Chrome 159 on macOS, the visible prompts matched the accessible names in the inbox, class chat and school feed. Of 71 solid-background text samples across 390 × 844 light and 1366 × 830 dark views, the lowest measured contrast was 5.86:1. One translucent selection per dark screen needed another check. For each, the Profile label had foreground RGB (172, 198, 229) on a dominant rendered background of (29, 36, 47), giving 8.89:1. These samples exclude text rendered inside images, other states and assistive hardware.
+
+Two new checks cover keyboard operation of the post menu, focus, editable mentions and newlines under both motion preferences, plus wrapping long lesson links in isolated and grouped messages and school posts. The wrapping check measures the text itself at 320 × 568. On the earlier a28e451 preview with a 258-character link the three bodies wrapped over 10 lines. In the same a28e451 check, Reply preserved a 3,999-character draft and displayed the capacity warning. No test sent a message outside the isolated lab.
+
+The first upload check saw a temporary Chrome profile link, and another noticed a Finder record after extraction. Both attempts stopped before transfer. A separate copy of the archive on the external volume passed SHA-256, path, count and content checks. Preserved Finder metadata outside the two public roots and made those roots read-only before upload. The staging URL served the expected app shell, login, manifest, worker and account return. A clean browser loaded 187 cached entries with 19 worker requests across four packed downloads, 33 site requests overall and no HTTP 429 or server failure. All seven mobile and desktop gallery images matched the archive offline. Subject deletion, reopening, restoration, homework, lesson and sidebar checks passed.
+
+The same export passed all **64 browser tests** in Chrome 159 on macOS, with zero skipped, in 382.75 seconds. This includes the two additional keyboard and line-wrapping regressions in [browser-app.test.js](../app/scripts/ci/browser-app.test.js). The test harness served a disposable copy over loopback and handled the default document route itself. It kept the registered account return intact. The hosted checks above verify the actual static routing separately.

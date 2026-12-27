@@ -18,7 +18,7 @@ Use Node 24 and run `npm ci` in both `app` and `server`. The [client guide](../a
 - [Developer Ideas](IDEAS.md)
 - [Private study, search and worksheets](STUDY.md)
 - [Data synchronization and conflicts](SYNC.md)
-- [Testing and observed results](TESTING.md)
+- [Phone and computer testing](TESTING.md#test-on-a-phone-or-computer) and [observed results](TESTING.md#source-checkpoint)
 - [Security and trust boundaries](SECURITY.md)
 - [Release procedure](RELEASES.md)
 - [Requirements and verification](UADS_REQUIREMENTS.md)
