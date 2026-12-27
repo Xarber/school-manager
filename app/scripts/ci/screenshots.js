@@ -23,16 +23,24 @@ function checkSeat({ width, height, data }, theme) {
     const wide = width > height;
     const startX = wide ? Math.ceil(width / 2) : 0;
     const startY = wide ? 0 : Math.ceil(height * 0.68);
+    // pngjs returns the stored channels. Apple's Display P3 captures
+    // encode the same theme colours differently from the sRGB exports.
+    // Require an actual outline colour even on screens with other blue marks.
+    const inks = theme === "dark"
+        ? [[172, 198, 229], [177, 197, 226]]
+        : [[19, 91, 182], [43, 90, 176]];
     let accent = 0;
     for (let y = startY; y < height; y++) for (let x = startX; x < width; x++) {
         const i = (width * y + x) * 4;
-        const red = data[i], blue = data[i + 2];
-        if (data[i + 3] < 240 || blue <= data[i + 1]) continue;
-        // Allow antialiasing and minor colour differences between renderers.
-        const visible = theme === "dark" ? blue >= 205 && blue - red >= 48 : red <= 45 && blue - red >= 140;
-        if (visible && ++accent >= 32) return;
+        if (data[i + 3] < 240 || data[i + 2] <= data[i + 1]) continue;
+        for (const [red, green, blue] of inks) {
+            if (Math.abs(data[i] - red) > 3 || Math.abs(data[i + 1] - green) > 3
+                || Math.abs(data[i + 2] - blue) > 3) continue;
+            if (++accent >= 32) return;
+            break;
+        }
     }
-    throw new Error("Missing or faded reserved seat in booking capture.");
+    throw new Error(`Missing or faded reserved seat in ${theme} booking capture (${width} × ${height}, ${accent} matching pixels).`);
 }
 
 function checkPixels({ data: pixels }) {

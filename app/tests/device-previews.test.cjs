@@ -90,6 +90,32 @@ test("a visible calendar cannot mask a faded or missing reserved seat in a booki
     }
 });
 
+test("the reserved seat check recognizes the same outline in sRGB and Display P3", () => {
+    const { PNG } = require("pngjs");
+    const { verify, imageName } = require("../scripts/ci/screenshots");
+    const { captures } = require("../assets/images/screenshots.json");
+    const file = imageName({ feature: "booking", locale: "en", theme: "light", device: "webMobile" });
+    const entry = captures.find(item => item.file === file);
+    const original = fs.readFileSync(path.join(__dirname, "../assets/images", file));
+
+    // Keep the calendar unchanged and substitute the measured P3 ink
+    // in the seat area only. These buffers never enter the tour archive.
+    for (const [red, green, blue, visible] of [
+        [43, 90, 176, true],
+        [64, 107, 184, false], // The same colour at 90% on white.
+        [0, 0, 255, false],    // A different blue in the detail pane.
+    ]) {
+        const frame = PNG.sync.read(original);
+        const start = Math.ceil(frame.height * 0.68) * frame.width * 4;
+        for (let i = start; i < frame.data.length; i += 4) {
+            if (frame.data[i + 2] - frame.data[i] > 15) frame.data.set([red, green, blue], i);
+        }
+        const check = () => verify({ ...entry, sha256: undefined }, PNG.sync.write(frame));
+        if (visible) assert.doesNotThrow(check);
+        else assert.throws(check, /reserved seat/);
+    }
+});
+
 test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop", "webMobile", "webDesktop"]) {
         const files = expected(device);
