@@ -2,6 +2,8 @@
 """Regression checks for the disposable simulator and emulator controller."""
 # SPDX-License-Identifier: AGPL-3.0-only
 from pathlib import Path
+import hashlib
+import json
 import plistlib
 import subprocess
 from tempfile import TemporaryDirectory
@@ -10,12 +12,13 @@ from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
 from simulator_ui import test_passed as guest_passed
+from standalone_launch import android_home, retained_package
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
-from device_previews import (PACKAGE, apple, chat_send, choose_simulator, coordinates, create_emulator, failed_preview,
+from device_previews import (APP, PACKAGE, apple, chat_send, choose_simulator, coordinates, create_emulator, failed_preview,
                              installed_app, launch_preview, screen, validate_runner, wake_emulator)
 
 
@@ -202,6 +205,63 @@ class PreviewTests(unittest.TestCase):
                 validate_runner({**env, key: ""}, "iphone")
         with self.assertRaises(RuntimeError):
             validate_runner(env, "other")
+
+    def test_only_the_two_retained_runnable_packages_can_launch(self):
+        revision = "a" * 40
+        version = json.loads((APP / "package.json").read_text())["version"]
+        env = {
+            "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+            "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/testing",
+            "GITHUB_REPOSITORY": "Xarber/school-manager", "APP_CHANNEL": "development", "APP_VARIANT": "development",
+            "GITHUB_SHA": revision, "BUILD_COMMIT": revision, "BUILD_NUMBER": "200",
+            "EXPO_PUBLIC_API_URL": json.loads((APP / "constants/xcenter.json").read_text())["api"],
+        }
+        for kind, device, suffix in [("apk", "androidPhone", "android-test-key.apk"),
+                                     ("simulator", "iphone", "ios-simulator.app.zip")]:
+            with self.subTest(kind=kind), TemporaryDirectory() as output:
+                root = Path(output)
+                package = root / f"SchoolManager-{version}-testing-200-{revision[:12]}-{suffix}"
+                package.write_bytes(b"fixture")
+                digest = hashlib.sha256(package.read_bytes()).hexdigest()
+                (root / "revision.txt").write_text(revision + "\n")
+                (root / "SHA256SUMS").write_text(f"{digest}  {package.name}\n")
+                settings = {**env, "FORMAT": kind}
+                self.assertEqual(retained_package(root, settings), (device, package))
+                for change in [{"FORMAT": "ipa"}, {"FORMAT": "aab"}, {"GITHUB_SHA": "0" * 40},
+                               {"BUILD_COMMIT": "0" * 40}, {"EXPO_PUBLIC_API_URL": "https://school.invalid"},
+                               {"GITHUB_REF": "refs/heads/master"}, {"BUILD_NUMBER": "201"}]:
+                    with self.assertRaises(RuntimeError):
+                        retained_package(root, {**settings, **change})
+                package.write_bytes(b"replacement")
+                with self.assertRaisesRegex(RuntimeError, "checksum"):
+                    retained_package(root, settings)
+
+    @patch("standalone_launch.screen")
+    def test_standalone_apk_requires_a_disconnected_emulator_and_a_persistent_tour(self, screen):
+        def display(*labels):
+            return [ElementTree.Element("node", text=text, bounds="[0,0][100,80]", package=PACKAGE) for text in labels]
+
+        one = display("Step 1 of 3", "Daily agenda", "Continue")
+        two = display("Step 2 of 3", "Calendar", "Continue", "Back")
+        last = display("Step 3 of 3", "Scheduled exams", "Done")
+        home = display("Add subject")
+        screen.side_effect = [one, two, one, two, last, home, home]
+        adb = Mock(side_effect=lambda *args: b"Status: ok\nTotalTime: 123" if "start" in args else b"1")
+        android_home(adb)
+        calls = [call.args for call in adb.call_args_list]
+        self.assertEqual(calls.count(("shell", "settings", "get", "global", "airplane_mode_on")), 2)
+        self.assertEqual(calls.count(("shell", "am", "force-stop", PACKAGE)), 1)
+        self.assertEqual(calls.count(("shell", "input", "tap", "50", "40")), 5)
+        with self.assertRaisesRegex(RuntimeError, "emulator"):
+            android_home(Mock(return_value=b"0"))
+        with self.assertRaisesRegex(RuntimeError, "airplane"):
+            android_home(Mock(side_effect=[b"1", b"", b"", b"0"]))
+        screen.side_effect = [display("Live sample preview")]
+        with self.assertRaisesRegex(RuntimeError, "embedded"):
+            android_home(adb)
+        screen.side_effect = [one, two, one, two, last, home, display("Add subject", "Skip")]
+        with self.assertRaisesRegex(RuntimeError, "returned"):
+            android_home(adb)
 
     def test_preview_diagnostics_require_isolation_and_never_replace_a_capture(self):
         image = b"\x89PNG\r\n\x1a\n" + b"preview"

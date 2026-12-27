@@ -149,6 +149,13 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.match(packages, /github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/testing'/);
     assert.match(packages, /format: \[apk, aab, ipa, simulator\]/);
     assert.match(packages, /app.updates = .*enabled: false/);
+    const saved = packages.indexOf("uses: actions/upload-artifact");
+    const starts = packages.split("\n      - ").filter(step => step.includes("standalone_launch.py"));
+    const inspection = packages.indexOf("native_packages.py");
+    assert.ok(inspection > 0 && saved > inspection);
+    assert.match(packages, /node scripts\/ci\/screenshots.js --release/);
+    assert.deepEqual(starts.map(step => step.match(/if: matrix.format == '(\w+)'/)?.[1]), ["apk", "simulator"]);
+    for (const step of starts) assert.ok(packages.indexOf(step) > saved);
     assert.doesNotMatch(packages, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);
     assert.ok(release.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.device_checks)"));
     assert.ok(preview.includes("contains(fromJSON('" + JSON.stringify(options) + "'), inputs.target)"));

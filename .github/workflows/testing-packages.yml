@@ -46,6 +46,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
+      - name: Require current screenshots before embedding them
+        run: node scripts/ci/screenshots.js --release
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.2
         with:
           python-version: '3.12'
@@ -126,3 +128,24 @@ jobs:
           path: app/.ci/artifacts/*
           retention-days: 7
           if-no-files-found: error
+
+      # Keep the inspected archive even when runtime verification fails.
+      # Only the APK and the simulator archive are directly runnable here.
+      - name: Open the saved APK on an offline Pixel emulator
+        if: matrix.format == 'apk'
+        env:
+          PREVIEW_IMAGE: system-images;android-35;default;x86_64
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          python3 -B ../scripts/standalone_launch.py
+      - name: Open the saved simulator archive on an iPhone
+        if: matrix.format == 'simulator'
+        run: |
+          if ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' 2>/dev/null; then
+            ruby ../scripts/simulator_target.rb
+          else
+            GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/simulator_target.rb
+          fi
+          python3 -B ../scripts/standalone_launch.py

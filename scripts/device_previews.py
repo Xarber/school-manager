@@ -149,7 +149,7 @@ def launch_preview(simctl, uid, directory):
                     print("Retry timed out. Require fresh captures before accepting the result.", flush=True)
 
 
-def apple(device, bundle):
+def apple(device, bundle, *, launch_check=None):
     def simctl(*args, **kwargs):
         return run("xcrun", "simctl", *args, **kwargs)
 
@@ -170,6 +170,10 @@ def apple(device, bundle):
             raise
         print(f"Simulator booted in {time.monotonic() - started:.1f} seconds", flush=True)
         installed_app(simctl, uid, bundle)
+        if launch_check:
+            launch_check(uid)
+            return
+
         directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
         launcher = directory / "launcher.txt"
         step = directory / "launcher-step.txt"
@@ -373,7 +377,7 @@ def wake_emulator(adb):
     return wait_for(display, "The emulator display did not become available after boot", 75)
 
 
-def android(device, package, guest=False):
+def android(device, package, guest=False, *, launch_check=None):
     sdk = Path(os.environ["ANDROID_HOME"])
     name, env = create_emulator(sdk, device, os.environ["PREVIEW_IMAGE"], Path(os.environ["RUNNER_TEMP"]))
     adb_path = sdk / "platform-tools/adb"
@@ -406,6 +410,11 @@ def android(device, package, guest=False):
                 from android_pwa import exercise
                 exercise(adb, screen, coordinates)
                 return
+            if launch_check:
+                # The standalone APK must install without the test-only flag.
+                adb("install", package, timeout=180)
+                launch_check(adb)
+                return
             adb("install", "-t", package, timeout=180)
             if guest:
                 from android_guest import exercise
@@ -417,7 +426,7 @@ def android(device, package, guest=False):
         except Exception:
             # Never collect the entire device log or a guest's screen.
             if emulator.poll() is None:
-                if package is not None and not guest:
+                if package is not None and not guest and not launch_check:
                     failed_preview(device, lambda: adb("exec-out", "screencap", "-p", timeout=15))
                 try:
                     crash = adb("logcat", "-d", "-b", "crash", "-t", "60", timeout=10, required=False)
