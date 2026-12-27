@@ -1482,15 +1482,15 @@
         "scripts/android_guest.py",
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52026720181"
+        "https://github.com/Xarber/school-manager/actions/runs/52038069073"
       ],
       "proof": {
-        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
-        "measuredAt": "2026-12-27T00:15:55Z",
-        "platform": "Android API 35 x86_64 Pixel 7 emulator with software rendering",
-        "method": "Guest workflow. ActivityManager, gfxinfo and meminfo before and after lesson entry and restart.",
-        "scope": "Initial display 2463 ms and cold reopen 2102 ms. Median frame times 102.21–153.01 ms exceed 16.7 ms. PSS snapshots of 140.87–146.97 MiB. Guest recovery passed.",
-        "run": 52026720181
+        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
+        "measuredAt": "2026-12-27T01:52:49Z",
+        "platform": "API 35 Pixel 7 emulator on hosted Linux with SwiftShader",
+        "method": "Measured Activity Manager initial display, PSS samples and graphics frame timestamps across offline guest creation and restart.",
+        "scope": "Initial display 2475 and 1816 ms. PSS snapshots 143.49 to 170.38 MiB. Median frames 101.94, 85.09 and 70.95 ms exceeded 16.7 ms. Navigation latency, peak memory and physical GPU behavior unverified.",
+        "run": 52038069073
       },
       "reason": "After removing redundant backgrounds, interval medians still exceeded 16.7 ms on the software-rendered emulator. Profile frame completion and navigation on a GPU-backed device."
     },
