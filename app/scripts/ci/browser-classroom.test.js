@@ -444,6 +444,21 @@ test("legacy mail verification links to X-Center ID without changing the existin
     await linkAndCheckLesson(env, source, page);
 });
 
+test("the direct logout route can be cancelled by keyboard before signing out by pointer", async t => {
+    const env = await lab(t, directory, { consent: true });
+    const source = await env.legacy();
+    const page = await openPage(env.browser, mobile);
+    await verifyOldMail(env, source, page);
+    await page.goto(env.site + "/welcome/account/logout");
+    const logout = button(page, welcome.account.logout.continue);
+    await logout.press("Enter");
+    await text(page, welcome.account.logout.description).waitFor();
+    await button(page, commonActions.cancel).press("Enter");
+    await text(page, welcome.account.logout.description).waitFor({ state: "hidden" });
+    await confirm(page, welcome.account.logout.continue, welcome.account.logout.description);
+    await page.waitForURL(env.site + "/profile");
+});
+
 test("legacy passkey registration, rename, browser login and linking keep the same class", async t => {
     const env = await lab(t, directory, { consent: true });
     const source = await env.legacy();
@@ -511,7 +526,10 @@ test("legacy passkey registration, rename, browser login and linking keep the sa
     // system browser still leaves the original browser session usable.
     await page.goto(env.site + "/profile/settings/security");
     await button(page, "Backup key").waitFor();
-    await page.goto(env.site + "/welcome/account/logout");
+    const device = page.getByRole("button", { name: /\(this device\)$/ });
+    await device.click();
+    await button(page, profile.settings.security.sessions.revoke.confirm).click();
+    await page.waitForURL(env.site + "/welcome/account/logout");
     await clickAfterReturn(page, welcome.account.logout.continue);
     await text(page, welcome.account.logout.description).waitFor();
     await button(page, welcome.account.logout.continue).click();
