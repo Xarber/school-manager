@@ -8,6 +8,27 @@ const en = require("../../locales/en.json");
 const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
+test("closing the isolated preview releases a download still in progress", async t => {
+    const { once } = require("node:events");
+    const { PassThrough } = require("node:stream");
+    const { get } = require("node:http");
+    const { preview } = require("./preview");
+    const source = await preview(directory);
+    // Keep an asset open as a slow connection would, without relying
+    // on the operating system's socket buffer or the size of the font.
+    const file = new PassThrough();
+    t.mock.method(require("node:fs"), "createReadStream", () => file);
+    const request = get(source.origin + "/index.html");
+    t.after(() => { request.destroy(); file.destroy(); source.close(); });
+    file.write("first bytes");
+    const [response] = await once(request, "response", { signal: AbortSignal.timeout(3000) });
+    await once(response, "data", { signal: AbortSignal.timeout(3000) });
+    const ended = once(file, "close", { signal: AbortSignal.timeout(2000) });
+    source.close();
+    await ended;
+    assert.ok(file.destroyed);
+});
+
 test("the first sign-in works while the connection check is pending", async t => {
     const { browser, site, api, events } = await lab(t, directory);
     const page = await openPage(browser);

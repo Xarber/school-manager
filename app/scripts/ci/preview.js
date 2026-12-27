@@ -58,11 +58,21 @@ async function preview(directory, port = 0, access = null) {
         res.setHeader("Cache-Control", "no-cache");
         res.setHeader("X-Content-Type-Options", "nosniff");
         if (req.method === "HEAD") return res.end();
-        fs.createReadStream(file.full).on("error", () => res.destroy()).pipe(res);
+        const body = fs.createReadStream(file.full);
+        res.once("close", () => body.destroy());
+        body.on("error", () => res.destroy()).pipe(res);
     });
     server.listen(port, "127.0.0.1");
     await once(server, "listening");
-    return { origin: "http://127.0.0.1:" + server.address().port, close: () => server.close() };
+    return {
+        origin: "http://127.0.0.1:" + server.address().port,
+        close() {
+            // Once the isolated browser is gone, no client will drain a
+            // paused download. Stop accepting requests before closing it.
+            server.close();
+            server.closeAllConnections();
+        },
+    };
 }
 
 if (require.main === module) {

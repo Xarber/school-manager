@@ -347,7 +347,11 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
             method: req.method, path: req.url, headers: { ...req.headers, host: new URL(source.origin).host },
         }, upstream => {
             res.writeHead(upstream.statusCode, upstream.headers);
+            upstream.on("error", () => res.destroy());
             upstream.pipe(res);
+        });
+        res.once("close", () => {
+            if (!res.writableFinished) request.destroy();
         });
         request.on("error", () => res.destroy());
         req.pipe(request);
