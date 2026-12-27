@@ -14,6 +14,25 @@ test("school addresses match a single institutional domain and the QR never open
     }
 });
 
+test("the visible message and school post prompts remain usable voice labels while typing", () => {
+    for (const OS of ["web", "ios", "android"]) {
+        const { draftLabel } = load("components/ChatIdentity.tsx", new Map(), {
+            "react/jsx-runtime": require("react/jsx-runtime"),
+            "react-native": { Platform: { OS }, StyleSheet: { create: styles => styles } },
+            "@expo/vector-icons": {}, "react-native-reanimated": {},
+            "@/constants/i18n": {}, "@/constants/useThemes": {}, "@/data/chat": {}, "./Loading": {},
+        });
+        for (const language of [require("../locales/en.json"), require("../locales/it.json")]) {
+            for (const prompt of [language.chat.message, language.schoolPost.placeholder]) {
+                const empty = draftLabel(prompt, "");
+                assert.equal(empty.placeholder, prompt);
+                assert.equal(empty.accessibilityLabel, OS === "ios" ? undefined : prompt);
+                assert.equal(draftLabel(prompt, "@music.club ").accessibilityLabel, prompt);
+            }
+        }
+    }
+});
+
 test("chat merges pages, local receipts and newer removals without reviving text", () => {
     const { mergeMessages } = load("data/chat.ts");
     const first = { id: "a", createdAt: 1, revision: 1, text: "First" };

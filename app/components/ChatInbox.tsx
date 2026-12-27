@@ -89,7 +89,8 @@ export default function ChatInbox({ rooms, activity, search, onSearch, open, sel
                 <View style={[styles.search, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineWidth: 2, outlineStyle: "solid" }]}>
                     <Ionicons aria-hidden accessible={false} color={muted} name="search" size={19} />
                     <TextInput value={search} onChangeText={onSearch} autoCorrect={false} autoCapitalize="none"
-                        accessibilityLabel={t("find")} placeholder={t("search")} placeholderTextColor={muted}
+                        accessibilityLabel={t("search")} accessibilityHint={t("find")}
+                        placeholder={t("search")} placeholderTextColor={muted}
                         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                         returnKeyType="search" style={[styles.input, { color: theme.text }]} />
                     {!!search && <ChatControl label={t("clear")} icon="close-circle" onPress={() => onSearch("")} />}

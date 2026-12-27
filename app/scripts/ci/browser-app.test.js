@@ -777,9 +777,10 @@ test("mobile conversations show later replies and keep drafts separate across ro
     }
 
     const first = await inbox(env.group.alice, "@second");
-    const search = field(first, chat.find);
+    const search = field(first, chat.search);
     await chatRow(first, "Group 4").waitFor();
     await accessibility(first, "Mobile inbox");
+    assert.equal(await search.getAttribute("placeholder"), chat.search);
     await search.fill("unknown");
     await text(first, chat.noResults).waitFor();
     await search.fill("@SEC");
@@ -868,11 +869,11 @@ test("a separately granted administration fixture can also show the provider sto
 // receipt and the cleared editor before checking the actual timeline.
 async function publishPost(page, shortcut = false) {
     const sent = page.waitForResponse(response => response.url().endsWith("/api/chat/send"));
-    if (shortcut) await field(page, en.schoolPost.new).press("Control+Enter");
+    if (shortcut) await field(page, en.schoolPost.placeholder).press("Control+Enter");
     else await button(page, en.schoolPost.post).click();
     assert.equal((await sent).status(), 200);
     await page.waitForFunction(label => [...document.querySelectorAll("textarea")].some(input =>
-        input.getAttribute("aria-label") === label && input.value === ""), en.schoolPost.new);
+        input.getAttribute("aria-label") === label && input.value === ""), en.schoolPost.placeholder);
 }
 
 test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {
@@ -934,7 +935,7 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, /^Parent consent /).waitFor();
     await button(page, school.feed).click();
     await text(page, en.schoolPost.empty).waitFor();
-    await field(page, en.schoolPost.new).fill("The form is available.");
+    await field(page, en.schoolPost.placeholder).fill("The form is available.");
     await publishPost(page);
     await text(page, "The form is available.").waitFor();
     await confirm(office, school.demote, school.demoteInfo);
@@ -1545,7 +1546,7 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
 
     // Let the scroll back to the editor fire before typing. Locator.fill
     // would refocus the field and hide a lost keyboard.
-    const editor = field(page, post.new);
+    const editor = field(page, post.placeholder);
     await button(page, post.post).waitFor();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.ok(await editor.evaluate(input => document.activeElement === input));
@@ -1560,7 +1561,7 @@ test("the school audience, draft and Post stay together above a landscape keyboa
     const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
     await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
     const { schoolPost: post } = en;
-    const editor = field(page, post.new);
+    const editor = field(page, post.placeholder);
     await editor.waitFor();
     await page.setViewportSize({ width: 736, height: 360 });
     const draft = "The last bus leaves at five.\n".repeat(135);
@@ -1600,7 +1601,7 @@ test("a school reply keeps a full draft and retries a lost receipt without posti
     await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
 
     // At the input limit, adding the author's name would truncate the draft.
-    const editor = field(page, post.new);
+    const editor = field(page, post.placeholder);
     const full = "📚".repeat(2000);
     const author = "@" + teacher.subject;
     const reply = button(page, post.reply + " · " + author);
@@ -1660,7 +1661,8 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     await options.click();
     await accessibility(student, "School feed");
 
-    const composer = field(student, post.new);
+    const composer = field(student, post.placeholder);
+    assert.equal(await composer.getAttribute("placeholder"), post.placeholder);
     const reply = author + " Thanks for the reminder!";
     await composer.fill("Thanks for the reminder!");
     await button(student, post.reply + " · " + author).click();
@@ -1685,7 +1687,7 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     assert.equal(await student.getByRole("article").count(), 1);
 
     const long = "Workshop details\n" + "Bring a notebook and a pencil. ".repeat(20);
-    const editor = field(staff, post.new);
+    const editor = field(staff, post.placeholder);
     await editor.fill(long);
     await publishPost(staff, true);
     await button(staff, post.more).click();

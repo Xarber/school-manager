@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
@@ -12,6 +12,13 @@ type Kind = Conversation["kind"];
 type Icon = ComponentProps<typeof Ionicons>["name"];
 const t = (key: string) => i18n.t("chat." + key);
 const tones = ["#4357a5", "#9d3c61", "#256c75", "#7751a3", "#975218", "#337053"];
+
+// iOS includes the placeholder in an empty multiline field's name. Keep
+// the same voice command after typing without reading the prompt twice.
+export function draftLabel(placeholder: string, value: string) {
+    const accessibilityLabel = Platform.OS === "ios" && !value ? undefined : placeholder;
+    return { placeholder, accessibilityLabel };
+}
 
 export function useChatColors() {
     const theme = useTheme();

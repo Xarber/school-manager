@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import i18n from "@/constants/i18n";
-import { ChatControl, useChatColors } from "./ChatIdentity";
+import { ChatControl, draftLabel, useChatColors } from "./ChatIdentity";
 
 const web = Platform.OS === "web";
 const fitsContent = web && typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
@@ -29,15 +29,11 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
     // Older browsers and native inputs report their measured text size.
     const size = fitsContent ? { minHeight: minimum, maxHeight: maximum, fieldSizing: "content" }
         : { height: value ? Math.min(maximum, Math.max(minimum, content)) : minimum };
-    const label = i18n.t("chat.message");
-    // On iOS an empty multiline input appends its placeholder to the
-    // accessible name. Supply the same name once the placeholder is gone.
-    const name = Platform.OS === "ios" && !value ? undefined : label;
     const disabled = loading || !value.trim();
 
     return (
         <View style={[styles.bar, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineStyle: "solid", outlineWidth: 2 }]}>
-            <TextInput testID="chat-draft" multiline placeholder={label} accessibilityLabel={name} placeholderTextColor={muted}
+            <TextInput testID="chat-draft" multiline {...draftLabel(i18n.t("chat.message"), value)} placeholderTextColor={muted}
                 value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
                 onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                 onContentSizeChange={fitsContent ? undefined : event => setContent(event.nativeEvent.contentSize.height + (web ? 24 : 0))}

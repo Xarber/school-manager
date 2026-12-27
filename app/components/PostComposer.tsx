@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
 import { postLimit } from "@/data/schoolPost";
-import { Avatar, useChatColors } from "./ChatIdentity";
+import { Avatar, draftLabel, useChatColors } from "./ChatIdentity";
 import Loading from "./Loading";
 
 const t = (key: string) => i18n.t("schoolPost." + key);
@@ -58,8 +58,8 @@ export default function PostComposer({ editor, author, availableHeight, value, o
             <View style={[styles.row, inline && styles.inline]}>
                 {inline ? audience : <Avatar title={author || ""} size={40} />}
                 <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
-                    accessibilityLabel={t("new")} placeholder={t("placeholder")} placeholderTextColor={muted}
-                    accessibilityHint={t("audience")} editable={!busy && !readOnly}
+                    {...draftLabel(t("placeholder"), value)} placeholderTextColor={muted}
+                    accessibilityHint={t("new") + ". " + t("audience")} editable={!busy && !readOnly}
                     onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                     onKeyPress={event => {
                         if (Platform.OS !== "web") return;
