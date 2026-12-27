@@ -552,3 +552,7 @@ The requested live access and migration are working. SM-36, SM-32 and SM-20 have
 ### 27 December 2026 • 00:16 UTC, chat verification
 
 The owner added SM-38 after the previous run started. It shares the browser, mobile and Linux capture checks with SM-04, SM-16 and SM-17. [Current evidence](TESTING.md#mobile-messages-and-device-checks-27-december-2026) covers 18f8d9f and 43c908c plus the controller repairs 8c83f88, f942030 and 43cb52b. The earlier guest and preview jobs for Apple still need review. The next required step is a testing export to check scrolling, contrast, the reply after a page boundary, draft privacy, removal, navigation and screenshots with isolated accounts. The implementation and local preparation can proceed no further independently of that export, device results, physical or provisioned hardware and external services. Apply §8 again after each failure. Require current captures and recheck all jobs before the non-delivering package matrix. No production release, OTA or new channel.
+
+### 27 December 2026 • 00:19 UTC, SM-38
+
+The first visual check and axe audit exposed two [browser issues](TESTING.md#conversation-layout-at-b3ac2c9). Corrected both, checked types and lint. No independent preparation remains before the replacement web export. Wait for its targeted browser results before dispatching new device previews. The previous iOS guest flow remains independent.

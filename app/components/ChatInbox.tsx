@@ -26,14 +26,13 @@ type RowProps = {
 function ConversationRow({ item, state, active, open }: RowProps) {
     const { theme, field, line, muted } = useChatColors();
     const reduced = useReducedMotion();
-    const draft = !item.unavailable && state?.draft.trim();
+    const draft = !item.unavailable && Array.from(state?.draft.trim() ?? "").slice(0, 100).join("");
     const subtitle = item.unavailable ? t("notLinked") : t(item.kind);
     const preview = !item.unavailable && state?.preview;
     const prefix = preview && !preview.removed && (preview.mine ? t("you")
         : item.kind !== "direct" && preview.username && "@" + preview.username);
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={item.title}
-            accessibilityHint={draft ? t("draft") : subtitle} disabled={item.unavailable}
+        <Pressable accessibilityRole="button" disabled={item.unavailable}
             accessibilityState={{ disabled: item.unavailable, selected: active }} aria-pressed={active}
             onPress={() => open(item)} style={({ pressed }) => [styles.row, {
                 backgroundColor: pressed || active ? field : "transparent",
@@ -80,15 +79,17 @@ export default function ChatInbox({ rooms, activity, search, onSearch, open, sel
     const { bottom } = useSafeAreaInsets();
     const { theme, field, muted } = useChatColors();
     const [explain, setExplain] = useState(false);
+    const [focused, setFocused] = useState(false);
     const entries = inboxRows(rooms, activity, search);
     const filter = search.trim().length > 0;
     return (
         <View style={styles.list}>
             <View style={styles.tools}>
-                <View style={[styles.search, { backgroundColor: field }]}>
+                <View style={[styles.search, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineWidth: 2, outlineStyle: "solid" }]}>
                     <Ionicons aria-hidden accessible={false} color={muted} name="search" size={19} />
                     <TextInput value={search} onChangeText={onSearch} autoCorrect={false} autoCapitalize="none"
                         accessibilityLabel={t("find")} placeholder={t("search")} placeholderTextColor={muted}
+                        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                         returnKeyType="search" style={[styles.input, { color: theme.text }]} />
                     {!!search && <ChatControl label={t("clear")} icon="close-circle" onPress={() => onSearch("")} />}
                 </View>
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
     list: { flex: 1, minHeight: 0 },
     tools: { flexDirection: "row", alignItems: "center", gap: 5, marginHorizontal: 14, marginVertical: 11 },
     search: { flexDirection: "row", gap: 9, flex: 1, alignItems: "center", paddingLeft: 13, borderRadius: 23 },
-    input: { flex: 1, minHeight: 46, minWidth: 0, fontSize: 16, paddingVertical: 8, paddingRight: 8 },
+    input: { flex: 1, outlineWidth: 0, minHeight: 46, minWidth: 0, fontSize: 16, paddingVertical: 8, paddingRight: 8 },
     importRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14 },
     import: { flexDirection: "row", alignItems: "center", flex: 1, gap: 12, paddingVertical: 9 },
     add: { alignItems: "center", justifyContent: "center", borderRadius: 24, width: 48, height: 48 },

@@ -634,3 +634,9 @@ At 43c908c, the app passed lint, type checking and 269 tests on macOS, including
 The [guest phone check](https://github.com/Xarber/school-manager/actions/runs/52026720181/job/160863325147) on 681cf15 passed creation, time picker, restart, deletion and recovery for offline classwork. A software-rendered API 35 emulator recorded 2,463 ms to first display and 2,102 ms to reopen. PSS ranged between 140.87 and 146.97 MiB. Median frame completion times of 153.01, 103.13 and 102.21 ms missed the 16.7 ms target. Median synchronization waits alone took 23.92–24.63 ms. This result cannot identify a particular component to optimize. Reproduce on a GPU-backed device and profile those intervals before changing rendering behavior.
 
 The [Android phone and tablet checks](https://github.com/Xarber/school-manager/actions/runs/52026720181/job/160863325176) passed on the same earlier revision. Their images predate SM-38 and cannot be used to validate the revised chat.
+
+### Conversation layout at b3ac2c9
+
+[Source checks](https://github.com/Xarber/school-manager/actions/runs/52030292386) and the isolated class membership and invalid link test passed. Chrome showed five messages across multiple provider pages and kept the unsent draft when returning to the list. Review at 390 × 844 and 1290 × 875 found that the browser's focus ring drew across the rounded control. Axe also rejected the title-only name on the two inbox rows. The input now outlines its whole container, row names follow visible text, and message actions remain accessible even when only the last message of a group shows its time. Repeat both chat flows on the corrected export.
+
+[Apple previews at 681cf15](https://github.com/Xarber/school-manager/actions/runs/52026720181/job/160863325063) passed on iPhone and iPad simulators. Their 48 images also predate the chat changes.

@@ -4,6 +4,8 @@ const en = require("../../locales/en.json");
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const text = (page, value) => page.getByText(value, { exact: true });
+// Rows include their visible status and time in their accessible names.
+const chatRow = (page, name) => page.getByRole("button").filter({ has: text(page, name) });
 const field = (page, name) => page.getByRole("textbox", { name, exact: true });
 
 const directory = process.env.SCHOOL_EXPORT || "dist";
@@ -59,4 +61,4 @@ async function assign(env, actor, theme) {
 
 const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 
-module.exports = { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, confirm, assign, tab };
+module.exports = { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, confirm, assign, tab };

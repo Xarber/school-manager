@@ -16,6 +16,7 @@ type Props = {
 export default function ChatComposer({ value, onChange, onSend, loading, busy, readOnly }: Props) {
     const { theme, field, muted } = useChatColors();
     const [content, setContent] = useState(0);
+    const [focused, setFocused] = useState(false);
     const { height, fontScale } = useWindowDimensions();
     const line = Math.max(46, 22 * fontScale + 22);
     const limit = Math.max(line, Math.min(132, height * .25));
@@ -24,9 +25,10 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
     const disabled = loading || !value.trim();
 
     return (
-        <View style={[styles.bar, { backgroundColor: field }]}>
+        <View style={[styles.bar, { backgroundColor: field }, focused && { outlineColor: theme.link, outlineStyle: "solid", outlineWidth: 2 }]}>
             <TextInput multiline placeholder={label} accessibilityLabel={label} placeholderTextColor={muted}
                 value={value} editable={!busy && !readOnly} maxLength={4000} onChangeText={onChange}
+                onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                 onContentSizeChange={event => setContent(event.nativeEvent.contentSize.height)}
                 onKeyPress={event => {
                     // Enter keeps its ordinary newline and IME behavior.
@@ -45,5 +47,5 @@ export default function ChatComposer({ value, onChange, onSend, loading, busy, r
 
 const styles = StyleSheet.create({
     bar: { flexDirection: "row", alignItems: "flex-end", borderRadius: 24, marginTop: 6 },
-    input: { flex: 1, minWidth: 0, fontSize: 16, lineHeight: 22, paddingVertical: 12, paddingLeft: 17, paddingRight: 6 },
+    input: { flex: 1, outlineWidth: 0, minWidth: 0, fontSize: 16, lineHeight: 22, paddingVertical: 12, paddingLeft: 17, paddingRight: 6 },
 });

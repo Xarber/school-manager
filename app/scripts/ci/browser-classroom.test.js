@@ -7,7 +7,7 @@ const { once } = require("node:events");
 const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
-const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, confirm, tab } = require("./browser-helpers");
+const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow, confirm, tab } = require("./browser-helpers");
 const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const { searchActions } = require("../../locales/en.json");
@@ -961,7 +961,7 @@ test("profiles stay within the class and its conversation requires a real member
     await text(page, chat.missing).waitFor();
     assert.ok(!paths.some(path => path.includes("/chat/")));
     await button(page, chat.all).click();
-    await button(page, "Group 4").waitFor();
+    await chatRow(page, "Group 4").waitFor();
 });
 
 test("teachers edit subject links in the library and can restore them from Deleted items", async t => {

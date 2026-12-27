@@ -5,7 +5,7 @@ const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
 const { accessibility, layout, measure } = require("./browser-quality");
 const en = require("../../locales/en.json");
-const { directory, desktop, mobile, openPage, button, text, field, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
+const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
 test("the first sign-in works while the connection check is pending", async t => {
@@ -619,9 +619,9 @@ test("account details use the signed-in profile and only imported friends can ex
     const conversation = async (page, username) => {
         await page.goto(env.site + "/profile/chat");
         await button(page, "Import friends").waitFor();
-        assert.equal(await button(page, username).count(), 0);
+        assert.equal(await chatRow(page, username).count(), 0);
         await button(page, "Import friends").click();
-        await button(page, username).click();
+        await chatRow(page, username).click();
     };
     const message = "Can we study perspective tomorrow?";
     await conversation(sender, "@second");
@@ -649,7 +649,7 @@ test("mobile conversations show later replies and keep drafts separate across ro
         const page = await signIn(env, actor, mobile, { colorScheme: "dark", hasTouch: true });
         await page.goto(env.site + "/profile/chat");
         await button(page, chat.import).click();
-        await button(page, friend).waitFor();
+        await chatRow(page, friend).waitFor();
         return page;
     }
     async function send(page, value, shortcut = false) {
@@ -663,14 +663,14 @@ test("mobile conversations show later replies and keep drafts separate across ro
 
     const first = await inbox(env.group.alice, "@second");
     const search = field(first, chat.find);
-    await button(first, "Group 4").waitFor();
+    await chatRow(first, "Group 4").waitFor();
     await accessibility(first, "Mobile inbox");
     await search.fill("unknown");
     await text(first, chat.noResults).waitFor();
     await search.fill("@SEC");
-    assert.equal(await button(first, "Group 4").count(), 0);
+    assert.equal(await chatRow(first, "Group 4").count(), 0);
     await button(first, chat.clear).click();
-    await button(first, "@second").click();
+    await chatRow(first, "@second").click();
     await text(first, chat.empty).waitFor();
     assert.equal(await search.count(), 0);
     await send(first, "Are you going to the library?");
@@ -679,7 +679,7 @@ test("mobile conversations show later replies and keep drafts separate across ro
     // The test provider puts only two records on each page. Fetching
     // just the first page after a reply used to silently drop messages.
     const second = await inbox(env.group.bob, "@first");
-    await button(second, "@first").click();
+    await chatRow(second, "@first").click();
     await text(second, "I have the maths notes.").waitFor();
     await send(second, "Yes, just after lunch.");
     await send(second, "I can bring the exercises.");
@@ -690,18 +690,18 @@ test("mobile conversations show later replies and keep drafts separate across ro
     await accessibility(first, "Mobile message history");
     await button(first, chat.all).click();
     await text(first, "I can bring the exercises.").waitFor();
-    await button(first, "@second").click();
+    await chatRow(first, "@second").click();
     await text(first, "Yes, just after lunch.").waitFor();
 
     const composer = field(first, chat.message);
     const draft = "I'll save us a table.\nSee you soon!";
     await composer.fill(draft);
     await button(first, chat.all).click();
-    await button(first, "Group 4").click();
+    await chatRow(first, "Group 4").click();
     await text(first, chat.empty).waitFor();
     assert.equal(await composer.inputValue(), "");
     await button(first, chat.all).click();
-    await button(first, "@second").click();
+    await chatRow(first, "@second").click();
     assert.equal(await composer.inputValue(), draft);
     await first.setViewportSize({ width: 320, height: 480 });
     await send(first, "x".repeat(150));
@@ -710,7 +710,7 @@ test("mobile conversations show later replies and keep drafts separate across ro
     assert.equal(outOfBounds, false);
     await first.setViewportSize(desktop);
     await search.waitFor();
-    await button(first, "Group 4").waitFor();
+    await chatRow(first, "Group 4").waitFor();
     assert.equal(await composer.isVisible(), true);
     await accessibility(first, "Split conversation");
 
