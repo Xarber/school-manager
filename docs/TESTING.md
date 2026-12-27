@@ -702,3 +702,11 @@ The accessible text of each d9777f5 post contained only the relative time. Chrom
 On [487f5e3](https://github.com/Xarber/school-manager/actions/runs/52036659864), Chrome exposed each post as an article with a machine-readable time and full local date in the reading order. Four synthetic posts had four complete timestamps and none of the previous ARIA label warnings. Confirmed one remaining article after removal, blocked access after suspension, Italian replies at 320 × 480 and posting controls above the edge at 620 × 265. Inspected Back, Refresh and per-author action names. Manual color and icon review is limited to the inspected screens.
 
 The source workflow passed all 272 client and 93 API tests. Changed logic coverage against b92291c measured 90.54% of lines and 85.69% of branches on the client, 89.53% and 80% on the server. All 56 new browser captures were byte-identical to their predecessors. Updated their revision and timestamps. Compared the staged login page, worker, four offline files, manifest and entry script with the 487f5e3 export.
+
+### Reply focus at double zoom
+
+The web deployment smtest487f5e3 matched the staged page and worker. The live cold visit used 33 same-origin requests, 19 worker requests and zero throttled responses. All seven sample screens decoded offline. The isolated browser lab also rendered every gallery screen in English and Italian, light and dark, on both browser sizes.
+
+A 320 × 480 timeline with a 300-character word stayed within the viewport. The post menu measured 46 × 46, and Reply measured 80 × 44. Sampled contrast minima were 5.86 for the avatars and muted text, 14.60 for body text, 5.40 for links and 4.68 for filled actions against their backgrounds. The check used all six built-in palettes, five accents and four additional boundary colors.
+
+With the visual viewport zoomed to 200%, four of ten immediate replies lost focus after inserting the handle. An input event trace showed a scroll to zero and a blur on the new post field before Tab landed on Back. React Native Web 0.21.4 calls the drag dismiss handler on every scroll, including one requested by the app. A regression using an older post failed at the focused editor assertion on 487f5e3. The web adapter now leaves keyboard dismissal to the browser. The iOS and Android adapter retains drag dismissal.

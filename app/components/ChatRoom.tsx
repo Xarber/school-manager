@@ -11,7 +11,7 @@ import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
 import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
-import ChatViewport from "./ChatViewport";
+import ChatViewport, { keyboardDismissMode } from "./ChatViewport";
 import SchoolFeed from "./SchoolFeed";
 import { Bubble } from "./MessageBubble";
 import Loading from "./Loading";
@@ -162,7 +162,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                         remove={remove} more={more} busy={busy} blocked={blocked} failed={!!failure} />
                 ) : (
                     <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
-                        style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+                        style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
                         contentContainerStyle={messages.length ? styles.history : styles.center}
                         ListEmptyComponent={failure ? undefined : (
                             <View style={styles.empty}>

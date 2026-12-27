@@ -9,6 +9,7 @@ import { useUserData } from "@/data/UserDataContext";
 import type { ChatMessage } from "@/data/chat";
 import { addressedDraft } from "@/data/schoolPost";
 import { useChatColors } from "./ChatIdentity";
+import { keyboardDismissMode } from "./ChatViewport";
 import { Note } from "./SchoolControls";
 import PostComposer from "./PostComposer";
 import SchoolPost from "./SchoolPost";
@@ -58,7 +59,7 @@ export default function SchoolFeed({ list, posts, draft, onChange, publish, remo
 
     return (
         <FlatList ref={list} data={posts} keyExtractor={post => post.id} style={styles.list}
-            keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
             ListHeaderComponent={blocked ? undefined : (
                 <View>
                     <PostComposer editor={editor} author={author} value={draft} onChange={change}

@@ -3,6 +3,10 @@ import { ComponentRef, PropsWithChildren, useCallback, useEffect, useRef, useSta
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// React Native Web also calls its drag handler on programmatic scroll.
+// Returning to a reply or revealing a filtered row must not blur the editor.
+export const keyboardDismissMode = "none";
+
 export default function ChatViewport({ children }: PropsWithChildren) {
     const frame = useRef<ComponentRef<typeof View>>(null);
     const { bottom } = useSafeAreaInsets();

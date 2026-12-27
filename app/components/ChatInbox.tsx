@@ -7,6 +7,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
 import { Conversation, InboxEntry, inboxRows, sameDay, ThreadState, threadKey } from "@/data/chat";
 import { Avatar, ChatControl, useChatColors } from "./ChatIdentity";
+import { keyboardDismissMode } from "./ChatViewport";
 
 const t = (key: string) => i18n.t("chat." + key);
 
@@ -95,7 +96,7 @@ export default function ChatInbox({ rooms, activity, search, onSearch, open, sel
                 </View>
                 {imported && <ChatControl label={t("refresh")} icon="refresh-outline" busy={refreshing} onPress={importFriends} />}
             </View>
-            <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+            <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
                 data={entries} keyExtractor={threadKey} contentContainerStyle={{ paddingBottom: bottom + 12 }}
                 ListHeaderComponent={<>
                     {!imported && (

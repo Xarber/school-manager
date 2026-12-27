@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const fill = { flex: 1, minHeight: 0, minWidth: 0 };
 
+export const keyboardDismissMode = "on-drag";
+
 export default function ChatViewport({ children }: PropsWithChildren) {
     const { bottom } = useSafeAreaInsets();
     const frame = useRef<ComponentRef<typeof View>>(null);

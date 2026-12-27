@@ -1484,6 +1484,36 @@ test("the keyboard calendar separates focus from selection and keeps one tab sto
     await accessibility(page, "Double-size keyboard calendar");
 });
 
+test("replying from further down the feed keeps the keyboard in the editor", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { schoolId, group: { teacher, alice } } = env;
+    const { schoolPost: post } = en;
+    await teacher.request("chat/send", {
+        kind: "school", target: schoolId, id: crypto.randomUUID(), text: "Details " + "x".repeat(380),
+    });
+    const page = await signIn(env, alice, { width: 320, height: 480 }, { hasTouch: true });
+    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId));
+    const original = page.getByRole("article").filter({ has: page.getByText(/^The gallery visit form/) });
+    const reply = button(original, post.reply + " · @" + teacher.subject);
+    await reply.waitFor();
+    await layout(page, "School timeline with a long word");
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    await reply.scrollIntoViewIfNeeded();
+    await reply.press("Enter");
+
+    // Let the scroll back to the editor fire before typing. Locator.fill
+    // would refocus the field and hide a lost keyboard.
+    const editor = field(page, post.new);
+    await button(page, post.post).waitFor();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.ok(await editor.evaluate(input => document.activeElement === input));
+    await page.keyboard.type("Thank you");
+    assert.equal(await editor.inputValue(), "@" + teacher.subject + " Thank you");
+    await page.keyboard.press("Tab");
+    assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
+});
+
 test("school posts run newest first, preserve drafts and enforce membership and moderation", async t => {
     const env = await lab(t, directory, { sample: true });
     const { schoolId, group, admin } = env;
