@@ -12,8 +12,10 @@ const { readStyles, checkStyles } = require("./desktop-styles");
 const { features, themes } = require("../../assets/images/screenshots.json");
 const { version } = require("../../package.json");
 
-const sources = { iphone: "simulator", ipad: "simulator", androidPhone: "emulator",
-    androidTablet: "emulator", desktop: "desktop" };
+const sources = {
+    iphone: "simulator", ipad: "simulator", androidPhone: "emulator", androidTablet: "emulator",
+    desktop: "desktop", webDesktop: "browser", webMobile: "browser",
+};
 
 function expected(device) {
     assert.ok(Object.hasOwn(sources, device));
@@ -175,14 +177,28 @@ async function desktopImages() {
     }
 }
 
+async function images(device, directory) {
+    assert.ok(Object.hasOwn(sources, device));
+    if (device === "desktop") return desktopImages();
+    if (sources[device] === "browser") {
+        // capture-web writes the two browser sizes to the regular manifest.
+        // Package just this size. archive() also checks the exact checkout.
+        const { captures } = require("../../assets/images/screenshots.json");
+        return {
+            entries: captures.filter(entry => entry.device === device),
+            read: name => fs.readFileSync(path.join(__dirname, "../../assets/images", name)),
+        };
+    }
+    const readFile = name => fs.readFileSync(path.join(directory, device, name));
+    return { entries: JSON.parse(readFile("screenshots.json")).captures, read: readFile };
+}
+
 async function main(device) {
     const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
     requireRunner(process.env, revision);
     const directory = process.env.RUNNER_TEMP;
     const filename = path.join(directory, device + ".zip");
-    const readFile = name => fs.readFileSync(path.join(directory, device, name));
-    const { entries, read } = device === "desktop" ? await desktopImages()
-        : { entries: JSON.parse(readFile("screenshots.json")).captures, read: readFile };
+    const { entries, read } = await images(device, directory);
     const result = archive(device, revision, entries, read);
     fs.writeFileSync(filename, result, { flag: "wx" });
     console.log(JSON.stringify({ revision, device, source: sources[device], images: entries.length }));
@@ -193,4 +209,4 @@ if (require.main === module) main(process.argv[2]).catch(error => {
     process.exitCode = 1;
 });
 
-module.exports = { archive, expected, waitForDriver, waitForCaptures, desktopFrame };
+module.exports = { images, archive, expected, waitForDriver, waitForCaptures, desktopFrame };

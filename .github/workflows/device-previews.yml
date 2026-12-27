@@ -61,6 +61,18 @@ jobs:
           npm ci --prefix ../server --ignore-scripts
           npm run export:web
           xvfb-run -a node --test scripts/ci/install-pwa.test.js
+      - name: Capture the mobile and desktop web layouts from this export
+        if: matrix.target == 'pwa'
+        run: |
+          npm run capture:web -- --from-export
+          node scripts/ci/screenshots.js --web
+          node scripts/ci/device-results.js webMobile
+          node scripts/ci/device-results.js webDesktop
+      - name: Exercise the exported app in isolated Chromium profiles
+        if: matrix.target == 'pwa'
+        env:
+          MONGOMS_VERSION: '8.2.1'
+        run: npm run test:web
       - name: Install from Chrome on a Pixel emulator and reopen offline
         if: matrix.target == 'pwa-android'
         env:
@@ -241,7 +253,7 @@ jobs:
       # A separate, validated collection can survive a failure on the other
       # device class. Never upload an executable or a full runner directory.
       - name: Preserve validated screenshots only
-        if: ${{ !cancelled() && contains(fromJSON('["android","ios","desktop"]'), matrix.target) }}
+        if: ${{ !cancelled() && contains(fromJSON('["android","ios","desktop","pwa"]'), matrix.target) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens-${{ matrix.target }}-${{ github.sha }}
@@ -251,6 +263,8 @@ jobs:
             ${{ runner.temp }}/androidPhone.zip
             ${{ runner.temp }}/androidTablet.zip
             ${{ runner.temp }}/desktop.zip
+            ${{ runner.temp }}/webMobile.zip
+            ${{ runner.temp }}/webDesktop.zip
           retention-days: 7
           if-no-files-found: error
           overwrite: true

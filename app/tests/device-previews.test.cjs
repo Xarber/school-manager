@@ -63,7 +63,7 @@ test("test-only flags on the disposable manifest are never silently overwritten"
 });
 
 test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {
-    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
+    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop", "webMobile", "webDesktop"]) {
         const files = expected(device);
         const required = ["agenda", "calendar", "booking", "chat", "feed", "grades", "study"].flatMap(feature =>
             ["light", "dark"].flatMap(theme => ["en", "it"].map(locale =>
@@ -71,7 +71,7 @@ test("archives reject wrong revisions, devices, duplicate and incomplete sets be
         assert.equal(files.length, required.length);
         assert.deepEqual(new Set(files), new Set(required));
     }
-    assert.throws(() => expected("webDesktop"));
+    assert.throws(() => expected("web"));
     const entry = { device: "iphone", source: "simulator", revision, version: pkg.version, file: expected("iphone")[0] };
     let reads = 0;
     for (const patch of [{ source: "browser" }, { device: "ipad" }, { file: "other" }, { revision: "0" }, { version: "2" }]) {
@@ -84,6 +84,22 @@ test("archives reject wrong revisions, devices, duplicate and incomplete sets be
     assert.equal(current({ ...entry, version: "", revision: head }, head), false);
     assert.equal(current({ ...entry, revision: "--help" }, head), false);
     assert.equal(current(entry, head), false);
+});
+
+test("the browser archives contain only the selected size and require the exact capture revision", async () => {
+    const { images } = require("../scripts/ci/device-results");
+    const { verify } = require("../scripts/ci/screenshots");
+    await assert.rejects(images("../webMobile"));
+    for (const device of ["webMobile", "webDesktop"]) {
+        const { entries, read } = await images(device);
+        assert.ok(entries.length > 0);
+        assert.ok(entries.every(item => item.device === device && item.source === "browser"));
+        const [first] = entries;
+        verify(first, read(first.file));
+        assert.throws(() => archive(device, revision, entries, read), /Expected values/);
+        const wrong = { ...first, version: pkg.version, revision, source: "desktop" };
+        assert.throws(() => archive(device, revision, [wrong], read), /browser/);
+    }
 });
 
 test("device jobs cannot trigger automatically, receive release secrets or publish packages", () => {
@@ -111,9 +127,16 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     assert.ok(preview.includes("inputs.target == 'all' && '" + JSON.stringify(devices) + "'"));
     assert.match(preview, /EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
     assert.match(preview, /device_previews.py androidPhone .*\.apk guest/);
-    assert.match(preview, /!cancelled\(\) && contains\(fromJSON\('\["android","ios","desktop"\]'\), matrix.target\) }}\s+uses: actions\/upload-artifact/);
+    assert.match(preview, /!cancelled\(\) && contains\(fromJSON\('\["android","ios","desktop","pwa"\]'\), matrix.target\) }}\s+uses: actions\/upload-artifact/);
     assert.match(preview, /if: matrix.target == 'pwa'\s+run: \|\s+npm ci[\s\S]*?npm run export:web\s+xvfb-run -a node --test scripts\/ci\/install-pwa\.test\.js/);
     const steps = preview.split("\n      - ");
+    const capture = steps.find(step => step.includes("npm run capture:web"));
+    assert.match(capture, /if: matrix.target == 'pwa'\s+run: \|\s+npm run capture:web -- --from-export\s+node scripts\/ci\/screenshots\.js --web/);
+    for (const target of ["webMobile", "webDesktop"]) {
+        assert.ok(capture.includes("node scripts/ci/device-results.js " + target));
+        assert.ok(preview.includes("runner.temp }}/" + target + ".zip"));
+    }
+    assert.match(preview, /if: matrix.target == 'pwa'\s+env:\s+MONGOMS_VERSION: '8.2.1'\s+run: npm run test:web/);
     const hostless = steps.filter(step => step.includes("simulator_target.rb"));
     assert.equal(hostless.length, 1);
     assert.match(hostless[0], /id: simulator\s+if: matrix.target == 'pwa-ios' \|\| matrix.target == 'ios'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);
