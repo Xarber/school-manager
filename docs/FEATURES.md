@@ -6,7 +6,7 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 - **Offline Class** is for planning on one device. Add a subject on Home, then create lessons, homework and exams. No sign-in is required. This class stays separate when you sign in.
 - **X-Center ID** supplies the profile, friends and the private copy of the user's work. Shared resources require current access to the class, school or conversation. All other members need their own accounts.
-- **Existing School Manager users** should choose **Migrate an existing School Manager account** before using ordinary sign-in. Verify the old account, choose the intended X-Center ID and check the class list. Keep the same X-Center ID if you need to resume. See [account migration](XCENTER_ID.md).
+- **Still using an unlinked School Manager account?** Choose **Migrate an existing School Manager account** before ordinary sign-in. Verify the old account, choose your X-Center ID and check the class list. After linking, choose **Continue with X-Center ID** with that same account on every device. See [account migration](XCENTER_ID.md).
 - **Developers** can exercise several roles with the [local school preview](TESTING.md). Its sample accounts and email never operate on real schools.
 
 ## Visual guide

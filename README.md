@@ -48,7 +48,9 @@ Offline work stays in this browser profile or on this device. Clearing site data
 
 ### Join a class or bring your old account
 
-Open **Profile → Sign in**. New users can continue with X-Center ID. Existing users should select **Migrate an existing School Manager account** first, verify the old account, then link their X-Center ID to keep their class memberships. If you already have an old session, use its migration action. Never share a sign-in code with a teacher or classmate.
+Open **Profile → Sign in**. Choose **Continue with X-Center ID** if you’re new or have already linked your account. On a new device, use the same X-Center ID to see your existing classes.
+
+If you still sign in through the previous version, choose **Migrate an existing School Manager account** once. Verify the old account, then link your X-Center ID to keep your class memberships. If you’re still signed in to the old account, use its migration action. Keep the verification code private.
 
 | I want to… | Where to go |
 | --- | --- |

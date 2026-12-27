@@ -10,7 +10,9 @@ No credentials or student data may be committed or logged.
 
 ## Legacy migration
 
-On the sign-in page, choose **Migrate an existing School Manager account**. Verify the old account through an email code or an enrolled legacy passkey, then choose X-Center ID on the linking screen. The API binds linking to the verified legacy session and rechecks it at pickup. Parent sessions, stale legacy sessions and backup codes cannot authorize a permanent link. Legacy email codes are consumed atomically and expire after five minutes. The old server master code was removed from the legacy verification route.
+If the account is already linked, choose **Continue with X-Center ID** with the same identity on any device. You can also use that option to resume an interrupted transfer after the server saved the link.
+
+For an unlinked account, choose **Migrate an existing School Manager account** on the sign-in page. Verify the old account through an email code or an enrolled legacy passkey, then choose X-Center ID on the linking screen. The API binds linking to the verified legacy session and rechecks it at pickup. Parent sessions, stale legacy sessions and backup codes cannot authorize a permanent link. Legacy email codes are consumed atomically and expire after five minutes. The old server master code was removed from the legacy verification route.
 
 The link preserves the School Manager account ID and membership references. The old sign-up route set the teacher flag for every new account. Import preserves established teaching assignments. Someone with only that flag and no teaching assignment starts as a student and can request staff approval. The authenticated account's settings are copied to its private container on first access, with existing copies taking precedence. The remaining storage migration and real browser/device verification are tracked in the active queue.
 

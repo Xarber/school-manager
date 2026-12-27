@@ -2,7 +2,9 @@
 
 The web root shows the product landing page to first-time visitors. Opening the app records the visit and starts the optional tour if needed. Browsers can defer local storage writes during a forced restart. The app also commits a completion receipt to the local IndexedDB database `schoolmanager.visit` before leaving each step. The two keys record entry and the release seen upon dismissal. They contain no account, class or session data. Existing preferences still work, and unavailable or blocked databases cannot keep a visitor on the tour. Returning visitors go to Home. On web, Settings → About School Manager can reopen the landing page. Native starts at the tour or Home. Settings can replay the tour without changing its completion flag. Existing users retain the old first-launch preference.
 
-The offline class can store subjects, lessons, exams with a fixed date, and homework on the current device. It uses dedicated local IDs and does not send account-free records to a server. Shared classes still require a valid session and role. Reconnecting and replaying changes to shared classes is a separate open item.
+The offline class can store subjects, lessons, exams with a fixed date, and homework on the current device. It uses dedicated local IDs and does not send account-free records to a server. Shared classes require a valid session and role.
+
+When you edit a downloaded class, subject, lesson, homework assignment or notice, School Manager can [save the change for later](SYNC.md) if the record supports offline editing. It retries under the same account and server when the connection returns. If another person changed the same record, compare the two copies in **Settings → Manage account & data**. Creating a shared record, changing class membership, reserving an exam seat and opening restricted work require a connection.
 
 ## Release surfaces
 
