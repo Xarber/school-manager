@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
 import { useReducedMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,7 +17,7 @@ import Loading from "./Loading";
 
 const t = (key: string) => i18n.t("media." + key);
 export type LoadMedia = (id: string, event: boolean, index: number, signal: AbortSignal) => Promise<ArrayBuffer>;
-export const MediaContext = createContext<LoadMedia | undefined>(undefined);
+export const MediaContext = createContext<{ active: boolean; load: LoadMedia } | undefined>(undefined);
 
 // FlatList renders a window much larger than the display. Start a private
 // download only when the corresponding row and album page are on screen.
@@ -69,12 +68,12 @@ function Photo({ uri, label, size, fail }: { uri: string; label: string; size: n
 }
 
 function Slide({ id, event, file, index, size }: SlideProps) {
-    const load = useContext(MediaContext);
+    const load = useContext(MediaContext)?.load;
     const { theme, muted, surface } = useChatColors();
     const image = file.mimetype.startsWith("image/");
     const video = file.mimetype.startsWith("video/");
     const audio = file.mimetype.startsWith("audio/");
-    const [preview, setPreview] = useState(image);
+    const [preview, setPreview] = useState(image && !!load);
     const [loaded, setLoaded] = useState<LocalMedia>();
     const [failed, setFailed] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -142,7 +141,7 @@ function Slide({ id, event, file, index, size }: SlideProps) {
                     : video ? <InlineVideo uri={loaded.uri} height={size} label={label} />
                     : <View style={styles.row}><VoicePlayer uri={loaded.uri} /></View>
             )}
-            {(failed || (!preview && (video || audio))) && (
+            {load && (failed || (!preview && (video || audio))) && (
                 <Pressable accessibilityRole="button" accessibilityLabel={failed ? t("retry") : t(audio ? "listen" : "watch")}
                     onPress={begin}
                     style={({ pressed }) => [styles.center, { height: size, gap: 7, opacity: pressed ? .7 : 1 }]}>
@@ -172,24 +171,33 @@ export default function ChatAttachments({ item, visible }: { item: ChatMessage; 
     const { field, line, muted } = useChatColors();
     const [width, setWidth] = useState(0);
     const [active, setActive] = useState(0);
-    const [focused, setFocused] = useState(false);
+    // Sample screens have no router, provider or downloadable file.
+    const focused = useContext(MediaContext)?.active ?? true;
     const reduced = useReducedMotion();
     const pages = useRef<ComponentRef<typeof ScrollView>>(null);
-
-    useFocusEffect(useCallback(() => {
-        setFocused(AppState.currentState === "active");
-        const listener = AppState.addEventListener("change", stage => setFocused(stage === "active"));
-        return () => { listener.remove(); setFocused(false); };
-    }, []));
 
     const change = (index: number) => {
         if (index < 0 || index >= files.length) return;
         pages.current?.scrollTo({ x: width * index, animated: !reduced });
         setActive(index);
     };
-    const size = files.some(file => /^(image|video)\//.test(file.mimetype)) ? Math.min(350, Math.round(width * .78)) : 70;
+    const visual = files.some(file => /^(image|video)\//.test(file.mimetype));
+    const size = visual ? Math.min(350, Math.round(width * .78)) : 70;
+    const gallery = [styles.gallery, { borderColor: line, backgroundColor: field }];
+
+    // A single document or voice note needs neither a measured width nor
+    // a horizontal scroll view inside the conversation.
+    if (files.length === 1 && !visual) {
+        return (
+            <View style={gallery}>
+                {focused && visible ? (
+                    <Slide id={item.id} file={files[0]} index={0} event={!!item.event} size={size} />
+                ) : <View style={{ height: files[0].mimetype.startsWith("audio/") ? size + 53 : 53 }} />}
+            </View>
+        );
+    }
     return (
-        <View style={[styles.gallery, { borderColor: line, backgroundColor: field }]}
+        <View style={gallery}
             onLayout={e => setWidth(e.nativeEvent.layout.width - 2)}>
             {width > 0 && (
                 <ScrollView ref={pages} horizontal pagingEnabled showsHorizontalScrollIndicator={false}

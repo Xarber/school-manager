@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, BackHandler, FlatList, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { randomUUID } from "expo-crypto";
@@ -35,6 +35,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     const api = useSchoolApi();
     const download = useSchoolApi("xcenter", "binary");
     const { visible, changed } = useVisibleMedia();
+    const [active, setActive] = useState(false);
     const [sharing, setSharing] = useState<Sharing>();
     const { busy, run, error, clear } = useSchoolAction();
     const { muted } = useChatColors();
@@ -79,6 +80,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
             throw cause;
         }
     }, [download, kind, target, resetAccess]);
+    const mediaAccess = useMemo(() => ({ active, load: loadMedia }), [active, loadMedia]);
 
     useFocusEffect(useCallback(() => {
         const handler = BackHandler.addEventListener("hardwareBackPress", () => { back(); return true; });
@@ -149,8 +151,15 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         };
         void read(true);
         const timer = setInterval(() => { if (AppState.currentState === "active") void read(); }, 15_000);
-        const listener = AppState.addEventListener("change", stage => { if (stage === "active") void read(); });
+        // One subscription for the entire room. Unmount every private media
+        // preview when the app is backgrounded or the route loses focus.
+        setActive(AppState.currentState === "active");
+        const listener = AppState.addEventListener("change", stage => {
+            setActive(stage === "active");
+            if (stage === "active") void read();
+        });
         return () => {
+            setActive(false);
             refresh.current = () => {};
             abort.abort();
             clearInterval(timer);
@@ -212,7 +221,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         onPress={previousPage} busy={busy} /> : undefined;
 
     return (
-        <MediaContext.Provider value={loadMedia}>
+        <MediaContext.Provider value={mediaAccess}>
             <ChatViewport>
                 <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                     clear();

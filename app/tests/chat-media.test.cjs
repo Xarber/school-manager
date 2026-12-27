@@ -298,3 +298,31 @@ test("room changes preserve local media until sending, losing access or closing 
     media.retainDrafts(kept, []);
     assert.equal(count, 2);
 });
+
+test("the isolated chat preview shows a file without a navigation tree or a live transfer", () => {
+    const React = require("react");
+    const { renderToStaticMarkup } = require("react-dom/server");
+    const box = ({ children }) => React.createElement("div", null, children);
+    const { default: Attachments, MediaContext } = load("components/ChatAttachments.tsx", new Map(), {
+        react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-native": { StyleSheet: { create: s => s }, View: box, Text: box },
+        "react-native-reanimated": { useReducedMotion: () => true },
+        "react-native-safe-area-context": {}, "expo-image": {}, "@expo/vector-icons": { Ionicons: () => null },
+        "@/constants/i18n": { t: key => key },
+        "@/data/chat": chat, "@/data/chatMedia": media, "@/utils/files": {}, "@/utils/localMedia": {},
+        "./VoicePlayer": {}, "./InlineVideo": {}, "./Loading": {},
+        "./ChatIdentity": {
+            useChatColors: () => ({ theme: {} }),
+            ChatControl: ({ disabled }) => React.createElement("button", { disabled }),
+        },
+    });
+    const item = { id: "sample:note", media: [{ name: "Study.pdf", size: 2048, mimetype: "application/pdf" }] };
+    const render = (room, visible = true) => renderToStaticMarkup(React.createElement(MediaContext.Provider,
+        { value: room }, React.createElement(Attachments, { item, visible })));
+    const live = { active: true, load: () => assert.fail("Documents require an explicit download") };
+    assert.match(render(), /Study\.pdf/);
+    assert.match(render(), /disabled/);
+    assert.doesNotMatch(render(live), /disabled/);
+    assert.doesNotMatch(render({ ...live, active: false }), /Study\.pdf/);
+    assert.doesNotMatch(render(live, false), /Study\.pdf/);
+});
