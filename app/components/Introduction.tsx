@@ -69,7 +69,8 @@ export default function Introduction({ complete }: { complete: () => void }) {
             style={[styles.page, { paddingTop: top + 8, paddingBottom: bottom + 12,
                 paddingLeft: left + 20, paddingRight: right + 20 }]}>
             <View style={styles.header}>
-                <Image accessibilityRole="image" source={themeIcon(theme)} accessibilityLabel="School Manager" style={[styles.logo, compact && styles.smallLogo]} />
+                <Image accessible accessibilityRole="image" source={themeIcon(theme)}
+                    accessibilityLabel="School Manager" style={[styles.logo, compact && styles.smallLogo]} />
                 <View style={{ flex: 1, maxWidth: 190, gap: 7 }}>
                     <Text accessibilityLiveRegion="polite" style={{ color: theme.text, textAlign: "center" }}>
                         {i18n.t("introduction.progress", { step: index + 1, total: tourSteps.length })}

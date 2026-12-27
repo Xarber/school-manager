@@ -64,7 +64,7 @@ export default function ScreenshotFrame({ feature }: { feature: SampleFeature })
             {/* React Native Web adds the PNG's intrinsic height when only width
                 is set. Size the frame first so each device keeps its real ratio. */}
             <View style={{ width: "100%", aspectRatio }}>
-                <Image accessibilityRole="image" source={src} accessibilityLabel={label}
+                <Image accessible accessibilityRole="image" source={src} accessibilityLabel={label}
                     resizeMode="contain" style={{ width: "100%", height: "100%" }} />
             </View>
         </View>
