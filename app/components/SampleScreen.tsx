@@ -7,6 +7,8 @@ import { addDays } from "@/utils/schoolDates";
 import { AgendaDay } from "./Agenda";
 import { ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
+import SchoolPost from "./SchoolPost";
+import PostComposer from "./PostComposer";
 import { Bubble } from "./MessageBubble";
 import { ChooseSlot } from "./ExamSchedule";
 import GradeGoal from "./GradeGoal";
@@ -27,7 +29,7 @@ type Props = {
 // Use the real display components, without their account, query, mutation or
 // navigation hooks. A preview never has access to a real chat or exam ID.
 function Content({ feature, wide }: Omit<Props, "theme">) {
-    const { day, agenda, schedule, messages, grades } = samples(t);
+    const { day, agenda, schedule, messages, posts, feedTime, grades } = samples(t);
     const { theme, surface } = useChatColors();
     const sheet = feature === "study" ? worksheet(i18n.locale === "it" ? "it" : "en", t("topic"), t("notes"), "guided") : "";
     const columns = wide && ["agenda", "calendar", "grades"].includes(feature);
@@ -35,7 +37,8 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
     const today = <AgendaDay agenda={agenda} day={day} preview />;
 
     return (
-        <View style={{ backgroundColor: feature === "chat" ? surface : theme.background, alignItems: "center", padding: wide ? 28 : 16 }}>
+        <View style={{ backgroundColor: feature === "chat" || feature === "feed" ? surface : theme.background,
+            alignItems: "center", padding: wide ? 28 : 16 }}>
             <View style={{ width: "100%", maxWidth: columns ? 1080 : 680, gap: 16, alignItems: "stretch",
                 flexDirection: columns ? "row" : "column" }}>
                 {feature === "agenda" && <>
@@ -59,6 +62,14 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
                             newer={messages[index + 1]} remove={ignore} busy={false} />
                     ))}
                     <ChatComposer value="" onChange={ignore} onSend={ignore} loading={false} busy={false} readOnly />
+                </View>}
+                {feature === "feed" && <View>
+                    <ChatHeader conversation={{ kind: "school", title: t("academy"), target: "sample:academy" }}
+                        back={ignore} refresh={ignore} />
+                    <PostComposer author="group.4b" value="" readOnly onChange={ignore} onPost={ignore} />
+                    {posts.map(item => (
+                        <SchoolPost key={item.id} item={item} now={feedTime} busy={false} mention={ignore} remove={ignore} />
+                    ))}
                 </View>}
                 {feature === "grades" && <>
                     <View style={column}>

@@ -80,7 +80,7 @@ function Directory() {
                         <>
                             <Action label={t("events")} icon="calendar-outline" selected={current === "events"} onPress={() => setPage("events")} />
                             <Action label={t("documents")} icon="folder-outline" selected={current === "documents"} onPress={() => setPage("documents")} />
-                            <Action label={t("feed")} icon="chatbubbles-outline"
+                            <Action label={t("feed")} icon="newspaper-outline"
                                 onPress={() => router.push({ pathname: "/profile/chat", params: { schoolId: school.id } })} />
                         </>
                     ) : !school.suspended && <Action label={t("verify")} selected={current === "join"} icon="shield-checkmark-outline" onPress={() => setPage("join")} />}

@@ -59,7 +59,9 @@ Open **Profile → Sign in**. New users can continue with X-Center ID. Existing 
 | Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |
 | Delete or restore something | In **Registry → Subjects**, choose the trash icon next to a subject. For a class, open its page. For assignments, open the editor. Confirm the named delete action. Teachers can restore from **Deleted items** or **Deleted classes**. Students can leave a class without removing it for everyone. |
 | Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
-| Chat with a friend | Open **Profile → Messages** and import your X-Center ID friends. Class and school conversations use current membership. |
+| Read or post a school update | Open **Profile → Schools → School feed** or choose your school in **Messages**. Reply starts a post with an editable @mention. All school members can read it. |
+| Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
+| See what the feed looks like | On the web landing page, move through the screenshots to **School feed**. The gallery uses fictional posts. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 
 See the [guide to booking, offline use and recovery](docs/EXPERIENCE.md). For practice questions, search for a subject or open a shared PDF with selectable text. [Study tools](docs/STUDY.md) can create printable exercises without an AI model.

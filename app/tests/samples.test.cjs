@@ -29,6 +29,9 @@ test("sample records are deterministic, use timetable dates, and cannot be submi
     assert.equal(sample.day.getDay(), 1);
     assert.ok(sample.agenda.items.every(item => item.id.startsWith("sample:")));
     assert.ok(sample.messages.every(item => !item.canRemove && item.id.startsWith("sample:")));
+    assert.equal(sample.posts.length, 3);
+    assert.ok(sample.posts.every(item => !item.canRemove && item.id.startsWith("sample:post:")));
+    assert.ok(sample.posts.every((item, index) => item.createdAt < (sample.posts[index - 1]?.createdAt ?? sample.feedTime)));
     assert.ok(sample.grades.every(item => item._id.startsWith("sample:")));
     assert.ok(sample.schedule.dates.length >= 3);
     for (const slot of sample.schedule.dates) {

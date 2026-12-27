@@ -51,15 +51,16 @@ type ControlProps = {
     disabled?: boolean;
     busy?: boolean;
     send?: boolean;
+    expanded?: boolean;
 };
 
-export function ChatControl({ label, icon, onPress, busy, disabled, send }: ControlProps) {
+export function ChatControl({ label, icon, onPress, busy, disabled, send, expanded }: ControlProps) {
     const { theme, field, muted } = useChatColors();
     const reduced = useReducedMotion();
     const color = send ? disabled ? muted : "#fff" : theme.link;
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled || busy}
-            accessibilityState={{ disabled: disabled || busy, busy }} onPress={onPress}
+            accessibilityState={{ disabled: disabled || busy, busy, expanded }} aria-expanded={expanded} onPress={onPress}
             style={({ pressed }) => [styles.center, styles.control, {
                 opacity: pressed ? .74 : 1, transform: [{ scale: pressed && !reduced ? .95 : 1 }],
             }]}>

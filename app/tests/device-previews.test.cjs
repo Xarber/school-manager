@@ -65,9 +65,11 @@ test("test-only flags on the disposable manifest are never silently overwritten"
 test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
         const files = expected(device);
-        assert.equal(files.length, 24);
-        assert.equal(new Set(files).size, 24);
-        assert.ok(files.every(file => file.includes("-" + device + "-")));
+        const required = ["agenda", "calendar", "booking", "chat", "feed", "grades", "study"].flatMap(feature =>
+            ["light", "dark"].flatMap(theme => ["en", "it"].map(locale =>
+                ["tour", feature, device, theme, locale].join("-") + ".png")));
+        assert.equal(files.length, required.length);
+        assert.deepEqual(new Set(files), new Set(required));
     }
     assert.throws(() => expected("webDesktop"));
     const entry = { device: "iphone", source: "simulator", revision, version: pkg.version, file: expected("iphone")[0] };

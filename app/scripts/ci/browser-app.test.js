@@ -854,8 +854,9 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.publish).click();
     await button(page, /^Parent consent /).waitFor();
     await button(page, school.feed).click();
-    await field(page, "Message").fill("The form is available.");
-    await button(page, "Send").click();
+    await text(page, en.schoolPost.empty).waitFor();
+    await field(page, en.schoolPost.new).fill("The form is available.");
+    await button(page, en.schoolPost.post).click();
     await text(page, "The form is available.").waitFor();
     await confirm(office, school.demote, school.demoteInfo);
     await button(office, school.disable).waitFor();
@@ -1443,4 +1444,67 @@ test("the keyboard calendar separates focus from selection and keeps one tab sto
         time.getBoundingClientRect().width + 4 < time.closest("td").getBoundingClientRect().width
     )));
     await accessibility(page, "Double-size keyboard calendar");
+});
+
+test("school posts run newest first, preserve drafts and enforce membership and moderation", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { schoolId, group, admin } = env;
+    const { schoolPost: post, commonActions } = en;
+    const author = "@" + group.teacher.subject;
+    const feed = env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId);
+    const student = await signIn(env, group.alice, mobile, { colorScheme: "dark", hasTouch: true });
+    await student.goto(feed);
+    const firstPost = student.getByText(/^The gallery visit form/);
+    await firstPost.waitFor();
+    assert.equal(await field(student, en.chat.message).count(), 0);
+    const options = button(student, post.options + " · " + author);
+    await options.click();
+    await button(student, post.copy).waitFor();
+    assert.equal(await button(student, post.remove).count(), 0);
+    await options.click();
+    await accessibility(student, "School feed");
+
+    const composer = field(student, post.new);
+    const reply = author + " Thanks for the reminder!";
+    await composer.fill("Thanks for the reminder!");
+    await button(student, post.reply + " · " + author).click();
+    assert.equal(await composer.inputValue(), reply);
+    await text(student, post.audience).waitFor();
+    await button(student, post.post).click();
+    const sent = text(student, reply);
+    await sent.waitFor();
+    assert.equal(await composer.inputValue(), "");
+    assert.ok((await sent.boundingBox()).y < (await firstPost.boundingBox()).y);
+
+    const staff = await signIn(env, group.teacher, desktop);
+    await staff.goto(feed);
+    await text(staff, reply).waitFor();
+    await button(staff, post.options + " · @" + group.alice.subject).click();
+    await accessibility(staff, "Moderating a school post");
+    await confirm(staff, post.remove, post.confirm);
+    await text(staff, post.removed).waitFor();
+    await button(student, commonActions.refresh).click();
+    await text(student, post.removed).waitFor();
+    assert.equal(await sent.count(), 0);
+
+    const long = "Workshop details\n" + "Bring a notebook and a pencil. ".repeat(20);
+    const editor = field(staff, post.new);
+    await editor.fill(long);
+    await editor.press("Control+Enter");
+    await button(staff, post.more).click();
+    await button(staff, post.less).waitFor();
+    await student.setViewportSize({ width: 320, height: 480 });
+    await composer.fill("Private draft");
+    await layout(student, "Small school post editor");
+
+    const members = await admin.request("schools/members", { schoolId });
+    const member = members.data.find(person => !person.administrator);
+    await admin.request("schools/member", {
+        schoolId, id: member.id, revision: member.revision, action: "disable",
+    });
+    await button(student, commonActions.refresh).click();
+    await text(student, en.chat.unavailable).waitFor();
+    assert.equal(await composer.count(), 0);
+    assert.equal(await firstPost.count(), 0);
+    assert.equal(await text(student, "Private draft").count(), 0);
 });

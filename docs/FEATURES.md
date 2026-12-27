@@ -40,7 +40,7 @@ Paths in the table are relative to `app/` unless they start with `server/` or `.
 | 23 | Profile → Schools | `components/SchoolAdmission.tsx`, `components/SchoolOffice.tsx` and `components/SchoolEvents.tsx` handle unique institutional email verification, a one-minute QR or matching manual code, membership, events, documents, forms and staff roles. | SM-05, SM-13 |
 | 24 | Registry → Attendance | `app/(tabs)/registry/attendance.tsx` and `server/db/routes/classes/register.js` separate teacher entry from individual and approved family views. | SM-13 |
 | 25 | Administration | `components/Administration.tsx` and `server/db/routes/management.js` search limited directory data, review requests and feedback, disable accounts and archive or restore classes and schools. Administrative removal preserves data and blocks access. It does not erase the school. | SM-13, SM-23 |
-| 26 | Profile → Messages, class conversations and schools | `app/(tabs)/profile/chat.tsx`, `server/db/routes/chat.js` and `server/db/routes/schools.js` use current memberships for group feeds and an explicit X-Center ID friend import for direct messages. | SM-04 |
+| 26 | Profile → Messages, class conversations and schools | `app/(tabs)/profile/chat.tsx`, `server/db/routes/chat.js` and `server/db/routes/schools.js` use current memberships for the [school timeline](EXPERIENCE.md#school-feed) and class chats, plus an explicit X-Center ID friend import for direct messages. | SM-04 |
 | 27 | Press and hold the app icon | `components/DeviceShortcuts.native.tsx` and `data/shortcuts.ts` handle planner, calendar, study and search shortcuts where supported. The PWA uses manifest shortcuts. | SM-12 |
 
 ## Additional task notes

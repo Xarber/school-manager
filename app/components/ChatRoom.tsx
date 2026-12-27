@@ -12,6 +12,7 @@ import { Action, Note } from "./SchoolControls";
 import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
 import ChatViewport from "./ChatViewport";
+import SchoolFeed from "./SchoolFeed";
 import { Bubble } from "./MessageBubble";
 import Loading from "./Loading";
 
@@ -26,6 +27,7 @@ type Props = {
 
 export default function ChatRoom({ conversation, back, backLabel, state, update }: Props) {
     const { kind, target, title } = conversation;
+    const feed = kind === "school";
     const api = useSchoolApi();
     const { busy, run, error, clear } = useSchoolAction();
     const { muted } = useChatColors();
@@ -134,6 +136,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         setMessages(current => mergeMessages(current, [result.message]));
         update({ draft: "", draftId: undefined, lastMessage: result.message.createdAt }, id);
         list.current?.scrollToOffset({ offset: 0, animated: !reduced });
+        return true;
     }, report);
     const remove = (item: ChatMessage) => run(async () => {
         const request = generation.current;
@@ -142,15 +145,22 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         setMessages(current => mergeMessages(current, [result.message]));
     }, report);
 
+    const change = (value: string) => update({ draft: value, draftId: undefined });
+    const more = cursor ? <Action label={feed ? i18n.t("schoolPost.morePosts") : t("older")}
+        onPress={previousPage} busy={busy} /> : undefined;
+
     return (
         <ChatViewport>
             <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                 clear();
                 refresh.current();
             }} />
-            <View style={styles.content}>
+            <View style={[styles.content, feed && styles.feed]}>
                 {!!(failure || error) && <Note alert>{failure || error}</Note>}
-                {loading ? <View style={styles.center}><Loading /></View> : (
+                {loading ? <View style={styles.center}><Loading /></View> : feed ? (
+                    <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
+                        remove={remove} more={more} busy={busy} blocked={blocked} failed={!!failure} />
+                ) : (
                     <FlatList ref={list} data={messages} inverted={messages.length > 0} keyExtractor={item => item.id}
                         style={styles.room} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                         contentContainerStyle={messages.length ? styles.history : styles.center}
@@ -164,10 +174,9 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                             <Bubble item={item} group={kind !== "direct"} remove={() => remove(item)} busy={busy}
                                 older={messages[index + 1]} newer={messages[index - 1]} />
                         )}
-                        ListFooterComponent={cursor ? <Action label={t("older")} onPress={previousPage} busy={busy} /> : undefined} />
+                        ListFooterComponent={more} />
                 )}
-                {!blocked && <ChatComposer value={draft} loading={loading} busy={busy} onSend={send}
-                    onChange={value => update({ draft: value, draftId: undefined })} />}
+                {!feed && !blocked && <ChatComposer value={draft} loading={loading} busy={busy} onSend={send} onChange={change} />}
             </View>
         </ChatViewport>
     );
@@ -176,6 +185,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
 const styles = StyleSheet.create({
     room: { flex: 1, minWidth: 0, minHeight: 0 },
     content: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center", paddingHorizontal: 12, minHeight: 0 },
+    feed: { maxWidth: 680, paddingHorizontal: 0 },
     history: { paddingVertical: 8 },
     empty: { maxWidth: 265, alignItems: "center", gap: 14 },
     center: { flexGrow: 1, justifyContent: "center", alignItems: "center" },

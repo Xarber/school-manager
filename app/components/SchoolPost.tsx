@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import i18n from "@/constants/i18n";
+import type { ChatMessage } from "@/data/chat";
+import { postExcerpt, postTime } from "@/data/schoolPost";
+import { Avatar, ChatControl, useChatColors } from "./ChatIdentity";
+import { Action, ConfirmAction, Row } from "./SchoolControls";
+
+const t = (key: string) => i18n.t("schoolPost." + key);
+const appear = FadeIn.duration(120).reduceMotion(ReduceMotion.System);
+
+type Props = {
+    item: ChatMessage;
+    now: number;
+    busy: boolean;
+    mention: (username: string) => void;
+    remove: () => void;
+};
+
+export default function SchoolPost({ item, now, busy, mention, remove }: Props) {
+    const { theme, field, muted, line } = useChatColors();
+    const [expanded, setExpanded] = useState(false);
+    const [options, setOptions] = useState(false);
+    const [copied, setCopied] = useState<boolean>();
+    const username = item.username?.replace(/^@/, "");
+    const author = username ? "@" + username : t("member");
+    const text = item.text || "";
+    const excerpt = postExcerpt(text);
+    const time = postTime(item.createdAt, now, i18n.locale, t("now"));
+    const date = new Date(item.createdAt).toLocaleString(i18n.locale, { dateStyle: "long", timeStyle: "short" });
+
+    if (item.removed) {
+        return (
+            <View style={[styles.removed, { borderBottomColor: line }]}>
+                <Ionicons aria-hidden accessible={false} name="remove-circle-outline" size={18} color={muted} />
+                <Text style={{ color: muted, flexShrink: 1 }}>{t("removed")}</Text>
+            </View>
+        );
+    }
+
+    return (
+        <View style={[styles.post, { borderBottomColor: line }]}>
+            <View style={styles.row}>
+                <Avatar title={username || ""} size={42} />
+                <View style={styles.content}>
+                    <View style={styles.heading}>
+                        <Text numberOfLines={1} style={[styles.author, { color: theme.text }]}>{author}</Text>
+                        {item.mine && <Text style={{ color: muted }}>{i18n.t("chat.you")}</Text>}
+                        <Text style={[styles.time, { color: muted }]} accessibilityLabel={date}>· {time}</Text>
+                        <View style={styles.menu}>
+                            <ChatControl icon="ellipsis-horizontal" label={t("options") + " · " + author}
+                                expanded={options} onPress={() => { setOptions(!options); setCopied(undefined); }} />
+                        </View>
+                    </View>
+                    <Text selectable style={[styles.body, { color: theme.text }]}>{expanded ? text : excerpt}</Text>
+                    {excerpt !== text && (
+                        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
+                            style={styles.more} onPress={() => setExpanded(!expanded)}>
+                            <Text style={{ color: theme.link, fontWeight: "600" }}>{t(expanded ? "less" : "more")}</Text>
+                        </Pressable>
+                    )}
+                    {username && !item.mine && (
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("reply") + " · " + author}
+                            accessibilityHint={t("replyHint")} disabled={busy}
+                            style={({ pressed }) => [styles.reply, { backgroundColor: pressed ? field : "transparent" }]}
+                            onPress={() => mention(username)}>
+                            <Ionicons aria-hidden accessible={false} name="chatbubble-outline" size={17} color={muted} />
+                            <Text style={{ color: muted, fontSize: 14 }}>{t("reply")}</Text>
+                        </Pressable>
+                    )}
+                </View>
+            </View>
+            {options && (
+                <Animated.View entering={appear} style={[styles.actions, { backgroundColor: field }]}>
+                    <Text style={{ color: muted, fontSize: 14 }}>{author} · {date}</Text>
+                    <Row>
+                        <Action label={t("copy")} icon="copy-outline" onPress={async () => {
+                            setCopied(await Clipboard.setStringAsync(text).catch(() => false));
+                        }} />
+                        {item.canRemove && <ConfirmAction label={t("remove")} prompt={t("confirm")}
+                            danger disabled={busy} icon="trash-outline" onPress={remove} />}
+                    </Row>
+                    {copied !== undefined && (
+                        <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
+                            {i18n.t("commonActions." + (copied ? "copied" : "copyFailed"))}
+                        </Text>
+                    )}
+                </Animated.View>
+            )}
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    post: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 15, borderBottomWidth: StyleSheet.hairlineWidth },
+    row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
+    content: { flex: 1, minWidth: 0 },
+    heading: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 25 },
+    author: { minWidth: 0, flexShrink: 1, fontWeight: "700", fontSize: 16 },
+    time: { fontSize: 14, fontVariant: ["tabular-nums"] },
+    menu: { marginLeft: "auto", marginRight: -10, marginVertical: -10 },
+    body: { fontSize: 16, lineHeight: 22, marginTop: 2, marginBottom: 4 },
+    reply: { flexDirection: "row", alignSelf: "flex-start", alignItems: "center", gap: 7,
+        marginLeft: -9, marginBottom: -6, paddingHorizontal: 10, minHeight: 44, borderRadius: 22 },
+    more: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center" },
+    actions: { padding: 12, marginTop: 8, gap: 9, borderRadius: 15 },
+    removed: { flexDirection: "row", alignItems: "center", gap: 10, padding: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+});

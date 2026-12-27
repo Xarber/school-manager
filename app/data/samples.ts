@@ -8,7 +8,7 @@ import { addDays } from "@/utils/schoolDates";
 
 // All sample identifiers are deliberately outside the API's ID formats.
 // Never construct a real account, storage provider or API client here.
-export const sampleFeatures = ["agenda", "calendar", "booking", "chat", "grades", "study"] as const;
+export const sampleFeatures = ["agenda", "calendar", "booking", "chat", "feed", "grades", "study"] as const;
 export type SampleFeature = typeof sampleFeatures[number];
 
 export function samples(t: (key: string) => string) {
@@ -50,10 +50,14 @@ export function samples(t: (key: string) => string) {
         id: "sample:chat:" + index, revision: 1, username: "group.4b", text: t(key),
         createdAt: at(14, 22 + index * 2).getTime(), mine: index % 2 === 0, canRemove: false,
     }));
+    const posts: ChatMessage[] = ["concert", "library", "garden"].map((key, index) => ({
+        id: "sample:post:" + index, revision: 1, username: ["music.club", "book.club", "green.team"][index],
+        text: t(key), createdAt: at(14 - index, 10).getTime(), mine: false, canRemove: false,
+    }));
     const grades: Grade[] = [7.5, 8, 9].map((grade, index) => ({
         _id: "sample:grade:" + index, _revision: 0, user: "sample:self", subject: subjects[2]._id,
         title: t(["topic", "lab", "exercise"][index]), type: index ? "written" : "oral",
         description: "", grade, maximum: 10, addedAt: at(9, 0, -7 * (index + 1)).toISOString(),
     }));
-    return { day, agenda, schedule, messages, grades };
+    return { day, agenda, schedule, messages, posts, feedTime: at(14, 24).getTime(), grades };
 }

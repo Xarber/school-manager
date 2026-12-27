@@ -168,3 +168,37 @@ test("inbox excerpts are bounded, cleared on blur and cannot revive moderated co
     assert.equal(receipt.get("class:1").preview.id, "b");
     assert.equal(activityFor({ ...item, text: undefined }).preview.text, "");
 });
+
+test("a school mention preserves the draft and never silently truncates it", () => {
+    const { addressedDraft, postLimit } = load("data/schoolPost.ts");
+    assert.equal(addressedDraft("", "first"), "@first ");
+    assert.equal(addressedDraft("Thanks!", "@teacher"), "@teacher Thanks!");
+    assert.equal(addressedDraft("@first Hello", "first"), "@first Hello");
+    assert.equal(addressedDraft("@first", "first"), "@first");
+    assert.equal(addressedDraft("@firstly Hello", "first"), "@first @firstly Hello");
+    for (const name of ["", "@", "two people"]) assert.equal(addressedDraft("draft", name), undefined);
+    assert.equal(addressedDraft("a".repeat(postLimit - 3), "x").length, postLimit);
+    assert.equal(addressedDraft("a".repeat(postLimit - 2), "x"), undefined);
+});
+
+test("folded school posts preserve short text and do not cut through emoji", () => {
+    const { postExcerpt } = load("data/schoolPost.ts");
+    assert.equal(postExcerpt("Study hall\nRoom 2"), "Study hall\nRoom 2");
+    assert.equal(postExcerpt("a\nb\nc\nd\ne\nf\ng"), "a\nb\nc\nd\ne\nf…");
+    assert.equal(postExcerpt("🎒".repeat(421)), "🎒".repeat(420) + "…");
+    assert.equal(postExcerpt("🎒".repeat(420)), "🎒".repeat(420));
+});
+
+test("school posts show elapsed time or a dated post without inventing a recent time", () => {
+    const { postTime } = load("data/schoolPost.ts");
+    const now = new Date(2026, 10, 22, 12).getTime();
+    const ago = minutes => postTime(now - minutes * 60_000, now, "en-GB", "Now");
+    assert.equal(ago(.9), "Now");
+    assert.equal(ago(1), "1m");
+    assert.equal(ago(59), "59m");
+    assert.equal(ago(60), "1h");
+    assert.equal(ago(1439), "23h");
+    assert.match(ago(1440), /21 Nov/);
+    assert.match(ago(-1), /22 Nov/);
+    assert.match(ago(525600), /2025/);
+});
