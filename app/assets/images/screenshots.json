@@ -320,8 +320,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:31.086Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:58.254Z",
             "width": 2178,
             "height": 814,
             "sha256": "215663661e7b75e67c4e8e6b63c8aed15f186f8eaf874ca6ee26e94ec1ea21f1"
@@ -334,8 +334,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:37.252Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:05.037Z",
             "width": 2178,
             "height": 814,
             "sha256": "20739acf9bbde6b9744110b94da51b889322d35a64b5e7a5f9360ab443cc8c8d"
@@ -348,8 +348,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:27.818Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:54.989Z",
             "width": 2178,
             "height": 814,
             "sha256": "32104eeb9d6c5c8548aa264a4bf5efa2a7642d04a5b0877cfa39bcf88a74c8f6"
@@ -362,8 +362,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:33.951Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:01.837Z",
             "width": 2178,
             "height": 814,
             "sha256": "a3534db1d82fa6e08b358b445b1f73655ae9d066be2e530fe1c0d608100c17e2"
@@ -376,8 +376,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:43.710Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:11.153Z",
             "width": 716,
             "height": 766,
             "sha256": "bf99a7dfef08c7528d8952b696678dc3b8c31c7bdd092cd8325807fb098d58c6"
@@ -390,8 +390,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:50.126Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:17.169Z",
             "width": 716,
             "height": 766,
             "sha256": "3ad2b88abaaedbfff3e2f47f5e77bd4d14728eeae35456ced7dd0458213057bd"
@@ -404,8 +404,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:40.528Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:08.170Z",
             "width": 716,
             "height": 766,
             "sha256": "7f5b2847541185606150d47555841ab15c7730558887239d20bf78bceeb91db1"
@@ -418,8 +418,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:46.909Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:14.170Z",
             "width": 716,
             "height": 766,
             "sha256": "1a98ec26b6ed3ef4e21a0777a4076dc356eb595c0c5659e6e9be08034a093347"
@@ -712,8 +712,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:31.525Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:58.741Z",
             "width": 2178,
             "height": 1292,
             "sha256": "c6b09b90903bf130a1207423b1b5cea8ecf2ea550ce0b8f92433c2254134d6f1"
@@ -726,8 +726,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:37.680Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:05.524Z",
             "width": 2178,
             "height": 1404,
             "sha256": "2f24c2db224307ac396d28417f0eb93964842fafab9b20856f66c357a9a37ce0"
@@ -740,8 +740,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:28.240Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:55.518Z",
             "width": 2178,
             "height": 1292,
             "sha256": "8e16e09a27ee0b2d0b67c52602ada231d3d170ee4dcbec77a6e2b75fb3ee2a7b"
@@ -754,8 +754,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:34.396Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:02.341Z",
             "width": 2178,
             "height": 1404,
             "sha256": "8575aac4841214df672a66af1695fd9e7434936838bbab1ccfbf1308bf42991c"
@@ -768,8 +768,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:44.131Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:11.596Z",
             "width": 716,
             "height": 1764,
             "sha256": "cdb4cc59da787de4c504530b639e0205c77c0bae3ba8f448fde6de972a2f09ba"
@@ -782,8 +782,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:50.553Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:17.601Z",
             "width": 716,
             "height": 1810,
             "sha256": "4e30dc06e8acdb7dc79c1ca55ffe0edb95e51047ea7fcc6385c6b2e974750e77"
@@ -796,8 +796,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:40.948Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:08.597Z",
             "width": 716,
             "height": 1764,
             "sha256": "edb0df836bf6279e878c155f9e532b99bc5d6653d0ebe3bc038b712cead831be"
@@ -810,8 +810,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:47.334Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:14.618Z",
             "width": 716,
             "height": 1810,
             "sha256": "a0a09c12f100eb2fa11663052a2c9e9ba5360799afb765a75fb78ba37f93ef7f"
@@ -1104,8 +1104,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:31.287Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:58.471Z",
             "width": 2178,
             "height": 814,
             "sha256": "9f502e8f1e05f389e6545263b25baf5d1851c94925fe0ebe06b4d384b1349e23"
@@ -1118,8 +1118,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:37.454Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:05.270Z",
             "width": 2178,
             "height": 814,
             "sha256": "ecec879e7575bba4fc63718a6632869b40ef81e519e520592e18a7b0c39dc40a"
@@ -1132,8 +1132,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:28.021Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:55.222Z",
             "width": 2178,
             "height": 814,
             "sha256": "9fba28127e519eb28a2aacd47c9e14aeeae57fa991f2aea30b9550a617d8b947"
@@ -1146,8 +1146,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:34.170Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:02.070Z",
             "width": 2178,
             "height": 814,
             "sha256": "cdc522d3c523268d7d5d07179203046b246e5f289fd40bc5ebdd1942c3c85a0d"
@@ -1160,8 +1160,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:43.908Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:11.367Z",
             "width": 716,
             "height": 744,
             "sha256": "4974bc235b91c7f31b585dc9c161aba2f5d96b6a9bf531d8e8adc91f4263837a"
@@ -1174,8 +1174,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:50.324Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:17.368Z",
             "width": 716,
             "height": 744,
             "sha256": "1c51fc7ecf22515fafaa1fd23db30e47241da7ef8e0485031b1fed9c92692647"
@@ -1188,8 +1188,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:40.725Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:08.367Z",
             "width": 716,
             "height": 744,
             "sha256": "58c37cd4cc497325078d63c7d02255b297b8066a8e5278bd153765433d15ee7b"
@@ -1202,8 +1202,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:47.108Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:14.384Z",
             "width": 716,
             "height": 744,
             "sha256": "5926f8fdd9f44898a4ce88f423993554480369acd345bd228b3872149f5878dc"
@@ -1496,11 +1496,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:31.737Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:58.980Z",
             "width": 2178,
-            "height": 846,
-            "sha256": "d3e3f7a0a17e94c1cb88d901d238fa788b68919306bfa811885571ad6feedc4b"
+            "height": 970,
+            "sha256": "20d9a26f1d265613cbc5387cb5d24ae6210ab54e5b4ec16626cbe45d0ae0ba28"
         },
         {
             "file": "tour-chat-webDesktop-dark-it.png",
@@ -1510,11 +1510,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:37.905Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:05.763Z",
             "width": 2178,
-            "height": 846,
-            "sha256": "c83b536a9d8a48575c0b32e9d7929234f89809ef2078517792f74a0b10653f3d"
+            "height": 970,
+            "sha256": "69dd02e709bfd16f14c6201047dbf8e837ddb9a7959b5a3c6b79945a53555896"
         },
         {
             "file": "tour-chat-webDesktop-light-en.png",
@@ -1524,11 +1524,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:28.455Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:55.764Z",
             "width": 2178,
-            "height": 846,
-            "sha256": "eac759619ec385bb82634c26c61ddf5c6374908bd71e24bc5e36662c001f0d78"
+            "height": 970,
+            "sha256": "eb02c3e387e53ca4ec0b8cace849d8f48f3db22dc6d60e13c4c7b1b1716cbb1f"
         },
         {
             "file": "tour-chat-webDesktop-light-it.png",
@@ -1538,11 +1538,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:34.620Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:02.578Z",
             "width": 2178,
-            "height": 846,
-            "sha256": "d4aca2b474cb1fc7ecc178dd23426164e0e1fb81ef0b6d066b0171da81e94bbd"
+            "height": 970,
+            "sha256": "f965ef673d935fa4599714e67342190df86946974725cedc085d2f6791e56f42"
         },
         {
             "file": "tour-chat-webMobile-dark-en.png",
@@ -1552,11 +1552,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:44.336Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:11.818Z",
             "width": 716,
-            "height": 1134,
-            "sha256": "e2adc6041fea75ee3f6afeac5f099c2517dadb2d68a121c4d4d4e2432de79572"
+            "height": 1258,
+            "sha256": "49cfc315caf81600f8755025ee70d236df8db5c0b3fb5fc40e23802b5bc6fd93"
         },
         {
             "file": "tour-chat-webMobile-dark-it.png",
@@ -1566,11 +1566,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:50.753Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:17.817Z",
             "width": 716,
-            "height": 1134,
-            "sha256": "26d32964917fcece2cba765132e09ad11e632c90d7d1bcafdb210b59e08dd6b6"
+            "height": 1258,
+            "sha256": "4207c9444531c44c3fb8581f102f316abfb3fa045237e7d366d80ccb71f79c5b"
         },
         {
             "file": "tour-chat-webMobile-light-en.png",
@@ -1580,11 +1580,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:41.153Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:08.817Z",
             "width": 716,
-            "height": 1134,
-            "sha256": "48c5345027cf8d315980344befbd717bd7708121f17d72a9b9d2ca8e46ad7c49"
+            "height": 1258,
+            "sha256": "613523b47fb2651a5caa438f46ae09d653e9749e2d838e6d8c7b584f476a1314"
         },
         {
             "file": "tour-chat-webMobile-light-it.png",
@@ -1594,11 +1594,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:47.536Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:14.833Z",
             "width": 716,
-            "height": 1134,
-            "sha256": "f7394ea31d42f9dce565952462d0ca9237377e14ae4bdc5841c6ac40bc9aac1f"
+            "height": 1258,
+            "sha256": "56bd6d95036188106ec3a989895bad25067b686e1b52d2e99b9c298a2924a28b"
         },
         {
             "file": "tour-feed-androidPhone-dark-en.png",
@@ -1888,11 +1888,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:31.969Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:59.236Z",
             "width": 2178,
-            "height": 1106,
-            "sha256": "20aadea29ff0501711e09112def3824109e282768226aceb76e4f73a0314d820"
+            "height": 1310,
+            "sha256": "3ddc47720b0fb99926a4001cc8bda82d5fa3f8b45882cd9fc4c45d0029fd284c"
         },
         {
             "file": "tour-feed-webDesktop-dark-it.png",
@@ -1902,11 +1902,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:38.136Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:06.021Z",
             "width": 2178,
-            "height": 1150,
-            "sha256": "8a87690347d323f2715bfa96231f719931a42a2851ec6f72a3149ff1192972d8"
+            "height": 1354,
+            "sha256": "b3f57b2edc9d1995dffbed4741a5d6683a1457b45a36c628262af037bd7674a7"
         },
         {
             "file": "tour-feed-webDesktop-light-en.png",
@@ -1916,11 +1916,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:28.683Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:56.018Z",
             "width": 2178,
-            "height": 1106,
-            "sha256": "99f4d6e067e1dec1b7924407f8ca6c824f08c11deb7823b1f195ef5c14e2a969"
+            "height": 1310,
+            "sha256": "e4f2fdbf1197385d01a4670ab2e663b558d135c4af6f026d42ee7271455d77fd"
         },
         {
             "file": "tour-feed-webDesktop-light-it.png",
@@ -1930,11 +1930,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:34.851Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:02.839Z",
             "width": 2178,
-            "height": 1150,
-            "sha256": "1dbabf3d01c69d8f410bb5cfab6ce54dceb282171c85bf39b5166d358e258fda"
+            "height": 1354,
+            "sha256": "973ee83b14043c5f952a4f0717d610b908d07e5b6057ab3c384d1858a9bfd7e0"
         },
         {
             "file": "tour-feed-webMobile-dark-en.png",
@@ -1944,11 +1944,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:44.543Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:12.048Z",
             "width": 716,
-            "height": 1278,
-            "sha256": "7fecceaf485ae8c9aaacf554ddbe135ae1c86192a8942a613c62e31724cf8069"
+            "height": 1514,
+            "sha256": "d16b290efb7b946c7f977e10108d5c738a0ada91255f48eb5c607cf95bbd709d"
         },
         {
             "file": "tour-feed-webMobile-dark-it.png",
@@ -1958,11 +1958,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:50.961Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:18.051Z",
             "width": 716,
-            "height": 1322,
-            "sha256": "cb38facdfcb47491931e60f764261b3284b27df3a198ffb74bb41fd6a39019e1"
+            "height": 1594,
+            "sha256": "7009cb3b3ce7ceafb74aa95a698f378964143a5e4de91ac830fba55ad527cbb9"
         },
         {
             "file": "tour-feed-webMobile-light-en.png",
@@ -1972,11 +1972,11 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:41.358Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:09.046Z",
             "width": 716,
-            "height": 1278,
-            "sha256": "c90044ce93a841a96812a6819710e5476ec93e6f69bfcd6ade98f86ac14f5318"
+            "height": 1514,
+            "sha256": "c8d13b2fc6222fcf60d4f11f31fdd55061d2818bb45f4900ba8a64ee683b3f71"
         },
         {
             "file": "tour-feed-webMobile-light-it.png",
@@ -1986,11 +1986,11 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:47.744Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:15.081Z",
             "width": 716,
-            "height": 1322,
-            "sha256": "7652e137dd3f793b333719781b9a48f6d46c81a84e8140c7f7dbab0266c7f347"
+            "height": 1594,
+            "sha256": "181fe76ab466b9b64263329aa70d2032b034e3e24288e6a6910be9b9b66cf229"
         },
         {
             "file": "tour-grades-androidPhone-dark-en.png",
@@ -2280,8 +2280,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:32.189Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:59.476Z",
             "width": 2178,
             "height": 882,
             "sha256": "22df25e8f609d9c0e2664247db9ff8f3abef5efcf337482e1728acd7cbb628ec"
@@ -2294,8 +2294,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:38.358Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:06.258Z",
             "width": 2178,
             "height": 882,
             "sha256": "1556419afcc55dc2d3b5af258931798424e7d0c8d1b1d590415b329978a62457"
@@ -2308,8 +2308,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:28.907Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:56.261Z",
             "width": 2178,
             "height": 882,
             "sha256": "227ed18b713ddf791be1aa5657f8e32cae74ddb084fb1b2b25566d0ec88fdf76"
@@ -2322,8 +2322,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:35.074Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:03.078Z",
             "width": 2178,
             "height": 882,
             "sha256": "155e0a09bea1b795b3cf9b1844b3d7ee5c45f2fb1677b9933eb0a3957a744393"
@@ -2336,8 +2336,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:44.759Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:12.289Z",
             "width": 716,
             "height": 1396,
             "sha256": "6a0f3c6db6dec6d6e2254dfeeb62bb1ce24622fcd8a9239082e45e1343a14f79"
@@ -2350,8 +2350,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:51.175Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:18.273Z",
             "width": 716,
             "height": 1396,
             "sha256": "d389d17d320f9e086ccb09d07bf2ca9adf2b3ce9aff694aeed26a7cb001043ae"
@@ -2364,8 +2364,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:41.575Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:09.273Z",
             "width": 716,
             "height": 1396,
             "sha256": "824f27c26c614709d86705d869ad1bbbddf1f982311ac3df7c1b9345c8088617"
@@ -2378,8 +2378,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:47.958Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:15.322Z",
             "width": 716,
             "height": 1396,
             "sha256": "734ff2cc122342882c59030215528f07348444296c869924f24c74474b72050b"
@@ -2672,8 +2672,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:32.392Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:59.711Z",
             "width": 2178,
             "height": 932,
             "sha256": "3b0271ffdbf218280d88ed1216d3a7e39488fb1423d9775b1be4b4c3986468af"
@@ -2686,8 +2686,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:38.555Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:06.490Z",
             "width": 2178,
             "height": 886,
             "sha256": "a904fdd484baea8c0c5ab59100eafbd1d3b3f511fe630eb2aec46924732fcf91"
@@ -2700,8 +2700,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:29.125Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:44:56.495Z",
             "width": 2178,
             "height": 932,
             "sha256": "f7ddbc0075955bab63ed1f986e41d686bc6e3ef69edeb3959f7430f1ee2ea75d"
@@ -2714,8 +2714,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:35.272Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:03.307Z",
             "width": 2178,
             "height": 886,
             "sha256": "78b585f7ac419c36a10dd29e0a4cac883f94e906947404ee7a42386ea51ee6a2"
@@ -2728,8 +2728,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:44.957Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:12.503Z",
             "width": 716,
             "height": 1160,
             "sha256": "07943ea49e50a839b48977f3b6471d87ce36a6aef15cf633fae2386513db00b2"
@@ -2742,8 +2742,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:51.388Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:18.483Z",
             "width": 716,
             "height": 1114,
             "sha256": "7aabfd9de68c179339b1325a3a14e87cd4a44cd7383d298b88fdb80307dc3e30"
@@ -2756,8 +2756,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:41.774Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:09.486Z",
             "width": 716,
             "height": 1160,
             "sha256": "77a27a37f357680c06245a35a85c212b74806d01dd0e0f47934f47fd6980aa30"
@@ -2770,8 +2770,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:31:48.154Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:45:15.533Z",
             "width": 716,
             "height": 1114,
             "sha256": "b8ab7199617319099fe3a1d82bd0422ca257109e3952e4d541e18eec6c395b32"
