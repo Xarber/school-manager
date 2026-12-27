@@ -152,8 +152,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:22.507Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:36.177Z",
             "width": 1180,
             "height": 407,
             "sha256": "e117628f4f9295a3e49f951feda4958fa59025d0bf14045dcecb57d85d7f50a0"
@@ -166,8 +166,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:37.486Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:50.953Z",
             "width": 1180,
             "height": 407,
             "sha256": "e44f9d8670b17449869a9a97ccf308ebb9340c11aa165e3b9b571361a58e82dc"
@@ -180,8 +180,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:15.100Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:28.872Z",
             "width": 1180,
             "height": 407,
             "sha256": "8d35fcbc098f3342211acedee89f0a26237930d38bc680b0ed85d1ea502d671a"
@@ -194,8 +194,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:30.040Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:43.522Z",
             "width": 1180,
             "height": 407,
             "sha256": "03919b22288c18981c4a311aee808b669fa39743e4e4d0515eccbcb5a95046a3"
@@ -544,8 +544,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:24.662Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:38.250Z",
             "width": 1180,
             "height": 645,
             "sha256": "1b43a0aabf72e731af5d88e6fed1d5e6a534009c34aba12fe300b457f169744a"
@@ -558,8 +558,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:39.599Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:53.066Z",
             "width": 1180,
             "height": 701,
             "sha256": "306c3965697f40c5aa5083b1bbc6ba560cfbbef40b923796584ae1252737ee13"
@@ -572,8 +572,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:17.203Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:30.968Z",
             "width": 1180,
             "height": 645,
             "sha256": "6285108dafd78c6197361d65f1bbacb0d5d721341b03f83722590f96f7d67d44"
@@ -586,8 +586,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:32.193Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:45.675Z",
             "width": 1180,
             "height": 701,
             "sha256": "5026d8d91dee09f0ea567d8bd6af1a314edf499e4a0bb7f5f1afe994c7fe0c05"
@@ -936,8 +936,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:23.583Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:37.209Z",
             "width": 1180,
             "height": 407,
             "sha256": "ce1a32485138d90a807aba23fc60e3904f437075ba9fb59cdb4a978ff6325f76"
@@ -950,8 +950,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:38.520Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:52.026Z",
             "width": 1180,
             "height": 407,
             "sha256": "f048e54a8a7b7d6354db38f246650a352923d11b7def90940fa4423ca45939f6"
@@ -964,8 +964,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:16.149Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:29.921Z",
             "width": 1180,
             "height": 407,
             "sha256": "4d0c448064efbbf0123441ee0fe70a82df77bde155dbad23d97021370de8b7ca"
@@ -978,8 +978,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:31.112Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:44.593Z",
             "width": 1180,
             "height": 407,
             "sha256": "798b656aa14eccbe739cc77ad057f150ba41ad4aed2e491cfcc579f2f8bcf6df"
@@ -1328,11 +1328,11 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:25.738Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:39.293Z",
             "width": 1180,
-            "height": 423,
-            "sha256": "1fcea033f25e9efc687f1a692eb54a27bbe7d0c0b2c87160a58cec4249f27b2f"
+            "height": 485,
+            "sha256": "0d8d64a24fa08026f5d11cb2d6989231167f12b8062b9d0cc686635d94ea8bd1"
         },
         {
             "file": "tour-chat-desktop-dark-it.png",
@@ -1342,11 +1342,11 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:40.640Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:54.109Z",
             "width": 1180,
-            "height": 423,
-            "sha256": "97c2a1f6a1a1669633879a45c51535c602502cb621bbb76a25a2c13b5dada576"
+            "height": 485,
+            "sha256": "409903a9910c2ff00b570ef974153e30f466cb91915618141f28efa836448b5f"
         },
         {
             "file": "tour-chat-desktop-light-en.png",
@@ -1356,11 +1356,11 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:18.246Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:32.013Z",
             "width": 1180,
-            "height": 423,
-            "sha256": "1b979b80c80c2fd7df977534f5dea31a55292598a008f0f751ed77ec126bf3a4"
+            "height": 485,
+            "sha256": "88add64641d45006911fa72288696ab5b2205e1b3725ef222927b7fcd92b1ec9"
         },
         {
             "file": "tour-chat-desktop-light-it.png",
@@ -1370,11 +1370,11 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:33.233Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:46.719Z",
             "width": 1180,
-            "height": 423,
-            "sha256": "87ac7f3b78e4c9ec8397a94cd56a7aa66fac236fddea3b035fbfc544eb800903"
+            "height": 485,
+            "sha256": "fbd1df4df2b746f10aa230a2801302f3ff24cc7663146f0a8f9ffa208330a47b"
         },
         {
             "file": "tour-chat-ipad-dark-en.png",
@@ -1720,11 +1720,11 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:26.814Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:40.336Z",
             "width": 1180,
-            "height": 553,
-            "sha256": "156367b3f85b76c2fdbccdae532f82ccb01a30705d30ef2a3b5a6c1f86e3edb1"
+            "height": 655,
+            "sha256": "4ae07eac7be04d5c0d15bb2e14d941e4b7e403833a7478963bc6cbd81db42cf1"
         },
         {
             "file": "tour-feed-desktop-dark-it.png",
@@ -1734,11 +1734,11 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:41.714Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:55.153Z",
             "width": 1180,
-            "height": 575,
-            "sha256": "428a97f5bb6ce66d1e6f5b12567d5eb48c69fa3959eb0dcd68d5029f0efcef66"
+            "height": 677,
+            "sha256": "44ff7987eacf07699be244aff6883673ce2f6ce3adae30af54c479005ebbe076"
         },
         {
             "file": "tour-feed-desktop-light-en.png",
@@ -1748,11 +1748,11 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:19.323Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:33.059Z",
             "width": 1180,
-            "height": 553,
-            "sha256": "9c984e826fe8c7d59cdf826f2ce219e9bc8838f20c33d7e1a65d5b0f4a3f0096"
+            "height": 655,
+            "sha256": "004777e1041caad8d21bc47095f61ef278765a9008275aa503c112c73d8bf086"
         },
         {
             "file": "tour-feed-desktop-light-it.png",
@@ -1762,11 +1762,11 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:34.307Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:47.763Z",
             "width": 1180,
-            "height": 575,
-            "sha256": "bd248d5984ede7767a6d67144d8a5714954e6f7bb2269a31f502881e534fad84"
+            "height": 677,
+            "sha256": "a4efa3a5fa902a93b58cbd8bdfe1e5213b51bb06d3971e1625af4d4cf7345814"
         },
         {
             "file": "tour-feed-ipad-dark-en.png",
@@ -2112,8 +2112,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:27.888Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:41.414Z",
             "width": 1180,
             "height": 441,
             "sha256": "c5efb23a7fd853d95f287ea79562f06996e8a48f8d570261c46094733d0b5df0"
@@ -2126,8 +2126,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:42.749Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:56.192Z",
             "width": 1180,
             "height": 441,
             "sha256": "eeda1226520b3bbcd46a66f9d9a7385b42a09a4667d4eb5e9be1feb4ea950ca0"
@@ -2140,8 +2140,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:20.360Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:34.100Z",
             "width": 1180,
             "height": 441,
             "sha256": "a06d2ca2c561a34a9db2e5b9ca55c62a6c5ba6d8b73ff7925575fdc02113ec62"
@@ -2154,8 +2154,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:35.384Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:48.845Z",
             "width": 1180,
             "height": 441,
             "sha256": "970a7350cb10361418046ce42779e876e94fb3ea7c43a0cf498b7e81ad86e7cb"
@@ -2504,8 +2504,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:28.961Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:42.487Z",
             "width": 1180,
             "height": 466,
             "sha256": "804d79d5b1d734dde342210828ddcb170aa34b96bed6e9856254cd275188a3c3"
@@ -2518,8 +2518,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:43.823Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:57.229Z",
             "width": 1180,
             "height": 443,
             "sha256": "1c4b597ad39885499c30f76c591ab1e41946901176a21924d64c508893462768"
@@ -2532,8 +2532,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:21.435Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:35.142Z",
             "width": 1180,
             "height": 466,
             "sha256": "fefef241ee4ef3b1c7ba86a37f1578699017892d9d23ce8aa7b814cd26445a7a"
@@ -2546,8 +2546,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:33:36.414Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:46:49.920Z",
             "width": 1180,
             "height": 443,
             "sha256": "e8c87e46c568b53aaaf8c4f596fbe18706834eadb92d2c28401629dd530b4732"

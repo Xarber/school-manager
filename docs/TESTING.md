@@ -1029,3 +1029,9 @@ The follow-up UADS-SEC-105 and UADS-SEC-107 checks cover 103 server tests and 29
 - The teacher's inspection of an unsent voice note stopped after the two seeded messages. Follow each cursor and count attachments over the entire test class before and after Send. Check the recipient's saved bytes and playback separately.
 
 The dependency patch and its repeat check, TypeScript, focused lint and 39 targeted tests passed. Recheck all three in the replacement export.
+
+### Replacement previews • 27 December 2026
+
+[Source checks](https://github.com/Xarber/school-manager/actions/runs/52096321888) passed for `70d2acdb842f3f8a7e9e696bc1c9d05b8b755044`. Both coverage reports matched their GitHub archive hashes. UADS-SEC-105 and UADS-SEC-107 now reference this run. The server tree is unchanged from the deployed API.
+
+[Linux WebKit](https://github.com/Xarber/school-manager/actions/runs/52096613395) completed all 28 desktop captures, including the read-only chat file and school event. Archive 17971266147 verified as SHA-256 `1db53c768eac097a1790be7fcec82a19e8b76a3188666944c208ae06962af7a4`. Reviewed the two updated views in English and Italian, in both appearances. The file details and event date remain visible at desktop width. The other five screens were identical to the earlier captures.

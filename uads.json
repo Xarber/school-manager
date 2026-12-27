@@ -578,7 +578,10 @@
       "id": "UADS-OPS-024",
       "applicability": "conditional",
       "state": "pending",
-      "evidence": []
+      "evidence": [
+        "docs/OPERATIONS.md",
+        "docs/TESTING.md"
+      ]
     },
     {
       "id": "UADS-DIST-025",
@@ -1062,15 +1065,17 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "server/db/schools.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52096321888"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:46:36.000Z",
-        "platform": "Ubuntu with isolated test data",
-        "method": "UADS source quality workflow",
-        "scope": "Require domain proof, one institutional email per account and one-use school code within 60 seconds",
-        "run": 51372824795
+        "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+        "measuredAt": "2026-12-27T10:44:02Z",
+        "platform": "Ubuntu with isolated school accounts",
+        "method": "Run the institutional verification and interrupted admission API tests",
+        "scope": "Verified domain and email challenges, badge lifetime and binding, interrupted private writes, lost receipts and rejected badge reuse. Institutional mail and physical devices were outside the test.",
+        "run": 52096321888
       }
     },
     {
@@ -1094,15 +1099,18 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "docs/TESTING.md",
+        "server/db/chatMedia.test.js",
+        "docs/OPERATIONS.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52096321888"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:46:36.000Z",
-        "platform": "Ubuntu with isolated test data",
-        "method": "UADS source quality workflow",
-        "scope": "Recheck friendship and class or school roster at every read and send",
-        "run": 51372824795
+        "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+        "measuredAt": "2026-12-27T10:44:02Z",
+        "platform": "Ubuntu with isolated shared records and private file fixtures",
+        "method": "Exercise the communication API as participants, moderators and former members",
+        "scope": "Checked class, friend and school access, publication limits, membership changes, retry, attachment reads and removal. A separate service probe verified file transfer without messaging a participant.",
+        "run": 52096321888
       }
     },
     {
