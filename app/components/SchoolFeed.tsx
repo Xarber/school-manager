@@ -52,6 +52,7 @@ export function SchoolTimeline({
 }: Props & { author?: string; now: number }) {
     const editor = useRef<ComponentRef<typeof TextInput>>(null);
     const [full, setFull] = useState(false);
+    const [availableHeight, setAvailableHeight] = useState<number>();
     const { muted } = useChatColors();
 
     const change = (value: string) => {
@@ -68,10 +69,11 @@ export function SchoolTimeline({
 
     return (
         <FlatList ref={list} data={posts} keyExtractor={post => post.id} style={styles.list}
+            onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)}
             keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
             ListHeaderComponent={blocked ? undefined : (
                 <View>
-                    <PostComposer editor={editor} author={author} value={draft} onChange={change}
+                    <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
                         busy={busy} onPost={async () => { if (await publish()) editor.current?.blur(); }} />
                     {full && <Note alert>{i18n.t("schoolPost.full")}</Note>}
                 </View>

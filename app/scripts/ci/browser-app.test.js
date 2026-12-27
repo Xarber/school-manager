@@ -1514,6 +1514,43 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
 });
 
+test("the school audience, draft and Post stay together above a landscape keyboard", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
+    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
+    const { schoolPost: post } = en;
+    const editor = field(page, post.new);
+    await editor.waitFor();
+    await page.setViewportSize({ width: 736, height: 360 });
+    const draft = "The last bus leaves at five.\n".repeat(135);
+    await editor.fill(draft);
+
+    // The browser keeps the full layout size when keys cover the bottom.
+    // Leave only 125 px, including the toolbar, then dismiss the keyboard.
+    await page.evaluate(() => {
+        Object.defineProperty(visualViewport, "height", { configurable: true, value: 125 });
+        visualViewport.dispatchEvent(new Event("resize"));
+    });
+    const submit = button(page, post.post);
+    await page.waitForFunction(label => {
+        const button = document.querySelector('[aria-label="' + label + '"]');
+        return button?.getBoundingClientRect().bottom <= visualViewport.height;
+    }, post.post, { timeout: 5000 });
+    for (const control of [text(page, post.audience), editor, submit]) {
+        const box = await control.boundingBox();
+        assert.ok(box && box.y > 0 && box.y + box.height <= 125);
+    }
+    assert.ok(await editor.evaluate(input => document.activeElement === input));
+    await layout(page, "Landscape school editor");
+    await page.evaluate(() => {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await page.waitForFunction(label =>
+        document.querySelector('[aria-label="' + label + '"]')?.getBoundingClientRect().top > 125, post.post);
+    assert.equal(await editor.inputValue(), draft);
+});
+
 test("a school reply keeps a full draft and retries a lost receipt without posting twice", async t => {
     const env = await lab(t, directory, { sample: true });
     const { alice, teacher } = env.group;

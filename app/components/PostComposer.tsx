@@ -13,6 +13,7 @@ const t = (key: string) => i18n.t("schoolPost." + key);
 type Props = {
     editor?: Ref<ComponentRef<typeof TextInput>>;
     author?: string;
+    availableHeight?: number;
     value: string;
     onChange: (value: string) => void;
     onPost: () => void;
@@ -20,7 +21,7 @@ type Props = {
     readOnly?: boolean;
 };
 
-export default function PostComposer({ editor, author, value, onChange, onPost, busy, readOnly }: Props) {
+export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly }: Props) {
     const { theme, field, line, muted } = useChatColors();
     const [focused, setFocused] = useState(false);
     const { height, width, fontScale } = useWindowDimensions();
@@ -29,6 +30,17 @@ export default function PostComposer({ editor, author, value, onChange, onPost, 
     const compact = width / fontScale < 360;
     const editing = focused || !!value;
     const remaining = postLimit - value.length;
+    // Measure the feed below the toolbar. On a landscape phone the
+    // keyboard can leave room for just one row, even in a tall window.
+    const inline = editing && availableHeight !== undefined && availableHeight < 170 * fontScale;
+    const audience = (
+        <View style={[styles.audience, inline ? styles.side : styles.grow]}>
+            <Ionicons aria-hidden accessible={false} color={muted} name="people-outline" size={17} />
+            <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{t("audience")}</Text>
+        </View>
+    );
+    const count = remaining < 200 && <Text style={{ color: muted }}>{remaining}</Text>;
+    const inputHeight = editing ? Math.max(46, Math.min(93 * fontScale, height * .21)) : Math.max(44, 24 * fontScale + 20);
     const post = (
         <Pressable accessibilityRole="button" disabled={disabled} accessibilityLabel={t("post")}
             accessibilityState={{ disabled, busy }} onPress={onPost}
@@ -42,9 +54,9 @@ export default function PostComposer({ editor, author, value, onChange, onPost, 
     );
 
     return (
-        <View style={[styles.container, { borderBottomColor: focused ? theme.link : line }]}>
-            <View style={styles.row}>
-                <Avatar title={author || ""} size={40} />
+        <View style={[styles.container, inline && styles.short, { borderBottomColor: focused ? theme.link : line }]}>
+            <View style={[styles.row, inline && styles.inline]}>
+                {inline ? audience : <Avatar title={author || ""} size={40} />}
                 <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
                     accessibilityLabel={t("new")} placeholder={t("placeholder")} placeholderTextColor={muted}
                     accessibilityHint={t("audience")} editable={!busy && !readOnly}
@@ -56,15 +68,14 @@ export default function PostComposer({ editor, author, value, onChange, onPost, 
                         event.preventDefault();
                         if (!disabled) onPost();
                     }}
-                    style={[styles.input, { color: theme.text,
-                        height: editing ? Math.max(46, Math.min(93 * fontScale, height * .21)) : Math.max(44, 24 * fontScale + 20) }]} />
-                {!editing && !compact && post}
+                    style={[styles.input, { color: theme.text, height: inline ? 24 * fontScale + 22 : inputHeight }]} />
+                {inline && count}
+                {(inline || (!editing && !compact)) && post}
             </View>
-            {editing && (
+            {editing && !inline && (
                 <View style={styles.actions}>
-                    <Ionicons aria-hidden accessible={false} color={muted} name="people-outline" size={17} />
-                    <Text style={{ color: muted, fontSize: 13, flex: 1 }}>{t("audience")}</Text>
-                    {remaining < 200 && <Text style={{ color: muted }}>{remaining}</Text>}
+                    {audience}
+                    {count}
                     {post}
                 </View>
             )}
@@ -74,7 +85,12 @@ export default function PostComposer({ editor, author, value, onChange, onPost, 
 
 const styles = StyleSheet.create({
     container: { paddingHorizontal: 15, paddingVertical: 11, borderBottomWidth: 1, gap: 7 },
+    short: { paddingVertical: 5, paddingHorizontal: 10 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
+    inline: { alignItems: "center", gap: 7 },
+    audience: { flexDirection: "row", alignItems: "center", gap: 8 },
+    grow: { flex: 1 },
+    side: { width: "32%", maxWidth: 155, gap: 5 },
     input: { flex: 1, minWidth: 0, outlineStyle: "solid", outlineWidth: 0, fontSize: 17, lineHeight: 23,
         textAlignVertical: "top", paddingHorizontal: 0, paddingVertical: 10 },
     actions: { flexDirection: "row", alignItems: "center", gap: 7 },
