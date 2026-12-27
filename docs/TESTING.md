@@ -13,7 +13,7 @@
 | [School feed](https://schoolmanager--development.expo.app/profile/schools) | Choose a verified school. In an isolated school, try Reply and check the editable mention. Publishing is visible to the school. Without membership, use the [feed preview](FEATURES.md#visual-guide). |
 | Android pickers | In the disposable class, open, cancel and reopen each date, time and file picker. Rotate and return from the background. A cancelled choice should leave the old value intact. Confirming should change it once. |
 
-[Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
+See the [build 155 test results and checksums](#standalone-testing-build-155). [Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
 
 ## Source checks
 
@@ -964,3 +964,26 @@ Verified archive hashes and image identity, inspected all seven visual sheets an
 [The source checks on 1f9acc6](https://github.com/Xarber/school-manager/actions/runs/52064117725) passed. [Manual build 154](https://github.com/Xarber/school-manager/actions/runs/52064383383) produced a validated unsigned arm64 iPhone IPA and a four-architecture Android bundle. GitHub cancelled the simulator job before assigning a hosted Mac. Android's verifier accepted the APK signature. The package check then stopped before upload with `Missing or unexpected signing certificates`.
 
 A copy of the archived testing APK from build 84 reproduced the format change with the official Build Tools 37.0.0 verifier on JDK 17. The V2 certificate line carries the same pinned test fingerprint. A new fixture reproduced the original failure before the reader change. The updated reader accepted the archive and all 12 package tests passed, including altered identities, a public-key digest, debug release signing and extra certificates. No signer, secret or release policy changed. Build 154 remains partial. Run all four jobs together from the corrected revision for a matching set.
+
+### Standalone testing build 155
+
+[Build 155](https://github.com/Xarber/school-manager/actions/runs/52069469761) completed on 27 December 2026 at 07:44 UTC. The owner requested test packages. The four jobs used `testing` at `9d06b2177320b31e567a17de978a0569a57e3d98`, version 1.1.0, development channel, native build 155. The manual workflow ran with delivery and OTA disabled. GitHub run number 154 maps to native build 155. The first attempt finished both Android jobs. No hosted arm64 Mac picked up either Apple job in time. Retrying just those jobs kept the same revision, version and build number. The second attempt completed successfully.
+
+[The three source jobs](https://github.com/Xarber/school-manager/actions/runs/52069170193) passed. Downloaded coverage records 17959736548 and 17959990765 matched GitHub’s digests and the source revision. All 280 app and 93 API tests passed. Changed-line and changed-branch coverage reached 90.68% and 85.75% in app logic, 89.53% and 80% in the server. These measurements exclude the separate platform and interface checks.
+
+| Package and build log | GitHub artifact | Bytes | SHA-256 of the package inside the artifact |
+| --- | --- | ---: | --- |
+| [Unsigned IPA](https://github.com/Xarber/school-manager/actions/runs/52069469761/job/161011746572) | 17962188650 | 38,888,984 | `f188126cea0013ff6899a07fd4ad6933cfb651d39486ba28d7a75ac33d2baf8b` |
+| [Simulator app](https://github.com/Xarber/school-manager/actions/runs/52069469761/job/161011746944) | 17962721565 | 41,416,751 | `aef6d34d3b5995a5de8ec606528b223cf91a5a6fd166bbd59069c86ed0d26cc4` |
+| [Universal APK](https://github.com/Xarber/school-manager/actions/runs/52069469761/job/161000717937) | 17960744014 | 254,021,405 | `2d1b442ac572f7ecae27e2d28453c15b3d56110ddf2eb83bcb72e4c83bfe584a` |
+| [Android bundle](https://github.com/Xarber/school-manager/actions/runs/52069469761/job/161000717957) | 17960329342 | 186,421,838 | `76c0ce92ab9ba52e5e27fedf949376aad93649fa105ce8b177619c65ab68f3b7` |
+
+Verified the SHA-256 of each outer archive against GitHub and the upload log. Each contained the expected filename, exact source revision and package checksum. After intermittent connection failures, the external SSD transfers resumed at verified offsets. Repeated the integrity checks on all four retained files, including a separate checksum list. The Android packages carry the public Expo template test certificate. Both signatures and the certificate fingerprint passed independent checks. The Java tools warned about the older SHA1withRSA algorithm in the test certificate. Distribution requires its own approved signing identity.
+
+- Both Android archives include the embedded app and all four supported architectures, with minimum SDK 24. The saved universal APK launched in airplane mode on an API 35 emulator. First display took 2,432 ms and 2,104 ms after closing and reopening. The bundle is for packaging checks.
+- Both Apple archives contain arm64 binaries with a minimum OS of 16.4. The device IPA is unsigned and needs signing before use. The simulator app passed signature verification and ran on an iPhone 17 simulator with iOS 26.5.
+- On both runnable targets the retained package displayed three tour images, navigated Back, completed onboarding and reached Add subject. Closing and reopening returned directly to guest Home. Neither depended on a development server. Neither test exercised real accounts or physical hardware.
+
+The [development site](https://schoolmanager--development.expo.app/) still serves `smtest52056993156r1` at `f0b6d4c`. The 07:48 UTC check matched its root and service worker. The live API at `c153b2d` passed health, issuer registration and cancellation checks again. The temporary request was removed without creating a session. No new release, OTA, production site, provider registration or distribution change accompanied this build.
+
+For UADS review, this verifies the four-format testing matrix, packaged tour and source checks in the scope above. UADS-QA-104 remains failed on the software-rendered emulator. Production signing, institutional access, physical devices, protected restoration and distribution are listed in the [queue](ACTIVE_TASKS.md). No waiver was applied.

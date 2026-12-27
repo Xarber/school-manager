@@ -185,8 +185,20 @@
     {
       "id": "UADS-QA-000",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "testing branch",
+        "method": "Reviewed the task ledger against the original roadmap, new requests and remaining dependencies.",
+        "scope": "Recorded SM-01 through SM-40 and distinguished testing, external verification, approval and distribution.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-ARCH-001",
@@ -333,8 +345,20 @@
     {
       "id": "UADS-CI-009",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "docs/RELEASES.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "Hosted Linux and macOS, external SSD",
+        "method": "Verified all four testing jobs, revision, identifiers, native versions, architectures, signatures and both levels of SHA-256.",
+        "scope": "Build 155 retained a testing APK and AAB, an unsigned IPA and an arm64 simulator archive. Production signing and distribution stay blocked separately.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-PLAT-010",
@@ -567,8 +591,21 @@
     {
       "id": "UADS-QA-026",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/TESTING.md",
+        "docs/FEATURES.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "School Manager testing",
+        "method": "Compared role, device, lifecycle and recovery observations against the tracked feature list.",
+        "scope": "Reviewed the 27 roadmap entries, guest and signed-in testing, physical and institutional dependencies. Outstanding device verification is recorded separately.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-GIT-027",
@@ -590,8 +627,20 @@
     {
       "id": "UADS-DOC-028",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "Testing handoff",
+        "method": "Reconciled the four package receipts and active queue against deployed revisions and source checks.",
+        "scope": "Recorded what was implemented, tested, built and deployed, with unresolved checks separated from release status.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-ARCH-029",
@@ -703,8 +752,20 @@
     {
       "id": "UADS-UI-037",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "app/assets/images/screenshots.json",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "Browser, Linux, Android API 35 and iOS 26.5 virtual devices",
+        "method": "Checked the 196 current captures for seven targets, browser interaction and the retained APK and simulator onboarding runs.",
+        "scope": "Both embedded tours displayed the three expected images, exercised Back and finished at Home. Reopening kept the dismissal. Physical-device checks remain separate.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-OPS-038",
@@ -774,15 +835,15 @@
       "evidence": [
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
+        "https://github.com/Xarber/school-manager/actions/runs/52069170193"
       ],
       "proof": {
-        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-        "measuredAt": "2026-12-27T05:39:18Z",
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:38Z",
         "platform": "Hosted Linux, Node 24, Python 3.12",
         "method": "Source checks and changed business logic budgets",
         "scope": "Coverage, lint, configuration, audits and isolated tests passed. The separate device frame budget remains failed under UADS-QA-104.",
-        "run": 52059639917
+        "run": 52069170193
       }
     },
     {
@@ -892,8 +953,20 @@
     {
       "id": "UADS-QA-050",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/ACTIVE_TASKS.md",
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:37Z",
+        "platform": "testing branch",
+        "method": "Reviewed CI logs, coverage receipts, failed build attempts, resumed transfers, the targeted retry and four rechecked packages.",
+        "scope": "The records retain earlier failures, recovered results and unresolved external checks, including UADS-QA-104.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-QA-051",
@@ -1404,7 +1477,7 @@
       "applicability": "required",
       "state": "blocked",
       "evidence": [],
-      "reason": "No production Android signer, active xcode-27 runner or complete device evidence."
+      "reason": "Build 155 passed using the Expo test certificate and hosted Apple runners. Production signing, release toolchain verification and physical-device approval remain outstanding."
     },
     {
       "id": "UADS-DIST-101",
@@ -1502,15 +1575,15 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
+        "https://github.com/Xarber/school-manager/actions/runs/52069170193"
       ],
       "proof": {
-        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-        "measuredAt": "2026-12-27T05:39:18Z",
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:38Z",
         "platform": "Hosted Linux, Node 24",
         "method": "Check both coverage report digests and changed code against the configured base",
-        "scope": "280 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. Components are verified separately.",
-        "run": 52059639917
+        "scope": "280 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. The browser and native checks are separate.",
+        "run": 52069170193
       }
     },
     {
@@ -1631,15 +1704,15 @@
       "evidence": [
         ".github/workflows/uads-quality.yml",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52059639917"
+        "https://github.com/Xarber/school-manager/actions/runs/52069170193"
       ],
       "proof": {
-        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-        "measuredAt": "2026-12-27T05:39:18Z",
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-27T07:50:38Z",
         "platform": "GitHub Actions, testing",
         "method": "Validate source checks on a normal push",
         "scope": "All three jobs passed, including repository checks, app and server audits, source checks and changed-code measurements. No full builds or publications ran automatically.",
-        "run": 52059639917
+        "run": 52069170193
       }
     },
     {
