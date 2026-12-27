@@ -1410,15 +1410,16 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52031546485"
+        "app/assets/images/screenshots.json",
+        "https://github.com/Xarber/school-manager/actions/runs/52038069073"
       ],
       "proof": {
-        "revision": "f6acb90508237fa52551d2b23c0936bed95f834f",
-        "measuredAt": "2026-12-27T00:34:38Z",
+        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
+        "measuredAt": "2026-12-27T01:36:27Z",
         "platform": "Hosted Linux Xvfb, WebKitGTK and Tauri 2.10.2",
-        "method": "Compile the desktop shell, test the browser handoff, capture each sample and validate the artifact and each image",
-        "scope": "The WebView rejected a foreign provider and opened the permitted address in Chrome. All 24 WebKit samples passed. No live account was accessed.",
-        "run": 52031546485
+        "method": "Compiled the desktop client and exercised its browser handoff under isolation. Verified the screenshot archive and all 28 imports.",
+        "scope": "Both navigation tests passed. Rejected a foreign provider, opened a permitted test URL in Chrome and prepared the QR reader. Reviewed English and Italian light and dark captures for seven sample screens.",
+        "run": 52038069073
       }
     },
     {
