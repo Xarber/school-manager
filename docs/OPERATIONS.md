@@ -54,6 +54,8 @@ At 01:02 UTC the development alias served `smtestd9777f5` from `d9777f55e7571004
 
 At 01:31 UTC, the development URL served `smtestf6c551c` from `f6c551ca31ff436a86181b5ca984dc24774e6e77`. The control panel showed the new alias several minutes before the website did. Wait for the served revision and compare the login document and worker byte for byte with the staged files, then check the [offline reload and gallery](TESTING.md#development-browser-and-source-checks-27-december-2026). For rollback confirm the current deployment first, then move only `development` back to `smtest487f5e3` and repeat those checks. Keep the public callback, API and account data unchanged.
 
+At 03:46 UTC the testing alias served `smtest52051017264r1` from `4ef6c5427f4808f7fc8ed0507a0199060b77415a`. The GitHub archive for run 52051017264 matched SHA-256 `7b22a5e73735a8e3038f90f4b1db5feb25da999b0175792e196f38695b99fb8e`. [Both the stage and testing alias passed](TESTING.md#development-website-at-4ef6c54-27-december-2026). For rollback verify `smtestf6c551c`, reassign the `development` alias only, then repeat the same checks against the public URL. The stable website, account callback and API stayed in place.
+
 ## Incident response
 
 SEV1 covers outage, data loss or confirmed compromise. Contain immediately, preserve restricted evidence, block impacted writes and coordinate recovery. SEV2 covers a major unavailable feature, repeated authentication failures or serious partial outage. Isolate that component and revert to its last verified compatible version. SEV3 covers smaller recoverable degradation. Record, reproduce with synthetic input and assign a fix. SEV4 covers minor problems without service impact.
