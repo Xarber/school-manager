@@ -175,8 +175,8 @@
             "description": "Verifica l’email scolastica, poi scansiona o inserisci il codice della segreteria entro un minuto per accedere a eventi e moduli."
         },
         "talk": {
-            "title": "Chat di classe e di istituto",
-            "description": "Cerca amici di X-Center ID, classi e scuole in Messaggi. Quando cambi chat, ritrovi la bozza nella conversazione giusta."
+            "title": "Chat e bacheca scolastica",
+            "description": "Ritrova le bozze in ogni chat. Leggi i post più recenti in bacheca e rispondi con una @menzione."
         },
         "library": {
             "title": "Materiali condivisi",

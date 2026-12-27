@@ -175,8 +175,8 @@
             "description": "Verify your school email, then scan or enter the one-minute office code to access events and forms."
         },
         "talk": {
-            "title": "Class and school chats",
-            "description": "Search X-Center ID friends, classes and schools in Messages. Switch chats and find your draft where you left it."
+            "title": "Chats and school posts",
+            "description": "Keep a draft in each chat. Read school posts newest first and reply with an @mention."
         },
         "library": {
             "title": "Shared resources",
