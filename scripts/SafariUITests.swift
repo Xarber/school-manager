@@ -22,14 +22,7 @@ final class SafariUITests: XCTestCase {
         if !open.exists && browser.webViews.count == 0 { browser.open(page) }
         try expect(open, "landing page", app: browser, seconds: 45)
 
-        // On a compact toolbar Share lives in the page menu.
-        let share = browser.buttons["Share"].firstMatch
-        if !share.exists || !share.isHittable {
-            let menu = button(browser, ["More", "Page Menu", "More Options"])
-            try expect(menu, "page menu", app: browser)
-            menu.tap()
-        }
-        try expect(share, "Share", app: browser)
+        let share = try shareAction(in: browser)
         share.tap()
 
         let items = browser.descendants(matching: .any)
@@ -120,30 +113,57 @@ final class SafariUITests: XCTestCase {
             format: "label IN %@ OR identifier IN %@", titles, titles
         ))
         let icon = icons.firstMatch
+        // After the first launch iPad also shows a recent app in the Dock.
+        // Require exactly one installation on the visible Home Screen grid.
+        func gridIcons() -> [XCUIElement] {
+            let dock = home.frame.maxY - home.frame.height * 0.1
+            return icons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.midY < dock }
+        }
         // Installation may take the user straight to the new icon on
         // page two. Inspect that page before returning to page one.
-        if !icon.waitForExistence(timeout: 8) || !icon.isHittable {
+        if !icon.waitForExistence(timeout: 8) || gridIcons().isEmpty {
             XCUIDevice.shared.press(.home)
             _ = home.icons.firstMatch.waitForExistence(timeout: 12)
         }
         try trace(home, "home")
-        for _ in 0..<2 where !icon.exists || !icon.isHittable {
+        for _ in 0..<2 where gridIcons().isEmpty {
             home.swipeLeft()
             _ = icon.waitForExistence(timeout: 4)
             try trace(home, "next page")
         }
         try expect(icon, "installed icon", app: home)
-        XCTAssertEqual(icons.count, 1, "Expected one School Manager icon on this fresh simulator")
-        XCTAssertTrue(icon.isHittable, "The installed icon was not visible")
-        icon.tap()
+        let installed = gridIcons()
+        XCTAssertEqual(installed.count, 1, "Expected one School Manager icon outside the Dock")
+        try XCTUnwrap(installed.first).tap()
         let web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
         XCTAssertTrue(web.wait(for: .runningForeground, timeout: 30), "Expected a web app outside Safari")
         return web
     }
 
     @MainActor
-    private func button(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+    private func shareAction(in browser: XCUIApplication) throws -> XCUIElement {
+        // The iPad toolbar exposes a button. Compact Safari uses a menu
+        // item under More and has a separate Page Menu for site settings.
+        let actions = browser.descendants(matching: .any).matching(NSPredicate(
+            format: "label IN %@ OR identifier == %@", ["Share", "Share…", "Share..."], "Share"
+        ))
+        func visible() -> XCUIElement? {
+            actions.allElementsBoundByIndex.first(where: { $0.isHittable })
+        }
+        if let share = visible() { return share }
+        for label in ["More", "More Options", "Page Menu"] {
+            let menu = browser.buttons[label].firstMatch
+            guard menu.exists && menu.isHittable else { continue }
+            // A tap during toolbar expansion can leave the menu closed.
+            for _ in 0..<2 where menu.exists && menu.isHittable {
+                menu.tap()
+                _ = actions.firstMatch.waitForExistence(timeout: 6)
+                if let share = visible() { return share }
+                try trace(browser, label)
+            }
+        }
+        XCTFail("Missing Safari share action")
+        throw CocoaError(.fileReadUnknown)
     }
 
     @MainActor
