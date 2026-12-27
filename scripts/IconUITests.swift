@@ -25,9 +25,23 @@ final class IconUITests: XCTestCase {
         XCTAssertLessThanOrEqual(send.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Send")
         send.tap()
 
+        XCTAssertTrue(app.staticTexts["Feed probe"].waitForExistence(timeout: 20))
+        let reply = app.buttons["Rispondi · @music.club"].firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 10))
+        reply.tap()
+        XCTAssertTrue(app.staticTexts["Reply open"].waitForExistence(timeout: 20))
+        let editor = app.descendants(matching: .any)["school-post-draft"].firstMatch
+        XCTAssertEqual(editor.value as? String, "@music.club ")
+        editor.typeText("3402")
+        XCTAssertTrue(app.staticTexts["Reply ready"].waitForExistence(timeout: 10))
+        let post = app.buttons["Pubblica"].firstMatch
+        XCTAssertTrue(keyboard.exists && post.isHittable)
+        XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Post")
+        post.tap()
+
         let check = app.buttons["Check launcher icon"].firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 20), "The capture preview is not ready")
-        print("Icon preview reached the launcher check after using the chat keyboard")
+        print("The keyboard stayed open for sending a message and posting a school reply")
         check.tap()
 
         // Depending on the runtime, the acknowledgement belongs to the

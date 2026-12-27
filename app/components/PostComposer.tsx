@@ -45,7 +45,7 @@ export default function PostComposer({ editor, author, value, onChange, onPost, 
         <View style={[styles.container, { borderBottomColor: focused ? theme.link : line }]}>
             <View style={styles.row}>
                 <Avatar title={author || ""} size={40} />
-                <TextInput ref={editor} multiline maxLength={postLimit} value={value}
+                <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
                     accessibilityLabel={t("new")} placeholder={t("placeholder")} placeholderTextColor={muted}
                     accessibilityHint={t("audience")} editable={!busy && !readOnly}
                     onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}

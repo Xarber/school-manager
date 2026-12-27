@@ -234,8 +234,9 @@ def screen(adb):
     return visible
 
 
-def chat_send(nodes):
+def chat_send(nodes, *, reply=False):
     """Require the whole app button above the IME in the same frame."""
+    action, marker = ("Pubblica", "Reply ready") if reply else ("Invia", "Draft ready")
     send = None
     keyboard = None
     ready = False
@@ -246,16 +247,16 @@ def chat_send(nodes):
         edge = re.fullmatch(r"Keyboard edge (\d+)", label)
         if edge:
             keyboard = int(edge[1])
-        elif label == "Draft ready":
+        elif label == marker:
             ready = True
-        elif label == "Invia" and node.get("enabled") == "true" and node.get("clickable") == "true":
+        elif label == action and node.get("enabled") == "true" and node.get("clickable") == "true":
             send = node
     if not ready or send is None or not keyboard:
         return None
     bottom = rectangle(send)[3]
     if bottom > keyboard:
-        raise RuntimeError(f"Keyboard covers Send: button bottom {bottom}, keyboard top {keyboard}")
-    print(f"Chat keyboard top {keyboard}, Send bottom {bottom} px", flush=True)
+        raise RuntimeError(f"Keyboard covers {action}: button bottom {bottom}, keyboard top {keyboard}")
+    print(f"Chat keyboard top {keyboard}, {action} bottom {bottom} px", flush=True)
     return coordinates(send)
 
 
@@ -286,8 +287,17 @@ def picker_checks(adb):
     element("Draft ready")
     send = wait_for(lambda: chat_send(screen(adb)), "Missing active Send or keyboard edge", 25)
     adb("shell", "input", "tap", *send)
-    element("Ready")
+    element("Feed probe")
     print("Chat composer accepted the draft with the keyboard open.", flush=True)
+    tap("Rispondi · @music.club")
+    element("Reply open")
+    adb("shell", "input", "text", "3402")
+    element("Reply ready")
+    post = wait_for(lambda: chat_send(screen(adb), reply=True), "Missing active Post or keyboard edge", 25)
+    adb("shell", "input", "tap", *post)
+    element("Ready")
+    print("School reply kept its mention and accepted text with the keyboard open.", flush=True)
+
     tap("Probe date")
     element("android:id/button1")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")

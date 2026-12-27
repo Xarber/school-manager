@@ -377,13 +377,28 @@ class PreviewTests(unittest.TestCase):
         self.assertIsNone(chat_send([edge, send]))
         self.assertEqual(chat_send([state, edge, send]), ("975", "1170"))
         send.set("bounds", "[910,1190][1040,1330]")
-        with self.assertRaisesRegex(RuntimeError, "Keyboard covers Send"):
+        with self.assertRaisesRegex(RuntimeError, "Keyboard covers Invia"):
             chat_send([state, edge, send])
         send.set("enabled", "false")
         self.assertIsNone(chat_send([state, edge, send]))
         send.set("enabled", "true")
         send.set("package", "keyboard")
         self.assertIsNone(chat_send([state, edge, send]))
+
+    def test_school_post_requires_the_edited_mention_and_its_own_enabled_button(self):
+        state = ElementTree.Element("node", package=PACKAGE, text="Draft ready")
+        edge = ElementTree.Element("node", package=PACKAGE, text="Keyboard edge 1264")
+        post = ElementTree.Element("node", {
+            "package": PACKAGE, "content-desc": "Pubblica", "bounds": "[694,399][910,521]",
+            "enabled": "true", "clickable": "true",
+        })
+        nodes = [state, edge, post]
+        self.assertIsNone(chat_send(nodes, reply=True))
+        state.set("text", "Reply ready")
+        self.assertEqual(chat_send(nodes, reply=True), ("802", "460"))
+        self.assertIsNone(chat_send(nodes))
+        post.set("content-desc", "Invia")
+        self.assertIsNone(chat_send(nodes, reply=True))
 
     def test_guest_scroll_reverses_for_a_missed_restore_control(self):
         nodes = [ElementTree.Element("node", scrollable="true")]

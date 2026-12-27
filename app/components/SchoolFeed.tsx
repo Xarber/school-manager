@@ -27,14 +27,11 @@ type Props = {
     failed: boolean;
 };
 
-export default function SchoolFeed({ list, posts, draft, onChange, publish, remove, more, busy, blocked, failed }: Props) {
+export default function SchoolFeed(props: Props) {
     const { data: user } = useUserData();
     const { data: account } = useAccountData();
     const author = user.userid === account.userid ? user.userInfo?.username : undefined;
-    const editor = useRef<ComponentRef<typeof TextInput>>(null);
     const [now, setNow] = useState(Date.now);
-    const [full, setFull] = useState(false);
-    const { muted } = useChatColors();
 
     // Refresh relative dates together, without fetching the school again.
     useFocusEffect(useCallback(() => {
@@ -44,6 +41,18 @@ export default function SchoolFeed({ list, posts, draft, onChange, publish, remo
         const listener = AppState.addEventListener("change", tick);
         return () => { listener.remove(); clearInterval(timer); };
     }, []));
+
+    return <SchoolTimeline {...props} author={author} now={now} />;
+}
+
+// Keep the clock and account outside the list. The isolated device check
+// can exercise the same reply action without loading a real school.
+export function SchoolTimeline({
+    list, posts, draft, onChange, publish, remove, more, busy, blocked, failed, author, now,
+}: Props & { author?: string; now: number }) {
+    const editor = useRef<ComponentRef<typeof TextInput>>(null);
+    const [full, setFull] = useState(false);
+    const { muted } = useChatColors();
 
     const change = (value: string) => {
         setFull(false);
