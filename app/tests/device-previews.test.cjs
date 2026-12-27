@@ -252,3 +252,20 @@ test("a stalled desktop renderer may restart once and must deliver its own compl
     await assert.rejects(waitForCaptures(3, async () => [4, ""], restart, noDelay), /Unexpected/);
     assert.equal(attempts, 1);
 });
+
+test("the desktop driver accepts the whole sample view and rejects clipped, missing and corrupt pixels", () => {
+    const { desktopFrame } = require("../scripts/ci/device-results");
+    const { captures } = require("../assets/images/screenshots.json");
+    const details = captures.find(entry => entry.device === "desktop" && entry.feature === "chat");
+    const bytes = fs.readFileSync(path.resolve(__dirname, "../assets/images", details.file));
+    const frame = { details, visible: true, width: details.width, height: details.height - 0.4 };
+    const result = desktopFrame(frame, bytes);
+    assert.equal(result.height, details.height);
+    assert.equal(result.width, details.width);
+    assert.equal(result.file, details.file);
+    assert.throws(() => desktopFrame({ ...frame, visible: false }, bytes), /Incomplete/);
+    assert.throws(() => desktopFrame({ ...frame, height: frame.height + 30 }, bytes), /Clipped/);
+    assert.throws(() => desktopFrame({ ...frame, width: 410 }, bytes), /Incomplete/);
+    assert.throws(() => desktopFrame(frame, Buffer.alloc(20)), /Missing/);
+    assert.throws(() => desktopFrame(frame, bytes.subarray(0, 60)), /Invalid/);
+});

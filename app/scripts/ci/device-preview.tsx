@@ -12,7 +12,7 @@ import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-nat
 import { buildInfo } from "@/data/buildInfo";
 import { setLocale } from "@/constants/i18n";
 import { sampleFeatures } from "@/data/samples";
-import { Capture, CaptureDetails, deviceClass, imageBytes } from "@/data/screenshots";
+import { Capture, CaptureDetails, deviceClass, imageBytes, targetName } from "@/data/screenshots";
 import { capturePreview } from "@/utils/captureScreens";
 import { isDesktop } from "@/utils/desktop";
 import SampleScreen from "@/components/SampleScreen";
@@ -21,16 +21,13 @@ import PickerProbe from "./picker-probe";
 const batch = (["en", "it"] as const).flatMap(locale =>
     (["light", "dark"] as const).flatMap(theme => sampleFeatures.map(feature => ({ feature, locale, theme }))));
 const desktop = globalThis as typeof globalThis & {
-    sampleImages?: Capture[];
+    sampleFrame?: Omit<CaptureDetails, "width" | "height" | "captured">;
+    sampleNext?: (file: string) => boolean;
     sampleFailure?: string;
 };
 const target = Constants.expoConfig?.extra?.captureTarget;
 
 function save(result: Capture, entries: CaptureDetails[]) {
-    if (isDesktop) {
-        (desktop.sampleImages ??= []).push(result);
-        return;
-    }
     new File(Paths.document, result.details.file).write(imageBytes(result.image));
     entries.push(result.details);
     if (entries.length === batch.length) {
@@ -63,11 +60,37 @@ function DevicePreview() {
         async function take() {
             if (fontError) throw fontError;
             if (!ready) return;
-            const result = await capturePreview(view, item.feature, {
+            const config = {
                 locale: item.locale, theme: item.theme, device, version: buildInfo.version, revision: buildInfo.revision,
-            }, signal);
+            };
+            if (isDesktop) {
+                // Capture actual WebKit pixels via the driver. Keep the same
+                // frame mounted until the controller accepts the matching PNG.
+                await document.fonts.ready;
+                if (signal.aborted) return;
+                const file = targetName(config, item.feature);
+                await new Promise<void>(resolve => {
+                    desktop.sampleFrame = { ...config, source: "desktop", feature: item.feature, file };
+                    desktop.sampleNext = name => {
+                        if (signal.aborted || name !== file) return false;
+                        delete desktop.sampleFrame;
+                        delete desktop.sampleNext;
+                        resolve();
+                        return true;
+                    };
+                    signal.addEventListener("abort", resolveOnAbort, { once: true });
+                    function resolveOnAbort() {
+                        delete desktop.sampleFrame;
+                        delete desktop.sampleNext;
+                        resolve();
+                    }
+                });
+            } else {
+                const result = await capturePreview(view, item.feature, config, signal);
+                if (signal.aborted) return;
+                save(result, entries.current);
+            }
             if (signal.aborted) return;
-            save(result, entries.current);
             const next = batch[index + 1];
             if (next && next.locale !== item.locale) setLocale(next.locale);
             setIndex(index + 1);
@@ -86,7 +109,7 @@ function DevicePreview() {
     if (!ready) return null;
     return (
         <ScrollView removeClippedSubviews={false}>
-            <View ref={view} key={index} collapsable={false} pointerEvents="none">
+            <View ref={view} key={index} nativeID="sample-screen" collapsable={false} pointerEvents="none">
                 <SampleScreen feature={item.feature} theme={item.theme} wide={width >= 820} />
             </View>
         </ScrollView>

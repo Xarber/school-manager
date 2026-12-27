@@ -15,7 +15,9 @@ function setAppLocale(lang: string) {
     for (const listener of listeners) listener();
 }
 
-const LanguageContext = createContext({ locale: systemLocale, setAppLocale });
+// The isolated screenshot renderer changes locale between frames without
+// a signed-in provider. Read the selected locale when that frame renders.
+const LanguageContext = createContext({ get locale() { return getLocale(); }, setAppLocale });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const locale = useSyncExternalStore(subscribe, getLocale, getLocale);

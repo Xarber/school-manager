@@ -57,9 +57,8 @@ async function waitForDriver(request, pause = delay) {
     throw new Error("The desktop WebDriver did not become ready.");
 }
 
-// On an idle WebKit process the first image sometimes completes but the
-// next frame never arrives. Restart only the disposable sample renderer.
-// The old document and its partial in-memory collection go away together.
+// Retry the disposable renderer once on a stall. Discard its entire
+// partial collection so a set always comes from a single window.
 async function waitForCaptures(count, read, restart, pause = delay) {
     let previous = 0;
     let idle = 0;
@@ -83,8 +82,23 @@ async function waitForCaptures(count, read, restart, pause = delay) {
     throw new Error("Only " + previous + " desktop captures finished.");
 }
 
-// The driver controls a fresh instance of the actual Tauri application.
-// Only this check's standalone renderer keeps images in WebView memory.
+// WebDriver clips a screenshot to the visible element. Reject a partial
+// capture even if the remaining area contains enough detail to look valid.
+function desktopFrame(frame, bytes) {
+    const { width, height, visible, details } = frame;
+    assert.ok(visible && width >= 820 && height >= 120, "Incomplete desktop layout: " + details.file);
+    assert.ok(bytes.length >= 24, "Missing desktop PNG");
+    const result = {
+        ...details, width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), captured: new Date().toISOString(),
+    };
+    assert.ok(Math.abs(width - result.width) <= 1 && Math.abs(height - result.height) <= 1,
+        "Clipped desktop image: " + details.file);
+    verify(result, bytes);
+    return result;
+}
+
+// Read only the sample view in the disposable Tauri window. No document
+// cloning or conversion of the WebView's CSS to canvas commands is needed.
 async function desktopImages() {
     async function request(target, method = "GET", data, timeout = 60000) {
         const response = await fetch("http://127.0.0.1:4444" + target, {
@@ -104,20 +118,41 @@ async function desktopImages() {
     const execute = (script, args = []) => request(target + "/execute/sync", "POST", { script, args });
     try {
         const count = expected("desktop").length;
-        await waitForCaptures(count,
-            () => execute("return [window.sampleImages?.length || 0, window.sampleFailure || ''];"),
-            () => request(target + "/refresh", "POST", {}));
+        const entries = [];
+        const images = new Map();
+        await waitForCaptures(count, async () => {
+            const frame = await execute(`
+                if (window.sampleFailure) return { failure: window.sampleFailure };
+                const details = window.sampleFrame;
+                const view = document.getElementById("sample-screen");
+                if (!details || !view) return null;
+                const rect = view.getBoundingClientRect();
+                return { details, view, width: rect.width * devicePixelRatio, height: rect.height * devicePixelRatio,
+                    visible: rect.top >= -1 && rect.left >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1 };
+            `);
+            if (!frame || frame.failure) return [entries.length, frame?.failure];
+            const element = frame.view["element-6066-11e4-a52e-4f735466cecf"];
+            assert.ok(element && !images.has(frame.details.file), "Missing or repeated sample view");
+            const png = await request(target + "/element/" + encodeURIComponent(element) + "/screenshot");
+            const bytes = Buffer.from(png, "base64");
+            const details = desktopFrame(frame, bytes);
+            entries.push(details);
+            images.set(details.file, bytes);
+            console.log("WebKit captured", details.file, details.width, details.height);
+            assert.equal(await execute("return window.sampleNext(arguments[0]);", [details.file]), true);
+            return [entries.length, ""];
+        }, async () => {
+            entries.length = 0;
+            images.clear();
+            await request(target + "/refresh", "POST", {});
+        });
         const styles = await execute("return (" + readStyles.toString() + ")();");
         console.log("Desktop styles:", styles);
         checkStyles(styles);
-        const entries = [];
-        const images = new Map();
-        for (let index = 0; index < count; index++) {
-            const result = await execute("return window.sampleImages[arguments[0]];", [index]);
-            assert.ok(result.image.startsWith("data:image/png;base64,"));
-            assert.ok(result.details.width >= 820, "The desktop capture lost its full-width layout");
-            entries.push(result.details);
-            images.set(result.details.file, Buffer.from(result.image.slice(22), "base64"));
+        for (let index = 0; index < 30; index++) {
+            if (await execute("return !!document.getElementById('desktop-login');")) break;
+            if (index === 29) throw new Error("The separate browser check did not appear.");
+            await delay(250);
         }
         // Verify the actual WebView -> Rust -> xdg-open -> Chrome route.
         // The workflow checks the isolated handler before opening this window.
@@ -158,4 +193,4 @@ if (require.main === module) main(process.argv[2]).catch(error => {
     process.exitCode = 1;
 });
 
-module.exports = { archive, expected, waitForDriver, waitForCaptures };
+module.exports = { archive, expected, waitForDriver, waitForCaptures, desktopFrame };
