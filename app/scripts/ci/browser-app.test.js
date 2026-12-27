@@ -796,6 +796,17 @@ test("a separately granted administration fixture can also show the provider sto
     await page.getByRole("dialog").getByText("512 KB of 10 MB").first().waitFor();
 });
 
+// A textarea already contains the post text. Wait for the school's
+// receipt and the cleared editor before checking the actual timeline.
+async function publishPost(page, shortcut = false) {
+    const sent = page.waitForResponse(response => response.url().endsWith("/api/chat/send"));
+    if (shortcut) await field(page, en.schoolPost.new).press("Control+Enter");
+    else await button(page, en.schoolPost.post).click();
+    assert.equal((await sent).status(), 200);
+    await page.waitForFunction(label => [...document.querySelectorAll("textarea")].some(input =>
+        input.getAttribute("aria-label") === label && input.value === ""), en.schoolPost.new);
+}
+
 test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {
     const env = await lab(t, directory);
     const { school, library, commonActions } = en;
@@ -856,7 +867,7 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.feed).click();
     await text(page, en.schoolPost.empty).waitFor();
     await field(page, en.schoolPost.new).fill("The form is available.");
-    await button(page, en.schoolPost.post).click();
+    await publishPost(page);
     await text(page, "The form is available.").waitFor();
     await confirm(office, school.demote, school.demoteInfo);
     await button(office, school.disable).waitFor();
@@ -1470,7 +1481,7 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     await button(student, post.reply + " · " + author).click();
     assert.equal(await composer.inputValue(), reply);
     await text(student, post.audience).waitFor();
-    await button(student, post.post).click();
+    await publishPost(student);
     const sent = text(student, reply);
     await sent.waitFor();
     assert.equal(await composer.inputValue(), "");
@@ -1490,7 +1501,7 @@ test("school posts run newest first, preserve drafts and enforce membership and 
     const long = "Workshop details\n" + "Bring a notebook and a pencil. ".repeat(20);
     const editor = field(staff, post.new);
     await editor.fill(long);
-    await editor.press("Control+Enter");
+    await publishPost(staff, true);
     await button(staff, post.more).click();
     await button(staff, post.less).waitFor();
     await student.setViewportSize({ width: 320, height: 480 });

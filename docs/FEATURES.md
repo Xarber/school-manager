@@ -9,6 +9,128 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 - **Existing School Manager users** should choose **Migrate an existing School Manager account** before using ordinary sign-in. Verify the old account, choose the intended X-Center ID and check the class list. Keep the same X-Center ID if you need to resume. See [account migration](XCENTER_ID.md).
 - **Developers** can exercise several roles with the [local school preview](TESTING.md). Its sample accounts and email never operate on real schools.
 
+## Visual guide
+
+Open a section to see the mobile layout and where to find it. These English browser captures use fictional records in the development version. [Italian](#italian-previews) and desktop views are available too. Access to shared screens depends on your school, class and role.
+
+<details>
+<summary><strong>School feed</strong></summary>
+
+**Profile → Schools → School feed**
+
+Verify your school email and enter or scan the office code. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Open the school’s other tabs for events, documents and forms.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-feed-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-feed-webMobile-light-en.png" width="300" alt="School feed on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-feed-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Messages</strong></summary>
+
+**Profile → Messages**
+
+Choose a class or import X-Center ID friends for a direct conversation. Switch rooms and return to your draft. Teachers can moderate their class chats.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-chat-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-chat-webMobile-light-en.png" width="300" alt="Messages on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-chat-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Lessons and homework</strong></summary>
+
+**Home → Add subject**
+
+In the offline class, add your own subject and a lesson. In a shared class, teachers assign work. Open Registry → My planner to keep a personal deadline separate. Open a lesson and choose Edit to remove it. Restore it from Deleted items in your class.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-agenda-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-agenda-webMobile-light-en.png" width="300" alt="Lessons and homework on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-agenda-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Timetable and calendar</strong></summary>
+
+**Registry → Schedule**
+
+Enter a subject’s weekly periods. Check Calendar for upcoming work and select a day to see its lessons, homework and exams. You can also add a specific event to your device calendar.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-calendar-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-calendar-webMobile-light-en.png" width="300" alt="Timetable and calendar on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-calendar-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Scheduled oral exams</strong></summary>
+
+**Add lesson → Oral exam with booking**
+
+Teachers can use timetable suggestions, set the number of seats and choose priority access. Students book a time and find it under My bookings. Organizers can move a group or swap two bookings. Priority-only assignments are also available for lessons and homework.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-booking-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-booking-webMobile-light-en.png" width="300" alt="Scheduled oral exams on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-booking-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Grades, attendance and family access</strong></summary>
+
+**Registry → Grades**
+
+Students can see their own grades, explore a target average and review attendance. Teachers manage the register. A family member needs a separate account and the student’s approval for each class.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-grades-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-grades-webMobile-light-en.png" width="300" alt="Grades, attendance and family access on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-grades-webDesktop-light-en.png)
+
+</details>
+
+<details>
+<summary><strong>Study and shared resources</strong></summary>
+
+**Search → Study a topic**
+
+Find a subject or an assignment. Open a shared PDF with selectable text to study it. Create a practice sheet and save it as a PDF. The built-in exercises work without a downloaded language model.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-study-webMobile-dark-en.png" />
+  <img src="../app/assets/images/tour-study-webMobile-light-en.png" width="300" alt="Study and shared resources on mobile web with sample data" />
+</picture>
+
+[Desktop view](../app/assets/images/tour-study-webDesktop-light-en.png)
+
+</details>
+
+### Italian previews
+
+[Bacheca](../app/assets/images/tour-feed-webMobile-light-it.png) · [Messaggi](../app/assets/images/tour-chat-webMobile-light-it.png) · [Agenda](../app/assets/images/tour-agenda-webMobile-light-it.png) · [Calendario](../app/assets/images/tour-calendar-webMobile-light-it.png) · [Interrogazioni](../app/assets/images/tour-booking-webMobile-light-it.png) · [Voti](../app/assets/images/tour-grades-webMobile-light-it.png) · [Esercizi](../app/assets/images/tour-study-webMobile-light-it.png)
+
+**Account and preferences.** Open Profile → Settings to manage your X-Center ID account, synchronization, appearance, language, reminders, introduction and changelog. Under Profile → Family, access and feedback, you can request a teacher account, manage family access or send feedback.
+
 ## Original roadmap
 
 Paths in the table are relative to `app/` unless they start with `server/` or `.github/`.

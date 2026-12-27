@@ -22,6 +22,8 @@ These links follow published releases. On hosts that filter app links, add the [
 
 ## Try School Manager
 
+[Browse seven screens with sample data](docs/FEATURES.md#visual-guide) to see the school feed, messages, agenda, calendar, oral exams, grades and study tools.
+
 [Open the published web app](https://schoolmanager.expo.app/) · [Development queue](docs/ACTIVE_TASKS.md) · [Project guide](docs/INDEX.md)
 
 This guide describes the 1.1.0 development branch. The published app may be older.
