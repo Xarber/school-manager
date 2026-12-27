@@ -581,3 +581,5 @@ The development alias serves d9777f5 with [returning account and offline gallery
 ### 27 December 2026 • 01:14 UTC, SM-16, SM-17 and SM-39
 
 [All 57 browser journeys and the 4880607 source gates passed](TESTING.md#browser-and-standalone-package-checks-27-december-2026). Added stricter standalone package inspection in 7e9d6af after inspecting the previous artifacts. The accessibility tree omitted the exact post time. A new check reproduced the missing article on d9777f5. Addressed that on the web while retaining native labeling. Refresh the browser export before the device run, confirm the full date and review the resulting captures. The new browser export is the next required verification and the only remaining independent implementation is complete. Keep smtestd9777f5 available for rollback.
+
+SM-39 and SM-17, 01:17 UTC. The [accessibility regression](TESTING.md#school-post-accessibility), source checks and all 56 web captures passed at 487f5e3. The next verification is the manual device matrix once the testing head and complete browser rerun pass. No independent implementation remains before that check.

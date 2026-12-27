@@ -698,3 +698,7 @@ The testing-only package inspector also checks the compiled app against each job
 ### School post accessibility
 
 The accessible text of each d9777f5 post contained only the relative time. Chrome reported four generic elements with a poorly supported label in a four-post sample. The new assertion for an article around the initial post failed with zero matches on the previous export. It also checks the time value, the full date in the accessibility tree and the count after removal. Icon-only controls still require manual checks for their names and colors.
+
+On [487f5e3](https://github.com/Xarber/school-manager/actions/runs/52036659864), Chrome exposed each post as an article with a machine-readable time and full local date in the reading order. Four synthetic posts had four complete timestamps and none of the previous ARIA label warnings. Confirmed one remaining article after removal, blocked access after suspension, Italian replies at 320 × 480 and posting controls above the edge at 620 × 265. Inspected Back, Refresh and per-author action names. Manual color and icon review is limited to the inspected screens.
+
+The source workflow passed all 272 client and 93 API tests. Changed logic coverage against b92291c measured 90.54% of lines and 85.69% of branches on the client, 89.53% and 80% on the server. All 56 new browser captures were byte-identical to their predecessors. Updated their revision and timestamps. Compared the staged login page, worker, four offline files, manifest and entry script with the 487f5e3 export.

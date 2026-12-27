@@ -1426,16 +1426,17 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
+        "scripts/coverage.cjs",
+        "config/performance-budgets.json",
+        "https://github.com/Xarber/school-manager/actions/runs/52036659864"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:13:33Z",
-        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
-        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51907544750,
-        "scope": "Against b92291c, changed executable lines and branches were 88.88% and 83.43% in the app, 86.53% and 76.86% on the server."
+        "revision": "487f5e36d635bb6bf721411c42f8612a124ceb0e",
+        "measuredAt": "2026-12-27T01:17:00Z",
+        "platform": "Hosted Linux, Node 24, checked-out client and server at 487f5e3",
+        "method": "Instrumented changed business logic against b92291c using scripts/coverage.cjs.",
+        "scope": "272 client tests passed, with 90.54% changed lines and 85.69% branches. 93 server tests passed, with 89.53% lines and 80% branches. UI rendering is measured separately.",
+        "run": 52036659864
       }
     },
     {
