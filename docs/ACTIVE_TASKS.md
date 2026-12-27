@@ -591,3 +591,7 @@ SM-38 and SM-39, 01:21 UTC. The 487f5e3 web suite and 63c78cd source gates passe
 ### 27 December 2026 • 01:28 UTC, SM-04, SM-16, SM-17, SM-20, SM-38 and SM-39
 
 The [58 browser journeys and source checks](TESTING.md#development-browser-and-source-checks-27-december-2026) passed. The [eight-device-check workflow](https://github.com/Xarber/school-manager/actions/runs/52038069073) was submitted on testing at f15630f with delivery disabled. Review keyboard, guest editing, picker and PWA outcomes before importing the captures. Only after resolving any failures that can proceed independently and rechecking the capture manifest should standalone testing packages start. No beta or stable promotion.
+
+### 27 December 2026 • 01:53 UTC, mobile checks
+
+The [Android keyboard check](TESTING.md#native-keyboard-overlap) and [Safari installation check](TESTING.md#safari-toolbar-and-standalone-window) failed on f15630f. The fixes require remote testing of only Android preview and Safari first. The prior iOS preview and iOS guest jobs have not finished producing logs. Review those before requesting Apple replacements. The other available work has been checked and pushed or is part of this source batch. No standalone packaging until the device changes and captures are reviewed. Keep builds and platform tools on hosted runners. No promotion or delivery.

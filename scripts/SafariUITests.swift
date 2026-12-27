@@ -83,14 +83,23 @@ final class SafariUITests: XCTestCase {
                 _ = home.wait(for: .runningForeground, timeout: 8)
             }
         }
-        let app = try launchFromHome()
-        let entry = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open web app")).firstMatch
+        var app = try launchFromHome()
+        var entry = installedButton("Open web app", in: app)
+        if !entry.waitForExistence(timeout: 30) {
+            // A fresh Web.app window can draw the page before it publishes
+            // any controls. Reopen the same installation once, without
+            // visiting the URL or changing browser storage.
+            try trace(app, "first launch")
+            app.terminate()
+            app = try launchFromHome()
+            entry = installedButton("Open web app", in: app)
+        }
         try expect(entry, "installed landing page", app: app, seconds: 45)
         entry.tap()
-        let skip = app.webViews.buttons["Skip"].firstMatch
+        let skip = installedButton("Skip", in: app)
         try expect(skip, "installed welcome tour", app: app)
         skip.tap()
-        try expect(app.webViews.buttons["Add subject"].firstMatch, "guest agenda", app: app)
+        try expect(installedButton("Add subject", in: app), "guest agenda", app: app)
         app.terminate()
     }
 
@@ -99,8 +108,16 @@ final class SafariUITests: XCTestCase {
     func testReopenWithoutServer() throws {
         continueAfterFailure = false
         let app = try launchFromHome()
-        try expect(app.webViews.buttons["Add subject"].firstMatch, "saved offline entry", app: app, seconds: 45)
-        XCTAssertFalse(app.webViews.buttons["Skip"].firstMatch.exists)
+        try expect(installedButton("Add subject", in: app), "saved offline entry", app: app, seconds: 45)
+        XCTAssertFalse(installedButton("Skip", in: app).exists)
+    }
+
+    @MainActor
+    private func installedButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        // The standalone process has no Safari toolbar. Its buttons can
+        // appear directly in the window, outside an exposed web view.
+        let predicate = NSPredicate(format: "label BEGINSWITH %@", title)
+        return app.buttons.matching(predicate).firstMatch
     }
 
     @MainActor
@@ -151,17 +168,31 @@ final class SafariUITests: XCTestCase {
             actions.allElementsBoundByIndex.first(where: { $0.isHittable })
         }
         if let share = visible() { return share }
+
+        // The first compact toolbar can be dimmed by Safari's tip about
+        // bookmarks and the Share menu. A tap in the empty left margin of
+        // the isolated landing page dismisses it without opening the app.
+        try trace(browser, "toolbar")
+        let page = browser.webViews.firstMatch
+        if page.exists {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: 0.28)).tap()
+        }
         for label in ["More", "More Options", "Page Menu"] {
-            let menu = browser.buttons[label].firstMatch
-            guard menu.exists && menu.isHittable else { continue }
+            let menu = browser.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", label, label)).firstMatch
+            guard menu.waitForExistence(timeout: 3) else { continue }
             // A tap during toolbar expansion can leave the menu closed.
-            for _ in 0..<2 where menu.exists && menu.isHittable {
-                menu.tap()
+            for _ in 0..<2 where menu.exists {
+                if menu.isHittable {
+                    menu.tap()
+                } else if browser.frame.contains(menu.frame) && !menu.frame.isEmpty {
+                    menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                } else { break }
                 _ = actions.firstMatch.waitForExistence(timeout: 6)
                 if let share = visible() { return share }
                 try trace(browser, label)
             }
         }
+        try trace(browser, "missing share")
         XCTFail("Missing Safari share action")
         throw CocoaError(.fileReadUnknown)
     }
@@ -181,7 +212,7 @@ final class SafariUITests: XCTestCase {
                 queue.append(contentsOf: item.children)
             }
         }
-        print("Safari preview \(stage) \(labels)")
+        print("Safari preview \(stage) windows=\(app.windows.count) webViews=\(app.webViews.count) buttons=\(app.buttons.count) \(labels)")
     }
 
     @MainActor
