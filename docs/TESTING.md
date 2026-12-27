@@ -783,3 +783,13 @@ Wait for the browser to present the native handoff result before signing out. Br
 ### Landscape school posts
 
 On the f6c551c export in Chrome a multiline chat stayed inside the visible area. The school Post button ended at 165 px on a 736 × 360 phone view with a simulated visual viewport of 152 or 125 px. The new 125 px regression timed out on the earlier version. The revised feed reads its actual height and keeps the audience label, text area, count and action in a single row when the keyboard leaves too little room for the second line of controls. It keeps the same input mounted. The test checks the three controls, focus and a long draft across keyboard opening and closing. Static checks and 32 focused tests passed. Verify the new export and renew the shared captures.
+
+### Android keyboard and picker rerun
+
+The [Android retest](https://github.com/Xarber/school-manager/actions/runs/52041052245/job/160909627187) at 732bdea passed on both API 35 emulators. The Pixel 7 showed the bottom of Send at 1,478 px and the keyboard at 1,499 px. The tablet measured 668 px and 684 px. Both sent the local draft while the keyboard was open, then passed picker cancellation, retry, confirmation, rotation, foreground return and the launcher checks. Physical-device checks remain separate. The first Safari retry never obtained a hosted Mac. GitHub reported runner capacity in job 160909622226, and [the new attempt](https://github.com/Xarber/school-manager/actions/runs/52042836302) obtained a hosted Mac.
+
+The [Linux desktop job at d3e73be](https://github.com/Xarber/school-manager/actions/runs/52042873383/job/160915490796) passed both Rust tests, started the QR decoder, rejected an untrusted login destination and handed the test origin to Chrome. Archive 17949670054 matched its GitHub SHA-256. All 28 image hashes matched f15630f. The subsequent landscape layout fix requires new captures.
+
+### Test website packaging
+
+Changed only the manual testing workflow. The checked web export includes the newly collected browser images and carries the run and attempt number. Standalone activation remains a separate step. The workflow parsed, 43 client checks and 54 Python checks passed, as did lint, type checking and the structural validator. Retaining a web artifact or importing screenshots requires the corresponding hosted result.

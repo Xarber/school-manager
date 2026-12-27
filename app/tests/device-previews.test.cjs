@@ -136,7 +136,16 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
         assert.ok(capture.includes("node scripts/ci/device-results.js " + target));
         assert.ok(preview.includes("runner.temp }}/" + target + ".zip"));
     }
-    assert.match(preview, /if: matrix.target == 'pwa'\s+env:\s+MONGOMS_VERSION: '8.2.1'\s+run: npm run test:web/);
+    const web = steps.find(step => step.includes("npm run test:web"));
+    assert.ok(steps.indexOf(capture) < steps.indexOf(web));
+    assert.match(web, /if: matrix.target == 'pwa'\s+env:\s+MONGOMS_VERSION: '8\.2\.1'/);
+    assert.ok(web.includes("EXPO_PUBLIC_API_URL: " + require("../constants/xcenter.json").api));
+    assert.match(web, /npm run export:web\s+npm run test:web[\s\S]*?grep -Fq "\$SCHOOL_DEPLOYMENT" dist\/index.html/);
+    assert.match(web, /packageWebsite\('dist', process.env.RUNNER_TEMP \+ '\/test-site'\)/);
+    const retained = steps.find(step => step.includes("name: test-site-"));
+    assert.ok(steps.indexOf(retained) > steps.indexOf(web));
+    assert.match(retained, /if: inputs.target == 'pwa' && matrix.target == 'pwa'\s+uses: actions\/upload-artifact/);
+    assert.match(retained, /runner.temp }}\/test-site\s+if-no-files-found: error\s+retention-days: 1/);
     const hostless = steps.filter(step => step.includes("simulator_target.rb"));
     assert.equal(hostless.length, 1);
     assert.match(hostless[0], /id: simulator\s+if: matrix.target == 'pwa-ios' \|\| matrix.target == 'ios'\s+env:\s+EXPO_PUBLIC_API_URL: https:\/\/school\.invalid/);

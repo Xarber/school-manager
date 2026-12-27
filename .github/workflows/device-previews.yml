@@ -68,11 +68,30 @@ jobs:
           node scripts/ci/screenshots.js --web
           node scripts/ci/device-results.js webMobile
           node scripts/ci/device-results.js webDesktop
-      - name: Exercise the exported app in isolated Chromium profiles
+      - name: Embed the fresh screenshots and exercise the final browser export
         if: matrix.target == 'pwa'
         env:
           MONGOMS_VERSION: '8.2.1'
-        run: npm run test:web
+          EXPO_PUBLIC_API_URL: https://schoolmanager-api.xcenter.it
+          SCHOOL_DEPLOYMENT: smtest${{ github.run_id }}r${{ github.run_attempt }}
+          DELIVERY_ID: smtest${{ github.run_id }}r${{ github.run_attempt }}
+        run: |
+          npm run export:web
+          npm run test:web
+          grep -Fq "$BUILD_COMMIT" dist/index.html
+          grep -Fq "$SCHOOL_DEPLOYMENT" dist/index.html
+          test -z "$(find dist \( -name '*.map' -o -name '.env*' -o -type l \) -print -quit)"
+          node -e "require('./scripts/ci/account-return').packageWebsite('dist', process.env.RUNNER_TEMP + '/test-site')"
+      # Only a deliberate web check can supply a candidate. Activation
+      # stays separate and this job has no credentials to change an alias.
+      - name: Retain the checked testing site for one day
+        if: inputs.target == 'pwa' && matrix.target == 'pwa'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-site-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-site
+          if-no-files-found: error
+          retention-days: 1
       - name: Install from Chrome on a Pixel emulator and reopen offline
         if: matrix.target == 'pwa-android'
         env:
