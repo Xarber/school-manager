@@ -52,6 +52,30 @@ async function confirm(page, name, prompt) {
     await button(page, name).click();
 }
 
+// These actions follow a change of window or an OS handoff. Wait for
+// the visible surface and use one genuine click. Never retry a write.
+async function clickAfterReturn(page, name) {
+    await page.bringToFront();
+    const action = button(page, name);
+    await action.waitFor();
+    await page.waitForFunction(() => document.visibilityState === "visible" && document.hasFocus());
+    await action.evaluate(async element => {
+        await document.fonts.ready;
+        element.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    const receipt = await action.evaluateHandle(element => {
+        const result = { clicked: false };
+        element.addEventListener("click", event => { result.clicked = event.isTrusted; }, { once: true });
+        return result;
+    });
+    try {
+        await action.click();
+        assert.ok(await receipt.evaluate(value => value.clicked), "The foreground control missed its click");
+    } finally {
+        await receipt.dispose();
+    }
+}
+
 // Drop the first successful POST response after the isolated API has
 // committed the change. The browser has to recover without a receipt.
 async function loseReceipt(page, url, submit) {
@@ -87,5 +111,5 @@ const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click()
 
 module.exports = {
     directory, desktop, mobile, openPage, button, text, field, chatRow,
-    readyWorker, signIn, confirm, assign, tab, loseReceipt,
+    readyWorker, signIn, confirm, clickAfterReturn, assign, tab, loseReceipt,
 };

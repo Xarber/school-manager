@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
 const { walkthrough, launcher } = require("./preview-school");
-const { directory, button, field, text, openPage, mobile } = require("./browser-helpers");
+const { directory, button, field, text, openPage, mobile, clickAfterReturn } = require("./browser-helpers");
 const { layout } = require("./browser-quality");
 const { school } = require("../../locales/en.json");
 
@@ -44,10 +44,6 @@ test("only deliberate local actions can open the school or its disposable inbox"
 // Feed the office's rendered code through a synthetic camera stream. Do
 // not ask for camera access, stub the decoder or print either challenge.
 async function useBadge(page, image) {
-    // Scanning deliberately stops when a student leaves the foreground.
-    // Return from the office window before opening the camera.
-    await page.bringToFront();
-    await page.waitForFunction(() => document.visibilityState === "visible");
     await page.evaluate(async src => {
         Object.defineProperty(globalThis, "BarcodeDetector", { value: undefined, configurable: true });
         const badge = new Image();
@@ -56,6 +52,7 @@ async function useBadge(page, image) {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 480;
         const drawing = canvas.getContext("2d");
+        window.cameraRequests = 0;
         const draw = () => {
             drawing.fillStyle = "white";
             drawing.fillRect(0, 0, canvas.width, canvas.height);
@@ -63,14 +60,31 @@ async function useBadge(page, image) {
         };
         draw();
         navigator.mediaDevices.getUserMedia = async () => {
+            window.cameraRequests++;
             const stream = canvas.captureStream(10);
-            const interval = setInterval(() => stream.active ? draw() : clearInterval(interval), 80);
+            const interval = setInterval(() => {
+                if (!stream.active) return clearInterval(interval);
+                draw();
+                stream.getVideoTracks()[0]?.requestFrame?.();
+            }, 80);
             return stream;
         };
     }, image);
-    await button(page, school.scan).click();
-    await page.waitForFunction(label => !!document.querySelector('input[aria-label="' + label + '"]')?.value,
-        school.manual, { timeout: 8000 });
+    await clickAfterReturn(page, school.scan);
+    try {
+        await page.waitForFunction(label => !!document.querySelector('input[aria-label="' + label + '"]')?.value,
+            school.manual, { timeout: 8000 });
+    } catch (error) {
+        // Never log a challenge, email, image or field value.
+        const state = await page.evaluate(() => {
+            const video = document.querySelector("video");
+            return { visible: document.visibilityState, requests: window.cameraRequests,
+                video: video?.readyState, width: video?.videoWidth, playing: video && !video.paused };
+        });
+        console.warn("Badge scan stopped", { ...state, failed: await text(page, school.cameraFailed).isVisible(),
+            invalid: await text(page, school.invalidQR).isVisible() });
+        throw error;
+    }
 }
 
 test("the school office admits a second student by email and an actual QR image", async t => {

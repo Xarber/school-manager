@@ -7,7 +7,8 @@ const { once } = require("node:events");
 const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
-const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow, confirm, tab, loseReceipt } = require("./browser-helpers");
+const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow,
+    confirm, clickAfterReturn, tab, loseReceipt } = require("./browser-helpers");
 const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const { searchActions } = require("../../locales/en.json");
@@ -506,9 +507,14 @@ test("legacy passkey registration, rename, browser login and linking keep the sa
     assert.ok(separate.success && separate.token && separate.email === source.email);
     await exchange("complete", receipt, 400);
 
-    await page.bringToFront();
+    // Both clients have signed in. Verify that returning through the
+    // system browser still leaves the original browser session usable.
+    await page.goto(env.site + "/profile/settings/security");
+    await button(page, "Backup key").waitFor();
     await page.goto(env.site + "/welcome/account/logout");
-    await confirm(page, welcome.account.logout.continue, welcome.account.logout.description);
+    await clickAfterReturn(page, welcome.account.logout.continue);
+    await text(page, welcome.account.logout.description).waitFor();
+    await button(page, welcome.account.logout.continue).click();
     await page.waitForURL(env.site + "/profile");
     await page.goto(env.site + "/welcome/account/login");
     await button(page, welcome.account.migration.entry).click();
