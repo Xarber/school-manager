@@ -1386,8 +1386,24 @@
     {
       "id": "UADS-PLAT-102",
       "applicability": "required",
-      "state": "pending",
-      "evidence": []
+      "state": "passed",
+      "evidence": [
+        "docs/TESTING.md",
+        "scripts/SafariUITests.swift",
+        "app/scripts/ci/installed-android.js",
+        "app/scripts/ci/install-pwa.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52047076172",
+        "https://github.com/Xarber/school-manager/actions/runs/52047047279",
+        "https://github.com/Xarber/school-manager/actions/runs/52047065167"
+      ],
+      "proof": {
+        "revision": "cc48d226b2c91c39b33adbbb8459837e021aa65b",
+        "measuredAt": "2026-12-27T03:12:13Z",
+        "platform": "iPhone 17 and iPad A16 simulators, Android API 35 emulator and Linux desktop Chrome",
+        "method": "Install, enter as guest, check saved files and reopen from the launcher with the server or network unavailable",
+        "scope": "iPhone 17 and iPad A16 opened Home with the preview server stopped. Pixel 7 and Linux Chrome opened the offline register. Browser update and reload were exercised separately. No physical-device claim.",
+        "run": 52047065167
+      }
     },
     {
       "id": "UADS-PLAT-103",
