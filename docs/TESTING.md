@@ -999,3 +999,9 @@ Compared with `90dcd57`, the isolated API suite (101 tests) covered 90.43% of ch
 Exercise the album with a teacher and a student in the isolated browser lab. Check an interrupted receipt, school membership, ordering, captions, full-screen images, event edits, removal, a generated silent video, an original file download and a synthetic voice draft. Also check mobile selection, real camera and microphone permission denial, app suspension, gallery paging, file export and playback on the actual operating systems. Browser media automation cannot establish physical microphone or speaker behavior.
 
 Use new standalone builds for these checks. The photo, audio and video modules add native code. Do not send this update over the air to earlier development builds, including build 155.
+
+### School admission recovery, 27 December 2026
+
+At `92a7f1c` the school and media suites passed 14 isolated tests, including a failed private write and a lost receipt. Neither exposed the feed before the membership was complete. Only the original challenge resumed. A new challenge, an expired badge and a second account failed. The private copy retained its revision on retry. Client type checks and focused lint passed.
+
+For UADS-SEC-105 and UADS-SEC-110 exercise both QR and fallback entry. Simulate a lost response after a successful join and check the read-only roster refresh. Confirm the office can hide its badge and a late response never reopens a hidden code. Real institutional delivery and physical-camera checks require a participating school.

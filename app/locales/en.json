@@ -1889,6 +1889,14 @@
         "previous": "Previous attachment",
         "next": "Next attachment"
     },
+    "badge": {
+        "title": "School badge",
+        "address": "School email",
+        "email": "Email code",
+        "qr": "Office QR code",
+        "step": "Step %{step} of 3",
+        "expired": "This badge has expired. Generate a new code to continue."
+    },
     "schoolPost": {
         "new": "New post",
         "placeholder": "What’s happening?",

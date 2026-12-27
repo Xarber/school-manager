@@ -149,6 +149,8 @@ test("the school office admits a second student by email and an actual QR image"
     assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
         "The QR decoder must load locally. Observed origins " + readers.join(", "));
     assert.ok(await field(page, school.manual).inputValue() === ticket.code);
+    await button(office, school.hide).click();
+    assert.equal(await office.getByRole("img", { name: school.qr }).count(), 0);
     await button(page, school.join).click();
     await text(page, "Art gallery visit").first().waitFor();
     await button(page, school.feed).click();

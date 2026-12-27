@@ -867,8 +867,9 @@ test("a separately granted administration fixture can also show the provider sto
 
 // A textarea already contains the post text. Wait for the school's
 // receipt and the cleared editor before checking the actual timeline.
-async function publishPost(page, shortcut = false) {
-    const sent = page.waitForResponse(response => response.url().endsWith("/api/chat/send"));
+async function publishPost(page, shortcut = false, route = "send") {
+    const sent = page.waitForResponse(response => response.request().method() === "POST"
+        && response.url().endsWith("/api/chat/" + route));
     if (shortcut) await field(page, en.schoolPost.placeholder).press("Control+Enter");
     else await button(page, en.schoolPost.post).click();
     assert.equal((await sent).status(), 200);
@@ -909,8 +910,11 @@ test("school admission requires the school's email domain, a verified email and 
     const ticket = await env.admin.request("schools/verification-code", { schoolId });
     assert.equal(ticket.expiresIn, 60);
     await field(page, school.manual).fill(ticket.code);
-    await button(page, school.join).click();
-    await button(page, school.events).waitFor();
+    await accessibility(page, "School badge confirmation");
+    await loseReceipt(page, env.api + "/api/schools/join", async () => {
+        await button(page, school.join).click();
+        await button(page, school.events).waitFor();
+    });
     await button(page, school.documents).click();
     await accessibility(page, "School documents");
     await page.reload();
@@ -1835,7 +1839,7 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
         await text(staff, commonActions.unavailable).waitFor();
     });
     assert.equal(await field(staff, media.title).inputValue(), "Sports day");
-    await publishPost(staff);
+    await publishPost(staff, false, "publish");
     await text(staff, "Sports day").waitFor();
     const { data } = await group.alice.request("schools/events", { schoolId });
     const events = data.filter(event => event.title === "Sports day");
@@ -1847,7 +1851,7 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await button(staff, media.add).click();
     await button(staff, media.announcement).click();
     await field(staff, schoolPost.placeholder).fill("Check the new meeting point.");
-    await publishPost(staff);
+    await publishPost(staff, false, "publish");
 
     const reader = await signIn(env, group.alice, mobile, { colorScheme: "dark", hasTouch: true });
     await reader.goto(url);

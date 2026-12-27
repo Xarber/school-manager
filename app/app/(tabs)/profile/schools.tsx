@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
+import SchoolHeader from "@/components/SchoolHeader";
 import { SchoolAdmission } from "@/components/SchoolAdmission";
 import SchoolEvents from "@/components/SchoolEvents";
 import { CreateSchool, SchoolOffice } from "@/components/SchoolOffice";
@@ -72,28 +73,10 @@ function Directory() {
     const current = schoolPanel(school, page);
     return (
         <>
-            <Section title={school.name} icon="school-outline">
-                <Note>{[school.city, school.domain].filter(Boolean).join(" · ")}</Note>
-                <Row>
-                    <Action label={t("all")} icon="chevron-back" onPress={() => setSelected(undefined)} />
-                    {school.joined ? (
-                        <>
-                            <Action label={t("events")} icon="calendar-outline" selected={current === "events"} onPress={() => setPage("events")} />
-                            <Action label={t("documents")} icon="folder-outline" selected={current === "documents"} onPress={() => setPage("documents")} />
-                            <Action label={t("feed")} icon="newspaper-outline"
-                                onPress={() => router.push({ pathname: "/profile/chat", params: { schoolId: school.id } })} />
-                        </>
-                    ) : !school.suspended && <Action label={t("verify")} selected={current === "join"} icon="shield-checkmark-outline" onPress={() => setPage("join")} />}
-                    {school.staff && <Action label={t("office")} selected={current === "office"}
-                        icon="people-outline" onPress={() => setPage("office")} />}
-                </Row>
-                {school.suspended && (
-                    <>
-                        <Note alert>{t("suspended")}</Note>
-                        <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} disabled={schools.loading} />
-                    </>
-                )}
-            </Section>
+            <SchoolHeader school={school} current={current} select={setPage} back={() => setSelected(undefined)}
+                refresh={refresh} loading={schools.loading} feed={() => router.push({
+                    pathname: "/profile/chat", params: { schoolId: school.id },
+                })} />
             {current === "join" && !school.joined && <SchoolAdmission school={school}
                 onJoined={() => { schools.reload(); setPage("events"); }} />}
             {current === "events" && school.joined && <SchoolEvents school={school} />}

@@ -1889,6 +1889,14 @@
         "previous": "Allegato precedente",
         "next": "Allegato successivo"
     },
+    "badge": {
+        "title": "Badge scolastico",
+        "address": "Email scolastica",
+        "email": "Codice email",
+        "qr": "Codice QR della segreteria",
+        "step": "Passaggio %{step} di 3",
+        "expired": "Badge scaduto. Genera un nuovo codice per continuare."
+    },
     "schoolPost": {
         "new": "Nuovo post",
         "placeholder": "Che succede?",
