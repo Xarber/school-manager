@@ -498,11 +498,15 @@ test("legacy passkey registration, rename, browser login and linking keep the sa
     const result = await response.json();
     assert.equal(result.callbackUrl, callbackUrl);
     assert.ok(!result.token && !result.email && result.exchangeCode);
+    // Let the browser finish the handoff before navigating the same tab.
+    // The response can arrive while the user is still on the key prompt.
+    await text(page, passkeys.returnToApp).waitFor();
     const receipt = { codeVerifier, exchangeCode: result.exchangeCode };
     const separate = await exchange("complete", receipt);
     assert.ok(separate.success && separate.token && separate.email === source.email);
     await exchange("complete", receipt, 400);
 
+    await page.bringToFront();
     await page.goto(env.site + "/welcome/account/logout");
     await confirm(page, welcome.account.logout.continue, welcome.account.logout.description);
     await page.waitForURL(env.site + "/profile");

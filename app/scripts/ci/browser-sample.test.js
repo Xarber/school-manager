@@ -44,6 +44,10 @@ test("only deliberate local actions can open the school or its disposable inbox"
 // Feed the office's rendered code through a synthetic camera stream. Do
 // not ask for camera access, stub the decoder or print either challenge.
 async function useBadge(page, image) {
+    // Scanning deliberately stops when a student leaves the foreground.
+    // Return from the office window before opening the camera.
+    await page.bringToFront();
+    await page.waitForFunction(() => document.visibilityState === "visible");
     await page.evaluate(async src => {
         Object.defineProperty(globalThis, "BarcodeDetector", { value: undefined, configurable: true });
         const badge = new Image();
@@ -96,12 +100,11 @@ test("the school office admits a second student by email and an actual QR image"
         const url = new URL(req.url());
         if (url.pathname.endsWith(".wasm")) readers.push(url.origin);
     });
-    try {
-        await useBadge(page, ticket.qr);
-    } finally {
-        assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
-            "The QR decoder must load locally. Observed origins " + readers.join(", "));
-    }
+    // Check the source after a successful scan. An assertion in a finally
+    // block can otherwise mask a permission error or stream failure.
+    await useBadge(page, ticket.qr);
+    assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
+        "The QR decoder must load locally. Observed origins " + readers.join(", "));
     assert.ok(await field(page, school.manual).inputValue() === ticket.code);
     await button(page, school.join).click();
     await text(page, "Art gallery visit").first().waitFor();
