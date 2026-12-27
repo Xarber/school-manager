@@ -50,7 +50,9 @@ The served development alias changed to `smtest681cf15` at 23:56 UTC after the s
 
 ### Development website on 27 December 2026
 
-At 01:02 UTC the development alias served `smtestd9777f5` from `d9777f55e7571004ad7f3a8b1a225b415428e911`. Its login page and worker matched the staged files. The [updated inbox and gallery checks](TESTING.md#hosted-inbox-and-school-feed) cover both a clean browser and a returning account. Retain `smtest681cf15` for rollback. To revert only this preview, confirm the active deployment first, then move the `development` alias back to the previous verified deployment and compare the served document and worker again. Keep the public callback, API and account data unchanged.
+At 01:02 UTC the development alias served `smtestd9777f5` from `d9777f55e7571004ad7f3a8b1a225b415428e911`. Its login page and worker matched the staged files. The [updated inbox and gallery checks](TESTING.md#hosted-inbox-and-school-feed) cover both a clean browser and a returning account. The next stage, `smtest487f5e3`, passed the same worker and offline gallery checks at 01:20 UTC.
+
+At 01:31 UTC, the development URL served `smtestf6c551c` from `f6c551ca31ff436a86181b5ca984dc24774e6e77`. The control panel showed the new alias several minutes before the website did. Wait for the served revision and compare the login document and worker byte for byte with the staged files, then check the [offline reload and gallery](TESTING.md#development-browser-and-source-checks-27-december-2026). For rollback confirm the current deployment first, then move only `development` back to `smtest487f5e3` and repeat those checks. Keep the public callback, API and account data unchanged.
 
 ## Incident response
 

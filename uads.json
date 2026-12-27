@@ -515,16 +515,17 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
+        "scripts/coverage.cjs",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
+        "https://github.com/Xarber/school-manager/actions/runs/52037825342"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:13:33Z",
-        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
-        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51907544750,
-        "scope": "Client and server lint passed alongside 207 and 67 tests. Type checking and the isolated Chrome session test also passed."
+        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Hosted Linux runners on Node 24, Python and Chromium",
+        "method": "Installed locked packages and ran the quality workflow on testing with isolated accounts.",
+        "scope": "Lint, type, configuration, isolated browser session, 272 app tests and 93 API tests passed. Audit gates passed at the configured high threshold.",
+        "run": 52037825342
       }
     },
     {
@@ -607,16 +608,16 @@
         "docs/TESTING.md",
         "app/tests/offlineShell.test.cjs",
         "app/scripts/ci/browser-app.test.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52026515800",
-        "https://github.com/Xarber/school-manager/actions/runs/52026720181"
+        "app/scripts/ci/install-pwa.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52038069073"
       ],
       "proof": {
-        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
-        "measuredAt": "2026-12-26T23:46:32Z",
-        "platform": "Chrome 159 mobile web at 390 by 844 and standalone Chrome on hosted Linux",
-        "method": "Checked worker activation, complete public cache membership and restart, blocked partial updates, verified isolated offline edits and a standalone launch.",
-        "scope": "179 files from 19 worker requests. Private and authenticated URLs excluded. Service worker activation retained an in-progress lesson and previous immutable assets for the existing tab.",
-        "run": 52026720181
+        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
+        "measuredAt": "2026-12-27T01:31:53Z",
+        "platform": "Hosted development site at 390 by 844 in Chrome 159 and a standalone Chrome installation on Linux",
+        "method": "Compared the deployed worker and document with staged bytes, reloaded offline and decoded seven previews. Tested public cache membership, private exclusions and incomplete update recovery in an isolated browser.",
+        "scope": "187 entries from 19 worker requests including four offline packs on the hosted site. A second tab kept an in-progress lesson during update. Linux standalone Chrome passed at f15630f.",
+        "run": 52038069073
       }
     },
     {
@@ -1152,11 +1153,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
-        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
-        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
-        "measuredAt": "2026-12-26T06:12:57Z",
-        "scope": "Guest creation of an offline subject, lesson and homework, cold reload, review and removal. Concurrent writes in two separate tabs survived."
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
+        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
+        "scope": "Subject, lesson and homework creation without signing in. Checked an offline reload, concurrent guest edits, deletion and recovery."
       }
     },
     {
@@ -1169,11 +1170,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
-        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
-        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
-        "measuredAt": "2026-12-26T06:12:57Z",
-        "scope": "Keyboard, resizing through 1060 by 500, landscape, sidebar routing, short screens and 200 percent zoom. Automated checks on selected pages, without claiming complete assistive technology or contrast validation."
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
+        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
+        "scope": "Checked mobile keyboard occlusion, reply focus at 200% zoom, post timestamps and articles, motion preference, keyboard calendar, short screens, narrow and split layouts. Physical screen readers remain separate."
       }
     },
     {
@@ -1205,11 +1206,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Keyboard tour, Back, finish, touch skip, manual replay, returning visitor and direct routes"
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
+        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
+        "scope": "First visit, direct links, tour back and skip, replay, repeat visit and recovery from a missed browser storage flush."
       }
     },
     {
@@ -1229,11 +1230,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "9438c06e6b8d1817019551dee0eb1f43abdc6e2d",
-        "measuredAt": "2026-12-26T01:15:01Z",
-        "platform": "macOS, Chrome 159.0.8154.113, 390x844 and 1366x830",
-        "method": "Exported PWA and isolated browser and classroom tests",
-        "scope": "Sidebar stays in its column at 1366x830 and 1060x500, accessible tabs navigate, active screen survives mobile resizing"
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
+        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
+        "scope": "Keyboard routes and sidebar layout at 1366 by 830, 1060 by 500 and the mobile breakpoint. The active screen persisted on resize."
       }
     },
     {
@@ -1427,16 +1428,16 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        "config/performance-budgets.json",
-        "https://github.com/Xarber/school-manager/actions/runs/52036659864"
+        ".github/workflows/uads-quality.yml",
+        "https://github.com/Xarber/school-manager/actions/runs/52037825342"
       ],
       "proof": {
-        "revision": "487f5e36d635bb6bf721411c42f8612a124ceb0e",
-        "measuredAt": "2026-12-27T01:17:00Z",
-        "platform": "Hosted Linux, Node 24, checked-out client and server at 487f5e3",
-        "method": "Instrumented changed business logic against b92291c using scripts/coverage.cjs.",
-        "scope": "272 client tests passed, with 90.54% changed lines and 85.69% branches. 93 server tests passed, with 89.53% lines and 80% branches. UI rendering is measured separately.",
-        "run": 52036659864
+        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Hosted Linux runners on Node 24",
+        "method": "Verified the two archive digests and changed logic reports against b92291c.",
+        "scope": "Client 90.54% lines and 85.72% branches. API 89.53% lines and 80% branches. Components are exercised separately.",
+        "run": 52037825342
       }
     },
     {
@@ -1449,11 +1450,11 @@
         "config/performance-budgets.json"
       ],
       "proof": {
-        "revision": "d9777f55e7571004ad7f3a8b1a225b415428e911",
-        "measuredAt": "2026-12-27T01:13:22Z",
-        "platform": "Chrome 159 on macOS, isolated HTTPS",
-        "method": "Measured Web Vitals and compressed startup scripts on the exported app using browser-quality.js.",
-        "scope": "One lab sample gave LCP 492 ms, INP 16 ms, CLS 0 and 1,154,803 compressed bytes. No field performance measurement."
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS over isolated HTTPS",
+        "method": "Measured Web Vitals and compressed startup scripts with browser-quality.js.",
+        "scope": "One mobile lab sample gave LCP 464 ms, INP 24 ms, CLS 0 and 1,155,457 compressed bytes. No field measurements."
       }
     },
     {
@@ -1618,11 +1619,11 @@
         "app/scripts/ci/browser-classroom.test.js"
       ],
       "proof": {
-        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
-        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
-        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
-        "measuredAt": "2026-12-26T06:12:57Z",
-        "scope": "Guest subjects, lessons and homework with recovery. Teacher subject and class removal and restore, student permission boundaries and leaving, with narrow and desktop coverage."
+        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
+        "measuredAt": "2026-12-27T01:29:55Z",
+        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
+        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
+        "scope": "Edited, removed and recovered schoolwork and subjects. Verified class and school post access restrictions, disclosure controls, role revocation and split-view routing."
       }
     }
   ],

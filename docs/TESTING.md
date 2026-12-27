@@ -712,3 +712,18 @@ A 320 × 480 timeline with a 300-character word stayed within the viewport. The 
 With the visual viewport zoomed to 200%, four of ten immediate replies lost focus after inserting the handle. An input event trace showed a scroll to zero and a blur on the new post field before Tab landed on Back. React Native Web 0.21.4 calls the drag dismiss handler on every scroll, including one requested by the app. A regression using an older post failed at the focused editor assertion on 487f5e3. The web adapter now leaves keyboard dismissal to the browser. The iOS and Android adapter retains drag dismissal.
 
 At f6c551c, both targeted browser checks passed and ten consecutive replies kept focus at double zoom. The regression types into the editor without clicking it again, checks the original mention and moves keyboard focus to Post with Tab. All 56 browser screenshots matched their previous bytes. The staged HTML, worker, offline packs, manifest and entry script matched the local export. [Source checks](https://github.com/Xarber/school-manager/actions/runs/52037378300) passed.
+
+### Development browser and source checks, 27 December 2026
+
+Chrome 159 on macOS ran **58 of 58** isolated browser tests against the f6c551c web export in 352 seconds. The run covered the returning class, role revocation, actual QR image decoding, school admission, the school post menu, @mention focus, two-account chat, large text, narrow screen, split view, loss of a network connection and recovery after restarting the browser. The QR used fictional office and student identities. The local onboarding sample measured LCP 464 ms, INP 24 ms, CLS 0 and 1,155,457 compressed initial JavaScript bytes. These lab samples do not predict production performance.
+
+[Source workflow 52037825342](https://github.com/Xarber/school-manager/actions/runs/52037825342) passed at f15630f, the same source with updated browser capture dates, revisions and report. This includes lint, type and dependency checks, cross-site session regression, 272 client tests, 93 API tests and the configured audit threshold. The two downloaded coverage archives matched GitHub’s SHA-256 values and the exact source revision.
+
+| Changed logic from b92291c | Archive | Lines | Branches |
+| --- | --- | ---: | ---: |
+| Client | 17946548967 | 90.54% | 85.72% |
+| Server | 17947068072 | 89.53% | 80.00% |
+
+School post helpers covered 17 of 17 lines and 26 of 26 branches. Conversation data covered 56 of 56 lines and 62 of 65 branches. The chat route covered 63 of 65 lines and 28 of 32 branches. Component behavior is checked separately in the browser and device jobs.
+
+At 01:31 UTC, the [hosted login page](https://schoolmanager--development.expo.app/welcome/account/login) and worker matched smtestf6c551c. A new Chrome profile at 390 × 844 reached the X-Center ID button using 33 same-origin requests. Nineteen came from the worker including four offline packs. No 429 response was observed. The cache held 187 files. After disconnecting, the browser reloaded sign-in and displayed all seven gallery images with the expected dimensions. In a separate [Linux Chrome job](https://github.com/Xarber/school-manager/actions/runs/52038069073/job/160900123963), the installed app launched in standalone mode twice and navigated offline.
