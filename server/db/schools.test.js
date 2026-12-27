@@ -166,3 +166,56 @@ test('class document round trip, content check, read permissions and stale delet
     const bad = await (await upload(teacher.subject, '%PDF-1.7 invalid')).json();
     await alice.request('resources/text', { ...params, id: bad.id }, 422);
 });
+
+test('an interrupted private school write keeps the feed closed and only the original proof can resume', async t => {
+    const { student, schoolId, verify, qr, service, add, email } = await enrollment(t);
+    const peer = await add('other');
+    await verify(student);
+    const { code } = await qr();
+    const request = { schoolId, code };
+    const put = student.client.records.put;
+    let attempts = 0;
+    student.client.records.put = async (...args) => {
+        if (args[0] !== 'schools') return put(...args);
+        if (++attempts === 1) throw Object.assign(new Error('Temporarily unavailable'), { status: 429 });
+        const receipt = await put(...args);
+        if (attempts === 2) throw Object.assign(new Error('Lost receipt'), { status: 429 });
+        return receipt;
+    };
+
+    await student.request('schools/join', request, 429);
+    assert.equal((await student.request('schools', null)).schools[0].joined, false);
+    await student.request('chat/messages', { kind: 'school', target: schoolId }, 403);
+    await verify(peer, 'other@school.example');
+    await peer.request('schools/join', request, 403);
+    await student.request('schools/join', request, 429);
+    const privateCopy = await get(student.client, 'schools', schoolId);
+    assert.equal(privateCopy.data.email, email);
+    await student.request('schools/events', { schoolId }, 403);
+    await student.request('schools/join', request);
+    assert.equal((await get(student.client, 'schools', schoolId)).revision, privateCopy.revision);
+    assert.equal((await student.request('schools', null)).schools[0].joined, true);
+    assert.ok(!JSON.stringify([...service.store]).includes(email));
+    await student.request('schools/join', request, 403);
+});
+
+test('a fresh email challenge and an expired badge cannot resume a previous admission', async t => {
+    const { student, schoolId, verify, qr, service } = await enrollment(t);
+    const put = student.client.records.put;
+    student.client.records.put = async (...args) => {
+        if (args[0] === 'schools') throw Object.assign(new Error('Offline'), { status: 429 });
+        return put(...args);
+    };
+    await verify(student);
+    const first = await qr();
+    await student.request('schools/join', { schoolId, code: first.code }, 429);
+    await verify(student);
+    await student.request('schools/join', { schoolId, code: first.code }, 403);
+    const second = await qr();
+    await student.request('schools/join', { schoolId, code: second.code }, 429);
+    student.client.records.put = put;
+    await amend(service, 'school-verifications', hash(second.code), data => ({ ...data, expiresAt: Date.now() - 1 }));
+    await student.request('schools/join', { schoolId, code: second.code }, 403);
+    await student.request('schools/events', { schoolId }, 403);
+    await student.request('schools/join', { schoolId, code: (await qr()).code });
+});

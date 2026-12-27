@@ -149,9 +149,14 @@ router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
     requireValue(challenge?.data.verified && challenge.data.expiresAt > Date.now(), 403, 'Verify your school email first.');
     const { addressId, address: sealedAddress } = challenge.data;
     const code = z.string().regex(/^[A-Za-z0-9_-]{24}$/).parse(req.body.code);
+    // Each verification email seals the address with a fresh nonce. Tie a
+    // retry to this exact verified challenge, person and school. A second
+    // verification, even for the same address, cannot reuse the badge.
+    const receipt = hash(JSON.stringify([id, addressId, sealedAddress]));
     const verification = await readPrivate(service, 'school-verifications', hash(code));
     requireValue(verification && verification.data.school === school.id && verification.data.expiresAt > Date.now()
-        && !verification.data.consumed, 403, 'Request a new QR code from your school.');
+        && (!verification.data.consumed || verification.data.receipt === receipt),
+    403, 'Request a new QR code from your school.');
     const issuer = await get(service, 'principals', verification.data.issuer);
     requireValue(!issuer.data.disabled, 403);
     if (issuer.data.role !== 'admin') {
@@ -160,18 +165,29 @@ router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
     }
     const previous = await readPrivate(service, people(school), person);
     requireValue(!previous || (!previous.data.disabled && previous.data.addressId === addressId), 409, 'Contact the school office.');
-    await replace(service, 'school-verifications', verification, { ...verification.data, consumed: true });
-    const claim = await ensure(service, 'school-memberships', addressId, () => ({ principal: person, schoolId: school.id }));
+    if (!verification.data.consumed) {
+        await replace(service, 'school-verifications', verification, { ...verification.data, consumed: true, receipt });
+    }
+    const claim = await ensure(service, 'school-memberships', addressId, () => ({
+        principal: person, schoolId: school.id, verifiedAt: Date.now(),
+    }));
     requireValue(claim.data.principal === person && claim.data.schoolId === school.id,
         409, 'This institutional address is already registered.');
+    // Publish membership last. A failed private write must never unlock
+    // the feed. A lost write receipt can be recovered without overwriting
+    // unrelated fields in the student's own container.
+    const prior = await readPrivate(client, 'schools', school.id);
+    const verifiedAt = previous?.data.verifiedAt ?? claim.data.verifiedAt ?? Date.now();
+    const email = unseal(sealedAddress);
+    if (prior?.data.email !== email || prior.data.verifiedAt !== verifiedAt || prior.data.name !== school.data.name) {
+        await replace(client, 'schools', prior || { id: school.id, revision: 0 }, {
+            ...prior?.data, schoolId: school.id, name: school.data.name, email, verifiedAt,
+        });
+    }
     const member = await ensure(service, people(school), person, () => ({
-        member: req.user.userinfo_id, addressId, verifiedAt: Date.now(), disabled: false,
+        member: req.user.userinfo_id, addressId, verifiedAt, disabled: false,
     }));
     requireValue(member.data.addressId === addressId && !member.data.disabled, 409);
-    const prior = await readPrivate(client, 'schools', school.id);
-    await replace(client, 'schools', prior || { id: school.id, revision: 0 }, {
-        schoolId: school.id, name: school.data.name, email: unseal(sealedAddress), verifiedAt: member.data.verifiedAt,
-    });
     await service.records.delete('school-challenges', id, { revision: challenge.revision });
     return { id: school.id };
 }));
