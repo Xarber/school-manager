@@ -1371,15 +1371,15 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "app/scripts/ci/browser-app.test.js",
-        "app/scripts/ci/browser-classroom.test.js"
+        "app/public/service-worker.js",
+        "app/scripts/ci/browser-app.test.js"
       ],
       "proof": {
-        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
-        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
-        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
-        "measuredAt": "2026-12-26T06:12:57Z",
-        "scope": "Installed the worker, reopened guest routes offline, kept authenticated paths out of cache, retained the prior shell for an open tab and recovered after an interrupted update."
+        "revision": "d9777f55e7571004ad7f3a8b1a225b415428e911",
+        "measuredAt": "2026-12-27T01:13:22Z",
+        "platform": "Chrome 159 on macOS, local HTTPS and development host",
+        "method": "Tested the initial visit and cached navigation on the served worker and repeated the isolated browser suite.",
+        "scope": "187 cached files, 19 worker requests across four binary groups and essentials. Reloaded sign-in and all seven previews offline. No 429 during the cold check. No authenticated path or query stored."
       }
     },
     {
@@ -1444,15 +1444,15 @@
       "state": "passed",
       "evidence": [
         "docs/TESTING.md",
-        "app/scripts/ci/browser-app.test.js",
-        "app/scripts/ci/browser-classroom.test.js"
+        "app/scripts/ci/browser-quality.js",
+        "config/performance-budgets.json"
       ],
       "proof": {
-        "revision": "58607d3d0ebb5d44d3f996ae5ec3c6af9f054818",
-        "platform": "Chrome 159 on macOS, desktop and narrow browser viewports",
-        "method": "31 exported web journeys over HTTPS loopback with isolated browser profiles and synthetic school accounts. Additional developer checks and source regression tests are described in the report.",
-        "measuredAt": "2026-12-26T06:12:57Z",
-        "scope": "Lab sample LCP 632 ms, INP 40 ms, CLS 0, gzip 1121780 bytes for initial scripts. Sidebar routing, zoom and keyboard tests succeeded. No field performance measurement."
+        "revision": "d9777f55e7571004ad7f3a8b1a225b415428e911",
+        "measuredAt": "2026-12-27T01:13:22Z",
+        "platform": "Chrome 159 on macOS, isolated HTTPS",
+        "method": "Measured Web Vitals and compressed startup scripts on the exported app using browser-quality.js.",
+        "scope": "One lab sample gave LCP 492 ms, INP 16 ms, CLS 0 and 1,154,803 compressed bytes. No field performance measurement."
       }
     },
     {

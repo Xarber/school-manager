@@ -46,6 +46,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.0.2
+        with:
+          python-version: '3.12'
       - name: Pin the embedded app and disable OTA for the test packages
         run: |
           test "$(git rev-parse HEAD)" = "$BUILD_COMMIT"
@@ -103,6 +106,14 @@ jobs:
             ditto "$app" "$RUNNER_TEMP/Payload/SchoolManager.app"
             ditto -c -k --keepParent "$RUNNER_TEMP/Payload" ".ci/artifacts/$BASE-ios-unsigned.ipa"
           fi
+      - name: Download the pinned Android bundle inspector
+        if: matrix.format == 'aab'
+        run: |
+          curl -LfsS --proto '=https' --retry 2 -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool.jar" >> "$GITHUB_ENV"
+      - name: Check the embedded app, platform and testing identity
+        run: python3 -B ../scripts/native_packages.py .ci/artifacts --testing "$FORMAT"
       - name: Record archive integrity and revision
         working-directory: app/.ci/artifacts
         run: |

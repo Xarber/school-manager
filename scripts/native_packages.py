@@ -22,6 +22,8 @@ APP = ROOT / "app"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 BUNDLETOOL = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+# Public certificate from Expo 58.1.5's template.tgz, never a distribution identity.
+TEST_SIGNER = "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
 
 
 def require(condition, message):
@@ -79,7 +81,9 @@ def android_metadata(xml, files, kind, info):
     require(("android.permission.REQUEST_INSTALL_PACKAGES" in permissions) == (variant == "direct"),
             "Wrong installer permission for " + variant)
     prefix = "base/" if kind == "aab" else ""
-    if not dev:
+    if info.get("standaloneTest"):
+        require(metadata.get("expo.modules.updates.ENABLED") == "false", "Testing must disable Android OTA")
+    if not dev or info.get("standaloneTest"):
         require(application.get(ANDROID + "debuggable", "false") == "false", "Debuggable release")
         require(prefix + "assets/index.android.bundle" in files, "Missing standalone Android bundle")
     abis = {name[len(prefix):].split("/")[1] for name in files
@@ -124,8 +128,10 @@ def android(path, kind, info):
         require("jar verified." in verified and "unsigned entries" not in verified, "AAB signature incomplete")
         report = command("keytool", "-printcert", "-jarfile", path)
         expected = os.getenv("ANDROID_UPLOAD_SHA256") or expected
-    return {**android_metadata(xml, files, kind, info),
-            "certificate": certificate(report, kind, expected, info["channel"] == "development")}
+    signer = certificate(report, kind, expected, info["channel"] == "development")
+    if info.get("standaloneTest"):
+        require(signer == TEST_SIGNER, "Unexpected Android test signer")
+    return {**android_metadata(xml, files, kind, info), "certificate": signer}
 
 
 def arm64(header):
@@ -158,7 +164,11 @@ def apple_files(entries, read, kind, info):
     executable = root + plist["CFBundleExecutable"]
     require(entries.get(executable, 0) & 0o111 and arm64(read(executable, 4096)), "Missing executable or arm64 slice")
     require(re.fullmatch(r"\d{1,3}(?:\.\d+){0,2}", plist["MinimumOSVersion"]), "Invalid minimum Apple OS")
-    if info["channel"] != "development":
+    if info.get("standaloneTest"):
+        require(root + "Expo.plist" in entries, "Missing Expo configuration")
+        expo = plistlib.loads(read(root + "Expo.plist", 1024 * 1024))
+        require(expo.get("EXUpdatesEnabled") is False, "Testing must disable Apple OTA")
+    if info["channel"] != "development" or info.get("standaloneTest"):
         require(root + "main.jsbundle" in entries, "Missing standalone JavaScript bundle")
     if device:
         require(root + "_CodeSignature/CodeResources" not in entries and root + "embedded.mobileprovision" not in entries,
@@ -167,10 +177,10 @@ def apple_files(entries, read, kind, info):
 
 
 def apple(path, kind, info):
-    if kind == "ipa":
+    if kind == "ipa" or info.get("standaloneTest"):
         with zipfile.ZipFile(path) as archive:
             entries = {item.filename: item.external_attr >> 16 for item in archive.infolist() if not item.is_dir()}
-            require(len(archive.namelist()) == len(set(archive.namelist())) and not archive.testzip(), "Invalid IPA")
+            require(len(archive.namelist()) == len(set(archive.namelist())) and not archive.testzip(), "Invalid Apple ZIP")
 
             def read(name, limit):
                 with archive.open(name) as stream:
@@ -189,10 +199,37 @@ def apple(path, kind, info):
         return apple_files(entries, read, kind, info)
 
 
+def testing_package(directory, kind):
+    # The manual testing jobs each build one format. They do not have a
+    # release context and must never create a release validation receipt.
+    config = json.loads((APP / "app.json").read_text())["expo"]
+    revision = command("git", "-C", ROOT, "rev-parse", "HEAD").strip()
+    require(revision == os.environ["BUILD_COMMIT"], "Wrong testing revision")
+    build = int(os.environ["BUILD_NUMBER"])
+    suffix = {"ipa": "ios-unsigned.ipa", "simulator": "ios-simulator.app.zip",
+              "apk": "android-test-key.apk", "aab": "android-test-key.aab"}[kind]
+    name = f"SchoolManager-{config['version']}-testing-{build}-{revision[:12]}-{suffix}"
+    package = directory / name
+    require(package.is_file() and set(directory.iterdir()) == {package}, "Unexpected testing artifacts")
+    is_android = kind in ("apk", "aab")
+    info = {
+        "commit": revision, "version": config["version"], "number": build,
+        "packageIdentifier": config["android"]["package"] if is_android else config["ios"]["bundleIdentifier"],
+        "channel": "development", "standaloneTest": True,
+    }
+    inspect = android if is_android else apple
+    result = inspect(package, kind, info)
+    print("Validated testing package", name, json.dumps(result, sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--testing", choices=("ipa", "simulator", "apk", "aab"))
     args = parser.parse_args()
+    if args.testing:
+        testing_package(args.directory, args.testing)
+        return
     info = json.loads((APP / "constants/BuildInfo.json").read_text())
     require(info["commit"] == command("git", "-C", ROOT, "rev-parse", "HEAD").strip(), "Wrong revision")
     reports = {}

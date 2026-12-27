@@ -16,6 +16,7 @@ INFO = {
     "channel": "stable", "commit": "f" * 40,
 }
 HEADER = struct.pack("<II", 0xFEEDFACF, 0x0100000C)
+STANDALONE = {**INFO, "channel": "development", "standaloneTest": True}
 
 
 class AppleArchive(unittest.TestCase):
@@ -30,14 +31,15 @@ class AppleArchive(unittest.TestCase):
         self.mode = 0o755
         self.extra = {"main.jsbundle": b"fixture"}
 
-    def inspect(self, kind):
+    def inspect(self, kind, info=INFO):
         files = {"Info.plist": plistlib.dumps(self.plist), "SchoolManager": self.binary, **self.extra}
         with tempfile.TemporaryDirectory() as tmp:
             package = Path(tmp) / "fixture"
-            if kind == "ipa":
+            if kind == "ipa" or info.get("standaloneTest"):
+                root = "Payload/" if kind == "ipa" else ""
                 with zipfile.ZipFile(package, "w") as archive:
                     for name, value in files.items():
-                        item = zipfile.ZipInfo("Payload/SchoolManager.app/" + name)
+                        item = zipfile.ZipInfo(root + "SchoolManager.app/" + name)
                         item.external_attr = self.mode << 16
                         archive.writestr(item, value)
             else:
@@ -46,7 +48,24 @@ class AppleArchive(unittest.TestCase):
                         item = tarfile.TarInfo("./SchoolManager.app/" + name)
                         item.mode, item.size = self.mode, len(value)
                         archive.addfile(item, io.BytesIO(value))
-            return apple(package, kind, INFO)
+            return apple(package, kind, info)
+
+    def test_testing_zips_pin_the_embedded_bundle_on_both_apple_platforms(self):
+        self.plist["SchoolManagerBuildChannel"] = "development"
+        for kind, platform in (("ipa", "iPhoneOS"), ("simulator", "iPhoneSimulator")):
+            with self.subTest(format=kind):
+                self.plist["CFBundleSupportedPlatforms"] = [platform]
+                self.extra = {"main.jsbundle": b"fixture"}
+                with self.assertRaisesRegex(ValueError, "Expo configuration"):
+                    self.inspect(kind, STANDALONE)
+                self.extra["Expo.plist"] = plistlib.dumps({"EXUpdatesEnabled": True})
+                with self.assertRaisesRegex(ValueError, "disable Apple OTA"):
+                    self.inspect(kind, STANDALONE)
+                self.extra["Expo.plist"] = plistlib.dumps({"EXUpdatesEnabled": False})
+                self.assertEqual(self.inspect(kind, STANDALONE)["platform"], platform)
+                del self.extra["main.jsbundle"]
+                with self.assertRaisesRegex(ValueError, "standalone"):
+                    self.inspect(kind, STANDALONE)
 
     def test_device_and_simulator_are_not_interchangeable(self):
         self.assertTrue(self.inspect("ipa")["unsigned"])
@@ -150,6 +169,23 @@ class AndroidPackages(unittest.TestCase):
                                ("Signer #1 certificate DN: CN=Android Debug\n" + report, digest)]:
             with self.assertRaises(ValueError):
                 certificate(text, "apk", expected, False)
+
+    def test_testing_android_variants_must_work_without_a_server_or_ota(self):
+        dev = self.xml.replace(self.permission, "").replace("sm-direct", "sm-development")
+        dev = dev.replace("sm-stable", "sm-development").replace("release", "development")
+        setting = '<meta-data android:name="expo.modules.updates.ENABLED" android:value="false"/>'
+        xml = dev.replace("<application>", "<application>" + setting)
+        for kind, prefix in (("apk", ""), ("aab", "base/")):
+            with self.subTest(format=kind):
+                files = [prefix + name for name in self.files]
+                self.assertEqual(android_metadata(xml, files, kind, STANDALONE)["minSdk"], 24)
+                with self.assertRaisesRegex(ValueError, "disable Android OTA"):
+                    android_metadata(dev, files, kind, STANDALONE)
+                with self.assertRaisesRegex(ValueError, "standalone"):
+                    android_metadata(xml, files[:-1], kind, STANDALONE)
+                with self.assertRaisesRegex(ValueError, "Debuggable"):
+                    android_metadata(xml.replace("<application>", '<application android:debuggable="true">'),
+                                     files, kind, STANDALONE)
 
 
 if __name__ == "__main__":
