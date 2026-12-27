@@ -5,7 +5,7 @@ const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
 const { accessibility, layout, measure } = require("./browser-quality");
 const en = require("../../locales/en.json");
-const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab } = require("./browser-helpers");
+const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab, loseReceipt } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
 
 test("closing the isolated preview releases a download still in progress", async t => {
@@ -1512,6 +1512,48 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     assert.equal(await editor.inputValue(), "@" + teacher.subject + " Thank you");
     await page.keyboard.press("Tab");
     assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
+});
+
+test("a school reply keeps a full draft and retries a lost receipt without posting twice", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { alice, teacher } = env.group;
+    const { schoolPost: post } = en;
+    const page = await signIn(env, alice, { width: 320, height: 480 }, { hasTouch: true, colorScheme: "dark" });
+    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
+
+    // At the input limit, adding the author's name would truncate the draft.
+    const editor = field(page, post.new);
+    const full = "📚".repeat(2000);
+    const author = "@" + teacher.subject;
+    const reply = button(page, post.reply + " · " + author);
+    await editor.fill(full);
+    await reply.click();
+    await text(page, post.full).waitFor();
+    assert.ok(await editor.inputValue() === full);
+
+    const question = "What time does the workshop start? È alle 15? 📚";
+    await editor.fill(question);
+    await reply.click();
+    const expected = author + " " + question;
+    assert.equal(await editor.inputValue(), expected);
+    await loseReceipt(page, env.api + "/api/chat/send", async () => {
+        await button(page, post.post).click();
+        await text(page, en.commonActions.unavailable).waitFor();
+    });
+    assert.equal(await editor.inputValue(), expected);
+
+    // Check the reader's copy as well as the writer's visible timeline.
+    const copies = async () => {
+        const { messages } = await teacher.request("chat/messages", { kind: "school", target: env.schoolId });
+        return messages.filter(item => item.text === expected).map(item => item.id);
+    };
+    const original = await copies();
+    assert.equal(original.length, 1);
+    await publishPost(page);
+    const delivered = page.getByRole("article").filter({ hasText: expected });
+    await delivered.first().waitFor();
+    assert.equal(await delivered.count(), 1);
+    assert.deepEqual(await copies(), original);
 });
 
 test("school posts run newest first, preserve drafts and enforce membership and moderation", async t => {

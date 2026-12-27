@@ -52,6 +52,30 @@ async function confirm(page, name, prompt) {
     await button(page, name).click();
 }
 
+// Drop the first successful POST response after the isolated API has
+// committed the change. The browser has to recover without a receipt.
+async function loseReceipt(page, url, submit) {
+    const session = await page.context().newCDPSession(page);
+    let lost = false;
+    try {
+        await session.send("Fetch.enable", {
+            patterns: [{ urlPattern: url, requestStage: "Response" }],
+        });
+        session.on("Fetch.requestPaused", async ({ requestId, request, responseStatusCode }) => {
+            if (!lost && request.method === "POST" && responseStatusCode === 200) {
+                lost = true;
+                await session.send("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" });
+            } else {
+                await session.send("Fetch.continueRequest", { requestId });
+            }
+        });
+        await submit();
+        assert.ok(lost, "Expected to interrupt a successful write");
+    } finally {
+        await session.detach();
+    }
+}
+
 async function assign(env, actor, theme) {
     const { data } = await env.admin.request("management/directory", { kind: "accounts", query: actor.subject });
     const principal = data.find(item => item.id === actor.id);
@@ -61,4 +85,7 @@ async function assign(env, actor, theme) {
 
 const tab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 
-module.exports = { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, confirm, assign, tab };
+module.exports = {
+    directory, desktop, mobile, openPage, button, text, field, chatRow,
+    readyWorker, signIn, confirm, assign, tab, loseReceipt,
+};

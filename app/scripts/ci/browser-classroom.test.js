@@ -7,7 +7,7 @@ const { once } = require("node:events");
 const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
 const { accessibility } = require("./browser-quality");
-const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow, confirm, tab } = require("./browser-helpers");
+const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow, confirm, tab, loseReceipt } = require("./browser-helpers");
 const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
 
 const { searchActions } = require("../../locales/en.json");
@@ -203,25 +203,10 @@ test("retrying a class after losing its response opens the saved class once", as
     await button(staff, "Create a class").click();
     await field(staff, "Class Name").fill("Group 6");
 
-    // Drop the first successful response after the real API has written both
-    // records. The browser has no receipt and the teacher can press Create again.
-    const session = await staff.context().newCDPSession(staff);
-    await session.send("Fetch.enable", {
-        patterns: [{ urlPattern: env.api + "/api/classes/add", requestStage: "Response" }],
+    await loseReceipt(staff, env.api + "/api/classes/add", async () => {
+        await button(staff, "Create").click();
+        await text(staff, commonActions.saveFailed).waitFor();
     });
-    let lost = false;
-    session.on("Fetch.requestPaused", async ({ requestId, request, responseStatusCode }) => {
-        if (!lost && request.method === "POST" && responseStatusCode === 200) {
-            lost = true;
-            await session.send("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" });
-        } else {
-            await session.send("Fetch.continueRequest", { requestId });
-        }
-    });
-    await button(staff, "Create").click();
-    await text(staff, commonActions.saveFailed).waitFor();
-    assert.ok(lost);
-    await session.detach();
 
     const classes = async () => (await teacher.request("account/get")).data.classes;
     const saved = await classes();
