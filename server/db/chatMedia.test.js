@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { randomUUID, randomBytes } = require('node:crypto');
+const { createHash, randomUUID, randomBytes } = require('node:crypto');
 const { fixture } = require('./testApi');
 const { fileStore } = require('./testContainer');
 const { amend, create, get } = require('./records');
@@ -59,6 +59,7 @@ test('albums preserve order and retries, check membership on every byte request 
     assert.deepEqual(msg.media.map(f => f.name), ['photo.png', 'notes.txt']);
     assert.equal(msg.media[0].alt, 'The garden');
     assert.equal(msg.media[0].fileId, undefined);
+    assert.equal(msg.media[0].sha256, createHash('sha256').update(photo).digest('hex'));
     assert.equal((await send(alice, post)).id, msg.id);
     await send(alice, post, [['photo.png', photo]], 409);
     await send(alice, { ...post, text: 'Edited' }, album, 409);
@@ -200,4 +201,22 @@ test('image, voice, video and school document containers are identified from byt
         ['\x1aE\xdf\xa3webmV_VP8', 'webm', 'video/webm'], ['....ftypheic....', 'mp4', null],
         ['\x1aE\xdf\xa3webm', 'webm', null], ['\xff\xd8\xff', 'jpg', 'image/jpeg'],
     ]) assert.equal(await mediaType(Buffer.from(header, 'latin1'), extension), kind);
+});
+
+test('conversation sharing and general document uploads remain independent', async t => {
+    const { base } = await fixture(t);
+    const previous = { chat: process.env.CHAT_UPLOADS, general: process.env.ALLOW_UPLOADS };
+    t.after(() => {
+        for (const [key, value] of [['CHAT_UPLOADS', previous.chat], ['ALLOW_UPLOADS', previous.general]]) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        }
+    });
+    for (const [chat, general] of [[false, false], [true, false], [false, true], [true, true]]) {
+        process.env.CHAT_UPLOADS = String(chat);
+        process.env.ALLOW_UPLOADS = String(general);
+        const info = await (await fetch(base + '/connectiontest')).json();
+        assert.equal(info.chatUploadsEnabled, chat);
+        assert.equal(info.uploadsEnabled, general);
+    }
 });

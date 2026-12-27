@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const authenticate = require('./auth');
+const { capabilities } = require('../chatUploads');
 
 function connectionTest(req, res) {
     res.json({
@@ -7,6 +8,7 @@ function connectionTest(req, res) {
         authenticated: Boolean(req.user),
         serverTime: Date.now(),
         uploadsEnabled: process.env.ALLOW_UPLOADS === 'true',
+        chatUploadsEnabled: capabilities().maxBytes > 0,
         overrideOnline: process.argv.includes('-o') || process.argv.includes('--force-online'),
     });
 }

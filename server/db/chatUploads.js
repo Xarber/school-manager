@@ -119,7 +119,7 @@ async function mediaType(bytes, ext) {
     if (tag === 'RIFF' && format === 'WAVE' && ext === 'wav') return 'audio/wav';
     if (['GIF87a', 'GIF89a'].includes(bytes.subarray(0, 6).toString()) && ext === 'gif') return 'image/gif';
     if (bytes.length >= 16 && bytes.toString('latin1', 4, 8) === 'ftyp') {
-        if (['M4A ', 'mp42', 'isom'].includes(format) && ext === 'm4a') return 'audio/mp4';
+        if (['M4A ', 'mp41', 'mp42', 'iso5', 'iso6', 'isom'].includes(format) && ext === 'm4a') return 'audio/mp4';
         if (['isom', 'iso2', 'iso4', 'iso5', 'iso6', 'avc1', 'hvc1', 'mp41', 'mp42', 'M4V ', 'MSNV'].includes(format)
             && ['mp4', 'm4v'].includes(ext)) return 'video/mp4';
         if (format === 'qt  ' && ext === 'mov') return 'video/quicktime';

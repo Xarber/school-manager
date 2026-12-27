@@ -25,6 +25,7 @@ async function clear(service, job) {
 async function publish(service, collection, id, fields, files, authorize) {
     const digests = files.map(file => createHash('sha256').update(file.buffer).digest('hex'));
     const signature = hash(JSON.stringify([fields, digests]));
+    const media = fields.media.map((file, index) => ({ ...file, sha256: digests[index] }));
     if (!files.length) await authorize();
     const entry = await ensure(service, collection, id, () => ({
         ...(files.length ? { preparing: true } : fields), signature, createdAt: Date.now(),
@@ -42,7 +43,7 @@ async function publish(service, collection, id, fields, files, authorize) {
     await authorize();
     let saved;
     try {
-        saved = await replace(service, collection, entry, { ...fields, signature, createdAt: entry.data.createdAt });
+        saved = await replace(service, collection, entry, { ...fields, media, signature, createdAt: entry.data.createdAt });
     } catch (error) {
         const current = await readPrivate(service, collection, id);
         if (!current || current.data.preparing || current.data.archived || current.data.removed
@@ -58,7 +59,8 @@ async function download(service, collection, record, index, res) {
     const item = data.media?.[index];
     requireValue(!data.archived && !data.preparing && !data.removed && item, 404);
     const file = await get(service, bucket, slot(collection, record.id, index));
-    requireValue(file.data.name === item.name && file.data.mimetype === item.mimetype && file.data.size === item.size, 404);
+    requireValue(file.data.name === item.name && file.data.mimetype === item.mimetype && file.data.size === item.size
+        && file.data.sha256 === item.sha256, 404);
     res.set('X-Content-Type-Options', 'nosniff');
     await sendFile(service, file, res);
 }
