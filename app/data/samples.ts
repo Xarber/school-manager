@@ -50,10 +50,18 @@ export function samples(t: (key: string) => string) {
         id: "sample:chat:" + index, revision: 1, username: "group.4b", text: t(key),
         createdAt: at(14, 22 + index * 2).getTime(), mine: index % 2 === 0, canRemove: false,
     }));
+    // Keep the chart data and its display metadata together. The sample
+    // renderer has no download provider and never opens a real file.
+    messages[1].media = [{
+        name: "Hz.csv", mimetype: "text/plain", alt: "", size: 30,
+        sha256: "ef06e72944966b0c801596d4b35564b28d0f10e4f19e7df176bbeb3f9de0a04a",
+    }];
     const posts: ChatMessage[] = ["concert", "library", "garden"].map((key, index) => ({
         id: "sample:post:" + index, revision: 1, username: ["music.club", "book.club", "green.team"][index],
         text: t(key), createdAt: at(14 - index, 10).getTime(), mine: false, canRemove: false,
     }));
+    posts[0].event = { title: t("concertTitle"), date: at(17, 0, 3).toISOString(), location: t("courtyard") };
+    posts[1].announcement = true;
     const grades: Grade[] = [7.5, 8, 9].map((grade, index) => ({
         _id: "sample:grade:" + index, _revision: 0, user: "sample:self", subject: subjects[2]._id,
         title: t(["topic", "lab", "exercise"][index]), type: index ? "written" : "oral",

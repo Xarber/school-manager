@@ -102,6 +102,16 @@
       "implementation": "source",
       "source": "server/db/routes/chat.js"
     },
+    "conversationMedia": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/chatMedia.js"
+    },
+    "schoolFeed": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/SchoolFeed.tsx"
+    },
     "scheduledExams": {
       "required": true,
       "implementation": "source",

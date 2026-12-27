@@ -29,6 +29,12 @@ test("sample records are deterministic, use timetable dates, and cannot be submi
     assert.equal(sample.day.getDay(), 1);
     assert.ok(sample.agenda.items.every(item => item.id.startsWith("sample:")));
     assert.ok(sample.messages.every(item => !item.canRemove && item.id.startsWith("sample:")));
+    const [resource] = sample.messages[1].media;
+    const sheet = "Frequency (Hz)\nA,440\nC,523.25\n";
+    assert.equal(resource.size, Buffer.byteLength(sheet));
+    assert.equal(resource.sha256, require("node:crypto").createHash("sha256").update(sheet).digest("hex"));
+    assert.equal(sample.posts[0].event.title, "concertTitle");
+    assert.equal(sample.posts[1].announcement, true);
     assert.equal(sample.posts.length, 3);
     assert.ok(sample.posts.every(item => !item.canRemove && item.id.startsWith("sample:post:")));
     assert.ok(sample.posts.every((item, index) => item.createdAt < (sample.posts[index - 1]?.createdAt ?? sample.feedTime)));

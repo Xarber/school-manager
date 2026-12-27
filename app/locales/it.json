@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chat e bacheca scolastica",
-            "description": "Ritrova le bozze in ogni chat. Leggi i post più recenti in bacheca e rispondi con una @menzione."
+            "description": "Condividi foto, file e messaggi vocali nelle chat. Trova eventi e comunicazioni nella bacheca scolastica."
         },
         "library": {
             "title": "Materiali condivisi",
@@ -2513,7 +2513,9 @@
         "chat": "Chat di classe",
         "feed": "Bacheca scolastica",
         "academy": "Liceo Galilei",
-        "concert": "Il concerto di primavera inizia alle 17 in cortile. Arrivate presto per trovare posto sotto il palco!",
+        "concertTitle": "Concerto di primavera",
+        "courtyard": "Cortile della scuola",
+        "concert": "Arrivate presto per trovare posto sotto il palco!",
         "library": "Mercoledì la biblioteca rimane aperta fino alle 18. Venite a studiare insieme!",
         "garden": "Abbiamo raccolto i primi pomodori! Grazie a chi ci ha aiutato a coltivare l’orto della scuola.",
         "grades": "Voti e obiettivi",

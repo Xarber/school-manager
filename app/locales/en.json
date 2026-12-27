@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chats and school posts",
-            "description": "Keep a draft in each chat. Read school posts newest first and reply with an @mention."
+            "description": "Share photos, files and voice messages in chats. Browse events and announcements in the school feed."
         },
         "library": {
             "title": "Shared resources",
@@ -2513,7 +2513,9 @@
         "chat": "Class chat",
         "feed": "School feed",
         "academy": "Galileo High School",
-        "concert": "The spring concert starts at 5 in the courtyard. Come early if you’d like a seat near the stage!",
+        "concertTitle": "Spring concert",
+        "courtyard": "School courtyard",
+        "concert": "Come early if you’d like a seat near the stage!",
         "library": "The library is staying open until 6 on Wednesday. Come by with your study group.",
         "garden": "The first tomatoes are in! Thanks to everyone who helped plant the school garden.",
         "grades": "Grades and goals",

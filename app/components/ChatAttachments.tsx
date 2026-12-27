@@ -158,7 +158,7 @@ function Slide({ id, event, file, index, size }: SlideProps) {
                     <Text style={{ color: muted, fontSize: 12 }}>{fileSize(file.size)}</Text>
                 </View>
                 <ChatControl icon="download-outline" label={t("save") + " · " + file.name}
-                    busy={saving} onPress={save} />
+                    disabled={!load} busy={saving} onPress={save} />
             </View>
             {saveFailed && <Text accessibilityRole="alert" style={{ color: theme.text, padding: 10 }}>
                 {i18n.t("commonActions.unavailable")}
