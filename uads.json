@@ -1409,15 +1409,15 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/device-results.js",
-        "https://github.com/Xarber/school-manager/actions/runs/51907737512"
+        "https://github.com/Xarber/school-manager/actions/runs/52031546485"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:17:21Z",
+        "revision": "f6acb90508237fa52551d2b23c0936bed95f834f",
+        "measuredAt": "2026-12-27T00:34:38Z",
         "platform": "Hosted Linux Xvfb, WebKitGTK and Tauri 2.10.2",
-        "method": "Compile and start the desktop shell, use a temporary browser handler for the sign-in URL and capture the Linux views",
-        "run": 51907737512,
-        "scope": "The handoff to the local browser handler succeeded and all 24 captures passed validation. No real user login or second OS was tested."
+        "method": "Compile the desktop shell, test the browser handoff, capture each sample and validate the artifact and each image",
+        "scope": "The WebView rejected a foreign provider and opened the permitted address in Chrome. All 24 WebKit samples passed. No live account was accessed.",
+        "run": 52031546485
       }
     },
     {
