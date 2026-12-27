@@ -1479,17 +1479,17 @@
         "scripts/android_guest.py",
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/51907741989"
+        "https://github.com/Xarber/school-manager/actions/runs/52026720181"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:33:42Z",
-        "run": 51907741989,
+        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
+        "measuredAt": "2026-12-27T00:15:55Z",
         "platform": "Android API 35 x86_64 Pixel 7 emulator with software rendering",
-        "method": "Release-mode offline guest session with ActivityManager, interval gfxinfo and meminfo samples",
-        "scope": "First display 2337 ms, cold reopen 1910 ms. Median frame times 85.71–116.87 ms and PSS 139.68–166.52 MiB. All guest tasks passed."
+        "method": "Guest workflow. ActivityManager, gfxinfo and meminfo before and after lesson entry and restart.",
+        "scope": "Initial display 2463 ms and cold reopen 2102 ms. Median frame times 102.21–153.01 ms exceed 16.7 ms. PSS snapshots of 140.87–146.97 MiB. Guest recovery passed.",
+        "run": 52026720181
       },
-      "reason": "Medians exceeded 16.7 ms on the software-rendered emulator. Rerun after removing the duplicate tab background. Real device frame timing and navigation latency still need measurement."
+      "reason": "After removing redundant backgrounds, interval medians still exceeded 16.7 ms on the software-rendered emulator. Profile frame completion and navigation on a GPU-backed device."
     },
     {
       "id": "UADS-QA-105",

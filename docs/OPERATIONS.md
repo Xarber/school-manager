@@ -44,6 +44,10 @@ At 11:36 UTC [Render activated the transfer fix](https://dashboard.render.com/we
 
 For an API incident, suspend affected writes and check for transfers, new uploads, changed memberships and managed edits before reverting to the old revision. The old server cannot reconcile these records. If anything has moved, preserve both stores and restore a bridge-capable revision or repair forward. Never revert to an old writable copy of a transferred classroom. Use the retained Render deployment only if the legacy store remains authoritative and compatible. Keep the previous settings and original data until recovery checks pass. Confirm the exact revision with `/health/live`, check `/health/ready`, then use `node scripts/check-signin.js --live <revision>` from `server` for a bridge-capable revision. The old API cannot handle that sign-in test.
 
+### Development website on 26 December 2026
+
+The served development alias changed to `smtest681cf15` at 23:56 UTC after the stage and alias checks. A clean mobile-sized Chrome profile loaded 179 offline files in four groups, with 33 origin requests including 19 worker requests. No request returned 429 and the offline reload passed. Preserve `smtestb31af4dr2` for rollback. The approved stable callback remained at `smxreturn03`.
+
 ## Incident response
 
 SEV1 covers outage, data loss or confirmed compromise. Contain immediately, preserve restricted evidence, block impacted writes and coordinate recovery. SEV2 covers a major unavailable feature, repeated authentication failures or serious partial outage. Isolate that component and revert to its last verified compatible version. SEV3 covers smaller recoverable degradation. Record, reproduce with synthetic input and assign a fix. SEV4 covers minor problems without service impact.
