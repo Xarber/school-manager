@@ -107,7 +107,8 @@ export default function ExamCalendar({ dates, now, children, onSelectDay, ...aud
                     {next && <Action label={t("next")} icon="chevron-forward" onPress={() => choose(next.date, true)} />}
                 </Row>}
             </View>
-            <Animated.View style={styles.column} key={key} entering={enter}>
+            {/* Show the initial reservation immediately. Only fade between days. */}
+            <Animated.View style={styles.column} key={key} entering={selected ? enter : undefined}>
                 <Text accessibilityLiveRegion="polite" accessibilityRole="header"
                     style={{ color: theme.text, fontSize: 17, fontWeight: "600" }}>{fullDate(day)}</Text>
                 {!current && <Note>{t("empty")}</Note>}

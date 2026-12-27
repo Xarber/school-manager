@@ -16,10 +16,26 @@ const locales = ["en", "it"];
 const imageName = entry => ["tour", entry.feature, entry.device, entry.theme, entry.locale].join("-") + ".png";
 const fingerprint = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 
-// A valid header alone cannot distinguish a real capture from a blank
-// surface or a truncated stream. Decode with CRC checks before import.
-function checkPixels(bytes) {
-    const { data: pixels } = PNG.sync.read(bytes, { checkCRC: true });
+// The booking sample always has one reserved seat. Its blue outline is
+// below the calendar on phones and to its right on wider displays. Check
+// that area independently so a painted calendar cannot hide a fading pane.
+function checkSeat({ width, height, data }, theme) {
+    const wide = width > height;
+    const startX = wide ? Math.ceil(width / 2) : 0;
+    const startY = wide ? 0 : Math.ceil(height * 0.68);
+    let accent = 0;
+    for (let y = startY; y < height; y++) for (let x = startX; x < width; x++) {
+        const i = (width * y + x) * 4;
+        const red = data[i], blue = data[i + 2];
+        if (data[i + 3] < 240 || blue <= data[i + 1]) continue;
+        // Allow antialiasing and minor colour differences between renderers.
+        const visible = theme === "dark" ? blue >= 205 && blue - red >= 48 : red <= 45 && blue - red >= 140;
+        if (visible && ++accent >= 32) return;
+    }
+    throw new Error("Missing or faded reserved seat in booking capture.");
+}
+
+function checkPixels({ data: pixels }) {
     let light = 0;
     let dark = 0;
     for (let i = 0; i < pixels.length; i += 4) {
@@ -32,7 +48,7 @@ function checkPixels(bytes) {
     throw new Error("Blank capture or missing foreground.");
 }
 
-function verify(entry, bytes) {
+function verify(entry, bytes, { historical = false } = {}) {
     if (!data.features.includes(entry.feature) || !data.devices.includes(entry.device)
         || !data.themes.includes(entry.theme) || !locales.includes(entry.locale)
         || entry.file !== imageName(entry) || !/^[a-f0-9]{40}$/.test(entry.revision)
@@ -45,7 +61,11 @@ function verify(entry, bytes) {
         || bytes.readUInt32BE(20) !== entry.height || entry.width < 260 || entry.height < 120
         || entry.width * entry.height > 40_000_000) throw new Error("Invalid PNG dimensions for " + entry.file);
     if (entry.sha256 && entry.sha256 !== fingerprint(bytes)) throw new Error("Screenshot changed outside capture tooling.");
-    checkPixels(bytes);
+    // Always decode and check the whole image, including older captures
+    // taken before the seat calendar existed. Those cannot pass release review.
+    const frame = PNG.sync.read(bytes, { checkCRC: true });
+    checkPixels(frame);
+    if (entry.feature === "booking" && !historical) checkSeat(frame, entry.theme);
 }
 
 function registry(captures = data.captures) {
@@ -175,8 +195,9 @@ function inspect(release, webOnly = false) {
     for (const item of data.captures) {
         if (names.has(item.file) || !/^tour-[\w-]+\.png$/.test(item.file)) throw new Error("Invalid capture path.");
         names.add(item.file);
-        verify(item, fs.readFileSync(path.join(directory, item.file)));
-        if (!current(item, head)) {
+        const historical = !current(item, head);
+        verify(item, fs.readFileSync(path.join(directory, item.file)), { historical });
+        if (historical) {
             stale++;
             if (item.device.startsWith("web")) staleWeb++;
         }

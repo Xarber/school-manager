@@ -126,6 +126,8 @@ Shared loading indicators use `app/components/Loading.tsx` to announce a transla
 
 ### Hosted device checks
 
+The booking example includes a reserved seat. Archive creation and import check the blue outline below the phone calendar or next to a wide calendar. An empty or half-painted details panel fails the check even if the date grid is readable. Historical images are checked for integrity, listed as stale and excluded from release approval. A human review still checks the text and layout.
+
 The manual testing workflow uses the same sample components and image capture code as Developer Options. Its separate entry point (`app/scripts/ci/device-preview.tsx`) mounts no account, sync, message, reminder or backend providers. In a disposable checkout, `prepare-capture.js` disables updates, substitutes this entry point and limits it to the selected platform. The preview refuses physical phones. The disposable preview is marked test-only. Android Gradle enables debugging in that copy, using the template's debug key, so the runner can read the preview's own PNGs with run-as. The script refuses any other signing configuration. Nothing in the regular app imports the runner or picker probe.
 
 After the last capture the mobile test client mounts the actual chat field, then the school timeline. `SchoolFeed` supplies the account and foreground clock in the app. The test passes a fixed clock, sample posts and an in-memory submit callback to `SchoolTimeline`. On each platform the controller checks a keyboard send, an editable @mention, a reply and the next screen. No test message or school identifier reaches a service.
@@ -158,7 +160,7 @@ The agenda and exam calendar share Monday-first weeks, local dates and markers. 
 
 ### Exam seat calendar
 
-Open a scheduled exam from Registry or the calendar. The month opens at your reservation or the first open time. Marked days have exam times, with the selected day's availability shown below or alongside the calendar. Use Previous date and Next date to skip to an exam day, including across months. A free place is a blank outlined card. A single blank card with “No seat limit” represents unlimited places.
+Open a scheduled exam from Registry or the calendar. The month opens at your reservation or the first open time. Its time and seats appear immediately. Choosing a different day fades in the new details unless Reduce Motion is on. Marked days have exam times, with the selected day's availability shown below or alongside the calendar. Use Previous date and Next date to skip to an exam day, including across months. A free place is a blank outlined card. A single blank card with “No seat limit” represents unlimited places.
 
 Choose a time and confirm to reserve or move your own seat. Changing the displayed day clears the unconfirmed choice. Students see their own place and anonymous occupied cards. Teachers see the names they are allowed to manage and expand a time to change capacity or move an individual. Rules and group operations remain under Manage bookings.
 

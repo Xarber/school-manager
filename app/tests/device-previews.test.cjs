@@ -62,6 +62,34 @@ test("test-only flags on the disposable manifest are never silently overwritten"
     assert.throws(() => previewBuild(template.replaceAll("signingConfigs.debug", "signingConfigs.other")));
 });
 
+test("a visible calendar cannot mask a faded or missing reserved seat in a booking preview", () => {
+    const { PNG } = require("pngjs");
+    const { verify, imageName } = require("../scripts/ci/screenshots");
+    const { captures } = require("../assets/images/screenshots.json");
+    for (const device of ["webMobile", "desktop"]) for (const theme of ["light", "dark"]) {
+        const file = imageName({ feature: "booking", locale: "en", theme, device });
+        const entry = captures.find(item => item.file === file);
+        const bytes = fs.readFileSync(path.join(__dirname, "../assets/images", file));
+        verify(entry, bytes);
+
+        // Blend only the detail pane towards its background, leaving the
+        // calendar, markers and the overall image contrast intact.
+        const frame = PNG.sync.read(bytes);
+        const background = theme === "light" ? 255 : 0;
+        const startX = device === "desktop" ? Math.ceil(frame.width / 2) : 0;
+        const startY = device === "webMobile" ? Math.floor(frame.height * 0.66) : 0;
+        for (const opacity of [0.15, 0]) {
+            for (let y = startY; y < frame.height; y++) for (let x = startX; x < frame.width; x++) {
+                const offset = (y * frame.width + x) * 4;
+                for (let channel = offset; channel < offset + 3; channel++) {
+                    frame.data[channel] = background + (frame.data[channel] - background) * opacity;
+                }
+            }
+            assert.throws(() => verify({ ...entry, sha256: undefined }, PNG.sync.write(frame)), /reserved seat/);
+        }
+    }
+});
+
 test("archives reject wrong revisions, devices, duplicate and incomplete sets before reporting a capture", () => {
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop", "webMobile", "webDesktop"]) {
         const files = expected(device);
