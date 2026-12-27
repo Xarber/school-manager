@@ -45,7 +45,12 @@ test("only deliberate local actions can open the school or its disposable inbox"
 // not ask for camera access, stub the decoder or print either challenge.
 async function useBadge(page, image) {
     await page.evaluate(async src => {
-        Object.defineProperty(globalThis, "BarcodeDetector", { value: undefined, configurable: true });
+        // Simulate a browser with no native detector. Defining a new property
+        // with value undefined makes it read-only on platforms without one,
+        // which prevents Expo's fallback from registering itself.
+        if (!Reflect.deleteProperty(globalThis, "BarcodeDetector") || "BarcodeDetector" in globalThis) {
+            throw new Error("Cannot test the fallback scanner in this context");
+        }
         const badge = new Image();
         badge.src = src;
         await badge.decode();
@@ -53,6 +58,7 @@ async function useBadge(page, image) {
         canvas.width = canvas.height = 480;
         const drawing = canvas.getContext("2d");
         window.cameraRequests = 0;
+        window.readerRequests = 0;
         const draw = () => {
             drawing.fillStyle = "white";
             drawing.fillRect(0, 0, canvas.width, canvas.height);
@@ -61,6 +67,7 @@ async function useBadge(page, image) {
         draw();
         navigator.mediaDevices.getUserMedia = async () => {
             window.cameraRequests++;
+            if (window.cameraRequests === 1) throw new DOMException("Test denial", "NotAllowedError");
             const stream = canvas.captureStream(10);
             const interval = setInterval(() => {
                 if (!stream.active) return clearInterval(interval);
@@ -69,9 +76,30 @@ async function useBadge(page, image) {
             }, 80);
             return stream;
         };
+
+        // Interrupt only the first decoder download, even if a service worker
+        // has cached the response. Leave the decoder itself intact.
+        const fetch = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+            const url = new URL(input instanceof Request ? input.url : input, location.href);
+            if (url.pathname.endsWith(".wasm")) {
+                window.readerRequests++;
+                if (window.cameraRequests === 2) return Promise.reject(new TypeError("Test download interrupted"));
+            }
+            return fetch(input, init);
+        };
     }, image);
-    await clickAfterReturn(page, school.scan);
     try {
+        await clickAfterReturn(page, school.scan);
+        await text(page, school.cameraFailed).waitFor();
+        assert.equal(await page.evaluate(() => window.readerRequests), 0);
+        await button(page, school.scan).click();
+        await text(page, school.readerFailed).waitFor();
+        assert.ok(await page.evaluate(() => window.readerRequests > 0));
+        assert.ok(await field(page, school.manual).isEditable());
+        assert.ok(!(await field(page, school.manual).inputValue()));
+        assert.equal(await page.locator("video").count(), 0);
+        await button(page, school.scan).click();
         await page.waitForFunction(label => !!document.querySelector('input[aria-label="' + label + '"]')?.value,
             school.manual, { timeout: 8000 });
     } catch (error) {
@@ -79,10 +107,11 @@ async function useBadge(page, image) {
         const state = await page.evaluate(() => {
             const video = document.querySelector("video");
             return { visible: document.visibilityState, requests: window.cameraRequests,
-                video: video?.readyState, width: video?.videoWidth, playing: video && !video.paused };
+                readerRequests: window.readerRequests, video: video?.readyState, width: video?.videoWidth,
+                playing: video && !video.paused };
         });
         console.warn("Badge scan stopped", { ...state, failed: await text(page, school.cameraFailed).isVisible(),
-            invalid: await text(page, school.invalidQR).isVisible() });
+            reader: await text(page, school.readerFailed).isVisible(), invalid: await text(page, school.invalidQR).isVisible() });
         throw error;
     }
 }

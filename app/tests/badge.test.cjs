@@ -21,11 +21,11 @@ test("the web shell includes the exact QR reader matched to Expo Camera", () => 
     assert.throws(() => verifyBadgeReader(files), /ambiguous/);
 });
 
-function browser(uri, detector, prepareZXingModule) {
+function browser(uri, detector, prepareZXingModule, purgeZXingModule = assert.fail) {
     const location = new URL("https://school.test/profile/schools");
     return load("utils/prepareBadgeReader.web.ts", new Map(), {
         "expo-asset": { Asset: { fromModule: value => ({ uri: value }) } },
-        "barcode-detector": { prepareZXingModule }, [path]: uri,
+        "barcode-detector/ponyfill": { prepareZXingModule, purgeZXingModule }, [path]: uri,
     }, { window: { location }, BarcodeDetector: detector }).prepareBadgeReader;
 }
 
@@ -39,13 +39,15 @@ test("only the local fallback can start, and an interrupted load remains retryab
         await assert.rejects(browser(uri, undefined, assert.fail)(), /local badge/);
     }
     let attempts = 0;
+    let purges = 0;
     const prepare = browser("/" + filename, undefined, async options => {
         assert.equal(options.overrides.locateFile(), "https://school.test/" + filename);
         assert.equal(options.fireImmediately, true);
         if (!attempts++) throw new Error("offline");
-    });
+    }, () => purges++);
     await assert.rejects(prepare(), /offline/);
     await Promise.all([prepare(), prepare()]);
     await prepare();
     assert.equal(attempts, 2);
+    assert.equal(purges, 1);
 });

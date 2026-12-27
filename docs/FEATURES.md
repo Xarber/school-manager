@@ -18,7 +18,7 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 **Profile → Schools → School feed**
 
-Verify your school email and enter or scan the office code. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Open the school’s other tabs for events, documents and forms.
+Verify your school email and enter or scan the office code. If the scanner can’t load, retry or type the code under the QR. Check the code before choosing **Join**. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Open the school’s other tabs for events, documents and forms.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-feed-webMobile-dark-en.png" />

@@ -22,3 +22,8 @@ declare module "*.gif" {
   const value: import("react-native").ImageSourcePropType;
   export default value;
 }
+
+declare module "*.wasm" {
+  const value: Parameters<typeof import("expo-asset").Asset.fromModule>[0];
+  export default value;
+}

@@ -1751,6 +1751,7 @@
         "expired": "Chiedi un nuovo codice QR. Se sono passati dieci minuti, verifica di nuovo l’email.",
         "invalidQR": "Scansiona il codice mostrato dalla segreteria.",
         "cameraFailed": "Fotocamera non disponibile. Inserisci il codice riportato sotto il QR.",
+        "readerFailed": "Impossibile caricare il lettore QR. Riprova o inserisci il codice sotto il QR.",
         "restart": "Verifica di nuovo un’email scolastica",
         "admit": "Ammetti un membro",
         "admitInfo": "Controlla il tesserino scolastico prima di mostrare il codice monouso. Scade dopo un minuto.",

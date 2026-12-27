@@ -40,18 +40,20 @@ function Scanner({ submit }: { submit: (code: string) => void }) {
 
     const scan = async () => {
         const current = ++attempt.current;
+        let failure = "cameraFailed";
         setOpening(true);
         setMessage("");
         try {
             const access = await request();
             if (current !== attempt.current) return;
             if (!access.granted) return setMessage(t("cameraFailed"));
+            failure = "readerFailed";
             await prepareBadgeReader();
             if (current !== attempt.current) return;
             active.current = true;
             setOpen(true);
         } catch {
-            if (current === attempt.current) setMessage(t("cameraFailed"));
+            if (current === attempt.current) setMessage(t(failure));
         } finally {
             if (current === attempt.current) setOpening(false);
         }

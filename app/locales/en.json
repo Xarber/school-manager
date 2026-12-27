@@ -1751,6 +1751,7 @@
         "expired": "Ask for a new QR code. If ten minutes have passed, verify your email again.",
         "invalidQR": "Scan the code shown by the school office.",
         "cameraFailed": "Camera unavailable. Enter the code printed under the QR instead.",
+        "readerFailed": "The QR reader couldn’t load. Try again or enter the code below the QR.",
         "restart": "Verify a school email again",
         "admit": "Admit a member",
         "admitInfo": "Check the person’s school ID before showing this single-use code. It expires after one minute.",
