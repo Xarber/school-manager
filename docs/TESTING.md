@@ -1005,3 +1005,5 @@ Use new standalone builds for these checks. The photo, audio and video modules a
 At `92a7f1c` the school and media suites passed 14 isolated tests, including a failed private write and a lost receipt. Neither exposed the feed before the membership was complete. Only the original challenge resumed. A new challenge, an expired badge and a second account failed. The private copy retained its revision on retry. Client type checks and focused lint passed.
 
 For UADS-SEC-105 and UADS-SEC-110 exercise both QR and fallback entry. Simulate a lost response after a successful join and check the read-only roster refresh. Confirm the office can hide its badge and a late response never reopens a hidden code. Real institutional delivery and physical-camera checks require a participating school.
+
+The wider lint pass also covered the test adapters. It found an anonymous focus hook in the agenda fixture and a library refresh that did not bind its result to a refresh version. The ten agenda and library tests passed after naming the hook and isolating each refresh. An added regression verifies that a stale file result disappears while the replacement request is pending.

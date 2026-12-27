@@ -194,9 +194,12 @@ test("a profile stays light, and each open view requests only its class dependen
 test("a retained assignment tab waits for focus before fetching a newly selected class", async t => {
     const f = school();
     let focused = true;
-    f.adapters["expo-router"].useFocusEffect = effect => React.useEffect(() => {
-        if (focused) return effect();
-    }, [effect, focused]);
+    f.adapters["expo-router"].useFocusEffect = function useFocusEffect(effect) {
+        const active = focused;
+        React.useEffect(() => {
+            if (active) return effect();
+        }, [effect, active]);
+    };
     const settings = { ...f.keys.userSettings.default, activeClassId: "a" };
     const student = { _id: managed.userid, name: "Example" };
     const user = { ...f.keys.userData.default, userInfo: student, classes: ["a", "b"], settings };

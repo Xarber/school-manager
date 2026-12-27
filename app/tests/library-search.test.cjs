@@ -127,3 +127,20 @@ test("skip offline or unjoined groups and cancel a response when the active clas
     await view.render();
     assert.equal(f.requests.length, 2);
 });
+
+test("refresh hides a stale resource snapshot until the replacement request finishes", async t => {
+    const f = await fixture(t);
+    const { view } = f;
+    f.enabled = true;
+    f.respond = () => json({ resources: [link] });
+    await view.render();
+    assert.equal(view.current.rows.at(-1).title, link.title);
+    const next = Promise.withResolvers();
+    f.respond = () => next.promise;
+    await view.act(view.current.reload);
+    assert.ok(view.current.loading);
+    assert.ok(!view.current.rows.some(row => row.title === link.title));
+    await view.act(() => next.resolve(json({ resources: [] })));
+    assert.equal(view.current.loading, false);
+    assert.equal(view.current.failed, false);
+});

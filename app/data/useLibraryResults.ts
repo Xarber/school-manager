@@ -11,6 +11,7 @@ import type { Source } from "./search";
 
 type Snapshot = {
     classid: string;
+    version: number;
     request: ReturnType<typeof useSchoolApi>;
     resourceId?: string;
     items: LibraryPage["resources"];
@@ -28,7 +29,7 @@ export function useLibraryResults(rows: Source[], enabled: boolean, resourceId?:
     const group = enabled && serverPath && account.active && account.xcenter && serverPath === account.origin
         && active && active !== localClassId
         ? rows.find(row => row.kind === "class" && row.id === active) : undefined;
-    const classid = group?.id;
+    const classid = group ? String(group.id) : undefined;
     const [snapshot, setSnapshot] = useState<Snapshot>();
     const [version, setVersion] = useState(0);
     const reload = useCallback(() => setVersion(value => value + 1), []);
@@ -37,7 +38,7 @@ export function useLibraryResults(rows: Source[], enabled: boolean, resourceId?:
         if (!classid) return;
         const controller = new AbortController();
         const { signal } = controller;
-        const scope = { classid, request, resourceId };
+        const scope = { classid, request, resourceId, version };
         const read = (cursor?: string) => request<LibraryPage>("resources/list",
             { classid, summary: true, resourceId, cursor }, signal);
 
@@ -54,7 +55,7 @@ export function useLibraryResults(rows: Source[], enabled: boolean, resourceId?:
         };
     }, [classid, request, resourceId, version]));
 
-    const current = snapshot && snapshot.classid === classid && snapshot.request === request
+    const current = snapshot && snapshot.version === version && snapshot.classid === classid && snapshot.request === request
         && snapshot.resourceId === resourceId ? snapshot : undefined;
     return {
         rows: group ? withLibrary(rows, group, current?.items) : rows,
