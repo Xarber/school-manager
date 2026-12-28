@@ -19,7 +19,9 @@ function oidc() {
 }
 
 async function serviceRecords() {
-    return (await sdk()).createServiceClient({ fetch: recordFetch }).records;
+    return (await sdk()).createServiceClient({
+        fetch: (url, options) => recordFetch(url, options, 'service'),
+    }).records;
 }
 
 async function userClient(accessToken) {

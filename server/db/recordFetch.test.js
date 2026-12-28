@@ -63,3 +63,105 @@ test('bounded retries return persistent limits to the SDK without hammering stor
     assert.equal((await send(record)).status, 429);
     assert.deepEqual(calls.map(c => c.time - start), [0, 0, 500, 1500, 3500]);
 });
+
+const root = 'https://id.xcenter.it/v1/apps/sample/data/';
+const school = 'a'.repeat(64);
+const group = 'b'.repeat(24);
+const feed = root + 'school-chat-' + school;
+const read = { method: 'GET', headers: { Authorization: 'Bearer sample' }, credentials: 'omit', redirect: 'error' };
+
+test('a concurrent class reads one copy per waiting group through the service SDK', async () => {
+    const { createServiceClient } = await import('@xcenter-id/server');
+    const { send, calls } = provider([]);
+    const { records } = createServiceClient({
+        clientId: 'sample', databaseKey: 'xid-db-' + 'a'.repeat(43),
+        fetch: (url, options) => send(url, options, 'service'),
+    });
+    const students = Array.from({ length: 32 }, (_, index) => String(index));
+    const results = await Promise.all(students.map(async id => {
+        await records.get('schools', school);
+        await records.get('school-people-' + school, id);
+        await records.list('school-chat-' + school);
+        return records.list('events-' + school);
+    }));
+    assert.equal(new Set(results).size, students.length);
+    assert.ok(results.every(item => item.revision === 1));
+    assert.equal(calls.filter(item => item.url.includes('school-people-')).length, students.length);
+    assert.equal(calls.filter(item => item.url === root + 'schools/' + school).length, 2);
+    assert.ok(calls.length < 60, calls.length + ' requests for 32 students');
+});
+
+test('share exact service pages only, preserving distinct cursors, headers and private reads', async () => {
+    const { send, calls } = provider([]);
+    const together = (url, options = read, scope = 'service') => [send(url, options, scope), send(url, options, scope)];
+    const urls = [feed, feed + '?cursor=one', feed + '?cursor=two', root + 'classes/' + group, root + 'class-chat-' + group];
+    const others = [
+        root + 'school-people-' + school + '/student', root + 'sessions/' + group, root + 'invites/' + group,
+        root + 'direct-chat-' + school, feed + '/message', feed + '?other=yes', root + 'schools', root + 'classes/' + school,
+    ];
+    const responses = await Promise.all([
+        ...urls.flatMap(url => together(url)),
+        ...others.flatMap(url => together(url)),
+        ...together(feed, read, 'user'),
+        ...together(feed, { ...read, signal: new AbortController().signal }),
+        ...together(feed, { ...read, headers: {} }),
+        ...together(feed, { ...read, headers: { ...read.headers, 'If-Match': '"1"' } }),
+        ...together(feed, { ...read, headers: { Authorization: 'Bearer other' } }),
+    ]);
+    assert.equal(new Set(responses).size, responses.length);
+    assert.equal(calls.length, urls.length + others.length * 2 + 9);
+    for (const url of others) assert.equal(calls.filter(item => item.url === url).length, 2);
+    for (const url of urls.slice(1)) assert.equal(calls.filter(item => item.url === url).length, 1);
+});
+
+test('new reads never join an earlier write boundary or a request that has already started', async () => {
+    const { send, calls } = provider([Response.json({ value: 1 }), new Response(null, { status: 204 }), Response.json({ value: 2 })]);
+    const current = async () => (await send(feed, read, 'service')).json();
+    const before = current();
+    const write = send(feed + '/message', { method: 'DELETE', headers: { 'If-Match': '"1"' } }, 'service');
+    const after = Promise.all([current(), current()]);
+    assert.deepEqual(await before, { value: 1 });
+    assert.equal((await write).status, 204);
+    assert.deepEqual(await after, [{ value: 2 }, { value: 2 }]);
+    assert.equal(calls.length, 3);
+
+    const started = Promise.withResolvers();
+    const reply = Promise.withResolvers();
+    let count = 0;
+    const load = createRecordFetch({ send: async () => {
+        if (++count > 1) return Response.json({ value: 4 });
+        started.resolve();
+        return reply.promise;
+    } });
+    const pending = load(feed, read, 'service');
+    await started.promise;
+    assert.deepEqual(await (await load(feed, read, 'service')).json(), { value: 4 });
+    reply.resolve(Response.json({ value: 3 }));
+    assert.deepEqual(await (await pending).json(), { value: 3 });
+});
+
+test('waiting readers share bounded retries, failures and independent response bodies', async () => {
+    const { send, calls } = provider([new Error('Offline'), busy('1'), Response.json({ posts: ['hello'] })]);
+    const current = async () => (await send(feed, read, 'service')).json();
+    const failed = await Promise.allSettled([current(), current()]);
+    assert.ok(failed.every(item => item.status === 'rejected' && item.reason.message === 'Offline'));
+    const [first, second] = await Promise.all([current(), current()]);
+    first.posts.pop();
+    assert.deepEqual(second, { posts: ['hello'] });
+    assert.equal(calls.length, 3);
+    assert.deepEqual(await current(), { revision: 1 });
+});
+
+test('a group rejected by the queue frees its place for a fresh read', async () => {
+    const { send, calls } = provider([]);
+    const current = () => send(feed, read, 'service');
+    const imports = Array.from({ length: 70 }, (_, i) => send(record + i));
+    const results = await Promise.allSettled([...imports, current(), current()]);
+    for (const result of results.slice(-2)) {
+        assert.equal(result.status, 'rejected');
+        assert.equal(result.reason.status, 429);
+    }
+    assert.equal(calls.filter(item => item.url === feed).length, 0);
+    assert.deepEqual(await (await current()).json(), { revision: 1 });
+    assert.equal(calls.filter(item => item.url === feed).length, 1);
+});
