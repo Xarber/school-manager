@@ -156,6 +156,41 @@ test("the browser archives contain only the selected size and require the exact 
     }
 });
 
+test("the package check identifies the smallest set of missing or outdated preview jobs", () => {
+    const { requiredPreviews } = require("../scripts/ci/screenshots");
+    const stale = new Map([["iphone", 28], ["ipad", 28], ["androidPhone", 28], ["androidTablet", 28]]);
+    const missing = [{ device: "webMobile", missing: 1 }, { device: "desktop", missing: 1 }];
+    assert.deepEqual(requiredPreviews(stale, [], false), ["android", "ios"]);
+    assert.deepEqual(requiredPreviews(stale, [], true), []);
+    assert.deepEqual(requiredPreviews(stale, missing, false), ["android", "desktop", "ios", "pwa"]);
+    assert.deepEqual(requiredPreviews(stale, missing, true), ["pwa"]);
+    stale.set("webDesktop", 1);
+    assert.deepEqual(requiredPreviews(stale, missing, true), ["pwa"]);
+    assert.deepEqual(requiredPreviews(new Map(), [], false), []);
+});
+
+test("an invalid second preview archive never changes the first device or the tracked index", t => {
+    const { importPreviews } = require("../scripts/ci/screenshots");
+    const { captures } = require("../assets/images/screenshots.json");
+    const { zipSync } = require("fflate");
+    const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sm-import-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const sample = captures.find(entry => entry.device === "androidPhone" && entry.feature === "agenda");
+    const bytes = fs.readFileSync(path.join(__dirname, "../assets/images", sample.file));
+    const entry = { ...sample, revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() };
+    const valid = path.join(dir, "first.zip");
+    const invalid = path.join(dir, "second.zip");
+    const manifest = Buffer.from(JSON.stringify({ schemaVersion: 1, captures: [entry] }));
+    fs.writeFileSync(valid, zipSync({ "screenshots.json": manifest, [entry.file]: bytes }));
+    fs.writeFileSync(invalid, zipSync({ "screenshots.json": manifest }));
+    const write = t.mock.method(fs, "writeFileSync", () => assert.fail("Unexpected write to a tracked file"));
+    assert.throws(() => importPreviews([]), /one archive/);
+    assert.throws(() => importPreviews(Array(8).fill(valid)), /one archive/);
+    assert.throws(() => importPreviews([valid, invalid]), /Incomplete archive/);
+    assert.throws(() => importPreviews([valid, valid]), /Duplicate/);
+    assert.equal(write.mock.callCount(), 0);
+});
+
 test("device jobs cannot trigger automatically, receive release secrets or publish packages", () => {
     const workflow = name => fs.readFileSync(path.resolve(__dirname, "../../.github/workflows", name), "utf8");
     const release = workflow("releases.yaml");
@@ -179,7 +214,14 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     const starts = packages.split("\n      - ").filter(step => step.includes("standalone_launch.py"));
     const inspection = packages.indexOf("native_packages.py");
     assert.ok(inspection > 0 && saved > inspection);
-    assert.match(packages, /node scripts\/ci\/screenshots.js --release/);
+    const jobs = require("yaml").parse(packages).jobs;
+    assert.equal(jobs.previews["runs-on"], "ubuntu-24.04");
+    assert.ok(jobs.previews.steps.some(step => step.with?.["fetch-depth"] === 0));
+    assert.match(jobs.previews.steps.find(step => step.id === "review").run,
+        /node scripts\/ci\/screenshots.js --release\s+echo "revision=\$GITHUB_SHA" >> "\$GITHUB_OUTPUT"/);
+    assert.equal(jobs.packages.needs, "previews");
+    assert.equal(jobs.packages.if, "needs.previews.outputs.revision == github.sha");
+    assert.ok(jobs.packages.steps.some(step => step.run?.includes('git diff --exit-code "$BUILD_COMMIT" -- assets/images data/captureIndex.ts')));
     assert.deepEqual(starts.map(step => step.match(/if: matrix.format == '(\w+)'/)?.[1]), ["apk", "simulator"]);
     for (const step of starts) assert.ok(packages.indexOf(step) > saved);
     assert.doesNotMatch(packages, /^  (?:push|workflow_dispatch|workflow_run|pull_request):|secrets:|secrets\.|eas (?:update|deploy)|gh release/m);

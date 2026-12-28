@@ -126,7 +126,7 @@ function record(batch) {
     fs.writeFileSync(index, registry());
 }
 
-function importZip(input) {
+function readZip(input) {
     if (fs.statSync(input).size > 75_000_000) throw new Error("Archive too large.");
     const names = new Set();
     let size = 0;
@@ -141,10 +141,18 @@ function importZip(input) {
     const manifest = JSON.parse(Buffer.from(archive["screenshots.json"]).toString("utf8"));
     if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.captures)) throw new Error("Unknown screenshot format.");
     if (!manifest.captures.length || names.size !== manifest.captures.length + 1) throw new Error("Incomplete archive.");
-    record(manifest.captures.map(details => {
+    return manifest.captures.map(details => {
         if (!names.has(details.file)) throw new Error("Missing image.");
         return { details, bytes: Buffer.from(archive[details.file]) };
-    }));
+    });
+}
+
+// Keep the full set in one batch. If a later device is wrong, don't
+// replace the earlier devices or rewrite the registry halfway through.
+function importPreviews(inputs) {
+    if (!inputs.length || inputs.length > data.devices.length) throw new Error("Expected one archive per device.");
+    const batch = inputs.flatMap(readZip);
+    record(batch);
 }
 
 // The tour and its device frame display already captured images. They
@@ -195,11 +203,24 @@ function current(entry, head) {
     }
 }
 
+function requiredPreviews(stale, pending, webOnly) {
+    const targets = new Set();
+    for (const device of [...stale.keys(), ...pending.map(item => item.device)]) {
+        if (device.startsWith("web")) targets.add("pwa");
+        else if (!webOnly) {
+            if (device.startsWith("android")) targets.add("android");
+            else if (device === "iphone" || device === "ipad") targets.add("ios");
+            else targets.add(device);
+        }
+    }
+    return [...targets].sort();
+}
+
 function inspect(release, webOnly = false) {
     const names = new Set();
     const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: app, encoding: "utf8" }).trim();
     let stale = 0;
-    let staleWeb = 0;
+    const staleByDevice = new Map();
     for (const item of data.captures) {
         if (names.has(item.file) || !/^tour-[\w-]+\.png$/.test(item.file)) throw new Error("Invalid capture path.");
         names.add(item.file);
@@ -207,7 +228,7 @@ function inspect(release, webOnly = false) {
         verify(item, fs.readFileSync(path.join(directory, item.file)), { historical });
         if (historical) {
             stale++;
-            if (item.device.startsWith("web")) staleWeb++;
+            staleByDevice.set(item.device, (staleByDevice.get(item.device) || 0) + 1);
         }
     }
     if (registry() !== fs.readFileSync(index, "utf8")) throw new Error("Inconsistent screenshot registry.");
@@ -219,17 +240,20 @@ function inspect(release, webOnly = false) {
         }
         if (missing) pending.push({ device, missing });
     }
-    console.log(JSON.stringify({ revision: head, version, total: names.size, stale, pending }));
-    if (release && (stale || pending.length)) throw new Error("Release screenshot review incomplete.");
-    if (webOnly && (staleWeb || pending.some(row => row.device.startsWith("web")))) {
-        throw new Error("Web screenshot review incomplete.");
+    const targets = requiredPreviews(staleByDevice, pending, webOnly && !release);
+    console.log(JSON.stringify({
+        revision: head, version, total: names.size, stale, staleByDevice: Object.fromEntries(staleByDevice), pending, targets,
+    }));
+    if ((release || webOnly) && targets.length) {
+        const scope = release ? "Release" : "Web";
+        throw new Error(scope + " screenshot review incomplete. Refresh and import previews for " + targets.join(", ") + ".");
     }
 }
 
 if (require.main === module) {
-    if (process.argv[2] === "--import") importZip(process.argv[3]);
+    if (process.argv[2] === "--import") importPreviews(process.argv.slice(3).filter(arg => !arg.startsWith("--")));
     if (process.argv[2] === "--index") record([]);
     inspect(process.argv.includes("--release"), process.argv.includes("--web"));
 }
 
-module.exports = { record, verify, imageName, inspect, current, changesCapture, registry };
+module.exports = { record, verify, imageName, inspect, current, changesCapture, registry, requiredPreviews, importPreviews };
