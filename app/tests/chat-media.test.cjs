@@ -400,3 +400,33 @@ test("the inbox looks up each matching room once and preserves the order of tied
     assert.equal(chat.clearPreviews(empty), empty);
     assert.equal(chat.updateThread(empty, "unknown", null), empty);
 });
+
+test("withdrawing an event clears only its preview, preserving drafts and later messages", () => {
+    const key = "school:one";
+    const post = { id: "shared", revision: 1, createdAt: 8, text: "Planning" };
+    const entry = { ...post, event, createdAt: 19 };
+    const draft = { draft: "Follow up", draftId: "draft", attachments: { files: [{ name: "photo" }] } };
+    const previous = new Map([[key, { ...draft, ...chat.activityFor(entry) }]]);
+    assert.equal(chat.updateThread(previous, key, { calendar: [entry] }), previous);
+    assert.equal(chat.updateThread(previous, key, { withdrawnEvent: "other" }), previous);
+
+    for (const change of [{ calendar: [] }, { withdrawnEvent: entry.id }]) {
+        const cleared = chat.updateThread(previous, key, change);
+        assert.equal(cleared.get(key).preview, undefined);
+        assert.equal(cleared.get(key).lastMessage, undefined);
+        assert.equal(cleared.get(key).attachments, draft.attachments);
+        assert.equal(cleared.get(key).draft, draft.draft);
+        const next = chat.updateThread(cleared, key, chat.activityFor(post));
+        assert.equal(next.get(key).preview.text, "Planning");
+        assert.equal(chat.updateThread(next, key, change), next);
+    }
+
+    const hidden = chat.clearPreviews(previous);
+    assert.equal(chat.updateThread(hidden, key, { calendar: [] }).get(key).lastMessage, undefined);
+    const later = chat.updateThread(previous, key, chat.activityFor({ ...post, createdAt: 22 }));
+    assert.equal(chat.updateThread(later, key, { calendar: [] }), later);
+    const receipt = chat.updateThread(previous, key, { draft: "", ...chat.activityFor(post) }, "draft");
+    assert.equal(chat.updateThread(receipt, key, { calendar: [] }).get(key).preview, undefined);
+    const replacement = chat.updateThread(previous, key, chat.activityFor({ ...post, createdAt: entry.createdAt }));
+    assert.equal(replacement.get(key).preview.text, "Planning");
+});

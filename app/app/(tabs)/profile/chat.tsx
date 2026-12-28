@@ -12,7 +12,7 @@ import ChatRoom from "@/components/ChatRoom";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import { Conversation, InboxEntry, ThreadState, clearPreviews, threadKey, updateThread } from "@/data/chat";
+import { Conversation, InboxEntry, ThreadChange, ThreadState, clearPreviews, threadKey, updateThread } from "@/data/chat";
 import { DataManager } from "@/data/datamanager";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import { ownerScope } from "@/data/outbox";
@@ -78,7 +78,7 @@ function Chats({ schoolId, classId }: Target) {
         return () => { listener.remove(); hide(); };
     }, []));
 
-    const update = useCallback((change: Partial<ThreadState> | null, receipt?: string) => {
+    const update = useCallback((change: ThreadChange, receipt?: string) => {
         if (key) setActivity(current => updateThread(current, key, change, receipt));
     }, [key]);
 

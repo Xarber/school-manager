@@ -181,3 +181,7 @@ A pickup can return `MIGRATION_PENDING` (409) when the same X-Center ID tries to
 See [the sharing boundary](SECURITY.md#conversation-attachments) and [the Android and Apple testing procedure](RELEASES.md#standalone-test-builds).
 
 The connection check reports `chatUploadsEnabled` separately from `uploadsEnabled`. The latter continues to describe the document and legacy upload setting. Neither flag authorizes a request. The client must use the current room’s limits and permissions. Each shared attachment descriptor includes a SHA-256 digest so the receiving client can verify the exact bytes before presenting or exporting them.
+
+### Event previews in chat
+
+Only a successful first-page `chat/messages` response with an explicit full calendar, or the acknowledged removal of the exact event, can drop an event preview from the inbox. An omitted calendar means “no update”. Ordinary paginated messages never retract an event. The inbox keeps the event ID separately from its excerpt in memory so clearing text on blur does not leave an uncorrectable timestamp. Backgrounding aborts the room's current read. On returning, the client checks membership before repopulating excerpts and allowing attachment downloads. Drafts are separate and do not move between rooms.

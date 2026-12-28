@@ -1827,6 +1827,32 @@ async function chooseAttachments(page, source, files) {
     await button(page, en.media.discard + " " + files.length).waitFor();
 }
 
+test("a withdrawn event leaves the inbox as well as the school feed", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { schoolId, group } = env;
+    const title = "Library open evening";
+    const { data } = await group.teacher.request("schools/event", {
+        schoolId, title, date: new Date(Date.now() + 86400000).toISOString(), location: "Library", revision: 0,
+    });
+    const page = await signIn(env, group.alice, mobile);
+    await page.goto(env.site + "/profile/chat");
+    const row = chatRow(page, "Evergreen Academy");
+    await row.click();
+    const event = page.getByRole("article").filter({ hasText: title });
+    await event.waitFor();
+    await button(page, en.chat.all).click();
+    await row.filter({ hasText: title }).waitFor();
+    await row.click();
+    await event.waitFor();
+    await group.teacher.request("schools/event", { schoolId, id: data.id, revision: data._revision, remove: true });
+    await button(page, en.commonActions.refresh).click();
+    await event.waitFor({ state: "detached" });
+    await button(page, en.chat.all).click();
+    await row.waitFor();
+    assert.doesNotMatch(await row.innerText(), /Library open evening/);
+    assert.match(await row.innerText(), /The gallery visit form/);
+});
+
 test("a school album stays ordered across a lost receipt and calendar edits", async t => {
     const env = await lab(t, directory, { sample: true });
     const { schoolId, group } = env;

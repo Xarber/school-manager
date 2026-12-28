@@ -60,7 +60,15 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
 
 export type MessagePage = { messages: ChatMessage[]; nextCursor?: string | null; sharing?: Sharing; events?: ChatMessage[] };
 type Preview = Pick<ChatMessage, "id" | "revision" | "mine" | "text" | "username" | "removed"> & { mediaKind?: string };
-export type ThreadState = { draft: string; draftId?: string; attachments?: MediaDraft; lastMessage?: number; preview?: Preview };
+export type ThreadState = {
+    draft: string;
+    draftId?: string;
+    attachments?: MediaDraft;
+    lastMessage?: number;
+    lastEvent?: string;
+    preview?: Preview;
+};
+export type ThreadChange = Partial<ThreadState> | { calendar: ChatMessage[] } | { withdrawnEvent: string } | null;
 export type InboxEntry = Conversation & { unavailable?: boolean };
 
 export function threadKey(room: InboxEntry) {
@@ -71,13 +79,13 @@ export function threadKey(room: InboxEntry) {
 // additional requests or keep a copy of the message history in the inbox.
 export function activityFor(message: ChatMessage) {
     const { createdAt, id, revision, mine, removed } = message;
-    const preview: Preview = { id, revision, mine, removed };
+    const preview: Preview = { id: messageKey(message), revision, mine, removed };
     if (!removed) {
         preview.username = message.username;
         preview.text = Array.from((message.event?.title || message.text || "").replace(/\s+/gu, " ").trim()).slice(0, 100).join("");
         if (message.media?.length) preview.mediaKind = message.media[0].mimetype.split("/")[0];
     }
-    return { lastMessage: createdAt, preview };
+    return { lastMessage: createdAt, preview, ...(message.event && { lastEvent: id }) };
 }
 
 export function clearPreviews(current: Map<string, ThreadState>) {
@@ -92,7 +100,7 @@ export function clearPreviews(current: Map<string, ThreadState>) {
 
 // A send may finish after the writer left the room and started a new
 // draft. Clear only the draft with the matching idempotency key.
-export function updateThread(current: Map<string, ThreadState>, key: string, change: Partial<ThreadState> | null, receipt?: string) {
+export function updateThread(current: Map<string, ThreadState>, key: string, change: ThreadChange, receipt?: string) {
     const previous = current.get(key);
     if (receipt && receipt !== previous?.draftId) return current;
     if (!change) {
@@ -101,6 +109,20 @@ export function updateThread(current: Map<string, ThreadState>, key: string, cha
         next.delete(key);
         return next;
     }
+    // Events disappear from the calendar without a message tombstone.
+    // Only a full calendar or a confirmed deletion can move the clock
+    // backwards. A page of older messages is never evidence of deletion.
+    if ("calendar" in change || "withdrawnEvent" in change) {
+        const id = previous?.lastEvent;
+        if (!id) return current;
+        if ("calendar" in change ? change.calendar.some(event => event.id === id) : change.withdrawnEvent !== id) {
+            return current;
+        }
+        const next = new Map(current);
+        next.set(key, { ...previous, lastMessage: undefined, preview: undefined, lastEvent: undefined });
+        return next;
+    }
+
     const latest = previous?.lastMessage ?? 0;
     const incoming = change.preview;
     const old = previous?.preview;
@@ -111,6 +133,9 @@ export function updateThread(current: Map<string, ThreadState>, key: string, cha
     if (ignore) {
         updated.lastMessage = latest;
         updated.preview = old;
+        updated.lastEvent = previous?.lastEvent;
+    } else if (change.lastMessage !== undefined) {
+        updated.lastEvent = change.lastEvent;
     }
     const next = new Map(current);
     next.set(key, updated);
