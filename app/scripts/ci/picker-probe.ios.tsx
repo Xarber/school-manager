@@ -15,21 +15,21 @@ async function checkIcon(progress: File) {
     // Load on the foreground transition, just like LauncherIcons. Progress
     // stays separate from the result so an interrupted request cannot pass.
     try {
-        progress.write("loading module");
+        progress.writeSync("loading module");
         const icons = await import("expo-alternate-app-icons");
-        progress.write("reading default");
+        progress.writeSync("reading default");
         const current = icons.getAppIconName();
         if (!selected || !icons.supportsAlternateIcons || (current != null && current !== "IconDefault")) {
-            report.write("Unavailable or unexpected initial icon");
+            report.writeSync("Unavailable or unexpected initial icon");
             return;
         }
 
-        progress.write("waiting for UIKit");
+        progress.writeSync("waiting for UIKit");
         await selectAppleIcon(icons, selected);
-        progress.write("checking result");
-        report.write(icons.getAppIconName() === selected ? selected : "Unexpected icon");
+        progress.writeSync("checking result");
+        report.writeSync(icons.getAppIconName() === selected ? selected : "Unexpected icon");
     } catch {
-        report.write("Icon change failed");
+        report.writeSync("Icon change failed");
     }
 }
 
@@ -43,7 +43,7 @@ export default function LauncherProbe() {
         const start = () => {
             if (started.current) return;
             if (AppState.currentState !== "active") {
-                progress.write("awaiting foreground");
+                progress.writeSync("awaiting foreground");
                 return;
             }
             started.current = true;

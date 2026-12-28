@@ -18,12 +18,23 @@ from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, req
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
-from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, choose_simulator, coordinates,
+from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, check_media, choose_simulator, coordinates,
                              create_emulator, failed_preview, installed_app, launch_preview, screen,
                              validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
+    def test_attachment_check_matches_the_last_capture_and_rejects_bad_receipts(self):
+        with TemporaryDirectory() as output:
+            path = Path(output) / "tour.png"
+            path.write_bytes(b"sample")
+            receipt = {"source": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "jpegBytes": 30}
+            report = {"captures": [{"file": path.name}], "media": receipt}
+            check_media(report, path.parent)
+            for change in ({"source": "../outside"}, {"sha256": "0" * 64}, {"jpegBytes": 0}, {"jpegBytes": True}):
+                with self.assertRaisesRegex(ValueError, "media round trip"):
+                    check_media({**report, "media": {**receipt, **change}}, path.parent)
+
     @patch("android_pwa.time.sleep")
     def test_only_a_stalled_browser_can_restart_before_installation(self, sleep):
         shell = Mock()

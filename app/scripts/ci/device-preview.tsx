@@ -28,17 +28,20 @@ const desktop = globalThis as typeof globalThis & {
 };
 const target = Constants.expoConfig?.extra?.captureTarget;
 
-function save(result: Capture, entries: CaptureDetails[]) {
-    new File(Paths.document, result.details.file).write(imageBytes(result.image));
+async function save(result: Capture, entries: CaptureDetails[]) {
+    const bytes = imageBytes(result.image);
+    await new File(Paths.document, result.details.file).write(bytes);
     entries.push(result.details);
     if (entries.length === batch.length) {
-        new File(Paths.document, "screenshots.json").write(JSON.stringify({ schemaVersion: 1, captures: entries }));
+        const { checkMedia } = await import("./media-probe");
+        const media = await checkMedia(result.details, bytes.slice().buffer);
+        await new File(Paths.document, "screenshots.json").write(JSON.stringify({ schemaVersion: 1, captures: entries, media }));
     }
 }
 
 function renderError(reason: string) {
     if (isDesktop) desktop.sampleFailure = reason;
-    else if (Platform.OS !== "web") new File(Paths.document, "capture-error.txt").write(reason);
+    else if (Platform.OS !== "web") new File(Paths.document, "capture-error.txt").writeSync(reason);
 }
 
 function DevicePreview() {
@@ -89,7 +92,7 @@ function DevicePreview() {
             } else {
                 const result = await capturePreview(view, item.feature, config, signal);
                 if (signal.aborted) return;
-                save(result, entries.current);
+                await save(result, entries.current);
             }
             if (signal.aborted) return;
             const next = batch[index + 1];

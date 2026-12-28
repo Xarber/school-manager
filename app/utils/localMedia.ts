@@ -9,18 +9,24 @@ import type { LocalMedia } from "@/data/chatMedia";
 function discard(uri: string) {
     // A provider can return the original file. Only discard a private
     // working copy in our own cache, never the source in the photo library.
-    if (!uri.startsWith(Paths.cache.uri.replace(/\/$/, "") + "/")) return;
     try {
+        const root = Paths.cache.uri.replace(/\/$/, "") + "/";
+        if (!uri.startsWith(root) || decodeURIComponent(uri).split("/").includes("..")) return;
         const file = new File(uri);
-        if (file.exists) file.delete();
+        if (file.uri.startsWith(root) && file.exists) file.delete();
     } catch {
         // The system can purge temporary files while the app is suspended.
     }
 }
 
 export function localFile(uri: string, name: string, mimetype: string): LocalMedia {
-    const file = new File(uri);
-    return { uri, name, mimetype, size: file.size || 0, dispose: () => discard(uri) };
+    try {
+        const file = new File(uri);
+        return { uri, name, mimetype, size: file.size || 0, dispose: () => discard(uri) };
+    } catch (error) {
+        discard(uri);
+        throw error;
+    }
 }
 
 export async function temporaryMedia(bytes: ArrayBuffer, name: string, mimetype: string) {
@@ -56,16 +62,41 @@ async function photo(asset: ImagePicker.ImagePickerAsset) {
         }
     } finally {
         context.release();
-        discard(asset.uri);
     }
 }
 
+// Both pickers can finish copying several files before the first photo
+// is decoded. On failure release even the copies we have not visited yet.
+async function prepare<T extends { uri: string }>(assets: T[], remaining: number,
+    convert: (asset: T) => LocalMedia | Promise<LocalMedia>) {
+    const cleanup = new Set(assets.map(asset => asset.uri));
+    const items: LocalMedia[] = [];
+    try {
+        if (assets.length > remaining) throw new RangeError();
+        for (const asset of assets) {
+            const item = await convert(asset);
+            cleanup.add(item.uri);
+            items.push(item);
+        }
+        for (const item of items) cleanup.delete(item.uri);
+        return items;
+    } finally {
+        for (const uri of cleanup) discard(uri);
+    }
+}
+
+export function prepareLibrary(assets: ImagePicker.ImagePickerAsset[], remaining: number) {
+    // Decode one photo at a time on smaller phones.
+    return prepare(assets, remaining, photo);
+}
+
 export async function pickMedia(source: "library" | "files", remaining: number): Promise<LocalMedia[]> {
+    if (remaining < 1) throw new RangeError();
     if (source === "files") {
         const selection = await DocumentPicker.getDocumentAsync({
             copyToCacheDirectory: true, multiple: remaining > 1, type: "*/*",
         });
-        return selection.canceled ? [] : selection.assets.map(item =>
+        return selection.canceled ? [] : prepare(selection.assets, remaining, item =>
             localFile(item.uri, item.name, item.mimeType ?? "application/octet-stream"));
     }
 
@@ -73,14 +104,5 @@ export async function pickMedia(source: "library" | "files", remaining: number):
         mediaTypes: ["images", "videos"], allowsMultipleSelection: remaining > 1, selectionLimit: remaining,
         orderedSelection: true, exif: false, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
-    if (selection.canceled) return [];
-    const items: LocalMedia[] = [];
-    try {
-        // Process one image at a time to keep the picker usable on smaller phones.
-        for (const asset of selection.assets) items.push(await photo(asset));
-        return items;
-    } catch (error) {
-        items.forEach(item => item.dispose());
-        throw error;
-    }
+    return selection.canceled ? [] : prepareLibrary(selection.assets, remaining);
 }

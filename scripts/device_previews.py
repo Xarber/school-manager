@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import filecmp
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -66,6 +67,18 @@ def failed_preview(device, capture):
         print("No diagnostic screen:", type(error).__name__, file=sys.stderr)
 
 
+def check_media(manifest, directory):
+    # Validate the image read back through the app's attachment adapter
+    # against the independent capture, never a path supplied in the receipt.
+    receipt = manifest.get("media") or {}
+    source = manifest["captures"][-1]["file"]
+    size = receipt.get("jpegBytes")
+    if (receipt.get("source") != source or type(size) is not int or size < 4
+            or receipt.get("sha256") != hashlib.sha256((directory / source).read_bytes()).hexdigest()):
+        raise ValueError("Missing or invalid media round trip")
+    print("Native attachment read, JPEG conversion and cache cleanup passed:", size, "bytes", flush=True)
+
+
 def collect(device, read):
     output = Path(os.environ["RUNNER_TEMP"]) / device
     output.mkdir(exist_ok=False)
@@ -86,6 +99,7 @@ def collect(device, read):
             raise ValueError(f"Unexpected image for {device}")
         with (output / name).open("xb") as file:
             file.write(read(name))
+    check_media(manifest, output)
     (output / "screenshots.json").write_text(json.dumps(manifest), encoding="utf-8")
     subprocess.run(["node", "scripts/ci/device-results.js", device], cwd=APP, check=True)
 

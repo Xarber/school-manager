@@ -112,8 +112,20 @@ test("picker removes only its private working copy and releases both image handl
     assert.match(removed.at(-1), /^file:\/\/\/cache\/sm-media-.*\.txt$/);
     await assert.rejects(api.temporaryMedia(new ArrayBuffer(0), "school.txt", "text/plain"));
     fail = true;
-    await assert.rejects(api.pickMedia("library", 2));
+    const pending = { ...movie, uri: "file:///cache/unprocessed.mov" };
+    picker.launchImageLibraryAsync = async () => ({ assets: [photo, pending, movie] });
+    await assert.rejects(api.pickMedia("library", 3), /save failed/);
+    assert.deepEqual(removed.slice(-2), [photo.uri, pending.uri]);
     assert.equal(releases, 4);
+    await assert.rejects(api.pickMedia("library", 2), { name: "RangeError" });
+    assert.equal(releases, 4);
+    assert.deepEqual(removed.slice(-2), [photo.uri, pending.uri]);
+    docs.getDocumentAsync = async () => ({ assets: [pending, { uri: "file:///Documents/memo.txt" }] });
+    await assert.rejects(api.pickMedia("files", 1), { name: "RangeError" });
+    assert.equal(removed.at(-1), pending.uri);
+    await assert.rejects(api.pickMedia("library", 0), { name: "RangeError" });
+    api.localFile("file:///cache/%2e%2e/Documents/source.pdf", "source.pdf", "application/pdf").dispose();
+    assert.ok(removed.every(uri => uri.startsWith("file:///cache/") && !uri.includes("Documents")));
     picker.launchImageLibraryAsync = docs.getDocumentAsync = async () => ({ canceled: true });
     assert.equal((await api.pickMedia("library", 2)).length, 0);
     assert.equal((await api.pickMedia("files", 1)).length, 0);
@@ -456,4 +468,44 @@ test("withdrawing an event clears only its preview, preserving drafts and later 
     assert.equal(chat.updateThread(receipt, key, { calendar: [] }).get(key).preview, undefined);
     const replacement = chat.updateThread(previous, key, chat.activityFor({ ...post, createdAt: entry.createdAt }));
     assert.equal(replacement.get(key).preview.text, "Planning");
+});
+
+test("the native sample receipt requires valid JPEG bytes and released copies", async () => {
+    const existing = new Map();
+    const captured = new Uint8Array([9, 8, 7]).buffer;
+    let encoded = new Uint8Array([255, 216, 11, 255, 217]).buffer;
+    let keep = false;
+    class File {
+        constructor(uri) { this.uri = uri; }
+        get exists() { return existing.has(this.uri); }
+        arrayBuffer() { return existing.get(this.uri); }
+    }
+    const { checkMedia } = load("scripts/ci/media-probe.ts", new Map(), {
+        "expo-file-system": { File },
+        "@/utils/files": { digestBytes: async bytes => { assert.equal(bytes, captured); return "digest"; } },
+        "@/utils/localMedia": {
+            async temporaryMedia(bytes) {
+                existing.set("source", bytes);
+                return { uri: "source", dispose: () => existing.delete("source") };
+            },
+            async prepareLibrary([asset], remaining) {
+                assert.equal(remaining, 1);
+                assert.equal(asset.height, 400);
+                existing.delete(asset.uri);
+                existing.set("converted", encoded);
+                return [{ uri: "converted", size: encoded.byteLength, dispose() {
+                    if (!keep) existing.delete("converted");
+                } }];
+            },
+        },
+    });
+    const check = () => checkMedia({ file: "agenda.png", width: 300, height: 400 }, captured);
+    assert.deepEqual({ ...await check() }, { source: "agenda.png", sha256: "digest", jpegBytes: 5 });
+    assert.equal(existing.size, 0);
+    keep = true;
+    await assert.rejects(check, /not released/);
+    keep = false;
+    encoded = new Uint8Array([255, 216, 3]).buffer;
+    await assert.rejects(check, /Invalid photo/);
+    assert.equal(existing.size, 0);
 });
