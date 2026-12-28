@@ -1812,6 +1812,7 @@
         "all": "Tutte le risorse"
     },
     "chat": {
+        "busy": "Il servizio è occupato. Riproveremo automaticamente.",
         "direct": "Messaggio privato",
         "class": "Chat di classe",
         "school": "Bacheca scolastica",

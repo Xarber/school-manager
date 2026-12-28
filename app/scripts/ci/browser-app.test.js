@@ -746,6 +746,33 @@ test("account details use the signed-in profile and only imported friends can ex
     assert.equal(await text(receiver, message).count(), 0);
 });
 
+test("a busy conversation keeps its draft during a manual retry", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.alice, mobile);
+    await page.goto(env.site + "/profile/chat");
+    await chatRow(page, "Group 4").click();
+    await text(page, en.chat.empty).waitFor();
+    const composer = field(page, en.chat.message);
+    const refresh = button(page, en.commonActions.refresh);
+    const draft = "Did the room change?";
+    await composer.fill(draft);
+
+    const messages = env.api + "/api/chat/messages";
+    for (const status of [429, 503]) {
+        await page.route(messages, route => route.fulfill({
+            status, json: { success: false, error: "Internal service detail" },
+        }), { times: 1 });
+        await refresh.click();
+        await text(page, en.chat.busy).waitFor();
+        assert.equal(await composer.inputValue(), draft);
+        assert.equal(await text(page, "Internal service detail").count(), 0);
+        await refresh.click();
+        await text(page, en.chat.busy).waitFor({ state: "hidden" });
+        assert.equal(await composer.inputValue(), draft);
+    }
+    await page.close();
+});
+
 test("the chat stays in the visible area when a mobile browser pans above its keyboard", async t => {
     const env = await lab(t, directory);
     const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });

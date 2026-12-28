@@ -6,6 +6,7 @@ import { randomUUID } from "expo-crypto";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
 import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, messageKey, readMessages, Sharing, ThreadChange, ThreadState } from "@/data/chat";
+import { chatRefresh } from "@/data/chatRefresh";
 import type { SchoolEvent } from "@/data/school";
 import { publicationBody, updateTimeline } from "@/data/chatMedia";
 import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
@@ -48,7 +49,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     const [failure, setFailure] = useState("");
     const [blocked, setBlocked] = useState(false);
     const draft = state?.draft ?? "";
-    const refresh = useRef<() => void>(() => {});
+    const reader = useRef<ReturnType<typeof chatRefresh> | null>(null);
     const generation = useRef(0);
     const latest = messages[0];
     const media = useMediaComposer(sharing, feed, busy, state?.attachments, attachments => {
@@ -63,6 +64,8 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
 
     const resetAccess = useCallback(() => {
         generation.current++;
+        reader.current?.deny();
+        setLoading(false);
         setChecked(false);
         setMessages([]);
         setCursor(undefined);
@@ -90,15 +93,10 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
     }, [back]));
 
     useFocusEffect(useCallback(() => {
-        let pending: AbortController | undefined;
-        let denied = false;
         let scan: string | undefined;
         let complete = false;
         let calendarRead = 0;
-        const read = async (explicit = false) => {
-            if (pending || denied || AppState.currentState !== "active") return;
-            pending = new AbortController();
-            const { signal } = pending;
+        const updates = chatRefresh(async (explicit, signal) => {
             const request = generation.current;
             try {
                 // A background tick costs one page, even in a long thread.
@@ -144,41 +142,30 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
             } catch (cause) {
                 if (signal.aborted || generation.current !== request) return;
                 if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
-                    denied = true;
                     resetAccess();
-                } else setFailure(messageFor(cause));
-            } finally {
-                if (!signal.aborted) {
-                    setLoading(false);
-                    pending = undefined;
+                    return;
                 }
+                const busy = cause instanceof ApiError && [429, 503].includes(cause.status);
+                setFailure(busy ? t("busy") : messageFor(cause));
+                return busy ? "busy" : "retry";
+            } finally {
+                if (!signal.aborted) setLoading(false);
             }
-        };
-        refresh.current = () => {
-            denied = false;
-            void read(true);
-        };
-        void read(true);
-        const timer = setInterval(() => void read(), 15_000);
+        });
+        reader.current = updates;
         // One subscription for the entire room. Unmount every private media
         // preview when the app is backgrounded or the route loses focus.
-        const hide = () => {
-            pending?.abort();
-            pending = undefined;
-            setChecked(false);
-            setActive(false);
+        const changeVisibility = (visible: boolean) => {
+            if (!visible) setChecked(false);
+            setActive(visible);
+            updates.setActive(visible);
         };
-        setActive(AppState.currentState === "active");
-        const listener = AppState.addEventListener("change", stage => {
-            if (stage !== "active") return hide();
-            setActive(true);
-            void read(true);
-        });
+        changeVisibility(AppState.currentState === "active");
+        const listener = AppState.addEventListener("change", stage => changeVisibility(stage === "active"));
         return () => {
-            hide();
-            refresh.current = () => {};
-            clearInterval(timer);
             listener.remove();
+            reader.current = null;
+            changeVisibility(false);
         };
     }, [api, kind, target, feed, resetAccess, update]));
 
@@ -187,7 +174,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         if (cause.code === "MEDIA_SIZE" || cause.status === 413) return i18n.t("media.size");
         if (cause.code === "UPLOADS_DISABLED") return i18n.t("media.unavailable");
         if (cause.status === 429) return i18n.t("media.wait");
-        if (cause.status === 409) { refresh.current(); return i18n.t("media.conflict"); }
+        if (cause.status === 409) { reader.current?.refresh(); return i18n.t("media.conflict"); }
         if (![401, 403, 404].includes(cause.status)) return;
         resetAccess();
         return t("unavailable");
@@ -244,7 +231,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
             <ChatViewport>
                 <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                     clear();
-                    refresh.current();
+                    reader.current?.refresh();
                 }} />
                 <View style={[styles.content, feed && styles.feed]}>
                     {!!(failure || error) && <Note alert>{failure || error}</Note>}

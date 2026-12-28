@@ -1812,6 +1812,7 @@
         "all": "All resources"
     },
     "chat": {
+        "busy": "The service is busy. We’ll try again automatically.",
         "direct": "Direct message",
         "class": "Class chat",
         "school": "School feed",

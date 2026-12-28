@@ -1161,3 +1161,9 @@ Matched artifact 18013023519 with GitHub's SHA-256, checked both manifests and r
 Replayed the exported `f277487` client against the isolated school. The subject list and the loaded edit screen both exposed deletion at 320 px. Opening an oral exam retained the **Create a lesson** heading. The web date borders measured 1.89 in light and 2.30 in dark, and the inputs inherited a serif font. The regression in `scripts/ci/browser-app.test.js` failed at the expected heading on this export.
 
 The form now shares the current activity with its parent. The header uses **Add exam** for both exam types, and Search retains its review heading. The browser fields use the same outline palette as other editable fields and the system typeface. Native pickers retain their own styling. The regression changes the activity with a title already present, opens the manual date and time controls and checks their painted contrast, focus and a short landscape viewport. TypeScript, focused lint and 310 unit cases passed. Check the browser run on the next export.
+
+### Chat under back pressure
+
+The isolated timer in `tests/chat-refresh.test.cjs` checks the interval after a slow reply, single-page catch-up, timed and manual retries, backgrounding, revocation and stale completions after disposal. The full suite passed 314 tests with 100% changed scheduler lines and branches against `058fdd7`. This measure covers instrumented logic, excluding the rendered component. TypeScript and focused lint passed.
+
+On the prior `f277487` export, an injected busy response failed the new browser assertion for a localized retry message. The next export must keep an unsent draft and recover from both 429 and 503 without displaying the response body. Test-only account and messages remain inside the isolated browser environment.
