@@ -1321,15 +1321,16 @@
         "docs/TESTING.md",
         "scripts/device_previews.py",
         "app/scripts/ci/picker-probe.android.tsx",
-        "https://github.com/Xarber/school-manager/actions/runs/51899201897"
+        "https://github.com/Xarber/school-manager/actions/runs/51899201897",
+        "https://github.com/Xarber/school-manager/actions/runs/52202227885"
       ],
       "proof": {
-        "revision": "12094b4bed23b1d2ed3248eaddba873617117aa9",
-        "measuredAt": "2026-12-26T05:11:36Z",
+        "revision": "f2774874f91228d0617b0721a391b49e9109bcf3",
+        "measuredAt": "2026-12-28T01:49:35Z",
         "platform": "Android 15 API 35 on Pixel phone and tablet emulators",
         "method": "Hosted capture build, UI Automator and activity alias readback",
-        "run": 51899201897,
-        "scope": "Both devices confirmed date and time after repeated opens, file cancellation and retry, rotation, resume and launcher selection."
+        "run": 52202227885,
+        "scope": "Phone and tablet passed repeated date and time selection, cancellation, retry, confirmation, rotation, foreground return, launcher aliases, local JPEG conversion, cleanup and silent playback checks."
       }
     },
     {
