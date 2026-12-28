@@ -191,6 +191,30 @@ test("an invalid second preview archive never changes the first device or the tr
     assert.equal(write.mock.callCount(), 0);
 });
 
+test("the alternate Apple image is opt-in and limited to hosted testing jobs", () => {
+    const read = name => require("yaml").parse(fs.readFileSync(
+        path.resolve(__dirname, "../../.github/workflows", name), "utf8"));
+    const release = read("releases.yaml");
+    const input = release.on.workflow_dispatch.inputs.apple_runner;
+    assert.deepEqual(input.options, ["macos-26", "xcode-27"]);
+    assert.equal(input.default, "macos-26");
+    for (const [caller, filename, job, condition] of [
+        ["testing_packages", "testing-packages.yml", "packages", "matrix.format == 'ipa' || matrix.format == 'simulator'"],
+        ["device_checks", "device-previews.yml", "preview", "matrix.target == 'ios' || endsWith(matrix.target, '-ios')"],
+    ]) {
+        const workflow = read(filename);
+        assert.equal(release.jobs[caller].with.xcode_27, "${{ inputs.apple_runner == 'xcode-27' }}");
+        assert.deepEqual(workflow.on.workflow_call.inputs.xcode_27, { type: "boolean", default: false });
+        const image = workflow.jobs[job]["runs-on"].replace(/\s+/g, " ");
+        assert.equal(image, "${{ (" + condition + ") && (inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}");
+    }
+    for (const [key, job] of Object.entries(release.jobs)) {
+        if (!["device_checks", "testing_packages"].includes(key)) {
+            assert.doesNotMatch(JSON.stringify(job), /inputs\.(apple_runner|xcode_27)/);
+        }
+    }
+});
+
 test("device jobs cannot trigger automatically, receive release secrets or publish packages", () => {
     const workflow = name => fs.readFileSync(path.resolve(__dirname, "../../.github/workflows", name), "utf8");
     const release = workflow("releases.yaml");

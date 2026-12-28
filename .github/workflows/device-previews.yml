@@ -7,6 +7,9 @@ on:
       target:
         type: string
         required: true
+      xcode_27:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,9 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest","guest-ios","pwa-ios","pwa-android"]' || format('["{0}"]', inputs.target)) }}
-    # Use a second supported runtime for the simulator exercise. The
-    # established release workflow still builds its packages on xcode-27.
-    runs-on: ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) && 'macos-26' || 'ubuntu-24.04' }}
+    # Keep both hosted labels fixed. A manual retry can use the regular
+    # release toolchain if GitHub cannot allocate the default Mac.
+    runs-on: >-
+      ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) &&
+      (inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false

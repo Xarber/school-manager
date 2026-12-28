@@ -16,6 +16,11 @@ on:
         type: choice
         options: ['off', all, android, ios, desktop, pwa, guest, guest-ios, pwa-ios, pwa-android, packages]
         default: 'off'
+      apple_runner:
+        description: Apple runner for testing only
+        type: choice
+        options: [macos-26, xcode-27]
+        default: macos-26
       deliver:
         description: Deliver web and OTA after validation on an established channel
         type: boolean
@@ -41,6 +46,8 @@ jobs:
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/testing' &&
       !inputs.deliver && inputs.device_checks == 'packages' && inputs.build_mode == 'local'
     uses: ./.github/workflows/testing-packages.yml
+    with:
+      xcode_27: ${{ inputs.apple_runner == 'xcode-27' }}
 
   device_checks:
     if: >-
@@ -49,6 +56,7 @@ jobs:
     uses: ./.github/workflows/device-previews.yml
     with:
       target: ${{ inputs.device_checks }}
+      xcode_27: ${{ inputs.apple_runner == 'xcode-27' }}
 
   quality:
     if: >-
