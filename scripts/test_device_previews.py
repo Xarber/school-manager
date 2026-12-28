@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
-from simulator_ui import test_passed as guest_passed
+from simulator_ui import host_architecture, test_passed as guest_passed
 from standalone_launch import android_home, retained_package
 from installation_preview import serve
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
@@ -24,6 +24,14 @@ from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, check_
 
 
 class PreviewTests(unittest.TestCase):
+    def test_simulator_binaries_follow_the_host_architecture(self):
+        for arch in ("arm64", "x86_64"):
+            with patch("simulator_ui.platform.machine", return_value=arch):
+                self.assertEqual(host_architecture(), f"ARCHS={arch}")
+        with patch("simulator_ui.platform.machine", return_value="unknown"):
+            with self.assertRaises(RuntimeError):
+                host_architecture()
+
     def test_attachment_check_matches_the_last_capture_and_rejects_bad_receipts(self):
         with TemporaryDirectory() as output:
             path = Path(output) / "tour.png"

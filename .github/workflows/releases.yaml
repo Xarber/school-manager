@@ -19,7 +19,7 @@ on:
       apple_runner:
         description: Apple runner for testing only
         type: choice
-        options: [macos-26, xcode-27]
+        options: [macos-26, xcode-27, macos-26-intel]
         default: macos-26
       deliver:
         description: Deliver web and OTA after validation on an established channel
@@ -48,6 +48,7 @@ jobs:
     uses: ./.github/workflows/testing-packages.yml
     with:
       xcode_27: ${{ inputs.apple_runner == 'xcode-27' }}
+      intel_mac: ${{ inputs.apple_runner == 'macos-26-intel' }}
 
   device_checks:
     if: >-
@@ -57,6 +58,7 @@ jobs:
     with:
       target: ${{ inputs.device_checks }}
       xcode_27: ${{ inputs.apple_runner == 'xcode-27' }}
+      intel_mac: ${{ inputs.apple_runner == 'macos-26-intel' }}
 
   quality:
     if: >-

@@ -7,6 +7,9 @@ on:
       xcode_27:
         type: boolean
         default: false
+      intel_mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,7 +57,7 @@ jobs:
         format: [apk, aab, ipa, simulator]
     runs-on: >-
       ${{ (matrix.format == 'ipa' || matrix.format == 'simulator') &&
-      (inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
+      (inputs.intel_mac && 'macos-26-intel' || inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
     timeout-minutes: 100
     defaults:
       run:
@@ -128,9 +131,16 @@ jobs:
           npx expo prebuild --platform ios
           options=(-workspace ios/SchoolManager.xcworkspace -scheme SchoolManager -configuration Release -quiet)
           if [ "$FORMAT" = simulator ]; then
+            # Always deliver the Apple silicon slice. On Intel the same
+            # bundle must launch on the test host as well.
+            architectures=arm64
+            if [[ "$(uname -m)" == x86_64 ]]; then architectures="arm64 x86_64"; fi
             xcodebuild build "${options[@]}" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS="$architectures" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=-
             app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+            for arch in $architectures; do
+              xcrun lipo -verify_arch "$arch" "$app/SchoolManager"
+            done
             codesign --verify --deep --strict "$app"
             test -s "$app/main.jsbundle"
             ditto -c -k --keepParent "$app" ".ci/artifacts/$BASE-ios-simulator.app.zip"

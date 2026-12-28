@@ -10,6 +10,9 @@ on:
       xcode_27:
         type: boolean
         default: false
+      intel_mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,11 +27,11 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(inputs.target == 'all' && '["android","ios","desktop","pwa","guest","guest-ios","pwa-ios","pwa-android"]' || format('["{0}"]', inputs.target)) }}
-    # Keep both hosted labels fixed. A manual retry can use the regular
-    # release toolchain if GitHub cannot allocate the default Mac.
+    # Keep runner labels fixed. The Intel pool is independent of the two
+    # Apple silicon images and runs the same simulator checks.
     runs-on: >-
       ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) &&
-      (inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
+      (inputs.intel_mac && 'macos-26-intel' || inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false
@@ -205,7 +208,7 @@ jobs:
           xcodebuild build -quiet \
             -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
             CODE_SIGN_IDENTITY=-
           codesign --verify --deep --strict "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
       - name: iPhone Simulator

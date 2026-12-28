@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from simulator_ui import test_passed
+from simulator_ui import host_architecture, test_passed
 from device_previews import APP, DEVICES, choose_simulator, run, validate_runner
 
 
@@ -28,7 +28,7 @@ def check(product):
             "-scheme", "SchoolManagerGuest", "-configuration", "Release", "-sdk", "iphonesimulator",
             "-destination", "platform=iOS Simulator,id=" + uid, "-parallel-testing-enabled", "NO",
             "-derivedDataPath", derived, "-only-testing:SchoolManagerGuest/GuestUITests/testReopenLocalLesson",
-            "ARCHS=arm64", "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
+            host_architecture(), "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
         ], cwd=APP, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=2200)
         lines = [line for line in job.stdout.splitlines()
                  if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test"))]
