@@ -1595,15 +1595,16 @@
       "evidence": [
         "docs/TESTING.md",
         "scripts/coverage.cjs",
-        "https://github.com/Xarber/school-manager/actions/runs/52069170193"
+        "https://github.com/Xarber/school-manager/actions/runs/52069170193",
+        "https://github.com/Xarber/school-manager/actions/runs/52211948298"
       ],
       "proof": {
-        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
-        "measuredAt": "2026-12-27T07:50:38Z",
+        "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
+        "measuredAt": "2026-12-28T02:48:45.113Z",
         "platform": "Hosted Linux, Node 24",
         "method": "Check both coverage report digests and changed code against the configured base",
-        "scope": "280 client tests, 90.68% changed lines and 85.75% changed branches. 93 API tests, 89.53% changed lines and 80% changed branches. The browser and native checks are separate.",
-        "run": 52069170193
+        "scope": "314 client tests, 91.65% changed lines and 86.30% changed branches. 121 API tests, 89.90% changed lines and 81.30% changed branches. Recomputed both reports from their file-level counts.",
+        "run": 52211948298
       }
     },
     {
@@ -1631,15 +1632,16 @@
       "applicability": "required",
       "state": "passed",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/51372824795"
+        "https://github.com/Xarber/school-manager/actions/runs/51372824795",
+        "https://github.com/Xarber/school-manager/actions/runs/52211948298"
       ],
       "proof": {
-        "revision": "ce6124b7be3469a2de513db23326783a30127e52",
-        "measuredAt": "2026-12-23T15:46:36.000Z",
+        "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
+        "measuredAt": "2026-12-28T02:47:14.221Z",
         "platform": "Ubuntu with isolated test data",
         "method": "UADS source quality workflow",
-        "scope": "Compare liveness and protected route timing with the local isolated service targets",
-        "run": 51372824795
+        "scope": "20 isolated loopback samples per route. Liveness p95 was 3.6 ms and the protected API route p95 was 6.5 ms. The virtual mixed load is recorded separately.",
+        "run": 52211948298
       }
     },
     {

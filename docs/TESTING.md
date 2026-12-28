@@ -1209,3 +1209,19 @@ The scheduler reserves an opportunity after three timeline starts and the feed c
 All 24 focused tests passed on Node 24, including cancelled lookups, pending writes, retries, session and membership isolation. The five-minute replay still recorded 600 successful reads and zero busy results for 40 students, 672 successful and 16 busy results for 64. On a slower service or more frequent lookups the client may still need to retry. No traffic from this test reaches a real account.
 
 All 121 API tests and focused lint passed locally. Coverage against `fe3d693` reported 100% of changed server logic lines and branches. The 24 focused cases include two cross-workspace tests that run separately in the app job.
+
+### Hosted client and testing API at 4ddae6a
+
+Chrome 159 on macOS ran the downloaded `667e502` export against `4ddae6a` with isolated school storage. All 11 targeted journeys passed, covering Account Overview and friend imports, priority booking, offline subject recovery, badge enrollment, retaining drafts when busy, moderation, calendar removal, albums, downloads, voice review and video. The separate registration probe used the configured issuer and the new local API without starting migration workers. Health checks, redirect validation and cancellation passed. It removed its temporary handoff. No personal sign-in was performed.
+
+A second review checked the icon fonts flagged for human inspection on the outgoing message, school timeline, moderation and two-photo screens. All 23 flagged button instances had a text label and a target at least 44 CSS pixels on each side. Compared with a second capture of the same view with the glyphs transparent, the fifth highest foreground-to-background pixel contrast in each of 52 visible glyphs was at least 5.86:1. This is a spot check of rendered strokes. Four hidden or obscured glyphs were excluded. It does not assess physical screen readers, arbitrary photo content or full WCAG conformance.
+
+On the same secure origin, the fresh Chrome profile returned `unavailable` for its language model. No model was downloaded or prompted.
+
+[Source checks for 4ddae6a](https://github.com/Xarber/school-manager/actions/runs/52211948298) passed. Downloaded artifacts 18015998222 (app) and 18016163957 (server) matched their archive digests and the exact testing revision. Against `b92291c`, recalculating the reports gave 3,559 of 3,883 changed client lines and 3,787 of 4,388 branches, 3,457 of 3,845 changed server lines and 2,549 of 3,135 branches. The 314 app tests and 121 API tests passed. Twenty samples per route on the runner measured p95 3.6 ms for health and 6.5 ms for the protected API with isolated storage. These are local results.
+
+All 21 classroom cases then passed against the same export and API. They include both legacy login routes, the same class and lesson following migration, family revocation, offline edit recovery, PDF download and worksheets, live role changes, timetable selection, seat privacy and recovery of deleted work. This brings the scoped rerun to 32 cases, with no skipped cases. Identity, mail and school records were simulated.
+
+### Intel trial and replacement Apple checks
+
+On `98c7e97` the [iPhone 17 trial](https://github.com/Xarber/school-manager/actions/runs/52204315700) confirmed a 260,546-byte JPEG, temporary file cleanup, audio and video playback with a decoded frame and alternate icon selection. The iPad booted but the job reached its 65-minute limit. [Guest work](https://github.com/Xarber/school-manager/actions/runs/52204318872) hit the 2,200-second build and test limit on iPhone, then the job limit during iPad. Neither run supplies a current gallery or package. Retain the prior data and check [the replacement gallery](https://github.com/Xarber/school-manager/actions/runs/52210945125) and [separate guest build](https://github.com/Xarber/school-manager/actions/runs/52210948146) on `fe3d693`.
