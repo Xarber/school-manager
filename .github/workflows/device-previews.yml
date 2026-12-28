@@ -35,7 +35,10 @@ jobs:
     concurrency:
       group: device-preview-${{ matrix.target }}
       cancel-in-progress: false
-    timeout-minutes: ${{ (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) && 65 || 55 }}
+    # The Intel build alone can use 40 minutes, before either first boot.
+    timeout-minutes: >-
+      ${{ inputs.intel_mac && (matrix.target == 'ios' || matrix.target == 'guest-ios') && 140 ||
+      (matrix.target == 'ios' || endsWith(matrix.target, '-ios')) && 65 || 55 }}
     defaults:
       run:
         working-directory: app
@@ -176,7 +179,6 @@ jobs:
           python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
 
       - name: Set up the regular app for Simulator UI tests
-        id: guest_ios
         if: matrix.target == 'guest-ios'
         env:
           EXPO_PUBLIC_API_URL: https://school.invalid
@@ -188,6 +190,21 @@ jobs:
           else
             GEM_HOME="$(brew --prefix cocoapods)/libexec" "$(brew --prefix ruby)/bin/ruby" ../scripts/guest_target.rb
           fi
+      - name: Compile the guest app and UI tests once
+        id: guest_ios
+        if: matrix.target == 'guest-ios'
+        env:
+          EXPO_PUBLIC_API_URL: https://school.invalid
+        run: |
+          xcodebuild build-for-testing -quiet \
+            -workspace ios/SchoolManager.xcworkspace -scheme SchoolManagerGuest \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/GuestDerivedData" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_IDENTITY=-
+          app="$RUNNER_TEMP/GuestDerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+          test -s "$app/main.jsbundle"
+          xcrun lipo -verify_arch "$(uname -m)" "$app/SchoolManager"
+          codesign --verify --deep --strict "$app"
       - name: Guest work on iPhone
         if: steps.guest_ios.outcome == 'success'
         env:

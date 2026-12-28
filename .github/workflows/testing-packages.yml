@@ -58,7 +58,9 @@ jobs:
     runs-on: >-
       ${{ (matrix.format == 'ipa' || matrix.format == 'simulator') &&
       (inputs.intel_mac && 'macos-26-intel' || inputs.xcode_27 && 'xcode-27' || 'macos-26') || 'ubuntu-24.04' }}
-    timeout-minutes: 100
+    # The fallback Intel host also compiles arm64 before testing the
+    # retained two-architecture simulator bundle on its own architecture.
+    timeout-minutes: ${{ inputs.intel_mac && matrix.format == 'simulator' && 160 || 100 }}
     defaults:
       run:
         working-directory: app

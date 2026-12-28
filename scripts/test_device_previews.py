@@ -16,6 +16,7 @@ from simulator_ui import host_architecture, test_passed as guest_passed
 from standalone_launch import android_home, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
+from ios_guest import check as guest, guest_plan
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
@@ -527,6 +528,46 @@ class PreviewTests(unittest.TestCase):
 
 
 class GuestTests(unittest.TestCase):
+    def test_guest_runner_fails_closed_on_ambiguous_or_empty_builds(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            products = root / "Build" / "Products"
+            products.mkdir(parents=True)
+            with self.assertRaisesRegex(RuntimeError, "Expected one"):
+                guest_plan(root)
+            plan = products / "SchoolManagerGuest_iphonesimulator.xctestrun"
+            plan.touch()
+            with self.assertRaisesRegex(RuntimeError, "empty"):
+                guest_plan(root)
+            plan.write_text("test")
+            self.assertEqual(guest_plan(root), plan)
+            (products / "Other.xctestrun").touch()
+            with self.assertRaisesRegex(RuntimeError, "Expected one"):
+                guest_plan(root)
+
+    def test_both_guests_use_one_prepared_app_without_rebuilding(self):
+        devices = [{"name": "iPhone 17", "isAvailable": True, "udid": "phone"},
+                   {"name": "iPad (A16)", "isAvailable": True, "udid": "tablet"}]
+        inventory = json.dumps({"devices": {"test.iOS-26": devices}}).encode()
+        plan = Path("SchoolManagerGuest_iphonesimulator.xctestrun")
+        passed = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed.\n** TEST SUCCEEDED **"
+        result = subprocess.CompletedProcess([], 0, stdout=passed)
+        env = {"EXPO_PUBLIC_API_URL": "https://school.invalid", "RUNNER_TEMP": "unused"}
+        with patch("ios_guest.validate_runner"), patch.dict("os.environ", env), patch("ios_guest.guest_plan", return_value=plan):
+            with patch("ios_guest.run", return_value=inventory) as sim, patch("ios_guest.subprocess.run", return_value=result) as invoke:
+                guest("iphone")
+                guest("ipad")
+                self.assertEqual([call.args[2] for call in sim.call_args_list], ["list", "bootstatus", "shutdown"] * 2)
+                self.assertEqual(invoke.call_count, 2)
+                for uid, call in zip(("phone", "tablet"), invoke.call_args_list):
+                    command = call.args[0]
+                    self.assertEqual(command[:4], ["xcodebuild", "test-without-building", "-xctestrun", plan])
+                    self.assertIn("platform=iOS Simulator,id=" + uid, command)
+                    self.assertIn("-only-testing:SchoolManagerGuest/GuestUITests/testReopenLocalLesson", command)
+                result.stdout = "** TEST SUCCEEDED **"
+                with self.assertRaisesRegex(RuntimeError, "did not confirm"):
+                    guest("iphone")
+
     def test_safari_starts_the_site_before_boot_and_checks_it_before_installation(self):
         steps = []
 
