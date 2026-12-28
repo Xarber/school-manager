@@ -1613,15 +1613,16 @@
         "docs/TESTING.md",
         "config/performance-budgets.json",
         "https://github.com/Xarber/school-manager/actions/runs/52056993156",
-        "https://github.com/Xarber/school-manager/actions/runs/52202215837"
+        "https://github.com/Xarber/school-manager/actions/runs/52202215837",
+        "https://github.com/Xarber/school-manager/actions/runs/52207352436"
       ],
       "proof": {
-        "revision": "f2774874f91228d0617b0721a391b49e9109bcf3",
-        "measuredAt": "2026-12-28T01:29:36Z",
+        "revision": "667e502c41020eabef3ef63adfab7f09e7cf9021",
+        "measuredAt": "2026-12-28T02:12:28Z",
         "platform": "Hosted Linux Chrome, mobile onboarding",
         "method": "Measure the browser startup on the exported website",
-        "scope": "LCP 588 ms, INP 56 ms, CLS 0.00238, gzip startup JavaScript 1,212,704 bytes. The browser measured 19 worker requests for 187 files. Isolated samples.",
-        "run": 52202215837
+        "scope": "LCP 628 ms, INP 40 ms, CLS 0.00238, gzip startup JavaScript 1,213,392 bytes. The browser measured 19 worker requests for 187 files. Isolated samples.",
+        "run": 52207352436
       }
     },
     {
