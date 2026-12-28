@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { recheckLiveWork } from "./sync";
 import { useClassData } from "./ClassContext";
@@ -15,7 +15,7 @@ import { recordIds } from "./linkedRecords";
 
 type AgendaView = "all" | "registry" | "homework" | "lessons";
 
-export function useAgenda(view: AgendaView = "all") {
+export function useAgenda(view: AgendaView = "all", now?: number) {
     const withHomework = view === "all" || view === "homework";
     const withLessons = view === "all" || view === "lessons";
     const withPersonal = view === "all";
@@ -42,13 +42,15 @@ export function useAgenda(view: AgendaView = "all") {
     const incomplete = !loading && (subjects.unloadedSubjects.length
         || (withHomework && homework.unloadedHomework.length)
         || (withLessons && (lessons.unloadedLessons.length || schedules.unloadedLessonSchedules.length)));
-    const items = assembleAgenda({
+    const tasks = withHomework ? homework.homework : undefined;
+    const lessonRows = withLessons ? lessons.lessons : undefined;
+    const entries = withPersonal ? personal.entries : undefined;
+    const completed = user.data.completedhomework;
+    const items = useMemo(() => assembleAgenda({
         classid, member, teacher, subjects: subjects.subjects,
-        homework: withHomework ? homework.homework : [],
-        lessons: withLessons ? lessons.lessons : [],
-        completed: user.data.completedhomework || [], schedules: schedules.lessonScheduleMap,
-        personal: withPersonal ? personal.entries : [],
-    });
+        homework: tasks ?? [], lessons: lessonRows ?? [], completed: completed ?? [],
+        schedules: schedules.lessonScheduleMap, personal: entries ?? [],
+    }, now), [classid, member, teacher, subjects.subjects, tasks, lessonRows, completed, schedules.lessonScheduleMap, entries, now]);
     const reload = async () => {
         setRefreshing(true);
         try {

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { router } from "expo-router";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agenda";
@@ -10,23 +11,24 @@ import { OptionLine } from "@/components/OptionList";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { useAgenda } from "@/data/useAgenda";
-import { addDays, dayKey } from "@/utils/schoolDates";
+import { calendarActivities, homeHighlights } from "@/data/agenda";
+import { addDays } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 
 const t = (key: string) => i18n.t("agenda." + key);
 
 export default function HomeScreen() {
     const theme = useTheme();
-    const agenda = useAgenda();
     const { width, fontScale } = useWindowDimensions();
     const now = useClock();
+    const agenda = useAgenda("all", now);
     const today = new Date(now);
     const tomorrow = addDays(today, 1);
-    const dates = [dayKey(today), dayKey(tomorrow)];
     const { classid, group, items } = agenda;
-    const invitations = items.filter(item => item.openSeat && item.date.getTime() > now);
-    const exams = items.filter(item => item.kind === "exam" && !item.completed && !item.openSeat && dayKey(item.date) > dates[1]);
-    const late = items.filter(item => item.kind === "homework" && !item.completed && item.date.getTime() < now);
+    const highlights = useMemo(() => homeHighlights(items, now), [items, now]);
+    const { invitations, inviteCount, exams, overdue, lateCount } = highlights;
+    const calendar = useMemo(() => calendarActivities(items), [items]);
+    const dayAgenda = { ...agenda, calendar, highlighted: [...invitations, ...overdue] };
     const wide = width / fontScale >= 820;
     const allLessons = () => router.push("/registry/lessons/all", { withAnchor: true });
 
@@ -53,30 +55,33 @@ export default function HomeScreen() {
                         <View style={[styles.column, wide && styles.half]}>
                             {!!invitations.length && (
                                 <Section title={i18n.t("booking.waitingForYou")} icon="calendar-number-outline">
-                                    {invitations.slice(0, 3).map(item => (
-                                        <OptionLine key={item.id} title={item.title} detail={item.subject}
+                                    {invitations.map(item => (
+                                        <OptionLine key={item.id} title={item.title} detail={[
+                                            item.subject, i18n.t("booking.availableDate"),
+                                            item.date.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" }),
+                                        ].filter(Boolean).join(" · ")}
                                             onPress={() => router.push({ pathname: "/registry/lessons/[id]", params: { id: item.id } }, { withAnchor: true })} />
                                     ))}
-                                    {invitations.length > 3 && (
+                                    {inviteCount > 3 && (
                                         <Action label={i18n.t("booking.oral")} icon="list-outline" onPress={() =>
                                             router.push({ pathname: "/registry/lessons/[id]", params: { id: "all", view: "scheduled" } }, { withAnchor: true })} />
                                     )}
                                 </Section>
                             )}
-                            <AgendaDay day={today} agenda={agenda} />
-                            {!!late.length && (
-                                <Section title={t("missed") + " · " + late.length} icon="alarm-outline">
-                                    {late.slice(-3).reverse().map(item => <AgendaRow key={item.id} item={item} withDay />)}
+                            <AgendaDay day={today} agenda={dayAgenda} />
+                            {!!lateCount && (
+                                <Section title={t("missed") + " · " + lateCount} icon="alarm-outline">
+                                    {overdue.map(item => <AgendaRow key={item.id} item={item} withDay />)}
                                     <Action label={t("homeworkList")} onPress={() => router.push("/registry/homework", { withAnchor: true })} />
                                 </Section>
                             )}
                             <GradeSummary />
                         </View>
                         <View style={[styles.column, wide && styles.half]}>
-                            <AgendaDay day={tomorrow} tomorrow agenda={agenda} />
+                            <AgendaDay day={tomorrow} tomorrow agenda={dayAgenda} />
                             {!!exams.length ? (
                                 <Section title={i18n.t("home.upcoming.title")} icon="school-outline">
-                                    {exams.slice(0, 3).map(item => <AgendaRow key={item.id} item={item} withDay />)}
+                                    {exams.map(item => <AgendaRow key={item.id} item={item} withDay />)}
                                     <OptionLine title={t("lessonsList")} icon="easel-outline" onPress={allLessons} />
                                 </Section>
                             ) : !agenda.loading && !agenda.incomplete && agenda.subjects.length > 0 && (

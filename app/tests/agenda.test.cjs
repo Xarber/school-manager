@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const load = require("./load.cjs");
 
 const dates = load("utils/schoolDates.ts");
-const { assembleAgenda, periodsOn, filterActivities, normalizeText } = load("data/agenda.ts", new Map(), {
+const { assembleAgenda, periodsOn, filterActivities, normalizeText, activitiesOn, registerWindow,
+    calendarActivities, homeHighlights } = load("data/agenda.ts", new Map(), {
     "@/utils/schoolDates": dates,
 });
 
@@ -89,4 +90,45 @@ test("guest completion stays in the offline task, updates observers and refuses 
     await assert.rejects(local.setLocalHomeworkDone(stores, "oflclsid-missing", "", true));
     assert.deepEqual(seen, [key]);
     assert.equal(storage.size, 2);
+});
+
+test("daily slices span the local calendar day even across clock changes", () => {
+    for (const day of [new Date(2026, 2, 29, 13), new Date(2026, 9, 25, 13), new Date(2026, 11, 31)]) {
+        const first = new Date(day).setHours(0, 0, 0, 0);
+        const end = dates.addDays(new Date(first), 1).getTime();
+        const stamps = [first - 1, first, first, first + 600000, end - 1, end, end + 1];
+        const rows = Object.freeze(stamps.map((time, id) => ({ id, date: new Date(time) })));
+        assert.equal(calendarActivities(rows), rows);
+        assert.deepEqual(Array.from(activitiesOn(rows, day), item => item.id), [1, 2, 3, 4]);
+        assert.equal(activitiesOn(rows, dates.addDays(day, 2)).length, 0);
+        assert.equal(activitiesOn(rows, dates.addDays(day, -2)).length, 0);
+        assert.deepEqual(Array.from(registerWindow(rows, day, 2), item => item.id), [1, 2]);
+        assert.deepEqual(Array.from(registerWindow(rows, day, 10), item => item.id), [1, 2, 3, 4, 5, 6, 0]);
+        assert.deepEqual(Array.from(registerWindow(rows, dates.addDays(day, 2), 3), item => item.id), [6, 5, 4]);
+        const swapped = calendarActivities([...rows].reverse());
+        assert.deepEqual(Array.from(swapped, item => item.date.getTime()), stamps);
+    }
+    assert.equal(registerWindow([], new Date(), 40).length, 0);
+});
+
+test("Home keeps counts but only highlights the nearest invitations, exams and overdue assignments", () => {
+    const now = new Date(2030, 0, 4, 9);
+    const task = (kind, id, offset, extra) => ({ id, kind, date: dates.addDays(now, offset), ...extra });
+    const rows = [
+        ...[6, 5, 4, 3, 2, 1, 0].map(n => task("homework", "task" + n, -n)),
+        task("homework", "reviewed", -1, { completed: true }),
+        task("exam", "earlier", -1, { openSeat: true }),
+        ...[0, 1, 2, 3, 4, 5].map(n => task("exam", "exam" + n, n)),
+        ...[1, 2, 3, 4].map(n => task("exam", "seat" + n, n, { openSeat: true })),
+        task("lesson", "lesson", 5),
+    ];
+    const summary = homeHighlights(calendarActivities(rows), now.getTime());
+    const ids = list => Array.from(list, item => item.id);
+    assert.deepEqual(ids(summary.invitations), ["seat1", "seat2", "seat3"]);
+    assert.equal(summary.inviteCount, 4);
+    assert.deepEqual(ids(summary.exams), ["exam2", "exam3", "exam4"]);
+    assert.deepEqual(ids(summary.overdue), ["task1", "task2", "task3"]);
+    assert.equal(summary.lateCount, 6);
+    assert.equal(summary.overdue[0], rows[5]);
+    assert.equal(homeHighlights([], now.getTime()).inviteCount, 0);
 });

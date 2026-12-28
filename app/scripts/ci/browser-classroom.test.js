@@ -786,6 +786,27 @@ test("a stale teacher draw leaves a student's recent booking intact", async t =>
     assert.deepEqual((await get()).dates.map(slot => slot.students), [[alice.member], []]);
 });
 
+test("overdue homework appears once on Home and stays in the full calendar day", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid, subjectid } = env.group;
+    const page = await signIn(env, alice, mobile);
+    const title = "Sketch a still life";
+    const [dueDate, day] = await page.evaluate(() => {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        return [date.toISOString(), date.toLocaleDateString("sv-SE")];
+    });
+    await teacher.request("classes/homework/add", { classid, subjectid, title, dueDate });
+    await page.goto(env.site + "/home");
+    const rows = page.getByRole("button").filter({ has: text(page, title) });
+    await rows.first().waitFor();
+    await page.getByText(new RegExp("^" + agenda.missed + " · ")).first().waitFor();
+    assert.equal(await rows.count(), 1);
+    await page.goto(env.site + "/calendar?day=" + day);
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 1);
+});
+
 test("the class directory, Registry and homework load only their visible lists", async t => {
     const env = await lab(t, directory);
     const page = await signIn(env, env.group.alice);

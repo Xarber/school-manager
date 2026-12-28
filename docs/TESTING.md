@@ -1080,3 +1080,9 @@ A real Chromium session using the isolated `70d2acd` export and synthetic school
 ### Feed order and rendering • 28 December 2026
 
 All 29 targeted school and media cases passed, including times either side of local midnight, only upcoming, only past, withdrawal of the last matching item and a text-only scroll with an event and message sharing an ID. The list retains the same media window until an attachment actually enters or leaves it. Unchanged rows receive stable actions, and a reply reads the last committed draft. Verify actual scroll, editing, headings, focus and download cleanup in the browser and native probes. The earlier full app run at `0a40836` passed 300 tests. Changed class logic against `8022a11` reached 100% measured lines and 91.22% branches.
+
+### Daily agenda performance • 28 December 2026
+
+The hosted `70d2acd` client in the isolated lab gave two actionable rows on Home for the same assignment due earlier today. The new browser case requires one and checks the full calendar independently. Local regression checks covered equal and midnight timestamps, 23- and 25-hour days in Europe/Rome, crossing a year, teacher periods, calendar files, and keeping the full count while limiting highlights. All 17 Rome cases passed. The six agenda cases also passed with America/New_York selected.
+
+A Node 24 comparison with `ac75acb` ran 60 alternating pairs after six warmups over 10,000 synthetic hourly tasks, lessons and exams. Comparing the same Home highlights, today and tomorrow rows before removing duplicates, and first 40 register items gave equal IDs, order and counts. Combined selection median was 19.67 → 0.29 ms and p95 was 20.00 → 0.35 ms. This isolates date selection on already assembled rows. Native rendering, data fetching and storage are separate.

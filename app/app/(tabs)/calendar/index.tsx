@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import MonthGrid from "@/components/MonthGrid";
 import { useLocalSearchParams } from "expo-router";
@@ -10,22 +10,22 @@ import { useAgenda } from "@/data/useAgenda";
 import { dayEvents } from "@/data/calendarExport";
 import CalendarExport from "@/components/CalendarExport";
 import { Disclosure } from "@/components/OptionList";
-import { calendarActivities, periodsOn } from "@/data/agenda";
+import { activitiesOn, calendarActivities, periodsOn } from "@/data/agenda";
 import { addDays, dayKey, onDay } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 
 const t = (key: string) => i18n.t("agenda." + key);
 function Month({ initial }: { initial?: string }) {
     const { width, fontScale } = useWindowDimensions();
-    const agenda = useAgenda();
     const now = useClock();
+    const agenda = useAgenda("all", now);
     const [day, select] = useState(() => {
         const requested = initial && onDay(new Date(2000, 0, 1, 12), initial);
         return requested || addDays(new Date(now), 1);
     });
     const date = dayKey(day);
-    const items = calendarActivities(agenda.items);
-    const entries = items.filter(item => dayKey(item.date) === date);
+    const items = useMemo(() => calendarActivities(agenda.items), [agenda.items]);
+    const entries = activitiesOn(items, day);
     const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
     const wide = width / fontScale >= 820;
     const [calendarId, setCalendarId] = useState(0);

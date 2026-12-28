@@ -195,3 +195,7 @@ The existing school conversation, permissions, retry keys and draft isolation al
 The normal unsigned build, Expo Go, Android, Tauri and browser versions have no Handoff setting. A provisioned standalone iOS app can opt in from Settings → Apple Handoff. The preference belongs to this device and starts off. Handoff suggests the current section on another Apple device. It does not copy an editor, account, selected date or lesson. The destination applies its own login, app lock and class selection.
 
 `components/AppleHandoff.ios.tsx` uses Expo Router 58.1.2's Head component with a generic title and Spotlight disabled. The router includes the full link in the activity. Only the exact sections in `constants/handoff.json` qualify, with no search parameters or fragments. The fixed lesson-list segment is the only permitted dynamic parameter. Individual records, chats, profiles, sign-in, editors, links to a custom server and the locked app must never advertise an activity. The toggle is hidden when the build lacks the required configuration.
+
+### Today, tomorrow and overdue work
+
+The Home cards show up to three available exam invitations and the three most recent overdue assignments. A time beside **Next option** is a suggestion until the student books it. A highlighted task has a single row on Home, even if it is due today. Open the full calendar day to see every item, including all of a teacher's scheduled exam periods. The register starts with today and future dates, then shows earlier items from newest to oldest.

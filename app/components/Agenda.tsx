@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
-import { Activity, ActivityFilter, calendarActivities, periods, periodsOn } from "@/data/agenda";
+import { Activity, activitiesOn, ActivityFilter, calendarActivities, periods, periodsOn } from "@/data/agenda";
 import { useAgenda } from "@/data/useAgenda";
 import { useUserData } from "@/data/UserDataContext";
 import { usePersonal } from "@/data/PersonalContext";
@@ -113,6 +113,8 @@ export function AgendaRow({ item, withDay, preview }: { item: Activity; withDay?
 export type DayAgenda = Pick<Agenda, "items" | "loading" | "incomplete"> & {
     subjects: Pick<Agenda["subjects"][number], "_id" | "name">[];
     group: Pick<Agenda["group"], "schedule">;
+    calendar?: Activity[];
+    highlighted?: Activity[];
 };
 
 export function PeriodList({ agenda, day, preview }: { agenda: DayAgenda; day: string; preview?: boolean }) {
@@ -136,17 +138,19 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     agenda: DayAgenda; day: Date; tomorrow?: boolean; preview?: boolean;
 }) {
     const date = dayKey(day);
-    const list = calendarActivities(agenda.items).filter(item => dayKey(item.date) === date && !item.completed);
+    const outstanding = activitiesOn(agenda.calendar ?? calendarActivities(agenda.items), day).filter(item => !item.completed);
+    const list = outstanding.filter(item => !agenda.highlighted?.includes(item));
     const periods = periodsOn(date, agenda.group.schedule, agenda.subjects);
     const title = tomorrow ? i18n.t("home.tomorrow.title") : t("today");
     const icon = tomorrow ? "calendar-outline" : "sunny-outline";
-    const empty = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
+    const compact = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
+    const empty = compact && !outstanding.length;
     const openDay = () => router.push({ pathname: "/calendar", params: { day: date } });
 
-    if (empty && !preview) {
+    if (compact && !preview) {
         return (
             <Section>
-                <OptionLine title={title + " · " + formatDay(day)} icon={icon} detail={t("clear")} onPress={openDay} />
+                <OptionLine title={title + " · " + formatDay(day)} icon={icon} detail={t(empty ? "clear" : "viewDay")} onPress={openDay} />
             </Section>
         );
     }

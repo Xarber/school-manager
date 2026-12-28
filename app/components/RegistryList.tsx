@@ -2,7 +2,7 @@ import { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import i18n from "@/constants/i18n";
-import { Activity, filterActivities } from "@/data/agenda";
+import { Activity, filterActivities, registerWindow } from "@/data/agenda";
 import { useAgenda } from "@/data/useAgenda";
 import { dayKey } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
@@ -29,8 +29,8 @@ function matches(item: Activity, mode: Mode, now: number) {
 }
 
 export default function RegistryList({ kind }: { kind: "homework" | "lessons" }) {
-    const agenda = useAgenda(kind);
     const now = useClock();
+    const agenda = useAgenda(kind, now);
     const filters = useFilters(now);
     const network = useNetworkContext();
     const { view } = useLocalSearchParams<{ view?: string }>();
@@ -45,11 +45,8 @@ export default function RegistryList({ kind }: { kind: "homework" | "lessons" })
     const items = agenda.items.filter(item => (homework ? item.kind === "homework" : ["lesson", "exam"].includes(item.kind))
         && matches(item, mode, now));
     const visible = filterActivities(items, filters.filter, new Date(now));
-    const today = dayKey(new Date(now));
-    const upcoming = visible.filter(item => dayKey(item.date) >= today);
-    const previous = visible.filter(item => dayKey(item.date) < today).reverse();
     const grouped = new Map<string, Activity[]>();
-    for (const item of [...upcoming, ...previous].slice(0, limit)) {
+    for (const item of registerWindow(visible, new Date(now), limit)) {
         const key = dayKey(item.date);
         const group = grouped.get(key) || [];
         group.push(item);

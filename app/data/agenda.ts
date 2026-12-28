@@ -86,9 +86,68 @@ export function assembleAgenda(source: Sources, now = Date.now()) {
 // The register needs one row per campaign. A teacher's calendar needs
 // every period, including a second exam in the same subject on one day.
 export function calendarActivities(items: Activity[]) {
+    // The usual student agenda is already chronological and contains a
+    // single entry per activity. Only teaching calendars need expansion.
+    if (items.every((item, index) => !item.teachingTimes?.length &&
+        (!index || items[index - 1].date.getTime() <= item.date.getTime()))) return items;
     return items.flatMap(item => item.teachingTimes?.length
         ? item.teachingTimes.map(day => ({ ...item, date: new Date(day) })) : [item])
+        .filter(item => Number.isFinite(item.date.getTime()))
         .sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+// Both assembleAgenda and calendarActivities return chronological rows.
+// Find the boundaries without formatting every date in the school year.
+function firstAt(items: Activity[], instant: number) {
+    let start = 0;
+    let end = items.length;
+    while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        if (items[middle].date.getTime() < instant) start = middle + 1;
+        else end = middle;
+    }
+    return start;
+}
+
+function midnight(day: Date, offset = 0) {
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset).getTime();
+}
+
+export function activitiesOn(items: Activity[], day: Date) {
+    return items.slice(firstAt(items, midnight(day)), firstAt(items, midnight(day, 1)));
+}
+
+// The register starts today, followed by earlier work in reverse order.
+// Only copy the requested page, even when years of earlier work match.
+export function registerWindow(items: Activity[], day: Date, limit: number) {
+    const split = firstAt(items, midnight(day));
+    const rows = items.slice(split, split + limit);
+    for (let index = split - 1; index >= 0 && rows.length < limit; index--) rows.push(items[index]);
+    return rows;
+}
+
+export function homeHighlights(items: Activity[], now: number) {
+    const afterTomorrow = midnight(new Date(now), 2);
+    const invitations: Activity[] = [];
+    const exams: Activity[] = [];
+    const overdue: Activity[] = [];
+    let lateCount = 0;
+    let inviteCount = 0;
+    for (const item of items) {
+        if (item.completed) continue;
+        const time = item.date.getTime();
+        if (item.openSeat && time > now) {
+            inviteCount++;
+            if (invitations.length < 3) invitations.push(item);
+        } else if (item.kind === "exam" && !item.openSeat && time >= afterTomorrow && exams.length < 3) {
+            exams.push(item);
+        } else if (item.kind === "homework" && time < now) {
+            lateCount++;
+            overdue.unshift(item);
+            if (overdue.length > 3) overdue.pop();
+        }
+    }
+    return { invitations, inviteCount, exams, overdue, lateCount };
 }
 
 export function periodsOn(day: string, week: WeekSchedule[], subjects: Pick<SubjectData, "_id" | "name">[]) {
@@ -121,8 +180,10 @@ export function filterActivities(items: Activity[], filter: ActivityFilter, now:
     last.setDate(last.getDate() + 6);
     const end = dayKey(last);
     const terms = normalizeText(filter.query).split(/\s+/).filter(Boolean);
+    if (!filter.subjectid && filter.period === "all" && !terms.length) return items;
     return items.filter(item => {
         if (filter.subjectid && item.subjectid !== filter.subjectid) return false;
+        if (filter.period === "all" && !terms.length) return true;
         const day = dayKey(item.date);
         if (filter.period === "today" && day !== start) return false;
         if (filter.period === "week" && (day < start || day > end)) return false;
