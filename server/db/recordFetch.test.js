@@ -165,3 +165,38 @@ test('a group rejected by the queue frees its place for a fresh read', async () 
     assert.deepEqual(await (await current()).json(), { revision: 1 });
     assert.equal(calls.filter(item => item.url === feed).length, 1);
 });
+
+test('concurrent members, teachers and suspended accounts retain their own access decisions', async () => {
+    const { schoolAccess } = require('./schoolAccess');
+    const { membership } = require('./classAccess');
+    const { createServiceClient } = await import('@xcenter-id/server');
+    let archived = false;
+    const calls = [];
+    const load = createRecordFetch({ send: async url => {
+        const path = url.slice(root.length);
+        calls.push(path);
+        if (path === 'schools/' + school) return Response.json({ data: { archived, administrators: ['teacher', 'suspended'] } });
+        if (path === 'classes/' + group) return Response.json({ data: { archived, teachers: ['teacher'], students: ['student'] } });
+        assert.ok(path.startsWith('school-people-' + school + '/'));
+        if (path.endsWith('/stranger')) return new Response(null, { status: 404 });
+        return Response.json({ data: { disabled: path.endsWith('/suspended') } });
+    } });
+    const service = createServiceClient({
+        clientId: 'sample', databaseKey: 'xid-db-' + 'a'.repeat(43),
+        fetch: (url, options) => load(url, options, 'service'),
+    });
+    const participants = ['student', 'teacher', 'suspended', 'stranger'].map(id => ({
+        user: { userinfo_id: id }, provider: { principal: { id, data: {} }, subject: id, service },
+    }));
+    const outcomes = async check => (await Promise.allSettled(participants.map(check)))
+        .map(row => row.status === 'fulfilled' ? row.value : row.reason.status);
+    const schoolRoles = () => outcomes(async req => (await schoolAccess(req, school)).staff);
+    const classRoles = () => outcomes(async req => (await membership(req, group)).teacher);
+    assert.deepEqual(await schoolRoles(), [false, true, 403, 403]);
+    assert.deepEqual(await classRoles(), [false, true, 403, 403]);
+    assert.equal(calls.length, 6);
+    archived = true;
+    assert.deepEqual(await schoolRoles(), [404, 404, 404, 404]);
+    assert.deepEqual(await classRoles(), [403, 403, 403, 403]);
+    assert.equal(calls.length, 8);
+});
