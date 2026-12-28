@@ -25,13 +25,22 @@ function prepare(type, pkg, config) {
     assert.equal(pkg.main, "expo-router/entry");
     assert.equal(config.expo.android.package, "com.xarber.schoolmanager");
     const expo = config.expo;
+    const extra = { ...expo.extra, captureTarget: type };
+    if (type === "ios" || type === "android") {
+        // One second each. Use the same byte-to-cache path as an actual
+        // attachment, without a network request or microphone permission.
+        extra.captureSamples = {
+            audio: fs.readFileSync(path.join(__dirname, "sample-voice.m4a"), "base64"),
+            video: fs.readFileSync(path.join(__dirname, "sample-video.mp4"), "base64"),
+        };
+    }
     return {
         // Guest exercises use the original Expo Router entry point.
         pkg: type === "guest" || type === "guest-ios" ? pkg : { ...pkg, main: "scripts/ci/device-preview.tsx" },
         config: { ...config, expo: {
             ...expo,
             updates: { ...expo.updates, enabled: false },
-            extra: { ...expo.extra, captureTarget: type },
+            extra,
         } },
     };
 }

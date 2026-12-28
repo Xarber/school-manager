@@ -73,10 +73,13 @@ def check_media(manifest, directory):
     receipt = manifest.get("media") or {}
     source = manifest["captures"][-1]["file"]
     size = receipt.get("jpegBytes")
+    playback = [receipt.get(field) for field in ("audioMs", "videoMs")]
     if (receipt.get("source") != source or type(size) is not int or size < 4
+            or any(type(ms) is not int or not 100 <= ms <= 1200 for ms in playback)
             or receipt.get("sha256") != hashlib.sha256((directory / source).read_bytes()).hexdigest()):
         raise ValueError("Missing or invalid media round trip")
     print("Native attachment read, JPEG conversion and cache cleanup passed:", size, "bytes", flush=True)
+    print("Audio and video playheads (ms), decoded 128x72 frame:", *playback, flush=True)
 
 
 def collect(device, read):

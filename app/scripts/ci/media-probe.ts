@@ -5,6 +5,7 @@ import { File } from "expo-file-system";
 import type { CaptureDetails } from "@/data/screenshots";
 import { digestBytes } from "@/utils/files";
 import { prepareLibrary, temporaryMedia } from "@/utils/localMedia";
+import { checkPlayback } from "./playback-probe";
 
 export async function checkMedia(details: CaptureDetails, bytes: ArrayBuffer) {
     const source = await temporaryMedia(bytes, details.file, "image/png");
@@ -23,7 +24,8 @@ export async function checkMedia(details: CaptureDetails, bytes: ArrayBuffer) {
             photo.dispose();
         }
         if (jpeg.exists) throw new Error("Photo was not released");
-        return { source: details.file, sha256, jpegBytes: photo.size };
+        const playback = await checkPlayback();
+        return { source: details.file, sha256, jpegBytes: photo.size, ...playback };
     } finally {
         source.dispose();
     }

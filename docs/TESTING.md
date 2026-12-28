@@ -1112,3 +1112,16 @@ A delayed native prepare followed by a cancel and retry started two recorder pre
 ### Priority work in two tabs • 28 December 2026
 
 [Browser job 161419079384](https://github.com/Xarber/school-manager/actions/runs/52199907486/job/161419079384) passed 68 of 69 journeys, including badge contrast, agenda deduplication, event removal and an editable assignment suggested by Search. The one failure reproduced on `70d2acd`. On Monday the Art fixture proposes Tuesday morning. Both the mounted Home tab and Registry therefore contained the lesson and homework titles. Inspection found one hidden and one visible title for each, and a single accessible button. The test now waits for each Registry route and clicks the unique matching button. The complete three-account journey passed locally against the previous export, including denial, revocation on return and cache removal. No application role or visibility rules changed. The failed run supplied no deployment.
+
+### Offline native playback
+
+Only the `android` and `ios` preview jobs stage `sample-voice.m4a` (one second of silence) and `sample-video.mp4` (one second of color bars). Both are generated, with no user recordings. The regular entry, packages and web build use neither. From `app/scripts/ci`, these commands reproduce them in an empty scratch location with FFmpeg.
+
+```sh
+ffmpeg -n -v error -nostdin -f lavfi -i 'anullsrc=r=44100:cl=mono' -t 1 -c:a aac -flags:a +bitexact -fflags +bitexact -movflags +faststart sample-voice.m4a
+ffmpeg -n -v error -nostdin -f lavfi -i 'smptebars=size=128x72:rate=12' -t 1 -c:v libx264 -pix_fmt yuv420p -profile:v baseline -bsf:v 'filter_units=remove_types=6' -fflags +bitexact -movflags +faststart sample-video.mp4
+```
+
+The [audio](https://docs.expo.dev/versions/v58.0.0/sdk/audio/) and [video](https://docs.expo.dev/versions/v58.0.0/sdk/video/) players consume the app's temporary attachment files with sound muted. Each decoder must advance at least 100 ms within the one-second clip. The video player must also return a 128 × 72 thumbnail. The check releases each native handle and verifies deletion before writing the receipt. The controller checks positions independently. They describe the playheads, **not** startup latency. A failure blocks the preview. Neither a live microphone nor a speaker or school delivery is exercised.
+
+Local fixture decoding with FFmpeg and ffprobe identified mono AAC at 44.1 kHz and 128 × 72 H.264, both 1.000 s. Type checking, 37 media and preview tests and 34 device-controller tests passed. Hardware playback needs separate confirmation.

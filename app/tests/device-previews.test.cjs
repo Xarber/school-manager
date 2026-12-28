@@ -29,15 +29,23 @@ test("only manual checks in a hosted testing checkout can replace the entry poin
         assert.equal(sample.config.expo.extra.captureTarget, target);
         assert.equal(sample.config.expo.updates.enabled, false);
         assert.equal(sample.pkg.main, "scripts/ci/device-preview.tsx");
+        const samples = sample.config.expo.extra.captureSamples;
+        if (target === "desktop") assert.equal(samples, undefined);
+        else {
+            assert.match(Buffer.from(samples.audio, "base64").toString("ascii"), /mp4a/);
+            assert.match(Buffer.from(samples.video, "base64").toString("ascii"), /avc1/);
+        }
     }
     const iosGuest = prepare("guest-ios", pkg, config);
     assert.equal(iosGuest.pkg.main, "expo-router/entry");
     assert.equal(iosGuest.config.expo.updates.enabled, false);
     assert.equal(iosGuest.config.expo.extra.captureTarget, "guest-ios");
+    assert.equal(iosGuest.config.expo.extra.captureSamples, undefined);
     const guest = prepare("guest", pkg, config);
     assert.equal(guest.pkg.main, "expo-router/entry");
     assert.equal(guest.config.expo.updates.enabled, false);
     assert.equal(guest.config.expo.extra.captureTarget, "guest");
+    assert.equal(guest.config.expo.extra.captureSamples, undefined);
     assert.deepEqual({ pkg, config }, copy);
     assert.throws(() => prepare("web", pkg, config));
     assert.throws(() => prepare("ios", { ...pkg, main: "other" }, config));

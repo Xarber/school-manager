@@ -28,10 +28,12 @@ class PreviewTests(unittest.TestCase):
         with TemporaryDirectory() as output:
             path = Path(output) / "tour.png"
             path.write_bytes(b"sample")
-            receipt = {"source": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "jpegBytes": 30}
+            receipt = {"source": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                       "jpegBytes": 30, "audioMs": 134, "videoMs": 109}
             report = {"captures": [{"file": path.name}], "media": receipt}
             check_media(report, path.parent)
-            for change in ({"source": "../outside"}, {"sha256": "0" * 64}, {"jpegBytes": 0}, {"jpegBytes": True}):
+            for change in ({"source": "../outside"}, {"sha256": "0" * 64}, {"jpegBytes": 0}, {"jpegBytes": True},
+                           {"audioMs": False}, {"videoMs": None}, {"audioMs": 99}, {"videoMs": 1201}):
                 with self.assertRaisesRegex(ValueError, "media round trip"):
                     check_media({**report, "media": {**receipt, **change}}, path.parent)
 

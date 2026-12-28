@@ -542,6 +542,7 @@ test("the native sample receipt requires valid JPEG bytes and released copies", 
         arrayBuffer() { return existing.get(this.uri); }
     }
     const { checkMedia } = load("scripts/ci/media-probe.ts", new Map(), {
+        "./playback-probe": { checkPlayback: async () => ({ audioMs: 120, videoMs: 210 }) },
         "expo-file-system": { File },
         "@/utils/files": { digestBytes: async bytes => { assert.equal(bytes, captured); return "digest"; } },
         "@/utils/localMedia": {
@@ -561,7 +562,9 @@ test("the native sample receipt requires valid JPEG bytes and released copies", 
         },
     });
     const check = () => checkMedia({ file: "agenda.png", width: 300, height: 400 }, captured);
-    assert.deepEqual({ ...await check() }, { source: "agenda.png", sha256: "digest", jpegBytes: 5 });
+    assert.deepEqual({ ...await check() }, {
+        source: "agenda.png", sha256: "digest", jpegBytes: 5, audioMs: 120, videoMs: 210,
+    });
     assert.equal(existing.size, 0);
     keep = true;
     await assert.rejects(check, /not released/);
@@ -569,4 +572,50 @@ test("the native sample receipt requires valid JPEG bytes and released copies", 
     encoded = new Uint8Array([255, 216, 3]).buffer;
     await assert.rejects(check, /Invalid photo/);
     assert.equal(existing.size, 0);
+});
+
+test("the native playback probe requires advancing media and releases failed previews", async () => {
+    let seconds = .2;
+    let width = 128;
+    const calls = [];
+    const files = new Set();
+    const audio = {
+        play() { calls.push("audio"); assert.ok(this.muted); },
+        get currentTime() { return seconds; }, duration: 1,
+        remove() { calls.push("remove"); },
+    };
+    const video = {
+        play() { calls.push("video"); assert.ok(this.muted); },
+        currentTime: .3, duration: 1,
+        async generateThumbnailsAsync(time) {
+            assert.equal(time, .25);
+            return [{ width, height: 72, release: () => calls.push("frame") }];
+        },
+        release() { calls.push("release"); },
+    };
+    const { checkPlayback } = load("scripts/ci/playback-probe.ts", new Map(), {
+        "expo-audio": { createAudioPlayer: () => audio },
+        "expo-video": { createVideoPlayer: () => video },
+        "expo-constants": { expoConfig: { extra: { captureSamples: { audio: "AA==", video: "AQ==" } } } },
+        "base64-js": require("base64-js"),
+        "expo-file-system": { File: class { constructor(uri) { this.exists = files.has(uri); } } },
+        "@/utils/localMedia": {
+            async temporaryMedia(bytes, uri) {
+                assert.equal(bytes.byteLength, 1);
+                files.add(uri);
+                return { uri, dispose: () => files.delete(uri) };
+            },
+        },
+    }, { setTimeout: resolve => resolve() });
+    assert.deepEqual({ ...await checkPlayback() }, { audioMs: 200, videoMs: 300 });
+    assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
+    assert.equal(files.size, 0);
+    width = 0;
+    await assert.rejects(checkPlayback(), /video size/);
+    assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
+    assert.equal(files.size, 0);
+    seconds = 0;
+    await assert.rejects(checkPlayback(), /did not advance/);
+    assert.deepEqual(calls, ["audio", "remove"]);
+    assert.equal(files.size, 0);
 });
