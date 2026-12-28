@@ -185,7 +185,7 @@ test("the simulator probe waits for foreground and verifies the icon UIKit retur
             Paths: { document: "test" },
             File: class {
                 constructor(directory, name) { this.name = name; }
-                write(value) { files.set(this.name, value); }
+                writeSync(value) { files.set(this.name, value); }
             },
         },
         "expo-alternate-app-icons": {
