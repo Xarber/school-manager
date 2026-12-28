@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createRecordFetch, withMessageBudget } = require('./recordFetch');
+const { percentile } = require('./metrics');
+const { apiP95Ms } = require('../../config/performance-budgets.json').backend;
 const { simulateFeed } = require('../scripts/simulate-feed');
 
 const school = 'a'.repeat(64);
@@ -31,6 +33,33 @@ test('40 simultaneous opens keep every session and membership read within the ap
         assert.ok(calls.length < 160);
         if (!spread) {
             for (let i = 16; i < calls.length; i++) assert.ok(calls[i].time - calls[i - 1].time >= 150);
+        }
+    }
+});
+
+test('looking up homework stays responsive while a class opens the feed', async t => {
+    // Both use the same provider allowance. These times cover only the
+    // individual storage calls, not the full homework screen or network.
+    for (const [interval, latency] of [[1000, 75], [2000, 300]]) {
+        const { read, homework, drain, calls } = await simulateFeed(latency);
+        const students = Promise.allSettled(Array.from({ length: 40 }, (_, i) => read(i)));
+        const lookups = Promise.all(Array.from({ length: 16_000 / interval }, (_, i) =>
+            homework(i, 1 + interval * i)));
+        await drain(50_000);
+        const completed = (await students).filter(row => row.status === 'fulfilled');
+        const p95 = percentile(await lookups, 0.95);
+        t.diagnostic('Storage delay ' + latency + ' ms. Homework p95 ' + p95 + ' ms. Feeds ' + completed.length);
+        assert.ok(p95 <= apiP95Ms);
+        assert.equal(completed.length, 40);
+        assert.ok(completed.every(row => row.value < 25_000));
+        assert.equal(calls.filter(item => item.url.includes('/school-people-')).length, 40);
+        // A 300 ms pause can replenish two starts. Check every window
+        // against the burst and refill, including the end of the run.
+        for (let i = 0; i < calls.length; i++) {
+            for (let j = i + 16; j < calls.length; j++) {
+                const refill = Math.floor((calls[j].time - calls[i].time) / 150);
+                assert.ok(j - i + 1 <= 16 + refill);
+            }
         }
     }
 });

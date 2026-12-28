@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRecordFetch } = require('./recordFetch');
+const { createRecordFetch, withMessageBudget } = require('./recordFetch');
 
 const record = 'https://id.xcenter.it/v1/apps/sample/data/classes/example';
 const busy = delay => new Response('Busy', { status: 429, headers: delay ? { 'Retry-After': delay } : {} });
@@ -34,6 +34,31 @@ test('a bulk import shares one budget across users, including concurrent reads',
     await assert.rejects(send(record, { signal }), { name: 'AbortError' });
     assert.equal((await send(record)).status, 200);
     assert.equal(calls.length, 61);
+});
+
+test('a homework read can pass timeline reads but never a waiting write', async () => {
+    const { send, calls, start } = provider([]);
+    const lookup = id => send(record + id, { method: 'GET' }, 'service');
+    const timeline = n => withMessageBudget(() => lookup(n), () => start);
+    const pending = Array.from({ length: 12 }, (_, i) => timeline(i));
+    pending.push(lookup('homework'), lookup('lessons'));
+    pending.push(send(record, { method: 'PUT' }), lookup('after'));
+    await Promise.all(pending);
+    assert.deepEqual(calls.map(call => call.url.slice(record.length)),
+        ['0', '1', '2', 'homework', '3', '4', '5', 'lessons', '6', '7', '8', '9', '10', '11', '', 'after']);
+});
+
+test('cancelling an ordinary read leaves the next lookup and the waiting timeline intact', async () => {
+    const { send, calls, start } = provider([]);
+    const pending = Array.from({ length: 8 }, (_, i) =>
+        withMessageBudget(() => send(record + i, { method: 'GET' }, 'service'), () => start));
+    const controller = new AbortController();
+    const cancelled = send(record + 'cancelled', { signal: controller.signal });
+    const lookup = send(record + 'homework');
+    controller.abort();
+    await Promise.all([...pending, assert.rejects(cancelled, { name: 'AbortError' }), lookup]);
+    assert.deepEqual(calls.map(call => call.url.slice(record.length)),
+        ['0', '1', '2', 'homework', '3', '4', '5', '6', '7']);
 });
 
 test('a refused revision write keeps the original condition and honors both Retry-After formats', async () => {

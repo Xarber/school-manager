@@ -72,7 +72,14 @@ async function simulateFeed(latency) {
         }
     }
 
-    return { schedule, cancel, now, read, drain, calls };
+    async function homework(index, delay) {
+        await wait(delay);
+        const start = time;
+        await records.get('tasks-' + index, 'today');
+        return time - start;
+    }
+
+    return { schedule, cancel, now, read, homework, drain, calls };
 }
 
 module.exports = { simulateFeed };

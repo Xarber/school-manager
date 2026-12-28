@@ -1194,3 +1194,18 @@ Start the disposable export before boot. Recheck the School Manager manifest ove
 ### Pixel retest at 667e502
 
 [Android 15 on emulated Pixel 7 and tablet](https://github.com/Xarber/school-manager/actions/runs/52207355860) passed the picker lifecycle and launcher checks again. Both read, converted and removed the synthetic photo. The phone and tablet produced 143,290 and 73,408 bytes of JPEG respectively. Audio and video playheads moved to 199/111 ms on the phone and 207/101 ms on the tablet. Both decoded the 128 × 72 check frame. Reviewed 28 English and Italian light/dark images from each device in archive 18014744355. The 56 Apple previews remain from an older revision. This exercise used the disposable native test entry and does not establish physical-device behavior.
+
+### Homework lookups during a feed refresh
+
+At `fe3d693`, opening the same school thread for 40 simulated students delayed a separate record lookup behind up to 32 identity and session requests. The mixed test uses the real SDK, a virtual clock and empty records. Each run schedules homework lookups over 16 seconds and checks storage starts in every interval. These times measure a single SDK lookup, including its queue wait. They exclude the network, rendering, and other work a full homework page can require.
+
+| Simulated provider delay | Lookup interval | Previous p95 | New p95 | Feed opens within 25 seconds |
+| --- | --- | --- | --- | --- |
+| 75 ms | 1 s | 4,474 ms | 374 ms | 32 of 40 → 40 of 40 |
+| 300 ms | 2 s | 3,699 ms | 599 ms | 32 of 40 → 40 of 40 |
+
+The scheduler reserves an opportunity after three timeline starts and the feed can wait for admission for 16.5 s within the same 23 s total. The initial prototype started the next wait before the preceding caller saw its turn. The original bulk import timing regression caught it. A separate mixed test now accounts for replenished starts after a quiet interval. It checks the full allowance in every window, including the end of each run.
+
+All 24 focused tests passed on Node 24, including cancelled lookups, pending writes, retries, session and membership isolation. The five-minute replay still recorded 600 successful reads and zero busy results for 40 students, 672 successful and 16 busy results for 64. On a slower service or more frequent lookups the client may still need to retry. No traffic from this test reaches a real account.
+
+All 121 API tests and focused lint passed locally. Coverage against `fe3d693` reported 100% of changed server logic lines and branches. The 24 focused cases include two cross-workspace tests that run separately in the app job.

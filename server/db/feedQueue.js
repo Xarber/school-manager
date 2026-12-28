@@ -4,7 +4,8 @@
 // lookups can get ahead of the memberships those same requests still need.
 const parallel = 16;
 const waitingLimit = 48;
-const waitMs = 14_000;
+// Leave 6.5 seconds of the local request budget for the last group.
+const waitMs = 16_500;
 
 function createFeedQueue({ schedule = setTimeout, cancel = clearTimeout } = {}) {
     const owners = new Map();

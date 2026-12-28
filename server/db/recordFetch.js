@@ -35,10 +35,57 @@ function retryDelay(header, attempt, now) {
     return Number.isNaN(delay) ? minimum : Math.max(minimum, delay);
 }
 
+// A classroom can put dozens of reads ahead of one homework lookup.
+// Give the oldest ordinary read a turn after three timeline starts.
+// Never cross a write or change the order within either group of reads.
+function createStartQueue(admit) {
+    const waiting = new Set();
+    let running = false;
+    let timelines = 0;
+
+    function choose() {
+        const first = waiting.values().next().value;
+        if (timelines < 3 || !first.timeline) return first;
+
+        // Two session reads per active student. Limit the search even
+        // when a slow provider holds up several unrelated imports.
+        let remaining = 2 * burst;
+        for (const entry of waiting) {
+            if (entry.method !== 'GET' || remaining-- === 0) break;
+            if (!entry.timeline) return entry;
+        }
+        return first;
+    }
+
+    async function run() {
+        running = true;
+        while (waiting.size) {
+            const entry = choose();
+            waiting.delete(entry);
+            try {
+                await admit(entry.signal, entry.deadline);
+                timelines = entry.timeline ? Math.min(3, timelines + 1) : 0;
+                entry.resolve();
+                // Let this caller start its fetch before computing the
+                // next wait. Never wait for its network response.
+                await Promise.resolve();
+            } catch (error) {
+                entry.reject(error);
+            }
+        }
+        running = false;
+    }
+
+    return options => new Promise((resolve, reject) => {
+        waiting.add({ ...options, resolve, reject });
+        if (!running) void run();
+    });
+}
+
 function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now, wait = sleep } = {}) {
     let next = -Infinity;
     let burstStarted = -Infinity;
-    let turn = Promise.resolve();
+    const start = createStartQueue(admit);
     const waiting = new Map();
 
     // Queue starts only. A slow response must not block unrelated reads.
@@ -67,10 +114,12 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
         const deadline = Math.min(queued + maxWait, until);
         const initial = opening ? Math.min(queued + 10_000, until) : deadline;
         for (let attempt = 0; ; attempt++) {
-            const start = turn.then(() => admit(signal, attempt === 0 ? initial : deadline));
-            turn = start.catch(() => {});
             try {
-                await start;
+                await start({
+                    signal, method,
+                    deadline: attempt === 0 ? initial : deadline,
+                    timeline: started !== undefined,
+                });
             } finally {
                 // Close the group before the first network call, even on a
                 // queue timeout. A newer read may already own this URL.
