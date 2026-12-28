@@ -590,6 +590,48 @@ test("appearance choices, private assignments and the corner are scoped to one a
     assert.equal((await bob.request("account/get")).data.themeGrant, null);
 });
 
+test("exam headings follow the activity and manual dates stay readable on a narrow phone", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.teacher, { width: 340, height: 650 }, {
+        isMobile: true, hasTouch: true, colorScheme: "light",
+    });
+    const heading = name => page.getByRole("heading", { name, exact: true }).waitFor();
+    const choose = async name => {
+        await button(page, /^Activity /).click();
+        await page.getByRole("radio", { name, exact: true }).click();
+    };
+    await tab(page, "Home");
+    await button(page, en.agenda.addWork).click();
+    await button(page, en.booking.scheduled).click();
+    await field(page, "Title").fill("Geometry");
+    await heading(en.agenda.addExam);
+    const date = page.locator("input[type=date]").first();
+    await fieldContrast(page, date);
+    await choose(en.booking.lesson);
+    await heading(en.modal.lesson.create.stack.title);
+    await choose(en.booking.exam);
+    await heading(en.agenda.addExam);
+    assert.equal(await field(page, "Title").inputValue(), "Geometry");
+
+    await button(page, /^Choose from the timetable /).click();
+    await page.getByRole("radio", { name: en.booking.custom, exact: true }).click();
+    const time = page.locator("input[type=time]");
+    for (const colorScheme of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme });
+        await page.waitForFunction(scheme => getComputedStyle(document.querySelector('input[type="time"]')).colorScheme === scheme,
+            colorScheme);
+        for (const input of [date, time]) {
+            assert.match(await input.evaluate(node => getComputedStyle(node).fontFamily), /system-ui/);
+            await fieldContrast(page, input);
+        }
+    }
+    await date.focus();
+    assert.ok(await date.evaluate(node => document.activeElement === node && getComputedStyle(node).outlineStyle !== "none"));
+    await page.setViewportSize({ width: 640, height: 320 });
+    await accessibility(page, "Manual exam date in landscape");
+    await page.close();
+});
+
 test("a teacher creates timetable bookings, a priority student books and a classmate cannot open the exam", async t => {
     const env = await lab(t, directory);
     const { teacher, alice, bob } = env.group;

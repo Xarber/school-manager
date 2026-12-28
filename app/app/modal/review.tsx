@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from "react";
 import { router } from "expo-router";
-import { AssignmentForm } from "@/components/AssignmentEditor";
+import { AssignmentForm, type AssignmentMode } from "@/components/AssignmentEditor";
 import PersonalEditor from "@/components/PersonalEditor";
 import { Action, Note, Page } from "@/components/SchoolControls";
 import i18n from "@/constants/i18n";
@@ -34,6 +34,7 @@ function PersonalDraft({ task, classid }: { task: TaskDraft; classid: string }) 
 
 export default function Review() {
     const { draft } = useSearchDraft();
+    const [mode, setMode] = useState<AssignmentMode>();
     const roster = useRoster();
     const allowed = draft && roster.classid === draft.classid
         && destinations(draft.task.kind, roster.teacher, roster.local).includes(draft.destination);
@@ -54,7 +55,7 @@ export default function Review() {
                     {!roster.local && <Note>{i18n.t("searchActions.recipients")}</Note>}
                     <AssignmentForm homework={draft.task.kind === "homework"} prefill={draft.task}
                         classid={draft.classid} subject={draft.task.subjectid}
-                        initial={draft.task.kind === "exam" ? "exam" : "lesson"} />
+                        mode={mode ?? (draft.task.kind === "exam" ? "exam" : "lesson")} setMode={setMode} />
                 </>
             )}
         </Page>

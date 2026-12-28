@@ -17,11 +17,12 @@ import DateField from "./DateField";
 import SubjectChoices from "./SubjectChoices";
 
 const t = (key: string) => i18n.t("booking." + key);
-type Mode = "lesson" | "exam" | "scheduled";
+export type AssignmentMode = "lesson" | "exam" | "scheduled";
 type Audience = "everyone" | "priorityOnly" | "selected";
 
-export function AssignmentForm({ homework, classid, subject, initial, prefill }: {
-    homework: boolean; classid: string; subject?: string; initial: Mode; prefill?: TaskDraft;
+export function AssignmentForm({ homework, classid, subject, mode, setMode, prefill }: {
+    homework: boolean; classid: string; subject?: string; prefill?: TaskDraft;
+    mode: AssignmentMode; setMode: (mode: AssignmentMode) => void;
 }) {
     const { teacher, local, students, name } = useRoster();
     const { data: group } = useClassData();
@@ -40,7 +41,6 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
     });
     const [manualDate, setManualDate] = useState<Date>();
     const [period, setPeriod] = useState("");
-    const [mode, setMode] = useState<Mode>(initial);
     const [recipient, setRecipient] = useState<Audience>("everyone");
     const [selected, setSelected] = useState<string[]>([]);
     const [campaign, setCampaign] = useState<Campaign | null>(() => defaultCampaign(new Date()));
@@ -99,7 +99,7 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
                         change={id => { setChosen(id); setPeriod(""); }} icon="library-outline" />
                 ) : <SubjectChoices selected={[]} choose={setChosen} classid={classid} />}
                 {!homework && (
-                    <Choice<Mode> title={t("type")} icon="school-outline" value={mode} change={setMode}
+                    <Choice<AssignmentMode> title={t("type")} icon="school-outline" value={mode} change={setMode}
                         options={(local ? ["lesson", "exam"] as const : ["lesson", "exam", "scheduled"] as const)
                             .map(value => ({ value, title: t(value) }))} />
                 )}
@@ -155,12 +155,17 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
 export default function AssignmentEditor({ homework = false }: { homework?: boolean }) {
     const { classid, subjectid, mode } = useLocalSearchParams<{ classid: string; subjectid?: string; mode?: string }>();
     const roster = useRoster();
-    const initial = !homework && (mode === "exam" || mode === "scheduled" && roster.teacher) ? mode : "lesson";
+    const [selected, setSelected] = useState<AssignmentMode>();
+    const choice = selected ?? mode;
+    const activity = !homework && (choice === "exam" || choice === "scheduled" && roster.teacher) ? choice : "lesson";
+    const title = homework ? "modal.homework.create.stack.title"
+        : activity === "lesson" ? "modal.lesson.create.stack.title" : "agenda.addExam";
     return (
-        <Page title={i18n.t(homework ? "modal.homework.create.stack.title" : "modal.lesson.create.stack.title")}>
+        <Page title={i18n.t(title)}>
             {roster.loading && !roster.classid ? <Note>{i18n.t("commonActions.loading")}</Note>
                 : classid && classid === roster.classid && (roster.teacher || roster.local)
-                    ? <AssignmentForm key={classid} homework={homework} classid={classid} subject={subjectid} initial={initial} />
+                    ? <AssignmentForm key={classid} homework={homework} classid={classid} subject={subjectid}
+                        mode={activity} setMode={setSelected} />
                     : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>
     );

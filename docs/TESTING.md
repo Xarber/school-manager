@@ -1155,3 +1155,9 @@ Extending every wait made sustained overload worse. Limit the adjustment to the 
 [Run 52202227885](https://github.com/Xarber/school-manager/actions/runs/52202227885) exercised the phone and tablet on `f277487`. Both emulators passed picker cancellation, retry, date and time confirmation, rotation, resume and launcher selection. The generated images were converted to JPEG (143,290 and 73,408 bytes), then their temporary files were removed. The audio and video playback clocks advanced by 130/114 ms on phone and 135/105 ms on tablet. Each decoded a 128 × 72 video frame. These were local synthetic inputs. They do not measure audible output, microphone capture or camera access.
 
 Matched artifact 18013023519 with GitHub's SHA-256, checked both manifests and reviewed 56 images in English and Italian, light and dark. Imported the results. Only the two Apple sets were stale at that point.
+
+### Assignment editor at 340 × 650
+
+Replayed the exported `f277487` client against the isolated school. The subject list and the loaded edit screen both exposed deletion at 320 px. Opening an oral exam retained the **Create a lesson** heading. The web date borders measured 1.89 in light and 2.30 in dark, and the inputs inherited a serif font. The regression in `scripts/ci/browser-app.test.js` failed at the expected heading on this export.
+
+The form now shares the current activity with its parent. The header uses **Add exam** for both exam types, and Search retains its review heading. The browser fields use the same outline palette as other editable fields and the system typeface. Native pickers retain their own styling. The regression changes the activity with a title already present, opens the manual date and time controls and checks their painted contrast, focus and a short landscape viewport. TypeScript, focused lint and 310 unit cases passed. Check the browser run on the next export.

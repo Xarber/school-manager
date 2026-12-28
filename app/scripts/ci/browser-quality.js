@@ -18,11 +18,13 @@ async function layout(page, name) {
 
 // Check the painted edge on both sides. A translucent border can pass
 // against the input fill and disappear against the card it sits on.
-// Only inspect an empty field in the isolated lab, before any code arrives.
+// Use empty text fields or the lab's own date and time values. Never
+// capture a populated credential field, even in this isolated browser.
 async function fieldContrast(page, field) {
     const { PNG } = require("pngjs");
     const { contrast } = require("../../tests/load.cjs")("constants/appearance.ts");
-    assert.ok(!(await field.inputValue()), "Check the empty field before entry");
+    assert.ok(await field.evaluate(node => !node.value || node.type === "date" || node.type === "time"),
+        "Check the empty field before entry");
     await field.scrollIntoViewIfNeeded();
     const bounds = await field.boundingBox();
     assert.ok(bounds && bounds.x >= 4 && bounds.height >= 44);

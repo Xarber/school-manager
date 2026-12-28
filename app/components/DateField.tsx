@@ -51,8 +51,9 @@ export default function DateField({ value, onChange, label, mode = "datetime" }:
             return (
                 <input type={part} aria-label={description} value={text}
                     style={{ colorScheme: theme.type, minHeight: 48, minWidth: 120, maxWidth: "100%",
-                        padding: "0 10px", font: "inherit", fontSize: 16, color: theme.text,
-                        borderRadius: 10, border: "1px solid " + theme.disabled, backgroundColor: theme.background }}
+                        padding: "0 10px", fontFamily: "system-ui, sans-serif", fontSize: 16,
+                        fontVariantNumeric: "tabular-nums", color: theme.text, backgroundColor: theme.background,
+                        borderRadius: 10, border: "1px solid " + theme.fieldBorder, outlineColor: theme.link }}
                     onChange={event => change(part, event.currentTarget.value)} />
             );
         }
