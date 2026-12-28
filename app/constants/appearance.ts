@@ -5,7 +5,7 @@ export type ThemeGrant = { name: "rainbow" } | { name: "redgradient"; id: string
 const schemes = [...publicThemes.slice(1), "exams", "rainbow", "redgradient"];
 export type Preference = Scheme | "system";
 export type AppearanceOptions = { theme?: Preference; accent?: string; tintBackground?: boolean };
-export type Palette = Theme & { link: string; scheme?: Scheme };
+export type Palette = Theme & { link: string; fieldBorder: string; scheme?: Scheme };
 
 // The private preference is independent of the service assignment. Old
 // versions offered restricted themes as ordinary radio buttons.
@@ -123,5 +123,8 @@ export function palette(base: Theme, options: AppearanceOptions): Palette {
         start: { x: 0, y: 0 }, end: { x: 1, y: 1 },
     } : base.appThemeGradient;
 
-    return { ...base, primary, link, appThemeGradient: gradient };
+    // Field boundaries need to read against both the input and the card.
+    // The disabled tint is intentionally much softer than this stroke.
+    const fieldBorder = dark ? "#9aa8bc" : "#687284";
+    return { ...base, primary, link, fieldBorder, appThemeGradient: gradient };
 }

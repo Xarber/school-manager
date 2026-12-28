@@ -39,7 +39,7 @@ function AdmissionProgress({ stage }: { stage: Stage }) {
     );
 }
 
-function Scanner({ submit }: { submit: (code: string) => void }) {
+function Scanner({ submit, primary }: { submit: (code: string) => void; primary: boolean }) {
     const [, request] = useCameraPermissions();
     const [open, setOpen] = useState(false);
     const [message, setMessage] = useState("");
@@ -104,7 +104,7 @@ function Scanner({ submit }: { submit: (code: string) => void }) {
                         }} />
                     <Action label={i18n.t("commonActions.cancel")} onPress={close} />
                 </>
-            ) : <Action label={t("scan")} icon="scan-outline" busy={opening} onPress={scan} />}
+            ) : <Action label={t("scan")} icon="scan-outline" primary={primary} busy={opening} onPress={scan} />}
             {!!message && <Note alert>{message}</Note>}
         </View>
     );
@@ -115,9 +115,17 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
     const [email, setEmail] = useState("");
     const [otp, setOtp] = useState("");
     const [code, setCode] = useState("");
+    const [reviewCode, setReviewCode] = useState(false);
     const [step, setStep] = useState<Stage>("address");
     const schoolId = school.id;
     const address = email.trim().toLowerCase();
+    const validAddress = schoolAddress(address, school.domain);
+    const ready = validSchoolCode(code.trim());
+    const editCode = (value: string) => {
+        clear();
+        setReviewCode(false);
+        setCode(value);
+    };
 
     const send = () => run(async () => {
         await request("schools/email", { schoolId, email: address });
@@ -151,17 +159,19 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
             {step === "address" ? (
                 <Animated.View entering={appear} style={styles.form}>
                     <Note>{i18n.t("school.explain", { domain: school.domain })}</Note>
-                    <Field label={t("address")} value={email} onChangeText={setEmail} editable={!busy} maxLength={254}
+                    <Field label={t("address")} value={email} onChangeText={value => { clear(); setEmail(value); }}
+                        editable={!busy} maxLength={254} returnKeyType="send" onSubmitEditing={() => { if (validAddress) void send(); }}
                         keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
                     <Action label={t("send")} icon="mail-outline" primary busy={busy} onPress={send}
-                        disabled={!schoolAddress(address, school.domain)} />
+                        disabled={!validAddress} />
                 </Animated.View>
             ) : (
                 <>
                     <Note strong>{address}</Note>
                     {step === "email" ? (
                         <Animated.View key="email" entering={appear} style={styles.form}>
-                            <Field label={t("otp")} value={otp} onChangeText={value => setOtp(value.replace(/\D/g, ""))}
+                            <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setOtp(value.replace(/\D/g, "")); }}
+                                returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
                                 keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
                             <Action label={t("check")} icon="checkmark-circle-outline" primary onPress={verify}
                                 busy={busy} disabled={otp.length !== 6} />
@@ -170,16 +180,18 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
                     ) : (
                         <Animated.View key="qr" entering={appear} style={styles.form}>
                             <Note>{t("qrInstructions")}</Note>
-                            {!busy && <Scanner submit={setCode} />}
+                            {!busy && <Scanner submit={editCode} primary={!ready} />}
                             <Field label={t("manual")} autoCapitalize="none" autoCorrect={false}
-                                value={code} onChangeText={value => { clear(); setCode(value); }} editable={!busy} />
-                            {!!code.trim() && !validSchoolCode(code.trim()) && <Note>{t("invalidQR")}</Note>}
+                                value={code} onChangeText={editCode} editable={!busy} returnKeyType="done"
+                                onBlur={() => setReviewCode(true)}
+                                onSubmitEditing={() => { if (ready) void join(); else setReviewCode(true); }} />
+                            {reviewCode && !!code.trim() && !ready && <Note alert>{t("invalidQR")}</Note>}
                             <Action label={t("join")} primary icon="school-outline" onPress={join}
-                                disabled={!validSchoolCode(code.trim())} busy={busy} />
+                                disabled={!ready} busy={busy} />
                         </Animated.View>
                     )}
-                    <Action label={t("restart")} icon="arrow-undo-outline" disabled={busy} onPress={() => {
-                        setCode(""); setOtp(""); clear(); setStep("address");
+                    <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
+                        editCode(""); setOtp(""); setStep("address");
                     }} />
                 </>
             )}

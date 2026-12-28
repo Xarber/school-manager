@@ -74,14 +74,17 @@ export function Note({ children, alert, strong }: Children & { alert?: boolean; 
     );
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, onFocus, onBlur, ...props }: TextInputProps & { label: string }) {
     const theme = useTheme();
+    const [focused, setFocused] = useState(false);
     return (
         <View style={styles.field}>
             <Text style={{ color: theme.text, fontSize: 15, fontWeight: "500" }}>{label}</Text>
             <TextInput accessibilityLabel={label} placeholderTextColor={theme.type === "dark" ? "#b9c3d6" : "#596376"}
+                onFocus={event => { setFocused(true); onFocus?.(event); }}
+                onBlur={event => { setFocused(false); onBlur?.(event); }}
                 style={[styles.input, {
-                    color: theme.text, backgroundColor: theme.background, borderColor: theme.disabled,
+                    color: theme.text, backgroundColor: theme.background, borderColor: focused ? theme.link : theme.fieldBorder,
                 }, props.multiline && styles.multiline, style]} {...props} />
         </View>
     );
@@ -92,6 +95,7 @@ type ActionProps = {
     onPress: () => void;
     icon?: Icon;
     primary?: boolean;
+    plain?: boolean;
     danger?: boolean;
     disabled?: boolean;
     selected?: boolean;
@@ -99,19 +103,20 @@ type ActionProps = {
     iconOnly?: boolean;
 };
 
-export function Action({ label, onPress, icon, primary, danger, disabled, selected, busy, iconOnly }: ActionProps) {
+export function Action({ label, onPress, icon, primary, plain, danger, disabled, selected, busy, iconOnly }: ActionProps) {
     const theme = useTheme();
     const reduced = useReducedMotion();
     const accent = theme.link;
     const warning = theme.type === "dark" ? "#ffb9b1" : "#98262a";
-    const foreground = disabled ? theme.text : primary ? "#fff" : danger ? warning : selected ? accent : theme.text;
+    const foreground = disabled ? theme.text : primary ? "#fff" : danger ? warning : selected || plain ? accent : theme.text;
     const backgroundColor = primary && !disabled ? (danger ? "#a42c32" : theme.primary) : theme.card;
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label}
             accessibilityState={{ disabled: disabled || busy, busy, selected }} aria-pressed={selected} aria-busy={busy}
             disabled={disabled || busy} onPress={onPress} pressRetentionOffset={10}
             style={({ pressed }) => [styles.action, {
-                backgroundColor, borderColor: selected ? accent : "transparent",
+                backgroundColor: plain && !pressed ? "transparent" : backgroundColor,
+                borderColor: selected ? accent : "transparent",
                 opacity: pressed ? 0.75 : disabled ? 0.62 : 1,
                 transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
             }]}>

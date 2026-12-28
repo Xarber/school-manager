@@ -18,6 +18,8 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 **Profile → Schools → School feed**
 
+Use Return to submit a complete address, email code or office code. The scanner is highlighted until a valid office code is present. The emphasis then moves to Join. If you type the code, validation waits until you leave the field or press Return.
+
 Choose **Verify membership** to open the three-step School badge screen. Enter your institutional email, confirm the six-digit code sent to that address and scan or enter the one-minute office code. If the scanner can’t load, retry or type the code under the QR. Check the code before choosing **Join**. Read the newest posts first. Reply starts a post with an editable @mention that other school members can see. Use **Events** for the schedule or **Announcements** for official notices. Filters appear when those posts exist. School officers who have joined can open **+** and choose **Announcement** or **Event**. Events share one record with the calendar, including changes to the time or location. Removing an event takes it off both screens.
 
 Tap **+** to add photos, videos or files when sharing is enabled. Choose several photos at once to make an album. You can describe individual images for screen readers. Swipe between items or use the arrows. Tap a photo to see the full frame. Video and audio load on request. The school’s documents section still holds official forms.

@@ -16,6 +16,28 @@ async function layout(page, name) {
     assert.ok(width <= viewport + 1, name + " exceeds viewport by " + (width - viewport) + "px");
 }
 
+// Check the painted edge on both sides. A translucent border can pass
+// against the input fill and disappear against the card it sits on.
+// Only inspect an empty field in the isolated lab, before any code arrives.
+async function fieldContrast(page, field) {
+    const { PNG } = require("pngjs");
+    const { contrast } = require("../../tests/load.cjs")("constants/appearance.ts");
+    assert.ok(!(await field.inputValue()), "Check the empty field before entry");
+    await field.scrollIntoViewIfNeeded();
+    const bounds = await field.boundingBox();
+    assert.ok(bounds && bounds.x >= 4 && bounds.height >= 44);
+    const y = Math.floor(bounds.y + bounds.height / 2);
+    const x = Math.floor(bounds.x);
+    const { data } = PNG.sync.read(await page.screenshot({
+        clip: { x: x - 4, y, width: 10, height: 1 }, scale: "css", animations: "disabled",
+    }));
+    const pixel = index => "#" + data.toString("hex", index * 4, index * 4 + 3);
+    const edge = pixel(4);
+    const minimum = Math.min(contrast(edge, pixel(0)), contrast(edge, pixel(9)));
+    assert.ok(minimum >= 3, "Input edge contrast " + minimum.toFixed(2));
+    return minimum;
+}
+
 async function accessibility(page, name) {
     await layout(page, name);
     if (!await page.evaluate(() => Boolean(window.axe))) {
@@ -76,4 +98,4 @@ async function measure(page, directory) {
     };
 }
 
-module.exports = { accessibility, layout, measure };
+module.exports = { accessibility, fieldContrast, layout, measure };

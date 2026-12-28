@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
-const { accessibility, layout, measure } = require("./browser-quality");
+const { accessibility, fieldContrast, layout, measure } = require("./browser-quality");
 const en = require("../../locales/en.json");
 const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab, loseReceipt } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
@@ -907,9 +907,26 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.check).click();
     await field(page, school.manual).waitFor();
     assert.ok(await button(page, school.join).isDisabled());
+    const manual = field(page, school.manual);
+    const outlines = {};
+    for (const colorScheme of ["dark", "light"]) {
+        await page.emulateMedia({ colorScheme });
+        await page.waitForFunction(({ label, background }) => {
+            const input = document.querySelector('input[aria-label="' + label + '"]');
+            return input && getComputedStyle(input).backgroundColor === background;
+        }, { label: school.manual, background: colorScheme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)" });
+        outlines[colorScheme] = (await fieldContrast(page, manual)).toFixed(2);
+    }
+    console.log("School badge input minimum contrast", outlines);
+    await manual.fill("unfinished");
+    assert.equal(await text(page, school.invalidQR).count(), 0);
+    await manual.press("Tab");
+    await text(page, school.invalidQR).waitFor();
+    assert.ok(await button(page, school.join).isDisabled());
     const ticket = await env.admin.request("schools/verification-code", { schoolId });
     assert.equal(ticket.expiresIn, 60);
     await field(page, school.manual).fill(ticket.code);
+    assert.equal(await text(page, school.invalidQR).count(), 0);
     await accessibility(page, "School badge confirmation");
     await loseReceipt(page, env.api + "/api/schools/join", async () => {
         await button(page, school.join).click();

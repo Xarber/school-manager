@@ -23,6 +23,10 @@ test("custom colors normalize safely and preserve contrast for text and filled a
         const base = Object.freeze({ type, appThemeGradient: { colors: ["#000000", "#000000"] } });
         for (const accent of colors) {
             const changed = palette(base, { theme: "system", accent, tintBackground: true });
+            for (const surface of type === "dark" ? ["#000000", "#0d0d0d", "#384e68"] : ["#ffffff", "#f2f2f2", "#dce1ea"]) {
+                assert.ok(contrast(changed.fieldBorder, surface) >= 3);
+                assert.ok(contrast(changed.link, surface) >= 3);
+            }
             assert.ok(contrast(changed.primary, "#ffffff") >= 4.5);
             assert.ok(contrast(changed.link, type === "dark" ? "#384e68" : "#dce1ea") >= 4.5);
             const [start, end] = changed.appThemeGradient.colors;

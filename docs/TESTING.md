@@ -1064,3 +1064,5 @@ Compared the TypeScript logic in `33b6eea` with the revised chat merge and inbox
 | Order 4,000 inbox entries | 20.001 / 24.856 | 2.020 / 2.594 |
 
 The 26 focused chat and school tests passed. Regression cases check the number of row reads and directory lookups, stable row identity on quiet polls, permission changes, amended attachments, withdrawn events, delayed pages and moderation. The first run compared arrays created in different JavaScript contexts. Copying their elements into a common context preserved the exact order and value assertions. No measurement here replaces UADS-QA-104.
+
+The browser regression samples the middle of the painted border and both adjacent surfaces while the code field is empty. It reproduced 2.30 in dark mode on the packaged `70d2acd` client. The revised shared field stroke passes the 3.0 threshold in the palette tests, including the darkest and lightest backgrounds used by the standard tints. Type checking, targeted ESLint and all 12 appearance tests passed. Recheck the rendered pixels, keyboard validation, scanner and manual admission on the next export.
