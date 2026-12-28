@@ -105,6 +105,8 @@ The SDK's private user and service record requests share a per-process budget in
 
 The service client can [share identical classroom reads](SECURITY.md#concurrent-classroom-reads) between up to 16 callers while a request waits for a slot. The budget counts actual starts. The SDK decodes a separate copy for each caller. Enrollment, direct messages, user containers and writes remain independent.
 
+Only `POST /api/chat/messages` tags the beginning of a request, using a local asynchronous context containing one timestamp. For service reads arriving during the first refill period (2.4 s), the first attempt can queue for up to 10 s. These starts also have a 23 s cutoff from request entry, leaving 2 s before the app timeout. This limits local scheduling. A slow external response may still time out. Continued demand and retries use the normal 8 s queue budget. No additional tokens or faster upstream rate are granted.
+
 ## Serving the existing app during migration
 
 School Manager uses `LEGACY_ROLLOUT=parallel` only during an approved transition. An existing account can still verify its email or use its passkey, then edit its existing records. New registration uses X-Center ID. Request a fresh legacy proof to transfer the account. Matching email alone cannot link accounts. The API checks the source again immediately before pickup. Without the shared-class option, a class with other members or live invitations waits for a coordinated transfer. A denied transfer leaves the old account usable. An independent installation without this option retains the read-only migration policy when X-Center ID is configured.

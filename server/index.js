@@ -28,6 +28,7 @@ i18n.configure({
 const paths = require('./db/routes/paths.js');
 
 const auth = require("./db/middleware/auth");
+const { withMessageBudget } = require('./db/recordFetch');
 const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
 const { legacyWrite, parallel } = require('./db/legacyRollout');
@@ -174,6 +175,8 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
         ? next() : res.status(503).json({ error: 'Legacy access is unavailable on this server.' });
     app.use('/api/auth', legacyAvailable, authRoutes);
 
+    // Include the two session lookups in the timeline's read budget.
+    app.post('/api/chat/messages', (_req, _res, next) => withMessageBudget(next));
     app.use(authenticate);
     app.use('/api/passkeys', legacyAvailable, limit(60), (req, res, next) => {
         if (req.provider) return res.status(403).json({ error: 'Manage credentials in X-Center ID.' });

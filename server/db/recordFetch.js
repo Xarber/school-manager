@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 const { setTimeout: sleep } = require('node:timers/promises');
+const { AsyncLocalStorage } = require('node:async_hooks');
 
 // The service and user containers share one outbound address. Leave room
 // for the issuer and other callers, even when importing many small records.
@@ -7,6 +8,14 @@ const spacing = 150;
 const burst = 16;
 const maxWait = 8_000;
 const records = /^https:\/\/id\.xcenter\.it\/v1\/apps\/[\w-]+\/data\//;
+const messageStart = new AsyncLocalStorage();
+
+// A classroom can open one thread together. Give service reads a little
+// more time in the local queue, but stop scheduling before the client's
+// 25-second timeout. Keep only a timestamp in the async context.
+function withMessageBudget(next, now = Date.now) {
+    return messageStart.run(now(), next);
+}
 
 // Only these shared roots and timeline pages are identical for readers.
 // The routes still decide access and prepare a separate view for each user.
@@ -28,25 +37,37 @@ function retryDelay(header, attempt, now) {
 
 function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now, wait = sleep } = {}) {
     let next = -Infinity;
+    let burstStarted = -Infinity;
     let turn = Promise.resolve();
     const waiting = new Map();
 
     // Queue starts only. A slow response must not block unrelated reads.
     async function admit(signal, deadline) {
         signal?.throwIfAborted();
-        while (next > now()) {
-            if (next > deadline) throw Object.assign(new Error('Storage busy'), { status: 429 });
-            await wait(next - now(), undefined, { signal });
+        for (;;) {
+            const time = now();
+            if (Math.max(next, time) > deadline) throw Object.assign(new Error('Storage busy'), { status: 429 });
+            if (next <= time) break;
+            await wait(next - time, undefined, { signal });
         }
         next = Math.max(next, now() - (burst - 1) * spacing) + spacing;
     }
 
-    async function request(url, options, group) {
+    async function request(url, options, started, group) {
         const { method = 'GET', signal } = options;
         const conditional = ['PUT', 'DELETE'].includes(method) && new Headers(options.headers).has('If-Match');
-        const deadline = now() + maxWait;
+        const queued = now();
+        // A full bucket marks a new burst. Only requests arriving within
+        // one refill period get the extra queue time. Extending every read
+        // under sustained load would leave too little time for later pages.
+        if (next <= queued - (burst - 1) * spacing) burstStarted = started ?? queued;
+        const opening = started !== undefined && started >= burstStarted
+            && started - burstStarted < burst * spacing;
+        const until = opening ? started + 23_000 : Infinity;
+        const deadline = Math.min(queued + maxWait, until);
+        const initial = opening ? Math.min(queued + 10_000, until) : deadline;
         for (let attempt = 0; ; attempt++) {
-            const start = turn.then(() => admit(signal, deadline));
+            const start = turn.then(() => admit(signal, attempt === 0 ? initial : deadline));
             turn = start.catch(() => {});
             try {
                 await start;
@@ -71,7 +92,8 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
         const prefix = records.exec(url);
         if (!prefix) return send(url, options);
         if (options.method && options.method !== 'GET') waiting.clear();
-        if (scope !== 'service' || !sharedRead(url.slice(prefix[0].length), options)) return request(url, options);
+        const started = scope === 'service' && options.method === 'GET' ? messageStart.getStore() : undefined;
+        if (scope !== 'service' || !sharedRead(url.slice(prefix[0].length), options)) return request(url, options, started);
 
         const authorization = options.headers.Authorization;
         let group = waiting.get(url);
@@ -80,7 +102,7 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
             waiting.set(url, group);
             // Clone before anyone can consume the stream. An SDK caller
             // receives its own body and therefore its own decoded records.
-            group.replies = request(url, options, group).then(response =>
+            group.replies = request(url, options, started, group).then(response =>
                 Array.from({ length: group.size }, (_, i) => i ? response.clone() : response));
         }
         const index = group.size++;
@@ -88,4 +110,4 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
     };
 }
 
-module.exports = { createRecordFetch };
+module.exports = { createRecordFetch, withMessageBudget };
