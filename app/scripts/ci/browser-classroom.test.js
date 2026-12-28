@@ -949,7 +949,7 @@ test("Search opens an editable draft and only the teacher can post it to the cla
     const student = await signIn(env, alice, mobile, { isMobile: true, hasTouch: true });
     const writes = [];
     for (const page of [staff, student]) page.on("request", request => {
-        if (request.method() === "POST" && /\/(homework\/add|personal\/update)$/.test(request.url())) writes.push(request);
+        if (request.method() === "POST" && /\/(homework\/add|lessons\/add|personal\/update)$/.test(request.url())) writes.push(request);
     });
     await tab(staff, "Search");
     await field(staff, study.search).fill("Add homework for Art on 2035-02-23 at 14:25: Study shadows");
@@ -992,6 +992,19 @@ test("Search opens an editable draft and only the teacher can post it to the cla
     await student.waitForURL(env.site + "/calendar");
     await student.goto(env.site + "/modal/review");
     await text(student, searchActions.expired).waitFor();
+
+    // Thursday has Art at 08:00. Neither opening nor editing this second
+    // suggestion should publish anything without explicit confirmation.
+    await field(staff, study.search).fill("Add lesson for Art on 2035-02-22: Shading");
+    await button(staff, /^Review for the class Group 4/).click();
+    await staff.waitForURL(env.site + "/modal/review");
+    assert.equal(await staff.locator("input[type=date]").inputValue(), "2035-02-22");
+    const time = staff.locator("input[type=time]");
+    assert.equal(await time.inputValue(), "08:00");
+    await time.fill("14:10");
+    await field(staff, "Title").fill("Shading and light");
+    assert.equal(await time.inputValue(), "14:10");
+    assert.equal(writes.length, 2);
 });
 
 test("profiles stay within the class and its conversation requires a real membership", async t => {

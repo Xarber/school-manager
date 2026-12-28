@@ -32,6 +32,7 @@ export type TaskDraft = {
     description: string;
     subjectid: string;
     when?: Date;
+    dayOnly?: boolean;
 };
 
 type Intent = { screen: Screen } | { task: TaskDraft } | { invalidDate: true };
@@ -122,18 +123,19 @@ export function searchAction(query: string, subjects: Subject[], now: Date): Int
     const title = [rest, heading].filter(Boolean).join(": ");
     return { task: {
         kind: kindOf(command[1]), subjectid: match?.subject._id || (subjects.length === 1 ? subjects[0]._id : ""),
-        title, description: "", when,
+        title, description: "", when, dayOnly: !!day && !time,
     } };
 }
 
-// Private planner entries can use the same next period as class assignments.
-// A specified time always wins, including a deliberate date in the past.
+// Resolve the timetable only at review time, once the subject is known.
+// Keep a named day even when there are no remaining lessons on that day.
 export function draftDate(task: TaskDraft, week: WeekSchedule[], now: Date) {
-    if (task.when) return task.when;
-    if (task.subjectid && (task.kind === "homework" || task.kind === "exam")) {
-        const [next] = timetableSlots(week, task.subjectid, now, addDays(now, 27), [], now.getTime());
+    if (task.when && !task.dayOnly) return task.when;
+    if (task.subjectid && (task.kind === "homework" || task.kind === "exam" || task.kind === "lesson")) {
+        const [next] = timetableSlots(week, task.subjectid, task.when || now, task.when || addDays(now, 27), [], now.getTime());
         if (next) return new Date(next);
     }
+    if (task.when) return task.when;
     const next = new Date(now.getTime());
     next.setMinutes(0, 0, 0);
     next.setHours(next.getHours() + 1);

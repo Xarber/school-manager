@@ -14,7 +14,7 @@ While signed in and connected, entering a search fetches the active class librar
 
 ## Actions in Search
 
-With no type filter, enter “Open timetable” or “Aggiungi i compiti di Musica domani alle 14:30: pagina 16”. The colon separates the scheduling words from the title. Type a weekday, today, tomorrow, a local day/month/year or an ISO date. A weekday alone means its next occurrence, a date alone proposes 09:00 and a clock alone means the next occurrence of that time. A subject without a date can propose the next class period. Ambiguous subjects remain for review. The information row in Search gives short examples.
+With no type filter, enter “Open timetable” or “Aggiungi i compiti di Musica domani alle 14:30: pagina 16”. The colon separates the scheduling words from the title. Type a weekday, today, tomorrow, a local day/month/year or an ISO date. A weekday means its next occurrence. Homework, exams and lessons with a subject use the first remaining period on the requested day. If there is no match, the editor keeps that day and proposes 09:00. Without a date, it can suggest the next class period. A specific time always wins, and a time alone means its next occurrence. Ambiguous subjects remain for review. The information row in Search gives short examples.
 
 `app/data/searchActions.ts` recognizes fixed destinations and draft forms in English and Italian. Only user input in the search field can trigger these suggestions. Opening Search requests the active class, subjects, assignments, lessons, announcements and personal items before reading the index. It does not open response lists or exam seats. Previously visited classes can also contribute cached records. An unseen resource or grade still needs to be opened first.
 

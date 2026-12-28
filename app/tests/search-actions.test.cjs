@@ -64,13 +64,34 @@ test("actions have fixed destinations, and ambiguous or invalid inputs cannot pu
     assert.equal(parse("add homework: Biology", [art]).task.subjectid, "a");
 });
 
-test("planner suggestions use the selected subject unless the author selected a date", () => {
+test("suggestions honor an explicit time, including the usual fallback time", () => {
     const week = [{ day: 2, hours: [{ startTime: "08:30", endTime: "09:00", subjects: [art._id] }] }];
     const when = phrase => actions.draftDate(parse(phrase).task, week, now);
     assert.equal(dates.timeKey(when("add homework for Art")), "08:30");
     assert.equal(dates.timeKey(when("add exam for Art tomorrow at 14:25")), "14:25");
+    assert.equal(dates.timeKey(when("add homework for Art tomorrow at 09:00")), "09:00");
     assert.equal(dates.timeKey(when("add homework for Musica")), "13:00");
     assert.equal(dates.timeKey(when("plan study session")), "13:00");
+});
+
+test("a named day uses the first remaining subject period without drifting to another day", () => {
+    const hours = (startTime, subject = art._id) => ({ startTime, subjects: [subject] });
+    const week = [
+        { day: 1, hours: [hours("08:00"), hours("13:45"), hours("13:00", music._id)] },
+        { day: 2, hours: [hours("10:30"), hours("08:30")] },
+    ];
+    const when = phrase => actions.draftDate(parse(phrase).task, week, now);
+    assert.equal(dates.timeKey(when("add homework for Art tomorrow: sketch")), "08:30");
+    assert.equal(dates.timeKey(when("aggiungi una verifica di Art oggi")), "13:45");
+    assert.equal(dates.timeKey(when("add lesson for Art on 2031-02-11")), "08:30");
+    assert.equal(dates.timeKey(when("plan study session for Art tomorrow")), "09:00");
+    assert.equal(dates.timeKey(when("add homework for Art on 5/1/2031")), "09:00");
+    assert.equal(dates.dayKey(when("add homework for Art on Wednesday")), "2031-01-08");
+    assert.equal(dates.timeKey(when("add homework for Art on Wednesday")), "09:00");
+    const draft = parse("add exam today").task;
+    assert.equal(dates.timeKey(actions.draftDate(draft, week, now)), "09:00");
+    assert.equal(dates.timeKey(actions.draftDate({ ...draft, subjectid: music._id }, week, now)), "13:00");
+    assert.equal(dates.timeKey(draft.when), "09:00");
 });
 
 test("class work stays separate from personal drafts and keeps overlong headings", () => {

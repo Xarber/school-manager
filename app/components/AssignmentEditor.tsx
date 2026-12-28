@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
+import { useClassData } from "@/data/ClassContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
-import { assignmentText, TaskDraft } from "@/data/searchActions";
+import { assignmentText, draftDate, TaskDraft } from "@/data/searchActions";
 import { useRoster } from "@/data/useRegister";
 import { DataManager, SubjectData, useDBitem } from "@/data/datamanager";
 import { Campaign, slotTime } from "@/data/examSeats";
@@ -23,6 +24,7 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
     homework: boolean; classid: string; subject?: string; initial: Mode; prefill?: TaskDraft;
 }) {
     const { teacher, local, students, name } = useRoster();
+    const { data: group } = useClassData();
     const { subjects }: { subjects: SubjectData[] } = useSubjectData();
     const network = useNetworkContext();
     const store = homework ? DataManager.homeworkData : DataManager.lessonData;
@@ -36,7 +38,7 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
         date.setSeconds(0, 0);
         return date;
     });
-    const [manualDate, setManualDate] = useState(prefill?.when);
+    const [manualDate, setManualDate] = useState<Date>();
     const [period, setPeriod] = useState("");
     const [mode, setMode] = useState<Mode>(initial);
     const [recipient, setRecipient] = useState<Audience>("everyone");
@@ -46,10 +48,12 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
     const current = subjects.find(item => item._id === chosen) || (subjects.length === 1 ? subjects[0] : undefined);
     const subjectid = current?._id || "";
     const slots = useSlotSelection(subjectid, [], mode === "scheduled");
-    // A selected date stays fixed while the user is typing. A manually
-    // entered deadline also survives a subject change.
+    // A day from Search can follow the chosen subject. Once the author
+    // picks a time or edits the date, their choice wins.
+    const customDate = manualDate || (!period && prefill?.when
+        ? draftDate({ ...prefill, subjectid }, group.schedule, fallback) : undefined);
     const suggested = slots.options.includes(period) ? period : slots.options[0];
-    const date = manualDate || (suggested ? new Date(suggested) : fallback);
+    const date = customDate || (suggested ? new Date(suggested) : fallback);
     const scheduled = mode === "scheduled";
     const priorityOnly = recipient === "priorityOnly";
     const showPriority = !local && (scheduled || priorityOnly);
@@ -101,7 +105,7 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
                 )}
                 {!scheduled && !!slots.options.length && (
                     <Choice title={t("chooseTime")} icon="calendar-outline"
-                        value={manualDate ? "manual" : suggested}
+                        value={customDate ? "manual" : suggested}
                         options={[
                             ...slots.options.map(value => ({ value, title: slotTime(value, i18n.locale) })),
                             { value: "manual", title: t("custom") },
@@ -111,7 +115,7 @@ export function AssignmentForm({ homework, classid, subject, initial, prefill }:
                             else { setPeriod(value); setManualDate(undefined); }
                         }} />
                 )}
-                {!scheduled && (manualDate || !slots.options.length) && (
+                {!scheduled && (customDate || !slots.options.length) && (
                     <DateField label={slots.options.length ? undefined : i18n.t(prefix + "datetime.title")}
                         value={date} onChange={setManualDate} />
                 )}
