@@ -767,3 +767,9 @@ Archived another six obsolete Expo exports when space fell below 2 GiB. SHA-256 
 [Safari and offline subject checks](TESTING.md#offline-installation-and-subject-recovery) passed. The two Apple native jobs still await hosts. The Android guest test now covers the Registry subject action and refusal for a subject in use. The retained APK will supply its own frame and memory observations. This requires neither internal SDK storage nor production data.
 
 **§8 recheck.** The app, testing API, tools and independent preparations are current. After source validation, use one optimized Android guest build for these new paths on the revised client. The earlier guest check predates the exam and polling updates. The package run still needs the two Apple capture sets and their review. No release delivery. Physical hardware, SDK consent, the model and additional production changes remain separate.
+
+### 28 December 2026 • 03:23 UTC, SM-08, SM-23, SM-46 and SM-48
+
+[Android recovery needs a rerun](TESTING.md#android-offline-recovery-on-2999d28). [Apple guest](https://github.com/Xarber/school-manager/actions/runs/52210948146) never acquired a runner. The [Intel retry](https://github.com/Xarber/school-manager/actions/runs/52215802127) started with the new compile step. [The Apple gallery](https://github.com/Xarber/school-manager/actions/runs/52210945125) is compiling. Neither is verified. Archived one more old web export and 37 previous gallery ZIPs on the external volume with checked digests and links at the original paths. Free space rose from 1,987 to 2,122 MiB.
+
+**§8 recheck.** The recovery test has the additional observations and the independent source preparation is done. Rerun only the failed guest target after source checks. Wait for 56 Apple previews and review the 196 images before any test packages. No live API promotion or delivery. Weekly remaining 62% at 03:23 UTC.

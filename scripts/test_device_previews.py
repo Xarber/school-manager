@@ -17,7 +17,7 @@ from standalone_launch import android_home, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import (elapsed_ms, frame_summary, match_node, memory_mib, performance_sample,
+from android_guest import (elapsed_ms, frame_summary, match_node, memory_mib, open_deleted_subject, performance_sample,
                            require_disposable, reveal_control)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
@@ -547,6 +547,26 @@ class PreviewTests(unittest.TestCase):
 
 
 class GuestTests(unittest.TestCase):
+    def test_removed_subject_waits_for_stable_bounds_and_retries_only_the_disclosure(self):
+        moving = ElementTree.Element("node", text="Deleted items", bounds="[0,40][160,100]")
+        settled = ElementTree.Element("node", text="Deleted items", bounds="[0,90][160,150]")
+        subject = ElementTree.Element("node", text="Geometry")
+        press = Mock()
+        locate = Mock(side_effect=[moving, settled, settled, settled, settled])
+        visible = Mock(side_effect=[[settled], [settled], [settled], [settled, subject]])
+        open_deleted_subject(locate, visible, press)
+        self.assertEqual([call.args[0] for call in press.call_args_list], [settled, settled])
+
+    def test_deleted_subject_never_uses_an_empty_list_as_recovery_evidence(self):
+        row = ElementTree.Element("node", text="Deleted items", bounds="[0,40][160,100]")
+        empty = ElementTree.Element("node", text="Nothing to restore.")
+        press = Mock()
+        with self.assertRaisesRegex(RuntimeError, "empty"):
+            open_deleted_subject(lambda: row, lambda: [row, empty], press)
+        press.assert_called_once_with(row)
+        with self.assertRaisesRegex(RuntimeError, "did not reveal"):
+            open_deleted_subject(lambda: row, lambda: [row], Mock())
+
     def test_guest_runner_fails_closed_on_ambiguous_or_empty_builds(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

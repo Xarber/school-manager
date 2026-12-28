@@ -102,6 +102,33 @@ def require_disposable(properties, package_dump):
         raise RuntimeError("Expected a test-only optimized build on a fresh emulator")
 
 
+def open_deleted_subject(locate, visible, press):
+    """Wait for a settled disclosure and check the sample row before restoring it."""
+    for attempt in range(2):
+        row = locate()
+        # A navigation transition can move the row between the dump and
+        # the tap. Never retry a destructive action or a confirmation.
+        for _ in range(4):
+            current = locate()
+            if row.get("bounds") == current.get("bounds"):
+                break
+            row = current
+        else:
+            raise RuntimeError("Deleted items kept moving after navigation")
+        press(current)
+        for _ in range(3):
+            nodes = visible()
+            if match_node(nodes, "Nothing to restore.") is not None:
+                raise RuntimeError("Deleted items was empty after the subject restart")
+            if match_node(nodes, "Geometry") is not None:
+                return
+            if match_node(nodes, "Restore") is not None or match_node(nodes, "Deleted items") is None:
+                # The expanded row may be below the current viewport.
+                return
+        if attempt:
+            raise RuntimeError("Deleted items did not reveal the removed subject")
+
+
 def reveal_control(nodes, width, height, attempt):
     """Use short, overlapping moves and come back if expansion moved the target above us."""
     if not any(node.get("scrollable") == "true" for node in nodes):
@@ -204,10 +231,15 @@ def exercise(adb, package, screen, coordinates):
     node_for("Add subject", timeout=65)
     subjects()
     node_for("No subjects yet.", scroll=True)
-    tap("Deleted items", scroll=True)
-    tap("Restore", scroll=True)
+    open_deleted_subject(
+        lambda: node_for("Deleted items", scroll=True),
+        lambda: [node for node in screen(adb) if node.get("package") == package],
+        lambda node: shell("input", "tap", *coordinates(node)),
+    )
+    node_for("Geometry", scroll=True, timeout=60)
+    tap("Restore", scroll=True, timeout=60)
     node_for(re.compile(r"^Restore .Geometry. with its original access settings"), scroll=True)
-    tap("Restore", scroll=True)
+    tap("Restore", scroll=True, timeout=60)
     node_for("Delete subject, Geometry", scroll=True)
     tap("Home")
     node_for("Add a lesson, homework or exam")

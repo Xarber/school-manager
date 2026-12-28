@@ -1233,3 +1233,9 @@ On `98c7e97` the [iPhone 17 trial](https://github.com/Xarber/school-manager/acti
 With the reviewed `667e502` export offline, Chrome passed the two subject scenarios. It restored an empty subject after a reload and blocked removal when a lesson and homework still depended on it. A further reload retained both records. The test also checks that no action goes to the server.
 
 The Android guest controller now exercises these two paths on a test-only package. The separate retained APK check collects the same per-app display, PSS and frame metrics before and after a cold restart. No real account or connected phone participates. Forty Python controller tests and 19 app preview tests passed locally. The new native paths need hosted execution.
+
+### Android offline recovery on 2999d28
+
+[The first Android guest run](https://github.com/Xarber/school-manager/actions/runs/52213314931) passed deletion and reached the empty Subjects list after restarting in airplane mode. It then timed out before the first Restore after ten scrolls. No crash was reported. Without a guest screenshot or a distinct check of the expanded list, the log does not show whether the row was offscreen, the panel remained closed or the data was missing. Do not treat this as successful recovery. The initial Home sample showed 2,664 ms to first display, 145.01 MiB PSS and median frame time 110.70 ms on the software renderer.
+
+The new step checks the disclosure bounds twice and verifies Geometry before attempting to restore. It can retry opening the disclosure once. An empty recovery list fails explicitly. Only known sample labels are checked. No guest screenshots or UI dumps are retained. The 42 controller tests passed, including a moving row, a missed open and an empty result. Repeat the test on the optimized Android guest.
