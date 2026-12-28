@@ -37,7 +37,9 @@ async function install(t, fixture, screen) {
         subjects.SubjectDataProvider, notices.ComunicationDataProvider, lessons.LessonDataProvider,
         schedules.LessonScheduleDataProvider, tasks.HomeworkDataProvider,
     ];
-    const wrap = child => providers.reduceRight((inside, provider) => React.createElement(provider, {}, inside), child);
+    const wrap = child => fixture.withConnection(
+        providers.reduceRight((inside, provider) => React.createElement(provider, {}, inside), child)
+    );
     const view = await mount(t, screen ? () => screen({ useAgenda, useSearch, user, subjects, notices, tasks, schedules }) : () => ({
         agenda: useAgenda(), search: useSearch(), personal: personal.usePersonal(),
         user: user.useUserData(), group: group.useClassData(), classmates: classmates.useClassmateData(),

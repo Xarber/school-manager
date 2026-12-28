@@ -537,3 +537,118 @@ test("Create retries keep the submission only for the same owner, form and conte
     assert.notEqual(last(), retry);
     assert.ok([...f.storage.values()].every(value => !value.includes("Refraction")));
 });
+
+test("a large class shares four reads, skips withdrawn rows and lets an open record through", async t => {
+    const f = school();
+    await f.ready;
+    const ids = Array.from({ length: 240 }, (_, index) => "task-" + index);
+    const pending = new Map();
+    let peak = 0;
+    f.respond = ({ body, signal }) => {
+        if (body.lessonid) return json({ data: { _id: body.lessonid } });
+        const id = body.homeworkid;
+        return new Promise((resolve, reject) => {
+            pending.set(id, response => {
+                pending.delete(id);
+                resolve(response ?? json({ data: { _id: id } }));
+            });
+            peak = Math.max(peak, pending.size);
+            signal?.addEventListener("abort", () => {
+                pending.delete(id);
+                reject(new Error("Closed"));
+            }, { once: true });
+        });
+    };
+    const view = await mount(t, () => ({
+        list: f.linked.useLinkedRecords(f.keys.homeworkData, "homeworkid", ids),
+        detail: read(f, "lessonData", "open", { lessonid: "open" }),
+    }), ({ list }) => list.loaders);
+
+    assert.equal(view.current.detail.data._id, "open");
+    assert.equal(view.current.list.loading, true);
+    assert.equal(peak, 4);
+    assert.deepEqual([...pending.keys()], ids.slice(0, 4));
+    const first = f.requests.find(request => request.body.homeworkid === ids[0]);
+    ids.splice(4, 230);
+    ids.shift();
+    await view.render();
+    assert.equal(first.signal.aborted, true);
+    assert.deepEqual([...pending.keys()], ids.slice(0, 4));
+    await view.act(() => pending.get(ids[0])(json({}, 403)));
+    assert.deepEqual([...pending.keys()], ids.slice(1, 5));
+    while (pending.size) await view.act(() => [...pending.values()].reverse().forEach(finish => finish()));
+    assert.equal(peak, 4);
+    assert.equal(f.requests.length, ids.length + 2);
+    assert.equal(view.current.list.loading, false);
+    assert.deepEqual([...view.current.list.missing], ids.slice(0, 1));
+    assert.deepEqual(Array.from(view.current.list.records, item => item._id), ids.slice(1));
+});
+
+test("switching accounts while a class loads never sends its pending IDs to the next account", async t => {
+    const f = school();
+    await f.ready;
+    const ids = Array.from({ length: 30 }, (_, index) => "old-" + index);
+    const delayed = [];
+    f.respond = ({ body }) => body.lessonid === "new" ? json({ data: { _id: "new" } })
+        : new Promise(resolve => delayed.push(() => resolve(json({ data: { _id: body.lessonid } }))));
+    const view = await mount(t, () => f.linked.useLinkedRecords(f.keys.lessonData, "lessonid", ids), value => value.loaders);
+    assert.equal(delayed.length, 4);
+
+    await view.act(() => f.changeAccount({ ...managed, token: "session-b", userid: "second" }));
+    assert.ok(f.requests.every(request => request.signal.aborted));
+    ids.splice(0, ids.length, "new");
+    await view.render();
+    await view.act(() => delayed.splice(0).forEach(finish => finish()));
+    assert.equal(f.requests.length, 5);
+    assert.equal(f.requests.at(-1).headers.Authorization, "Bearer session-b");
+    assert.deepEqual(Array.from(view.current.records, item => item._id), ["new"]);
+    assert.equal(f.storage.has(f.outbox.cacheKeyFor(f.keys.lessonData.app + ":old-0", managed)), false);
+});
+
+test("reusing a list preserves row order and connectivity still hides live-only records", async t => {
+    const f = school();
+    await f.ready;
+    f.respond = ({ body }) => json({ onlineOnly: body.lessonid === "8", data: { _id: body.lessonid } });
+    const ids = ["8", "2", "1"];
+    const view = await mount(t, () => f.linked.useLinkedRecords(f.keys.lessonData, "lessonid", [...ids]),
+        value => value.loaders, f.withConnection);
+    const first = view.current;
+    await view.render();
+    assert.equal(view.current.records, first.records);
+    assert.equal(view.current.loaders, first.loaders);
+    assert.deepEqual(Array.from(first.records, row => row._id), ids);
+    ids.reverse();
+    await view.render();
+    assert.equal(f.requests.length, 3);
+    assert.deepEqual(Array.from(view.current.records, row => row._id), ids);
+    f.network.serverPath = null;
+    await view.render();
+    assert.deepEqual([...view.current.missing], ["8"]);
+    assert.deepEqual(Array.from(view.current.records, row => row._id), ["1", "2"]);
+    assert.equal(f.requests.length, 3);
+});
+
+test("cancelled or failed class reads release their slot even during handoff", async () => {
+    const f = school();
+    await f.ready;
+    const { readLinkedRecord } = f.adapters["./recordReads"];
+    const closed = new AbortController();
+    closed.abort();
+    await readLinkedRecord(closed.signal, () => assert.fail("Already closed"));
+    const active = new AbortController();
+    const jobs = Array.from({ length: 4 }, () => Promise.withResolvers());
+    const running = jobs.map(job => readLinkedRecord(active.signal, () => job.promise));
+    const failed = assert.rejects(running[2], /offline/);
+    const switched = new AbortController();
+    const pending = readLinkedRecord(switched.signal, () => assert.fail("Left during handoff"));
+    const next = readLinkedRecord(active.signal, async () => "ready");
+    jobs[0].resolve();
+    await Promise.resolve();
+    switched.abort();
+    assert.equal(await pending, undefined);
+    assert.equal(await next, "ready");
+    jobs[1].resolve();
+    jobs[2].reject(new Error("offline"));
+    jobs[3].resolve();
+    await Promise.all([running[0], running[1], failed, running[3]]);
+});

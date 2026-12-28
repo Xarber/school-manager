@@ -14,10 +14,14 @@ function school(initial = managed, platform = "android") {
     const registered = new Map();
     const requests = [];
     const network = { serverPath: origin };
+    const connection = React.createContext(network);
     const dbpaths = { use: origin };
     const context = {
         storage, requests, network, tasks, registered, dbpaths,
         account: initial, user: { userInfo: { _id: initial.userid } },
+        // A real connectivity change notifies subscribers even when the
+        // surrounding list reused its children on the last render.
+        withConnection: child => React.createElement(connection.Provider, { value: { ...network } }, child),
         group: { _id: "class-a", students: [{ _id: "student" }], teachers: ["teacher"] },
         respond: () => json({ error: "Unexpected request" }, 500),
         async foreground() { for (const listener of listeners) await listener("active"); },
@@ -62,7 +66,7 @@ function school(initial = managed, platform = "android") {
             deleteItemAsync: async key => secure.delete(key),
         },
         "@/constants/i18n": { t: key => key, locale: "en" },
-        "@/constants/NetworkContext": { useNetworkContext: () => network },
+        "@/constants/NetworkContext": { useNetworkContext: () => React.useContext(connection) },
         "@/utils/apiFetch": api, "./apiFetch": api,
         "./AccountDataContext": accountData, "@/data/AccountDataContext": accountData,
         "./UserDataContext": userData, "@/data/UserDataContext": userData,
@@ -83,6 +87,7 @@ function school(initial = managed, platform = "android") {
     include("constants/appearance.ts", "@/constants/appearance");
     const outbox = include("data/outbox.ts", "./outbox");
     const sync = include("data/sync.ts", "./sync");
+    include("data/recordReads.ts", "./recordReads");
     const manager = include("data/datamanager.ts", "./datamanager", "@/data/datamanager");
     const linked = include("data/linkedRecords.tsx", "./linkedRecords");
     const schoolApi = include("utils/useSchoolApi.ts", "./useSchoolApi", "@/utils/useSchoolApi");

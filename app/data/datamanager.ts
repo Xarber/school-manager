@@ -1,6 +1,7 @@
 import { activeTheme, type Preference, type SavedTheme, type ThemeGrant } from "@/constants/appearance";
 import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, serializeChanges, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
+import { readLinkedRecord } from "./recordReads";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
 import { changeLocalClass, createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
@@ -418,9 +419,10 @@ function scopedCacheKey(key: string | null, db: string | null, account: StoredAc
     return cacheKeyFor(key, account);
 }
 
-async function post(path: string, token: string, body: object) {
+async function post(path: string, token: string, body: object, signal?: AbortSignal) {
     const response = await apiFetch(path, {
         method: "POST",
+        signal,
         headers: {
             "Content-Type": "application/json",
             Authorization: "Bearer " + token,
@@ -435,7 +437,7 @@ async function post(path: string, token: string, body: object) {
     return result;
 }
 
-export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: object = {}) {
+export function useAppDataSync(dbkey: string | null, appkey: string | null, defaultValue: any, body: object = {}, linkedOwner?: string) {
     const version = accountVersion();
     const [state, setState] = useState({ key: appkey, value: defaultValue, onlineOnly: false });
     const data = state.key === appkey ? state.value : defaultValue;
@@ -444,6 +446,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
     const generation = useRef(0);
+    const request = useRef<AbortController | null>(null);
     const accountKey = DataManager.accountData.app;
     const isAccount = appkey === accountKey;
     const isProfile = appkey === DataManager.userData.app;
@@ -451,10 +454,14 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
     const identity = useRef<string | null>(null);
     const cachedKey = useRef<string | null>(null);
 
-    const load = async (quiet = false) => {
-        const run = ++generation.current;
-        const live = state.key === appkey && state.onlineOnly;
-        if (quiet !== true) setLoading(true);
+    const begin = () => {
+        generation.current++;
+        request.current?.abort();
+        request.current = null;
+        return generation.current;
+    };
+
+    const read = async (run: number, live: boolean, signal?: AbortSignal) => {
         let cached: string | null = null;
         let key: string | null = null;
         const show = (value: any, onlineOnly = false) => {
@@ -486,6 +493,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             const account = await readAccount(accountKey);
             owner = account;
             if (generation.current !== run) return;
+            // The account notification can precede the parent's render. Never
+            // ask the next account to resolve the previous class's links.
+            if (linkedOwner !== undefined && ownerScope(account) !== linkedOwner) {
+                return show({ ...defaultValue, _loaded: false });
+            }
             identity.current = account.token;
             setError(null);
             if (isAccount) return show({ ...defaultValue, ...account });
@@ -502,10 +514,11 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 const candidate = older && JSON.parse(older);
                 if (candidate && !candidate._id && !candidate.userid && !candidate.classes?.length) cached = older;
             }
+            if (generation.current !== run) return;
             if (dbkey && account.token && network.serverPath && account.origin === network.serverPath && !local) {
                 const summary = dbkey === DataManager.comunicationData.db;
                 const stored = await post(network.serverPath + dbkey + "/get", account.token,
-                    summary ? { ...body, summary: true } : body);
+                    summary ? { ...body, summary: true } : body, signal);
                 if (summary && stored.data) stored.data = { ...stored.data, responses: [] };
                 if (generation.current !== run) return;
                 // A restricted lesson or class roster must be authorized again
@@ -598,13 +611,28 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             }
             return show({ ...defaultValue, _loaded: false });
         } finally {
-            if (generation.current === run) setLoading(false);
+            if (generation.current === run) {
+                request.current = null;
+                setLoading(false);
+            }
         }
+    };
+
+    const load = async (quiet = false) => {
+        const run = begin();
+        if (quiet !== true) setLoading(true);
+        const live = state.key === appkey && state.onlineOnly;
+        if (local || !network.serverPath || linkedOwner === undefined) return read(run, live);
+
+        const controller = new AbortController();
+        request.current = controller;
+        if (live) return read(run, true, controller.signal);
+        return readLinkedRecord(controller.signal, () => read(run, false, controller.signal));
     };
 
     const save = async (newValue: any): Promise<any> => {
         if (!local && version !== accountVersion()) return null;
-        const run = ++generation.current;
+        const run = begin();
         try {
             const account = await readAccount(accountKey);
             const key = scopedCacheKey(appkey, dbkey, account);
@@ -665,7 +693,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         const account = await readAccount(accountKey);
         const key = scopedCacheKey(appkey, dbkey, account);
         if (!local && version !== accountVersion()) return false;
-        generation.current++;
+        begin();
         if (isAccount) return writeAccount(accountKey, { active: false, token: "" }, account.token);
         if (key) await AsyncStorage.removeItem(key);
         setLoading(false);
@@ -678,9 +706,9 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
         if (local || !network.serverPath || !state.onlineOnly || state.key !== appkey) return;
         return watchLiveWork(() => reload(true));
     }, [appkey, local, network.serverPath, state.key, state.onlineOnly]);
-    const invalidate = useEffectEvent(() => { generation.current++; });
+    const invalidate = useEffectEvent(begin);
     const removed = useEffectEvent(() => {
-        generation.current++;
+        begin();
         setError(null);
         setLoading(false);
         setData({ ...defaultValue, _loaded: false });
@@ -732,14 +760,15 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
 
 type LoaderProps = {
     id: string;
+    owner: string;
     keys: { db: string; app: string; default: unknown };
     body: object;
     onLoad: (id: string, entry: any) => void;
     onUnavailable?: (id: string, entry: null) => void;
 };
 
-export function DataLoader({ id, keys, body, onLoad, onUnavailable }: LoaderProps) {
-    const item = useAppDataSync(keys.db, keys.app + ":" + id, keys.default, body);
+export function DataLoader({ id, owner, keys, body, onLoad, onUnavailable }: LoaderProps) {
+    const item = useAppDataSync(keys.db, keys.app + ":" + id, keys.default, body, owner);
     const publish = useEffectEvent(() => {
         if (item.data?._loaded === false || !item.data) onUnavailable?.(id, null);
         else onLoad(id, { data: item.data, save: item.save, reload: item.load });

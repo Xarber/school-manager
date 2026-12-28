@@ -47,3 +47,9 @@ A change ID identifies a particular unsent draft. The local `_pendingId` is excl
 ## Interrupted class creation
 
 The class and classwork editors keep one submission ID in memory until a save succeeds. If the connection drops, retry from the same form without changing the fields. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment, moving existing bookings or sending duplicate class announcements. Closing the editor loses this retry context. Check the directory or register before starting another copy. Changing the form or successfully submitting it starts a separate operation. Offline class creation stays local.
+
+### Loading a busy class
+
+The focused screen requests the record types it needs through `recordDemand.tsx`. Lists share four first-read slots in `recordReads.ts`, before session lookup and network access. Opening one item, changing it or checking an existing online-only grant does not wait behind that list. Offline class reads stay local. `sync.ts` separately limits foreground permission checks to four workers.
+
+Each mounted reader owns its cancellation signal. Removing a reference, switching accounts, refreshing, editing or unmounting cancels its pending read. Generation checks still discard late replies from transports which cannot cancel. The stored owner must match the linked list before a request can leave. Responses delivered in the same turn share a single copy of the map in `linkedRecords.tsx`. An ID removed and later added gets a new identity, so a delayed result for the old grant cannot fill the new row. The displayed order follows the parent, including integer-like IDs.

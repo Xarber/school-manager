@@ -53,7 +53,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-45 | Put the latest tested web export on the testing URL first | Verified | [Development](https://schoolmanager--development.expo.app/) serves `70d2acd`. [Stage, rollback and alias checks](OPERATIONS.md#testing-site--28-december-2026) passed. Keep the stable site and API unchanged. |
 | SM-46 | Repair the four testing packages | In Progress | Keep the strict screenshot check. Diagnose the missing sets before using a Mac runner, validate the captures, then test all four files on one revision. |
 | SM-47 | Finish remaining actionable work from this queue, todo.txt and the original roadmap | In Progress | Compare the checklist to the current source, reproduce gaps and add focused tests. Recheck all dependencies before launching builds. |
-| SM-48 | Refine the interface and optimize it under load | Queued | Review the native and browser captures, badge contrast, long lists and data reads. Measure representative busy states and repeat native checks. |
+| SM-48 | Refine the interface and optimize it under load | In Progress | Chat history and inbox measurements passed at `4c7195d`. The badge field regression reproduces on the hosted site. Recheck `8022a11` in the next export, bound class reads and repeat native checks. |
 
 **Current stopping instruction, 28 December 2026.** The owner resumed work before a reset and set a new stop at 60% weekly remaining after it. The reset registered at 99% remaining with the next reset on 4 January at 00:05:22 UTC. The five-hour reading was unavailable. Save and push to testing at the checkpoint. Only submit eligible test builds. This supersedes the earlier 35% instruction.
 
