@@ -40,8 +40,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.019Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:40.274Z",
             "width": 1080,
             "height": 1031,
             "sha256": "761250d4461bcb2c3b2616ac37bccda4210c12d3e1b65f60187c144a17d2946b"
@@ -54,8 +54,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.163Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.929Z",
             "width": 1080,
             "height": 1031,
             "sha256": "c23d70f3f3cdcca2edb85ab9977be66f57646a4786cb7884d2378034e1a8df37"
@@ -68,8 +68,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:00.400Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:37.510Z",
             "width": 1080,
             "height": 1031,
             "sha256": "f6c56e8174abd68bf8b12a5da5cb197c49ab55e904d4cd9c56a1f68c3b4abc0a"
@@ -82,8 +82,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.104Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:41.656Z",
             "width": 1080,
             "height": 1031,
             "sha256": "018af21d468c53182d7c4866aca5c9634af567108c03985b917b2367707f7e79"
@@ -96,8 +96,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:21.438Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:07.397Z",
             "width": 2560,
             "height": 830,
             "sha256": "90032475e2b83757b06f8f42b353a33d4f372390485848a84c7b3924fd2220e8"
@@ -110,8 +110,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:24.133Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:10.656Z",
             "width": 2560,
             "height": 830,
             "sha256": "fc8d7ba36397e2303e1c017768d33b306c017fa763f4af0165456d26b1d008a9"
@@ -124,8 +124,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:18.899Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:04.650Z",
             "width": 2560,
             "height": 830,
             "sha256": "3fb2d63124b59ab3d85c93db036a433feed4cf577ffaa3f5dc55f0c193c7e83f"
@@ -138,8 +138,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.776Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:09.020Z",
             "width": 2560,
             "height": 830,
             "sha256": "eb4653b973f61df022e500b6a76eeaec5e63dadbefbc1eec310547455b4565fc"
@@ -432,8 +432,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.365Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:40.740Z",
             "width": 1080,
             "height": 2000,
             "sha256": "2603eb91939209c3db4770fa575c072f8e1c2abe9040141fd2d1249fdbe90673"
@@ -446,8 +446,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.507Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:43.345Z",
             "width": 1080,
             "height": 2147,
             "sha256": "21645678baf2fc4308f421bdf60069093fce806d3a2732f5ca37568163a0f50f"
@@ -460,8 +460,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:01.952Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:38.950Z",
             "width": 1080,
             "height": 2000,
             "sha256": "0341be9067682c6c45abdde82577f4a6340e70bef3d3077abd05f0d1dc123dec"
@@ -474,8 +474,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.433Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.042Z",
             "width": 1080,
             "height": 2147,
             "sha256": "1724c7e642d9a813cb0c60944067863d7c272b4e99c1072646a5565c36ea37f6"
@@ -488,8 +488,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:21.874Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:07.907Z",
             "width": 2560,
             "height": 1314,
             "sha256": "e5f60fedaa5e5b5b907a9053ac92c0b973c3d6ddf77a7ed3e0ba2490de125d79"
@@ -502,8 +502,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:24.579Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:11.171Z",
             "width": 2560,
             "height": 1426,
             "sha256": "9401a803f793195b6653aeaa018afb54c1a3e3d367743aee83550444d2b4526c"
@@ -516,8 +516,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:20.156Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:05.842Z",
             "width": 2560,
             "height": 1314,
             "sha256": "875ff37b366ec51ca8fe335c570a1d707e72dbb71cc96fb2bc70b044015d0cb1"
@@ -530,8 +530,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:23.248Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:09.559Z",
             "width": 2560,
             "height": 1426,
             "sha256": "b597746ad6b2cb5375e66accc27ce0dadda157af9ef19e427dbc79d6f042549e"
@@ -824,8 +824,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.166Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:40.434Z",
             "width": 1080,
             "height": 992,
             "sha256": "88104f58965a82960929860e76f500a8662321812208332c513e64b701c99804"
@@ -838,8 +838,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.298Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:43.083Z",
             "width": 1080,
             "height": 992,
             "sha256": "0c8344b098247c12d2b0641bbb4b51089f300fc42525a16957f9f5ab73426fcd"
@@ -852,11 +852,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:00.996Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:38.020Z",
             "width": 1080,
             "height": 992,
-            "sha256": "0274fe99e7b3df51ec6c01f730cce54edca0269959107221d8d63cfcaa789adc"
+            "sha256": "7f5cc5f12a1ec4676b571dd207cf202bb910e6a4fc0a124f09cd363a47dd9bca"
         },
         {
             "file": "tour-calendar-androidPhone-light-it.png",
@@ -866,8 +866,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.231Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:41.815Z",
             "width": 1080,
             "height": 992,
             "sha256": "1f43dfae939972d4b4075d2ddd6d2273719e84a91dba0e4321ba2e8b91661c03"
@@ -880,8 +880,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:21.628Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:07.612Z",
             "width": 2560,
             "height": 830,
             "sha256": "fbc5c7e5e24bb7ab84a18d393769a58472f1164f7650f8a44d348bd07c85f8d8"
@@ -894,8 +894,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:24.312Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:10.869Z",
             "width": 2560,
             "height": 830,
             "sha256": "10048556d14739cc39139f569c6f377683f6d8259751b208839beb72c01f7ef7"
@@ -908,8 +908,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:19.334Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:05.102Z",
             "width": 2560,
             "height": 830,
             "sha256": "8a4f37d0c7eea9d6612db1a5401b7c8c408629f37ac8bc10d015ccce34533fab"
@@ -922,8 +922,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.962Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:09.252Z",
             "width": 2560,
             "height": 830,
             "sha256": "ef57c11aaf65caff4661fb97d0d742efa83df9f64c9886b2931fd3d7e0ef2381"
@@ -1216,11 +1216,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.509Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:40.941Z",
             "width": 1080,
-            "height": 1341,
-            "sha256": "47242dc3f4f6306717b6ec1fde4fb6dd1a21bcef79ce5d9d63fe880f9342e472"
+            "height": 1503,
+            "sha256": "a5bb1098afd4121975719f3eafb1ca78d1e28b8e854a6b2e00e2eff7fa2bbb43"
         },
         {
             "file": "tour-chat-androidPhone-dark-it.png",
@@ -1230,11 +1230,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.651Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:43.518Z",
             "width": 1080,
-            "height": 1287,
-            "sha256": "e07102ee8581cd369961515b443c9292d239b214db999cedd610b0e51b280e2a"
+            "height": 1450,
+            "sha256": "7f359e6bca142c09999fdd6cf7a0d6a6969804a5cc83403a53601382ad6cd3ce"
         },
         {
             "file": "tour-chat-androidPhone-light-en.png",
@@ -1244,11 +1244,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:02.222Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:39.347Z",
             "width": 1080,
-            "height": 1341,
-            "sha256": "ec3b11ac557e0004b523e915bd20456d48305b19e438deb87d151052ac8fc972"
+            "height": 1503,
+            "sha256": "a875bdec9e6f1008a923b135acdc595cfc289f98ac57dd110c2e181488a2b97a"
         },
         {
             "file": "tour-chat-androidPhone-light-it.png",
@@ -1258,11 +1258,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.575Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.228Z",
             "width": 1080,
-            "height": 1287,
-            "sha256": "97ba59a27d1c3898267d192fef5733846f4f95a9c2bbddb5f82d87e53e399af0"
+            "height": 1450,
+            "sha256": "4c2e0bb71ffe9f81ca3996f8c8e1c4a5e4ec88a34960b3c67fa9e2c3475bb730"
         },
         {
             "file": "tour-chat-androidTablet-dark-en.png",
@@ -1272,11 +1272,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.042Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:08.144Z",
             "width": 2560,
-            "height": 863,
-            "sha256": "8145f2ea7077b860da63a37a6df594be539f0508e244e032aeeef25cd0da0588"
+            "height": 987,
+            "sha256": "4f7d755d40ca2d192dfa49a6e477b96b56c473e0f56033700ea116396a4ab9c3"
         },
         {
             "file": "tour-chat-androidTablet-dark-it.png",
@@ -1286,11 +1286,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:24.741Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:11.419Z",
             "width": 2560,
-            "height": 863,
-            "sha256": "8906dacf1af7efb1f05c6271652c3dfbc4e97a543e1238cd259351b6572fe07f"
+            "height": 987,
+            "sha256": "dd97d9c0b9b585351cb59ac13db34051a929e0a61f405e113d4a73e59dd28ba2"
         },
         {
             "file": "tour-chat-androidTablet-light-en.png",
@@ -1300,11 +1300,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:20.461Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:06.292Z",
             "width": 2560,
-            "height": 863,
-            "sha256": "afe88e19fdae1acd94a2f378e44cf68f649f397670275eed99d20aa3ce33bf5b"
+            "height": 987,
+            "sha256": "1cb535623c8c4ea70c777a1caee4bf516999e22b9949769ac93d8290c3841bd6"
         },
         {
             "file": "tour-chat-androidTablet-light-it.png",
@@ -1314,11 +1314,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:23.416Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:09.787Z",
             "width": 2560,
-            "height": 863,
-            "sha256": "f39868a73d51f21999f278483f37a9f9eaceff3fd99505fce125b7880a4f6dc6"
+            "height": 987,
+            "sha256": "549d9431adf987c11393aae49007371375dee04ba00434dd9faba82acfe46dcc"
         },
         {
             "file": "tour-chat-desktop-dark-en.png",
@@ -1608,11 +1608,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.655Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:41.148Z",
             "width": 1080,
-            "height": 1673,
-            "sha256": "11e5724547ecabf2c6ad54b5b799429937398c8a4f8b82905b317447fdf5856c"
+            "height": 1975,
+            "sha256": "84e221eb14861bddec04d608bfe23e3e4ee7e84835dd28c1f9590bd928f2f846"
         },
         {
             "file": "tour-feed-androidPhone-dark-it.png",
@@ -1622,11 +1622,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.808Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:43.727Z",
             "width": 1080,
-            "height": 1615,
-            "sha256": "c50102128662a9161ac68ea0efe804dacdcfeefa0f3b33d8854ab5fde1be9e4a"
+            "height": 1917,
+            "sha256": "b41671be418a6b0d91536dace0088172282d2348c3f2b35f4c4a06c3ed73fe5e"
         },
         {
             "file": "tour-feed-androidPhone-light-en.png",
@@ -1636,11 +1636,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:02.537Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:39.703Z",
             "width": 1080,
-            "height": 1673,
-            "sha256": "19a58c82f8a3a9f6a27b9864530937219806ab01a00681ced16ea822ac9ffd9e"
+            "height": 1975,
+            "sha256": "0431e270b17eb7dd21574ee8e8421e8ed5c44e6cc7ab3ad4f32da869afcf9aae"
         },
         {
             "file": "tour-feed-androidPhone-light-it.png",
@@ -1650,11 +1650,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.728Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.442Z",
             "width": 1080,
-            "height": 1615,
-            "sha256": "a1e5cdcbb81839639d296e4da754099377c92c794e9eb9b5fccdaa464ad93e37"
+            "height": 1917,
+            "sha256": "d99cc296ddb89e1bd37405ba1f5ae8d8331fb67559a2bbbee05c46a8474e3173"
         },
         {
             "file": "tour-feed-androidTablet-dark-en.png",
@@ -1664,11 +1664,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.248Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:08.399Z",
             "width": 2560,
-            "height": 1102,
-            "sha256": "de962a6dbc302132abd0389e27b25dc3db944df163cd1fa0c2be5db22694666e"
+            "height": 1329,
+            "sha256": "351f636d21843c21d9ee8a46a354378ba6cfec033bd78ea10646c36b5e512aa0"
         },
         {
             "file": "tour-feed-androidTablet-dark-it.png",
@@ -1678,11 +1678,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:24.939Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:11.679Z",
             "width": 2560,
-            "height": 1146,
-            "sha256": "167955789cc83272618e876b3eca6134632ed17426627efbda48ddf655a87d5f"
+            "height": 1373,
+            "sha256": "47622b281f80cdbd61614069d77284985ba155c6130d9ff10c09f5de9703a7d0"
         },
         {
             "file": "tour-feed-androidTablet-light-en.png",
@@ -1692,11 +1692,11 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:20.712Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:06.718Z",
             "width": 2560,
-            "height": 1102,
-            "sha256": "82352d409dbb4ddfaf78abbf555617c7d587389b10349ee5410359fb7745da26"
+            "height": 1329,
+            "sha256": "6fa6da3a4f0a4a33ec6ea89b01099f4a063bc4d27142e15dfa58575d98fe2739"
         },
         {
             "file": "tour-feed-androidTablet-light-it.png",
@@ -1706,11 +1706,11 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:23.631Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:10.056Z",
             "width": 2560,
-            "height": 1146,
-            "sha256": "3867700f1e97837433e0f6d9ef60461e029289338229bab63b3e6f7363c99832"
+            "height": 1373,
+            "sha256": "1603ea5a2a92ebae0adcaae81c434f90c78e45f68783bd637c6606aee5940567"
         },
         {
             "file": "tour-feed-desktop-dark-en.png",
@@ -2000,8 +2000,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.846Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:41.358Z",
             "width": 1080,
             "height": 1806,
             "sha256": "ac292924c92b57ead7b30748162aae286e8cc35b4fd8de85ce34af83a1d31ec4"
@@ -2014,8 +2014,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:06.011Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:43.955Z",
             "width": 1080,
             "height": 1867,
             "sha256": "4a4d24db9b4dd889225e864fd6c57a5903bf19cb583b37abb0e0db511feb2b88"
@@ -2028,8 +2028,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:02.761Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:39.961Z",
             "width": 1080,
             "height": 1806,
             "sha256": "14e55d5c60a0f73d502c44fdafe734f5d0d83e373f6bdf2e1ab5ddd26a7bae3a"
@@ -2042,8 +2042,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:04.919Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.660Z",
             "width": 1080,
             "height": 1867,
             "sha256": "fff61ffcfd180cad88cfac4efec7a4fd400f6a02a40ec458fa7f9764dd0a1cf7"
@@ -2056,8 +2056,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.440Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:08.641Z",
             "width": 2560,
             "height": 900,
             "sha256": "712ba0f113c9e493a9e64e40ba473170dfb85ad490850dc882f482ef3681f056"
@@ -2070,8 +2070,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:25.141Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:11.908Z",
             "width": 2560,
             "height": 900,
             "sha256": "43d6e870129e96ec6e17446347bacf3fdf97317e5a02666f21806b59ff0b5018"
@@ -2084,8 +2084,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:20.967Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:06.986Z",
             "width": 2560,
             "height": 900,
             "sha256": "3e9521a37949f74c066057be92c36ad029e8a7c09bb49cbe1b8f07027bad071e"
@@ -2098,8 +2098,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:23.829Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:10.282Z",
             "width": 2560,
             "height": 900,
             "sha256": "a38f3efe2c0276695f953791512013a223161adf0009a8ab717f284b7441d945"
@@ -2392,8 +2392,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:03.979Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:41.507Z",
             "width": 1080,
             "height": 1295,
             "sha256": "217ea3541b187e878884625cc6d8bb29add4c38682508fcb5cf0d02feeb00cb7"
@@ -2406,8 +2406,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:06.142Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:44.101Z",
             "width": 1080,
             "height": 1356,
             "sha256": "427e9b8c08b3bd22e4a0e1331b200cd07bf02824fe112117fb88bbb9b1d4bc8b"
@@ -2420,8 +2420,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:02.904Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:40.138Z",
             "width": 1080,
             "height": 1295,
             "sha256": "054635a084b54be88ae1fba3eeffa29bde0623e9840c06ea005c157a13f1750e"
@@ -2434,8 +2434,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:44:05.056Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T10:58:42.810Z",
             "width": 1080,
             "height": 1356,
             "sha256": "2d49ba7dcb895c47d1d38a834c9e28d797b178a52fe0b4596c1d7327e5357f6d"
@@ -2448,8 +2448,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:22.604Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:08.826Z",
             "width": 2560,
             "height": 936,
             "sha256": "338c794894a944142815a3e3f39b2714a4d523367cb535ae714baf1388254202"
@@ -2462,8 +2462,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:25.295Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:12.109Z",
             "width": 2560,
             "height": 890,
             "sha256": "8a255fe1729c2eebe3efd8718e641d398b0ed4049ecfa378b877879870ee9263"
@@ -2476,8 +2476,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:21.216Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:07.210Z",
             "width": 2560,
             "height": 936,
             "sha256": "e57a2fd4bd3004153968167dc928ebf1b10994f8f6cae3682d81dffaa01f6106"
@@ -2490,8 +2490,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-            "captured": "2026-12-27T04:46:23.972Z",
+            "revision": "70d2acdb842f3f8a7e9e696bc1c9d05b8b755044",
+            "captured": "2026-12-27T11:01:10.471Z",
             "width": 2560,
             "height": 890,
             "sha256": "360d4ad6a50565ecda9f52626f808909e5b28167715a5e1d54504d8243e52261"

@@ -50,12 +50,22 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-42 | Let class and direct conversations share photos, files and voice messages | Implemented | fb79376. Class and direct drafts, voice preview, file downloads, photo and video viewing. Same scoped API as SM-41. Verify permissions, playback, export and interruption across devices. |
 | SM-43 | Revisit school badge verification and the remaining roadmap checks | Implemented | 92a7f1c and b2348cd. One-minute badges, email challenge binding and interrupted enrollment recovery. API 9bfa8ae live, isolated interruption tests and live consent cancellation passed. Verify the browser and a participating school with a camera. |
 | SM-44 | Polish and smooth the interface using the installed design guidance | Implemented | b2348cd, fb79376 and a176834. Refined the school header, composer trays, inbox drafts, event cards, accessibility and reduced motion. Refresh all affected screenshot categories and inspect the results. |
+| SM-45 | Put the latest tested web export on the testing URL first | Verified | [Development](https://schoolmanager--development.expo.app/) serves `70d2acd`. [Stage, rollback and alias checks](OPERATIONS.md#testing-site--28-december-2026) passed. Keep the stable site and API unchanged. |
+| SM-46 | Repair the four testing packages | In Progress | Keep the strict screenshot check. Diagnose the missing sets before using a Mac runner, validate the captures, then test all four files on one revision. |
+| SM-47 | Finish remaining actionable work from this queue, todo.txt and the original roadmap | In Progress | Compare the checklist to the current source, reproduce gaps and add focused tests. Recheck all dependencies before launching builds. |
+| SM-48 | Refine the interface and optimize it under load | Queued | Review the native and browser captures, badge contrast, long lists and data reads. Measure representative busy states and repeat native checks. |
 
-**Current stopping instruction, 27 December 2026.** The owner resumed work with a 35% cutoff when the weekly meter already reported 51% used. Use 35% remaining as the new threshold. Save, submit eligible test builds and pause until asked to resume. Earlier 60% and 70% instructions are superseded.
+**Current stopping instruction, 28 December 2026.** The owner resumed work before a reset and set a new stop at 60% weekly remaining after it. The reset registered at 99% remaining with the next reset on 4 January at 00:05:22 UTC. The five-hour reading was unavailable. Save and push to testing at the checkpoint. Only submit eligible test builds. This supersedes the earlier 35% instruction.
 
 **Build storage, 27 December 2026.** Continue using GitHub-hosted runners for builds, SDKs, simulators and emulators. The owner permits a local fallback only on the designated external SSD, including toolchains, runtime images, build output, caches and temporary data. If complete isolation from the internal drive cannot be verified, keep the work remote. No local setup is required for the current jobs.
 
 No project folder or worktree created. Existing user-owned DS_Store changes are excluded. Production approval covers the limited API and callback changes in SM-28 and the existing AltSource listing in SM-37. No credential rotation or general publication.
+
+## 28 December 2026 • resumed implementation
+
+The owner prioritized SM-45, then SM-46. Reconcile SM-47 and SM-48 before the new package run. The SSD restriction still applies, including any optional Expo development client. Developer Ideas contained no pending, approved or deferred records.
+
+The [development deployment](OPERATIONS.md#testing-site--28-december-2026) was checked first. [The previous package attempt](TESTING.md#native-checkpoint-recovery--28-december-2026) used outdated native previews. Import verified Android evidence, identify missing devices before reserving package runners and retain the strict screen check. Review the current UI and load paths before taking fresh captures. Only build the four testing packages after their inputs pass and the remaining work requires a build or external access. No public release, OTA or new server change.
 
 ## 2026-12-06 usage checkpoint
 
