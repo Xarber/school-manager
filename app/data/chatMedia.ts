@@ -53,9 +53,11 @@ export function selectionError(files: Pick<LocalMedia, "size">[], limits: Sharin
 // School calendar entries are a complete snapshot. Chat history, by
 // contrast, arrives one page at a time and must retain the other pages.
 export function updateTimeline(previous: ChatMessage[], messages: ChatMessage[], events?: ChatMessage[]) {
-    return events
-        ? mergeMessages(previous.filter(item => !item.event), [...messages, ...events])
-        : mergeMessages(previous, messages);
+    if (!events) return mergeMessages(previous, messages);
+    const calendar = new Set(events.map(entry => entry.id));
+    const missing = (entry: ChatMessage) => entry.event && !calendar.has(entry.id);
+    const retained = previous.some(missing) ? previous.filter(entry => !missing(entry)) : previous;
+    return mergeMessages(retained, [...messages, ...events]);
 }
 
 export function publicationBody(room: Conversation, id: string, text: string, type: Publication,

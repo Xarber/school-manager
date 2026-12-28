@@ -1051,3 +1051,16 @@ The revised preview check ran against `bdccee7` and rejected the full package se
 For a previously verified Expo Hosting archive, set `SCHOOL_EXPORT` to the absolute path of its `client` directory and run the relevant browser tests from `app`. The lab checks the adjacent server manifest, both copies of the entry document, the callback page and its headers before starting. A raw Expo export still uses its own manifest. The loopback server and issuer use only isolated data.
 
 On the `70d2acd` testing archive, the school email to QR transition passed with a synthetic school and mailbox in Chrome on macOS, 390 × 844 in light and dark mode. Axe asked for manual review of icon glyphs. The code box had a separate problem. At mid-height, its left border measured 1.89 against the outer card in light mode and 2.30 in dark mode. Recheck both appearances after the correction. Eight account-return tests passed, including rejection of mismatched entry pages and a modified return page.
+
+### Busy conversations • 28 December 2026
+
+Compared the TypeScript logic in `33b6eea` with the revised chat merge and inbox ordering on Node 24.14.0, macOS arm64. Both ran in separate JS contexts in the same process, alternating which ran first. Eight warmups, then 60 paired measurements per case. Each pair returned the same rows in the same order. Times in milliseconds are local samples, excluding network, rendering and device storage.
+
+| Simulated work | Previous median / p95 | Revised median / p95 |
+| --- | ---: | ---: |
+| 60 unchanged records in 20,000 messages | 3.371 / 4.628 | 0.020 / 0.059 |
+| Insert one new message | 3.844 / 4.825 | 1.766 / 3.308 |
+| Same poll plus 200 calendar entries | 4.235 / 5.462 | 0.321 / 0.554 |
+| Order 4,000 inbox entries | 20.001 / 24.856 | 2.020 / 2.594 |
+
+The 26 focused chat and school tests passed. Regression cases check the number of row reads and directory lookups, stable row identity on quiet polls, permission changes, amended attachments, withdrawn events, delayed pages and moderation. The first run compared arrays created in different JavaScript contexts. Copying their elements into a common context preserved the exact order and value assertions. No measurement here replaces UADS-QA-104.

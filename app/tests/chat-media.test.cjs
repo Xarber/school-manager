@@ -326,3 +326,77 @@ test("the isolated chat preview shows a file without a navigation tree or a live
     assert.doesNotMatch(render({ ...live, active: false }), /Study\.pdf/);
     assert.doesNotMatch(render(live, false), /Study\.pdf/);
 });
+
+test("repeated snapshots keep media alive and apply permission changes at the same revision", () => {
+    const file = { name: "picture.png", mimetype: "image/png", size: 12, alt: "Hall", sha256: "a".repeat(64) };
+    const original = {
+        id: "update", revision: 1, createdAt: 12, text: "Concert", username: "school",
+        canRemove: true, mine: false, media: [file],
+    };
+    const calendar = { ...original, event };
+    const first = media.updateTimeline([], [original], [calendar]);
+    const poll = media.updateTimeline(first, [structuredClone(original)], [structuredClone(calendar)]);
+    assert.equal(poll, first);
+    assert.equal(media.updateTimeline(first, [], []).length, 1);
+    assert.equal(media.updateTimeline(first, [], undefined), first);
+
+    for (const change of [
+        { mine: true }, { canRemove: false }, { removed: true }, { announcement: true },
+        { text: "Cancelled" }, { username: "staff" }, { createdAt: 13 }, { revision: 2 },
+        { media: [] }, { media: undefined }, { media: [file, file] },
+        ...[{ name: "stage.png" }, { alt: "Stage" }, { size: 14 }, { sha256: "b".repeat(64) },
+            { mimetype: "video/mp4" }].map(fields => ({ media: [{ ...file, ...fields }] })),
+    ]) {
+        const updated = { ...original, ...change };
+        const merged = chat.mergeMessages(first, [updated]);
+        assert.notEqual(merged, first);
+        assert.equal(merged.find(item => !item.event), updated);
+        assert.equal(merged.find(item => item.event), calendar);
+        assert.equal(first.find(item => !item.event), original);
+    }
+    for (const change of [{ date: "2027-01-03" }, { title: "Meet up" }, { location: "Garden" }]) {
+        const renamed = { ...calendar, event: { ...calendar.event, ...change } };
+        const merged = media.updateTimeline(first, [], [renamed]);
+        assert.equal(merged.find(item => item.event), renamed);
+        assert.equal(merged.find(item => !item.event), original);
+    }
+});
+
+test("a quiet poll touches only the page in a long room, including stale replies", () => {
+    let reads = 0;
+    const history = chat.mergeMessages([], Array.from({ length: 20_000 }, (_, i) => ({
+        get id() { reads++; return String(i); },
+        revision: 1, createdAt: i, text: "Earlier",
+    })));
+    const copy = structuredClone(history.slice(500, 560));
+    reads = 0;
+    assert.equal(chat.mergeMessages(history, copy), history);
+    assert.ok(reads <= copy.length, "do not re-index the room on each poll");
+    const removed = { ...copy[0], text: undefined, removed: true, revision: 2 };
+    const moderated = chat.mergeMessages(history, [removed, copy[0]]);
+    assert.equal(moderated[500], removed);
+    assert.equal(chat.mergeMessages(moderated, copy), moderated);
+    assert.equal(history[500].text, "Earlier");
+    assert.equal(chat.mergeMessages(history, copy), history);
+    assert.equal(chat.mergeMessages(moderated, [{ ...removed, removed: false }]), moderated);
+});
+
+test("the inbox looks up each matching room once and preserves the order of tied rows", () => {
+    let reads = 0;
+    const activity = {
+        get(key) {
+            reads++;
+            const i = Number(key.split(":")[1]);
+            return i % 2 ? { lastMessage: i % 9 + 1 } : undefined;
+        },
+    };
+    const rooms = Array.from({ length: 4_000 }, (_, i) => ({ kind: "direct", target: String(i), title: "@name." + i }));
+    const rows = chat.inboxRows(rooms, activity, " @NaMe.");
+    assert.equal(reads, rooms.length);
+    assert.equal(rows.length, rooms.length);
+    assert.deepEqual([...rows.slice(-2)], [rooms[3996], rooms[3998]]);
+    assert.deepEqual([...rows.slice(0, 3)], [rooms[17], rooms[35], rooms[53]]);
+    const empty = new Map();
+    assert.equal(chat.clearPreviews(empty), empty);
+    assert.equal(chat.updateThread(empty, "unknown", null), empty);
+});

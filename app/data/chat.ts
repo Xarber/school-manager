@@ -22,16 +22,40 @@ export function messageKey(item: ChatMessage) {
     return item.event ? "event:" + item.id : item.id;
 }
 
+// A participant's permissions can change independently of the record
+// revision. Never reuse a row on the strength of the revision alone.
+function sameMessage(a: ChatMessage, b: ChatMessage) {
+    return a.revision === b.revision && a.createdAt === b.createdAt && a.mine === b.mine &&
+        a.canRemove === b.canRemove && a.removed === b.removed && a.announcement === b.announcement &&
+        a.username === b.username && a.text === b.text && a.event?.title === b.event?.title &&
+        a.event?.date === b.event?.date && a.event?.location === b.event?.location &&
+        a.media?.length === b.media?.length && (!a.media || a.media.every((file, index) => {
+            const other = b.media![index];
+            return file.sha256 === other.sha256 && file.size === other.size && file.name === other.name &&
+                file.mimetype === other.mimetype && file.alt === other.alt;
+        }));
+}
+
+// Keep an index only as long as the immutable list is alive. An unchanged
+// poll should cost one page of comparisons, even in a long conversation.
+const histories = new WeakMap<ChatMessage[], Map<string, ChatMessage>>();
+
 export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
-    const byId = new Map(current.map(item => [messageKey(item), item]));
+    const saved = histories.get(current);
+    let byId = saved ?? new Map(current.map(item => [messageKey(item), item]));
     for (const item of incoming) {
-        const previous = byId.get(messageKey(item));
+        const key = messageKey(item);
+        const previous = byId.get(key);
         // An older page can arrive after a moderator removed a message.
-        if (!previous || previous.revision < item.revision || previous.revision === item.revision && !previous.removed) {
-            byId.set(messageKey(item), item);
-        }
+        if (previous && (previous.revision > item.revision ||
+            (previous.revision === item.revision && (previous.removed || sameMessage(previous, item))))) continue;
+        if (byId === saved) byId = new Map(saved);
+        byId.set(key, item);
     }
-    return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+    if (byId === saved) return current;
+    const messages = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+    histories.set(messages, byId);
+    return messages;
 }
 
 export type MessagePage = { messages: ChatMessage[]; nextCursor?: string | null; sharing?: Sharing; events?: ChatMessage[] };
@@ -57,9 +81,11 @@ export function activityFor(message: ChatMessage) {
 }
 
 export function clearPreviews(current: Map<string, ThreadState>) {
-    const next = new Map(current);
-    for (const [key, state] of next) {
-        if (state.preview) next.set(key, { ...state, preview: undefined });
+    let next = current;
+    for (const [key, state] of current) {
+        if (!state.preview) continue;
+        if (next === current) next = new Map(current);
+        next.set(key, { ...state, preview: undefined });
     }
     return next;
 }
@@ -69,8 +95,9 @@ export function clearPreviews(current: Map<string, ThreadState>) {
 export function updateThread(current: Map<string, ThreadState>, key: string, change: Partial<ThreadState> | null, receipt?: string) {
     const previous = current.get(key);
     if (receipt && receipt !== previous?.draftId) return current;
-    const next = new Map(current);
     if (!change) {
+        if (!previous) return current;
+        const next = new Map(current);
         next.delete(key);
         return next;
     }
@@ -85,16 +112,25 @@ export function updateThread(current: Map<string, ThreadState>, key: string, cha
         updated.lastMessage = latest;
         updated.preview = old;
     }
+    const next = new Map(current);
     next.set(key, updated);
     return next;
 }
 
-export function inboxRows(rooms: InboxEntry[], activity: ReadonlyMap<string, ThreadState>, search: string) {
+export function inboxRows(rooms: InboxEntry[], activity: ReadonlyMap<string, Pick<ThreadState, "lastMessage">>, search: string) {
     const query = search.trim().replace(/^@/, "").toLowerCase();
-    const latest = (room: Conversation) => activity.get(threadKey(room))?.lastMessage ?? 0;
-    // Keep the directory order for conversations we haven't opened.
-    return rooms.filter(room => room.title.toLowerCase().includes(query))
-        .sort((a, b) => latest(b) - latest(a));
+    const recent: { room: InboxEntry; time: number }[] = [];
+    const other: InboxEntry[] = [];
+    for (const room of rooms) {
+        if (query && !room.title.toLowerCase().includes(query)) continue;
+        const time = activity.get(threadKey(room))?.lastMessage;
+        if (time) recent.push({ room, time });
+        else other.push(room);
+    }
+    // Keep directory order for unopened conversations. Look up each
+    // timestamp once, outside the comparator.
+    recent.sort((a, b) => b.time - a.time);
+    return recent.map(item => item.room).concat(other);
 }
 
 export function initials(name: string) {
@@ -118,15 +154,15 @@ export function grouped(item: ChatMessage, neighbour?: ChatMessage) {
 // page. Bound explicit reads, then carry on from the cursor on the next poll.
 export async function readMessages(read: (cursor?: string) => Promise<MessagePage>, start?: string, pages = 3) {
     let cursor = start;
-    let messages: ChatMessage[] = [];
+    const messages: ChatMessage[] = [];
     const seen = new Set<string>();
     for (let index = 0; index < pages; index++) {
         if (cursor) seen.add(cursor);
         const page = await read(cursor);
-        messages = mergeMessages(messages, page.messages);
+        messages.push(...page.messages);
         cursor = page.nextCursor || undefined;
         if (!cursor) break;
         if (seen.has(cursor)) throw new Error("Repeated conversation cursor");
     }
-    return { messages, cursor };
+    return { messages: mergeMessages([], messages), cursor };
 }

@@ -112,9 +112,9 @@ test("inbox search uses only current names and recency stays within a room kind"
     ];
     const activity = new Map([[threadKey(rows[2]), { lastMessage: 50, draft: "personal" }],
         ["class:gone", { lastMessage: 99, draft: "private" }]]);
-    assert.deepEqual(inboxRows(rows, activity, "").map(row => row.kind), ["direct", "class", "school"]);
-    assert.deepEqual(inboxRows(rows, activity, " @GIULIA "), [rows[2]]);
-    assert.deepEqual(inboxRows(rows, activity, "personal"), []);
+    assert.deepEqual(Array.from(inboxRows(rows, activity, ""), row => row.kind), ["direct", "class", "school"]);
+    assert.deepEqual([...inboxRows(rows, activity, " @GIULIA ")], [rows[2]]);
+    assert.deepEqual([...inboxRows(rows, activity, "personal")], []);
     assert.equal(initials(rows[2].title), "GL");
     assert.equal(initials("Éva"), "É");
     assert.equal(initials(" @ "), "");
