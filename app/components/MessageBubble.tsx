@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
@@ -25,14 +25,14 @@ type Props = {
     older?: ChatMessage;
     newer?: ChatMessage;
     group: boolean;
-    remove: () => void;
+    remove: (item: ChatMessage) => void;
     busy: boolean;
     visible?: boolean;
 };
 
 // Use chronological neighbours here so the inverted live list and
 // the read-only, oldest-first sample render the same groups.
-export function Bubble({ item, older, newer, group, remove, busy, visible = true }: Props) {
+export const Bubble = memo(function Bubble({ item, older, newer, group, remove, busy, visible = true }: Props) {
     const { theme, field, muted } = useChatColors();
     const [expanded, setExpanded] = useState(false);
     const first = !grouped(item, older);
@@ -83,12 +83,12 @@ export function Bubble({ item, older, newer, group, remove, busy, visible = true
             {expanded && item.canRemove && (
                 <Animated.View entering={appear} style={[styles.confirm, { alignSelf: item.mine ? "flex-end" : "flex-start" }]}>
                     <ConfirmAction label={t("remove")} prompt={t("confirm")}
-                        danger disabled={busy} icon="trash-outline" onPress={remove} />
+                        danger disabled={busy} icon="trash-outline" onPress={() => remove(item)} />
                 </Animated.View>
             )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     day: { fontWeight: "600", textAlign: "center", fontSize: 13, marginTop: 16, marginBottom: 5 },

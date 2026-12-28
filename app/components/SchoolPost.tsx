@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,7 +33,7 @@ type Props = {
     now: number;
     busy: boolean;
     mention: (username: string) => void;
-    remove: () => void;
+    remove: (item: ChatMessage) => void;
 };
 
 function EventDetails({ event }: { event: NonNullable<ChatMessage["event"]> }) {
@@ -57,7 +57,7 @@ function EventDetails({ event }: { event: NonNullable<ChatMessage["event"]> }) {
     );
 }
 
-export default function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props) {
+function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props) {
     const { theme, field, muted, line } = useChatColors();
     const [expanded, setExpanded] = useState(false);
     const [options, setOptions] = useState(false);
@@ -135,7 +135,7 @@ export default function SchoolPost({ item, now, busy, mention, remove, visible =
                             setCopied(await Clipboard.setStringAsync(copy).catch(() => false));
                         }} />}
                         {item.canRemove && <ConfirmAction label={t("remove")} prompt={details ? i18n.t("media.removeEvent") : t("confirm")}
-                            danger disabled={busy} icon="trash-outline" onPress={remove} />}
+                            danger disabled={busy} icon="trash-outline" onPress={() => remove(item)} />}
                     </Row>
                     {copied !== undefined && (
                         <Text accessibilityLiveRegion="polite" style={{ color: theme.text }}>
@@ -147,6 +147,8 @@ export default function SchoolPost({ item, now, busy, mention, remove, visible =
         </View>
     );
 }
+
+export default memo(SchoolPost);
 
 const styles = StyleSheet.create({
     post: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 15, borderBottomWidth: StyleSheet.hairlineWidth },

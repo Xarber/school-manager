@@ -221,3 +221,27 @@ test("school posts show elapsed time or a dated post without inventing a recent 
     assert.match(ago(-1), /22 Nov/);
     assert.match(ago(525600), /2025/);
 });
+
+test("school events start with today and future dates, then the most recent past event", () => {
+    const { schoolTimeline } = load("data/schoolPost.ts");
+    const today = Date.parse("2030-07-12T00:00:00+02:00");
+    const event = (id, iso) => ({ id, event: { date: iso } });
+    const rows = Object.freeze([
+        event("old", "2030-04-04T10:00:00Z"),
+        { id: "notice", announcement: true },
+        event("next", "2030-07-13T04:30:00Z"),
+        event("yesterday", "2030-07-11T21:59:59Z"),
+        event("today", "2030-07-11T22:00:00Z"),
+        { id: "withdrawn", announcement: true, removed: true },
+    ]);
+    const result = schoolTimeline(rows, "events", today);
+    assert.deepEqual([...result.filters], ["all", "notices", "events"]);
+    assert.deepEqual(Array.from(result.shown, row => row.id), ["today", "next", "yesterday", "old"]);
+    assert.equal(result.pastStart, 2);
+    assert.equal(schoolTimeline(rows, "events", 0).pastStart, -1);
+    assert.equal(schoolTimeline(rows, "events", today + 86400000 * 2).pastStart, 0);
+    assert.deepEqual([...schoolTimeline(rows, "notices", today).shown], [rows[1]]);
+    assert.equal(schoolTimeline(rows, "all", today).shown, rows);
+    assert.equal(schoolTimeline(rows.slice(-1), "notices", today).selected, "all");
+    assert.equal(schoolTimeline([], "events", today).selected, "all");
+});

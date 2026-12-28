@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ComponentRef, ReactElement, RefObject, useCallback, useRef, useState } from "react";
+import { ComponentRef, ReactElement, RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +8,7 @@ import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { useVisibleMedia } from "./ChatAttachments";
 import { ChatMessage, messageKey } from "@/data/chat";
-import { addressedDraft } from "@/data/schoolPost";
+import { addressedDraft, FeedFilter, schoolTimeline } from "@/data/schoolPost";
 import { useChatColors } from "./ChatIdentity";
 import { keyboardDismissMode } from "./ChatViewport";
 import { Note } from "./SchoolControls";
@@ -60,26 +60,27 @@ export function SchoolTimeline({
     const [availableHeight, setAvailableHeight] = useState<number>();
     const { muted, theme, field } = useChatColors();
     const { visible, changed } = useVisibleMedia();
-    const [filter, setFilter] = useState("all");
-    const filters = ["all"];
-    if (posts.some(post => post.announcement)) filters.push("notices");
-    if (posts.some(post => post.event)) filters.push("events");
-    const selected = filters.includes(filter) ? filter : "all";
-    const shown = selected === "all" ? posts
-        : posts.filter(post => selected === "events" ? post.event : post.announcement);
-    if (selected === "events") shown.sort((a, b) => Date.parse(a.event!.date) - Date.parse(b.event!.date));
+    const [filter, setFilter] = useState<FeedFilter>("all");
+    const today = new Date(now).setHours(0, 0, 0, 0);
+    const { filters, selected, shown, pastStart } = useMemo(() =>
+        schoolTimeline(posts, filter, today), [posts, filter, today]);
 
-    const change = (value: string) => {
+    const change = useCallback((value: string) => {
         setFull(false);
         onChange(value);
-    };
-    const mention = (username: string) => {
+    }, [onChange]);
+
+    // Reply uses the last committed draft. Typing in the composer should
+    // not reformat the date and excerpt of every visible school post.
+    const latestDraft = useRef(draft);
+    useLayoutEffect(() => { latestDraft.current = draft; }, [draft]);
+    const mention = useCallback((username: string) => {
         list.current?.scrollToOffset({ offset: 0, animated: false });
-        const next = addressedDraft(draft, username);
+        const next = addressedDraft(latestDraft.current, username);
         if (next === undefined) setFull(true);
-        else if (draft !== next) change(next);
+        else if (latestDraft.current !== next) change(next);
         editor.current?.focus();
-    };
+    }, [change, list]);
 
     return (
         <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
@@ -110,8 +111,17 @@ export function SchoolTimeline({
                     {full && <Note alert>{i18n.t("schoolPost.full")}</Note>}
                 </View>
             )}
-            renderItem={({ item }) => <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
-                mention={mention} remove={() => remove(item)} />}
+            renderItem={({ item, index }) => (
+                <>
+                    {selected === "events" && (index === 0 || index === pastStart) && (
+                        <Text accessibilityRole="header" style={[styles.period, { color: muted }]}>
+                            {i18n.t(index === pastStart ? "school.past" : "school.upcoming")}
+                        </Text>
+                    )}
+                    <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
+                        mention={mention} remove={remove} />
+                </>
+            )}
             ListEmptyComponent={failed || blocked ? undefined : (
                 <View style={styles.empty}>
                     <Ionicons aria-hidden accessible={false} color={muted} name="newspaper-outline" size={35} />
@@ -124,6 +134,7 @@ export function SchoolTimeline({
 
 const styles = StyleSheet.create({
     filters: { paddingHorizontal: 13, paddingTop: 7, gap: 3 },
+    period: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4, fontSize: 15, fontWeight: "600" },
     filter: { minHeight: 44, paddingHorizontal: 15, justifyContent: "center", borderRadius: 22 },
     list: { flex: 1, minHeight: 0 },
     empty: { gap: 12, margin: 32, alignItems: "center" },

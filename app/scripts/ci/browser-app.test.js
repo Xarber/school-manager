@@ -1908,6 +1908,7 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await text(reader, "Check the new meeting point.").waitFor();
     assert.equal(await text(reader, "Sports day").count(), 0);
     await button(reader, media.events).click();
+    await text(reader, en.school.upcoming).waitFor();
     const article = reader.getByRole("article").filter({ hasText: "Sports day" });
     await text(article, "East field").waitFor();
     await article.scrollIntoViewIfNeeded();

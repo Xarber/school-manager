@@ -299,11 +299,10 @@ test("room changes preserve local media until sending, losing access or closing 
     assert.equal(count, 2);
 });
 
-test("the isolated chat preview shows a file without a navigation tree or a live transfer", () => {
+function attachmentModule() {
     const React = require("react");
-    const { renderToStaticMarkup } = require("react-dom/server");
     const box = ({ children }) => React.createElement("div", null, children);
-    const { default: Attachments, MediaContext } = load("components/ChatAttachments.tsx", new Map(), {
+    return load("components/ChatAttachments.tsx", new Map(), {
         react: React, "react/jsx-runtime": require("react/jsx-runtime"),
         "react-native": { StyleSheet: { create: s => s }, View: box, Text: box },
         "react-native-reanimated": { useReducedMotion: () => true },
@@ -316,6 +315,12 @@ test("the isolated chat preview shows a file without a navigation tree or a live
             ChatControl: ({ disabled }) => React.createElement("button", { disabled }),
         },
     });
+}
+
+test("the isolated chat preview shows a file without a navigation tree or a live transfer", () => {
+    const React = require("react");
+    const { renderToStaticMarkup } = require("react-dom/server");
+    const { default: Attachments, MediaContext } = attachmentModule();
     const item = { id: "sample:note", media: [{ name: "Study.pdf", size: 2048, mimetype: "application/pdf" }] };
     const render = (room, visible = true) => renderToStaticMarkup(React.createElement(MediaContext.Provider,
         { value: room }, React.createElement(Attachments, { item, visible })));
@@ -325,6 +330,28 @@ test("the isolated chat preview shows a file without a navigation tree or a live
     assert.doesNotMatch(render(live), /disabled/);
     assert.doesNotMatch(render({ ...live, active: false }), /Study\.pdf/);
     assert.doesNotMatch(render(live, false), /Study\.pdf/);
+});
+
+test("scrolling between text posts does not change the attachment window", async t => {
+    const { useVisibleMedia } = attachmentModule();
+    const view = await require("./render.cjs")(t, useVisibleMedia);
+    const scroll = (...items) => view.act(() => view.current.changed({ viewableItems: items.map(item => ({ item })) }));
+    const initial = view.current.visible;
+    await scroll({ id: "text" }, { id: "removed", removed: true, media: [{}] });
+    assert.equal(view.current.visible, initial);
+    const photo = { id: "one", media: [{}] };
+    const album = { ...photo, event };
+    await scroll(photo, album);
+    const both = view.current.visible;
+    assert.deepEqual([...both], ["one", "event:one"]);
+    await scroll({ id: "older" }, album, photo);
+    assert.equal(view.current.visible, both);
+    await scroll(album, { ...photo, removed: true });
+    assert.deepEqual([...view.current.visible], ["event:one"]);
+    await scroll({ ...photo, id: "other" });
+    assert.deepEqual([...view.current.visible], ["other"]);
+    await scroll();
+    assert.equal(view.current.visible.size, 0);
 });
 
 test("repeated snapshots keep media alive and apply permission changes at the same revision", () => {

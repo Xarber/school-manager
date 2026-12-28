@@ -53,7 +53,7 @@ export function useSchoolAction(scope?: AccountScope) {
     const lock = useRef(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const run = async <T>(operation: () => Promise<T>, explain?: (error: ApiError) => string | undefined) => {
+    const run = useCallback(async <T>(operation: () => Promise<T>, explain?: (error: ApiError) => string | undefined) => {
         if (lock.current) return;
         lock.current = true;
         setBusy(true);
@@ -67,6 +67,6 @@ export function useSchoolAction(scope?: AccountScope) {
             setBusy(false);
             lock.current = false;
         }
-    };
+    }, []);
     return { busy, error, run, request, clear: () => setError("") };
 }

@@ -130,7 +130,9 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                     update({ calendar: events });
                 }
                 if (AppState.currentState === "active") setChecked(true);
-                setSharing(permissions);
+                setSharing(previous => previous?.canPublish === permissions?.canPublish &&
+                    previous?.maxBytes === permissions?.maxBytes && previous?.maxFiles === permissions?.maxFiles
+                    ? previous : permissions);
                 setMessages(previous => updateTimeline(previous, page.messages, events));
                 // Once we have covered the history, subsequent polling
                 // passes need no extra action at the top of the list.
@@ -180,7 +182,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         };
     }, [api, kind, target, feed, resetAccess, update]));
 
-    const report = (cause: ApiError) => {
+    const report = useCallback((cause: ApiError) => {
         if (cause.code === "MEDIA_TYPE") return i18n.t("media.invalid");
         if (cause.code === "MEDIA_SIZE" || cause.status === 413) return i18n.t("media.size");
         if (cause.code === "UPLOADS_DISABLED") return i18n.t("media.unavailable");
@@ -189,7 +191,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         if (![401, 403, 404].includes(cause.status)) return;
         resetAccess();
         return t("unavailable");
-    };
+    }, [resetAccess]);
     const previousPage = () => run(async () => {
         const request = generation.current;
         const batch = await api<MessagePage>("chat/messages", { kind, target, cursor });
@@ -218,7 +220,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         list.current?.scrollToOffset({ offset: 0, animated: !reduced });
         return true;
     }, report);
-    const remove = (item: ChatMessage) => run(async () => {
+    const remove = useCallback((item: ChatMessage) => run(async () => {
         const request = generation.current;
         if (item.event) {
             await api("schools/event", { schoolId: target, id: item.id, revision: item.revision, remove: true });
@@ -231,9 +233,9 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         const result = await api<{ message: ChatMessage }>("chat/remove", { kind, target, id: item.id, revision: item.revision });
         if (generation.current !== request) return;
         setMessages(current => mergeMessages(current, [result.message]));
-    }, report);
+    }, report), [run, api, kind, target, report, update]);
 
-    const change = (value: string) => update({ draft: value, draftId: undefined });
+    const change = useCallback((value: string) => update({ draft: value, draftId: undefined }), [update]);
     const more = cursor ? <Action label={feed ? i18n.t("schoolPost.morePosts") : t("older")}
         onPress={previousPage} busy={busy} /> : undefined;
 
@@ -262,7 +264,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                                 </View>
                             )}
                             renderItem={({ item, index }) => (
-                                <Bubble item={item} visible={visible.has(item.id)} group={kind !== "direct"} remove={() => remove(item)} busy={busy}
+                                <Bubble item={item} visible={visible.has(item.id)} group={kind !== "direct"} remove={remove} busy={busy}
                                     older={messages[index + 1]} newer={messages[index - 1]} />
                             )}
                             ListFooterComponent={more} />

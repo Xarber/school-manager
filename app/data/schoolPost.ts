@@ -1,5 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ChatMessage } from "./chat";
+
 export const postLimit = 4000;
+
+export type FeedFilter = "all" | "notices" | "events";
+
+// Keep publication order in All posts. Only the calendar is sorted by the
+// date of the event, using the same local day boundary as School events.
+export function schoolTimeline(posts: ChatMessage[], filter: FeedFilter, today: number) {
+    const filters: FeedFilter[] = ["all"];
+    if (posts.some(item => item.announcement && !item.removed)) filters.push("notices");
+    if (posts.some(item => item.event && !item.removed)) filters.push("events");
+    const selected = filters.includes(filter) ? filter : "all";
+    let shown = posts;
+    let pastStart = -1;
+    if (selected === "notices") {
+        shown = posts.filter(item => item.announcement && !item.removed);
+    } else if (selected === "events") {
+        type Row = { date: number; item: ChatMessage };
+        const upcoming: Row[] = [];
+        const past: Row[] = [];
+        for (const item of posts) {
+            if (!item.event || item.removed) continue;
+            const date = Date.parse(item.event.date);
+            (date < today ? past : upcoming).push({ date, item });
+        }
+        upcoming.sort((a, b) => a.date - b.date);
+        past.sort((a, b) => b.date - a.date);
+        if (past.length) pastStart = upcoming.length;
+        shown = [...upcoming, ...past].map(row => row.item);
+    }
+    return { selected, filters, shown, pastStart };
+}
 
 // A reply is an ordinary school post addressed to a username. Keep the
 // mention visible and editable, and never trim an existing draft to fit.

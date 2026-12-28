@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ReactNode, useState } from "react";
+import { memo, ReactNode, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +24,7 @@ type RowProps = {
     open: (item: Conversation) => void;
 };
 
-function ConversationRow({ item, state, active, open }: RowProps) {
+const ConversationRow = memo(function ConversationRow({ item, state, active, open }: RowProps) {
     const { theme, field, line, muted } = useChatColors();
     const reduced = useReducedMotion();
     const media = state?.attachments;
@@ -62,7 +62,7 @@ function ConversationRow({ item, state, active, open }: RowProps) {
             </View>
         </Pressable>
     );
-}
+});
 
 type Props = {
     rooms: InboxEntry[];
@@ -84,7 +84,7 @@ export default function ChatInbox({ rooms, activity, search, onSearch, open, sel
     const { theme, field, muted } = useChatColors();
     const [explain, setExplain] = useState(false);
     const [focused, setFocused] = useState(false);
-    const entries = inboxRows(rooms, activity, search);
+    const entries = useMemo(() => inboxRows(rooms, activity, search), [rooms, activity, search]);
     const filter = search.trim().length > 0;
     return (
         <View style={styles.list}>

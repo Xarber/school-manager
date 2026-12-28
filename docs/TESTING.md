@@ -1076,3 +1076,7 @@ In Node 24, compare the two `linkedRecords.tsx` implementations using the same R
 ### Withdrawn event regression • 28 December 2026
 
 A real Chromium session using the isolated `70d2acd` export and synthetic school still showed “Library open evening” in the inbox after the calendar and feed removed it. The new `browser-app` case checks that the preceding school post returns instead. The new snapshot, removal, same-ID post, delayed receipt, preserved draft and cleared excerpt cases passed with the other 27 chat and school checks, plus TypeScript and focused lint. Re-run the browser case on the new export.
+
+### Feed order and rendering • 28 December 2026
+
+All 29 targeted school and media cases passed, including times either side of local midnight, only upcoming, only past, withdrawal of the last matching item and a text-only scroll with an event and message sharing an ID. The list retains the same media window until an attachment actually enters or leaves it. Unchanged rows receive stable actions, and a reply reads the last committed draft. Verify actual scroll, editing, headings, focus and download cleanup in the browser and native probes. The earlier full app run at `0a40836` passed 300 tests. Changed class logic against `8022a11` reached 100% measured lines and 91.22% branches.

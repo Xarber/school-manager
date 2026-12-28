@@ -24,8 +24,15 @@ export const MediaContext = createContext<{ active: boolean; load: LoadMedia } |
 export function useVisibleMedia() {
     const [visible, setVisible] = useState<Set<string>>(() => new Set());
     const changed = useCallback(({ viewableItems }: { viewableItems: { item: ChatMessage }[] }) => {
-        const next = new Set(viewableItems.map(token => messageKey(token.item)));
-        setVisible(previous => previous.size === next.size && [...previous].every(key => next.has(key)) ? previous : next);
+        const next = new Set<string>();
+        for (const { item } of viewableItems) {
+            if (!item.removed && item.media?.length) next.add(messageKey(item));
+        }
+        setVisible(previous => {
+            if (previous.size !== next.size) return next;
+            for (const key of previous) if (!next.has(key)) return next;
+            return previous;
+        });
     }, []);
     return { visible, changed };
 }
@@ -206,8 +213,10 @@ export default function ChatAttachments({ item, visible }: { item: ChatMessage; 
                     onMomentumScrollEnd={e => setActive(Math.min(files.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / width))))}
                     onScroll={e => {
                         const page = e.nativeEvent.contentOffset.x / width;
-                        if (Math.abs(page - Math.round(page)) < .015 && page >= 0 && Math.round(page) < files.length)
-                            setActive(Math.round(page));
+                        const index = Math.round(page);
+                        if (index !== active && Math.abs(page - index) < .015 && index >= 0 && index < files.length) {
+                            setActive(index);
+                        }
                     }}>
                     {files.map((file, index) => (
                         <View key={index + ":" + file.sha256} style={{ width }}>

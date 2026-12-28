@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -45,7 +45,15 @@ function Chats({ schoolId, classId }: Target) {
     const classes = useLinkedRecords(DataManager.classData, "classid", fromDirectory && schoolId ? [] : requested);
     const schools = useSchoolQuery<SchoolDirectory>("schools", null, !(fromDirectory && classId));
     const friends = useSchoolQuery<{ friends: Friend[] }>("account/xcenter/friends", null, imported);
-    const joined = schools.data?.schools.filter(item => item.joined) ?? [];
+    const joined = useMemo(() => schools.data?.schools.filter(item => item.joined) ?? [], [schools.data]);
+    const rooms = useMemo<InboxEntry[]>(() => [
+        ...(friends.data?.friends ?? []).map(friend => ({
+            kind: "direct" as const, title: "@" + friend.username,
+            target: friend.sub ?? friend.username, unavailable: !friend.sub,
+        })),
+        ...classes.records.map(item => ({ kind: "class" as const, title: item.name, target: item._id })),
+        ...joined.map(item => ({ kind: "school" as const, title: item.name, target: item.id })),
+    ], [friends.data, classes.records, joined]);
 
     // A deep link may only open a room found in the user's own directory.
     const school = fromDirectory && joined.find(item => item.id === schoolId);
@@ -97,14 +105,6 @@ function Chats({ schoolId, classId }: Target) {
         );
     }
 
-    const rooms: InboxEntry[] = [
-        ...(friends.data?.friends ?? []).map(friend => ({
-            kind: "direct" as const, title: "@" + friend.username,
-            target: friend.sub ?? friend.username, unavailable: !friend.sub,
-        })),
-        ...classes.records.map(item => ({ kind: "class" as const, title: item.name, target: item._id })),
-        ...joined.map(item => ({ kind: "school" as const, title: item.name, target: item.id })),
-    ];
     const split = !fromDirectory && (width - left - right) / fontScale >= 820;
     const showList = split || !room;
     const pending = schools.loading || classes.loading || friends.loading;
