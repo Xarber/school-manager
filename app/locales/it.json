@@ -147,7 +147,7 @@
         },
         "searchWork": {
             "title": "Cerca e aggiungi compiti",
-            "description": "Trova una risorsa della classe o scrivi un compito nella ricerca e rivedi la bozza prima di salvarla."
+            "description": "Cerca le risorse della classe o prepara un compito. Se indichi materia e giorno, la ricerca suggerisce l’ora in base all’orario scolastico."
         },
         "classroom": {
             "title": "Avvisi e consegne",
@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chat e bacheca scolastica",
-            "description": "Condividi foto, file e messaggi vocali nelle chat. Trova eventi e comunicazioni nella bacheca scolastica."
+            "description": "Condividi foto, file e messaggi vocali nelle chat. Leggi le comunicazioni della scuola e trova prima gli eventi in arrivo."
         },
         "library": {
             "title": "Materiali condivisi",

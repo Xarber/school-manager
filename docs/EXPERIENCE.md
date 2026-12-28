@@ -80,7 +80,7 @@ Global alerts use a native modal, a scrollable panel and a short fade respecting
 
 ## Finding your class and its work
 
-Home and Registry share one Add menu. For a class with no subjects the first action is Add subject. A managed teacher can start a booked oral exam from the menu. A student can add personal homework and exams. Local classes support timetable periods, subjects, homework, lessons and ordinary exams. A shared seat reservation needs a roster on the server.
+Home and Registry share one Add menu. For a class with no subjects the first action is Add subject. A managed teacher can start a booked oral exam from the menu. A student can add personal homework and exams. Local classes support timetable periods, subjects, homework, lessons and ordinary exams. A shared seat reservation needs a roster on the server. [Search](STUDY.md) can prefill a day from the subject timetable. The assignment editor updates the suggestion if the author picks a different subject. A manually edited time stays put.
 
 Profile shows the current identity and a searchable class directory. Open a class to switch to it, manage subjects or, as a teacher, manage invitations and priority eligibility. Member lists are collapsed. Settings groups account controls, preferences and the introduction. Existing School Manager users can start migration there or from the login screen. Legacy security management remains available only during an active legacy session.
 

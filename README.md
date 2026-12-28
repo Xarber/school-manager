@@ -58,6 +58,7 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Teach or create a class | Request **Account role** under **Profile → Family, access and feedback**. After approval, create a class and invite the other teachers and students. |
 | Plan a whole week | In the timetable, open **Plan the week**. Set up standard periods and teaching days, then select a subject and fill its empty periods. |
 | Find a shared resource | Enter part of its title or subject in **Search**. Select the result and choose **Open original**. |
+| Start an assignment in Search | Try **Add homework for Art tomorrow**. Check the suggested time, edit the draft and confirm. If Art has no period that day, the editor suggests 09:00. |
 | Schedule an oral exam | Add periods for the subject on the class timetable. Select **Add lesson → Oral exam with booking**. Review the suggested dates, omit holidays and set seats and opening times if needed. |
 | Rearrange bookings | Open **Manage bookings → Manage seats** to fill available seats, swap two students, move a group or copy a list. Students can find **My bookings** in the lesson filters. |
 | Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |

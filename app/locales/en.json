@@ -147,7 +147,7 @@
         },
         "searchWork": {
             "title": "Search and add homework",
-            "description": "Find a class resource or type an assignment in Search and review the draft before saving."
+            "description": "Find class resources or draft homework in Search. Give a subject and day to suggest a time from the timetable."
         },
         "classroom": {
             "title": "Notices and assignments",
@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chats and school posts",
-            "description": "Share photos, files and voice messages in chats. Browse events and announcements in the school feed."
+            "description": "Share photos, files and voice messages in chats. Browse school announcements and see upcoming events first."
         },
         "library": {
             "title": "Shared resources",
