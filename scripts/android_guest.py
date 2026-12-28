@@ -70,6 +70,17 @@ def frame_summary(report):
     return summary
 
 
+def performance_sample(shell, package, stage, activity=None):
+    """Keep process and frame measurements scoped to the guest app."""
+    data = {"screen": stage, "pssMiB": memory_mib(shell("dumpsys", "meminfo", "-s", package)),
+            "frameTimes": frame_summary(shell("dumpsys", "gfxinfo", package, "framestats"))}
+    if activity is not None:
+        data["initialDisplayMs"] = elapsed_ms(activity)
+    # Each next sample should describe only the intervening navigation.
+    shell("dumpsys", "gfxinfo", package, "reset")
+    return data
+
+
 def match_node(nodes, name, field=False):
     """Match an accessible control, never a caption next to a form field."""
     for node in nodes:
@@ -154,19 +165,23 @@ def exercise(adb, package, screen, coordinates):
             shell("input", "keyevent", "KEYCODE_BACK")
 
     def note(stage, activity=None):
-        data = {"screen": stage, "pssMiB": memory_mib(shell("dumpsys", "meminfo", "-s", package)),
-                "frameTimes": frame_summary(shell("dumpsys", "gfxinfo", package, "framestats"))}
-        if activity is not None:
-            data["initialDisplayMs"] = elapsed_ms(activity)
+        data = performance_sample(shell, package, stage, activity)
         metrics.append(data)
         print("Guest emulator sample", json.dumps(data), flush=True)
-        # Each next sample should describe only the intervening navigation.
-        shell("dumpsys", "gfxinfo", package, "reset")
 
     def start():
         if running() or shell("settings", "get", "global", "airplane_mode_on") != "1":
             raise RuntimeError("Expected a cold, disconnected start")
         return shell("am", "start", "-W", "-n", package + "/.MainActivity")
+
+    def subjects():
+        tap("Registry")
+        tap("Subjects", scroll=True)
+
+    def remove_geometry():
+        tap("Delete subject, Geometry", scroll=True)
+        node_for(re.compile(r"^Delete .Geometry. on this device"), scroll=True)
+        tap("Delete subject", scroll=True)
 
     # Use the actual localized form labels and normal navigation throughout.
     activity = start()
@@ -177,6 +192,28 @@ def exercise(adb, package, screen, coordinates):
     tap("Add subject")
     enter("Subject Name", "Geometry")
     tap("Create", scroll=True)
+    node_for("Add a lesson, homework or exam")
+
+    # Remove the empty subject from Registry. A fresh process must find
+    # the tombstone and recover the same subject before it can host work.
+    subjects()
+    remove_geometry()
+    node_for("No subjects yet.", scroll=True)
+    shell("am", "force-stop", package)
+    activity = start()
+    node_for("Add subject", timeout=65)
+    subjects()
+    node_for("No subjects yet.", scroll=True)
+    tap("Deleted items", scroll=True)
+    tap("Restore", scroll=True)
+    node_for(re.compile(r"^Restore .Geometry. with its original access settings"), scroll=True)
+    tap("Restore", scroll=True)
+    node_for("Delete subject, Geometry", scroll=True)
+    tap("Home")
+    node_for("Add a lesson, homework or exam")
+    note("Restored subject", activity)
+    print("Registry subject deletion, offline restart and restoration passed.", flush=True)
+
     tap("Add a lesson, homework or exam")
     tap("Add lesson")
     enter("Title", "Triangles")
@@ -236,3 +273,16 @@ def exercise(adb, package, screen, coordinates):
     if not any(row["pssMiB"] and row["frameTimes"] and row.get("initialDisplayMs") for row in metrics):
         raise RuntimeError("Missing emulator memory, timing or frame evidence")
     print("Offline homework and lesson deletion, restart and restoration passed.", flush=True)
+
+    # The same action must refuse removal once the subject has work.
+    shell("am", "force-stop", package)
+    start()
+    node_for(assignment, scroll=True, timeout=65)
+    subjects()
+    remove_geometry()
+    node_for(re.compile(r"^This subject still has lessons, assignments or materials"), scroll=True)
+    node_for("Delete subject, Geometry", scroll=True)
+    tap("Home")
+    node_for(assignment, scroll=True)
+    node_for(lesson, scroll=True)
+    print("Subject in use protected. Both the lesson and homework remain.", flush=True)

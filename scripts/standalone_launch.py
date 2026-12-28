@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
-from android_guest import elapsed_ms, match_node
+from android_guest import elapsed_ms, match_node, performance_sample
 from device_previews import APP, PACKAGE, android, apple, coordinates, run, screen, validate_runner, wait_for
 from native_packages import sha256
 from simulator_ui import exercise
@@ -52,6 +52,7 @@ def android_home(adb):
             raise RuntimeError("Expected airplane mode before launch")
         result = shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         print("APK first display (ms)", elapsed_ms(result), flush=True)
+        return result
 
     def controls(*labels):
         # Wait for the page and its action in one window. Consecutive
@@ -64,7 +65,7 @@ def android_home(adb):
                 return nodes
         return wait_for(ready, "Missing control on " + labels[0], 60)
 
-    launch()
+    first = launch()
     for step, image, action in [(1, "Daily agenda", "Continue"), (2, "Calendar", "Back"),
                                 (1, "Daily agenda", "Continue"), (2, "Calendar", "Continue"),
                                 (3, "Scheduled exams", "Done")]:
@@ -72,10 +73,12 @@ def android_home(adb):
         shell("input", "tap", *coordinates(match_node(nodes, action)))
 
     controls("Add subject")
+    print("APK emulator sample", json.dumps(performance_sample(shell, PACKAGE, "Tour to Home", first)), flush=True)
     shell("am", "force-stop", PACKAGE)
-    launch()
+    second = launch()
     if match_node(controls("Add subject"), "Skip") is not None:
         raise RuntimeError("Onboarding returned after completion")
+    print("APK emulator sample", json.dumps(performance_sample(shell, PACKAGE, "Reopened Home", second)), flush=True)
 
 
 def main():

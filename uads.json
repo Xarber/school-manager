@@ -1545,15 +1545,16 @@
         "app/scripts/ci/install-pwa.test.js",
         "https://github.com/Xarber/school-manager/actions/runs/52047076172",
         "https://github.com/Xarber/school-manager/actions/runs/52047047279",
-        "https://github.com/Xarber/school-manager/actions/runs/52047065167"
+        "https://github.com/Xarber/school-manager/actions/runs/52047065167",
+        "https://github.com/Xarber/school-manager/actions/runs/52209684604"
       ],
       "proof": {
-        "revision": "cc48d226b2c91c39b33adbbb8459837e021aa65b",
-        "measuredAt": "2026-12-27T03:12:13Z",
-        "platform": "iPhone 17 and iPad A16 simulators, Android API 35 emulator and Linux desktop Chrome",
-        "method": "Install, enter as guest, check saved files and reopen from the launcher with the server or network unavailable",
-        "scope": "iPhone 17 and iPad A16 opened Home with the preview server stopped. Pixel 7 and Linux Chrome opened the offline register. Browser update and reload were exercised separately. No physical-device claim.",
-        "run": 52047065167
+        "revision": "0ee358174185a157db8a6e798faeb7997a0df518",
+        "measuredAt": "2026-12-28T02:50:21Z",
+        "platform": "iPhone 17 and iPad A16 simulators, Safari",
+        "method": "Install from Safari, open as a guest, stop the test server, reopen from the launcher and check the saved entry",
+        "scope": "Each simulator ran and passed both named tests. Android and Linux results belong to their own runs. Physical installations remain unverified.",
+        "run": 52209684604
       }
     },
     {

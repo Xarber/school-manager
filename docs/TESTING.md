@@ -1225,3 +1225,11 @@ All 21 classroom cases then passed against the same export and API. They include
 ### Intel trial and replacement Apple checks
 
 On `98c7e97` the [iPhone 17 trial](https://github.com/Xarber/school-manager/actions/runs/52204315700) confirmed a 260,546-byte JPEG, temporary file cleanup, audio and video playback with a decoded frame and alternate icon selection. The iPad booted but the job reached its 65-minute limit. [Guest work](https://github.com/Xarber/school-manager/actions/runs/52204318872) hit the 2,200-second build and test limit on iPhone, then the job limit during iPad. Neither run supplies a current gallery or package. Retain the prior data and check [the replacement gallery](https://github.com/Xarber/school-manager/actions/runs/52210945125) and [separate guest build](https://github.com/Xarber/school-manager/actions/runs/52210948146) on `fe3d693`.
+
+### Offline installation and subject recovery
+
+[Safari on iPhone 17 and iPad A16 simulators](https://github.com/Xarber/school-manager/actions/runs/52209684604) passed both test cases per device at `0ee3581`. Each added the packaged web app to the Home Screen, completed entry as a guest and reopened the saved workspace after the test server stopped. This resolves the automated check that failed on the Intel runner. Physical installation remains untested.
+
+With the reviewed `667e502` export offline, Chrome passed the two subject scenarios. It restored an empty subject after a reload and blocked removal when a lesson and homework still depended on it. A further reload retained both records. The test also checks that no action goes to the server.
+
+The Android guest controller now exercises these two paths on a test-only package. The separate retained APK check collects the same per-app display, PSS and frame metrics before and after a cold restart. No real account or connected phone participates. Forty Python controller tests and 19 app preview tests passed locally. The new native paths need hosted execution.

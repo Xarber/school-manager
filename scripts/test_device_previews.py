@@ -17,7 +17,8 @@ from standalone_launch import android_home, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
+from android_guest import (elapsed_ms, frame_summary, match_node, memory_mib, performance_sample,
+                           require_disposable, reveal_control)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
@@ -277,6 +278,11 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(calls.count(("shell", "settings", "get", "global", "airplane_mode_on")), 2)
         self.assertEqual(calls.count(("shell", "am", "force-stop", PACKAGE)), 1)
         self.assertEqual(calls.count(("shell", "input", "tap", "50", "40")), 5)
+        samples = [i for i, args in enumerate(calls) if args == ("shell", "dumpsys", "gfxinfo", PACKAGE, "framestats")]
+        self.assertEqual(len(samples), 2)
+        stop = calls.index(("shell", "am", "force-stop", PACKAGE))
+        self.assertLess(samples[0], stop)
+        self.assertGreater(samples[1], stop)
         with self.assertRaisesRegex(RuntimeError, "emulator"):
             android_home(Mock(return_value=b"0"))
         with self.assertRaisesRegex(RuntimeError, "airplane"):
@@ -287,6 +293,19 @@ class PreviewTests(unittest.TestCase):
         screen.side_effect = [one, two, one, two, last, home, display("Add subject", "Skip")]
         with self.assertRaisesRegex(RuntimeError, "returned"):
             android_home(adb)
+
+    def test_performance_sample_uses_only_the_test_package_and_keeps_missing_data_unknown(self):
+        shell = Mock(side_effect=["TOTAL PSS: 1536", "Flags,IntendedVsync,FrameCompleted\n0,100,10000100", ""])
+        result = performance_sample(shell, PACKAGE, "First display", "Status: ok\nTotalTime: 125")
+        self.assertEqual(result, {"screen": "First display", "pssMiB": 1.5, "initialDisplayMs": 125,
+                                  "frameTimes": {"frames": 1, "medianMs": 10, "p95Ms": 10}})
+        self.assertEqual([call.args for call in shell.call_args_list], [
+            ("dumpsys", "meminfo", "-s", PACKAGE),
+            ("dumpsys", "gfxinfo", PACKAGE, "framestats"),
+            ("dumpsys", "gfxinfo", PACKAGE, "reset"),
+        ])
+        self.assertEqual(performance_sample(Mock(return_value=""), PACKAGE, "Home"),
+                         {"screen": "Home", "pssMiB": None, "frameTimes": None})
 
     def test_preview_diagnostics_require_isolation_and_never_replace_a_capture(self):
         image = b"\x89PNG\r\n\x1a\n" + b"preview"

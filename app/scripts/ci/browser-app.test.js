@@ -488,6 +488,21 @@ test("a guest can create and reopen work with the network disconnected", async t
     await text(page, en.trash.empty).waitFor();
     await tab("Home").click();
     await text(page, "Inscribed angles").first().waitFor();
+
+    // Both records now depend on Geometry. Removing the subject must
+    // explain the conflict and preserve the lesson and the homework.
+    await tab("Registry").click();
+    await button(page, en.profile.class.subjects.header.title).click();
+    const removeSubject = button(page, en.trash.subjects + ", Geometry");
+    await removeSubject.click();
+    await text(page, en.trash.offlinePrompt.replace("%{name}", "Geometry")).waitFor();
+    await button(page, en.trash.subjects).click();
+    await text(page, en.trash.errors.SUBJECT_IN_USE).waitFor();
+    await removeSubject.waitFor();
+    await tab("Home").click();
+    await page.reload();
+    await text(page, "Inscribed angles").first().waitFor();
+    await text(page, "Draw a triangle").first().waitFor();
     await page.goto(site + "/ai");
     await field(page, en.study.search).first().fill("triangle");
     await text(page, "Draw a triangle").first().waitFor();

@@ -761,3 +761,9 @@ Archived another six obsolete Expo exports when space fell below 2 GiB. SHA-256 
 [The mixed storage test](TESTING.md#homework-lookups-during-a-feed-refresh) initially failed. `4ddae6a` corrected it and [source checks](https://github.com/Xarber/school-manager/actions/runs/52211948298) passed. [32 isolated browser cases and the cancellation probe](TESTING.md#hosted-client-and-testing-api-at-4ddae6a) passed with that API. The actual website still calls the approved `9bfa8ae` server. Hold production changes pending approval. Model availability remains an external gate.
 
 [The two original Intel runs](TESTING.md#intel-trial-and-replacement-apple-checks) stopped at the job limit. Their replacements on `fe3d693` entered the queue at 02:49 UTC. The iPhone Safari step passed. Check the iPad result. No client input to the gallery changed since `667e502`. The current package prerequisite is unchanged. The weekly window reports 67% remaining. The five-hour reading remains unavailable.
+
+### 28 December 2026 • 02:54 UTC, SM-08, SM-19, SM-20, SM-23, SM-46 and SM-48
+
+[Safari and offline subject checks](TESTING.md#offline-installation-and-subject-recovery) passed. The two Apple native jobs still await hosts. The Android guest test now covers the Registry subject action and refusal for a subject in use. The retained APK will supply its own frame and memory observations. This requires neither internal SDK storage nor production data.
+
+**§8 recheck.** The app, testing API, tools and independent preparations are current. After source validation, use one optimized Android guest build for these new paths on the revised client. The earlier guest check predates the exam and polling updates. The package run still needs the two Apple capture sets and their review. No release delivery. Physical hardware, SDK consent, the model and additional production changes remain separate.
