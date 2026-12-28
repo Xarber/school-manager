@@ -3,65 +3,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createRecordFetch, withMessageBudget } = require('./recordFetch');
+const { simulateFeed } = require('../scripts/simulate-feed');
 
 const school = 'a'.repeat(64);
 
-// Advance to the next start or receipt only after the SDK has processed
-// all the promises due at this instant. No real accounts or network traffic.
 async function openFeed(count, spread, latency) {
-    const { createServiceClient } = await import('@xcenter-id/server');
-    let time = 0;
-    let finished = 0;
-    const timers = [];
-    const calls = [];
-    const now = () => time;
-    const wait = delay => new Promise(resolve => timers.push({ at: time + delay, resolve }));
-    const load = createRecordFetch({
-        now, wait,
-        send: async url => {
-            calls.push({ time, url });
-            await wait(latency);
-            return Response.json({ records: [], data: {}, revision: 1 });
-        },
-    });
-    const { records } = createServiceClient({
-        clientId: 'sample', databaseKey: 'xid-db-' + 'a'.repeat(43),
-        fetch: (url, options) => load(url, options, 'service'),
-    });
-
-    async function read(index) {
-        try {
-            if (spread) await wait(Math.floor(spread * index / count));
-            const user = 'student-' + index;
-            const start = time;
-            return await withMessageBudget(async () => {
-                await Promise.all([records.get('principals', user), records.get('sessions-' + user, 'session')]);
-                await wait(latency); // Separate issuer status check.
-                await records.get('schools', school);
-                await records.get('school-people-' + school, user);
-                await records.list('school-chat-' + school);
-                await records.list('events-' + school);
-                return time - start;
-            }, now);
-        } finally {
-            finished++;
-        }
-    }
-
-    const results = Promise.allSettled(Array.from({ length: count }, (_, i) => read(i)));
-    while (finished < count) {
-        await new Promise(resolve => setImmediate(resolve));
-        if (finished === count) break;
-        assert.ok(timers.length, 'A request stalled without a pending timer');
-        timers.sort((a, b) => a.at - b.at);
-        time = timers[0].at;
-        assert.ok(time < 60_000, 'A simulated open exceeded the run budget');
-        while (timers[0]?.at === time) timers.shift().resolve();
-    }
+    const { read, drain, calls } = await simulateFeed(latency);
+    const results = Promise.allSettled(Array.from({ length: count }, (_, i) =>
+        read(i, true, Math.floor(spread * i / count))));
+    await drain(60_000);
     const completed = [];
     for (const result of await results) {
         if (result.status === 'fulfilled') completed.push(result.value);
-        else assert.equal(result.reason.status, 429);
+        else assert.ok([429, 503].includes(result.reason.status), result.reason);
     }
     return { calls, completed };
 }
@@ -83,10 +37,19 @@ test('40 simultaneous opens keep every session and membership read within the ap
 
 test('sustained traffic retains bounded retries without starving later readers', async () => {
     const { completed } = await openFeed(64, 15_000, 75);
-    assert.ok(completed.filter(time => time < 25_000).length >= 49);
+    assert.ok(completed.filter(time => time < 25_000).length >= 58);
     assert.ok(completed.every(time => time < 25_000));
     const steady = await openFeed(64, 22_000, 300);
     assert.equal(steady.completed.length, 64);
+});
+
+test('readers outside the time budget stop before fetching their profiles or sessions', async () => {
+    const { completed, calls } = await openFeed(64, 0, 75);
+    assert.equal(completed.length, 48);
+    for (const path of ['/principals/', '/sessions-', '/school-people-']) {
+        assert.equal(calls.filter(item => item.url.includes(path)).length, 48);
+    }
+    assert.ok(completed.every(time => time < 25_000));
 });
 
 test('only the timeline endpoint has an opening allowance, even before session lookup', async t => {

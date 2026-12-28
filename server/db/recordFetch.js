@@ -63,7 +63,7 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
         if (next <= queued - (burst - 1) * spacing) burstStarted = started ?? queued;
         const opening = started !== undefined && started >= burstStarted
             && started - burstStarted < burst * spacing;
-        const until = opening ? started + 23_000 : Infinity;
+        const until = started !== undefined ? started + 23_000 : Infinity;
         const deadline = Math.min(queued + maxWait, until);
         const initial = opening ? Math.min(queued + 10_000, until) : deadline;
         for (let attempt = 0; ; attempt++) {

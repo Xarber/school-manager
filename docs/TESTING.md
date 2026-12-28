@@ -1167,3 +1167,14 @@ The form now shares the current activity with its parent. The header uses **Add 
 The isolated timer in `tests/chat-refresh.test.cjs` checks the interval after a slow reply, single-page catch-up, timed and manual retries, backgrounding, revocation and stale completions after disposal. The full suite passed 314 tests with 100% changed scheduler lines and branches against `058fdd7`. This measure covers instrumented logic, excluding the rendered component. TypeScript and focused lint passed.
 
 On the prior `f277487` export, an injected busy response failed the new browser assertion for a localized retry message. The next export must keep an unsent draft and recover from both 429 and 503 without displaying the response body. Test-only account and messages remain inside the isolated browser environment.
+
+### Five-minute feed replay
+
+On Node 24, `node --test server/scripts/feed-load.test.js` runs the real app scheduler and the service SDK with a virtual clock. Both sets of dependencies must be installed. The app quality job runs this check after installing the server modules. The isolated adapter `server/scripts/simulate-feed.js` uses fake identities and empty pages, 75 ms per operation and deterministic retry jitter. Each reader refreshes one calendar at most once per minute after first entry. The final in-progress wave can drain after minute five.
+
+| Simulated students | Previous refreshes / busy | With admission / busy | Fewest updates per student | Longest successful read |
+| --- | --- | --- | --- | --- |
+| 40 | 407 / 22 | 600 / 0 | 15 | 17,025 ms |
+| 64 | 441 / 92 | 672 / 16 | 8 | 20,625 ms |
+
+The earlier comparison at `667e502` left at least one of the 64 readers without an update. Every new successful read checked membership and finished within the 25 s client timeout. The 64 simultaneous initial opens limit work to 48 sessions, with 16 timeouts in the waiting line before any provider call. Staggering 64 opens across 15 s now yields 58 successes, previously 49. Staggering across 22 s with 300 ms latency still completed all 64. These are simulated transport results for one worker. They exclude real payload size, additional pages, session renewal, competing traffic and network loss. No live service was load tested.

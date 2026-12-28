@@ -23,6 +23,16 @@ module.exports = async (req, res, next) => {
     try {
         if (decoded.xcenter) {
             if (decoded.iss !== 'school-manager' || decoded.aud !== 'school-manager-api') return next();
+            // Only signed requests can occupy a feed slot. Resolve the
+            // current session and all permissions after the wait.
+            if (res.locals?.enterFeed) {
+                if (!await res.locals.enterFeed(decoded.principal, res)) {
+                    if (res.destroyed) return;
+                    return res.status(503).json({ code: 'STORAGE_BUSY', error: 'The feed is busy. Try again shortly.' });
+                }
+                if (res.destroyed) return;
+                if (decoded.exp !== undefined && decoded.exp <= Date.now() / 1000) return next();
+            }
             const sessionOnly = req.baseUrl === '/api/account' && req.method === 'POST'
                 && ['/xcenter/start', '/xcenter/logout'].includes(req.path);
             const authorized = await authenticateProvider(decoded, req.app.locals.identity, sessionOnly);

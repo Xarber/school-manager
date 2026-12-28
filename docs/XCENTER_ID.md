@@ -105,7 +105,9 @@ The SDK's private user and service record requests share a per-process budget in
 
 The service client can [share identical classroom reads](SECURITY.md#concurrent-classroom-reads) between up to 16 callers while a request waits for a slot. The budget counts actual starts. The SDK decodes a separate copy for each caller. Enrollment, direct messages, user containers and writes remain independent.
 
-Only `POST /api/chat/messages` tags the beginning of a request, using a local asynchronous context containing one timestamp. For service reads arriving during the first refill period (2.4 s), the first attempt can queue for up to 10 s. These starts also have a 23 s cutoff from request entry, leaving 2 s before the app timeout. This limits local scheduling. A slow external response may still time out. Continued demand and retries use the normal 8 s queue budget. No additional tokens or faster upstream rate are granted.
+Only `POST /api/chat/messages` tags the beginning of a request, using a local asynchronous context containing one timestamp. For service reads arriving during the first refill period (2.4 s), the first attempt can queue for up to 10 s. All service reads for that endpoint also have a 23 s cutoff from request entry, leaving 2 s before the app timeout. This limits local scheduling. A slow external response may still time out. Continued demand and retries use the normal 8 s queue budget. No additional tokens or faster upstream rate are granted.
+
+For class and school conversations, the server first verifies the token signature and its issuer and audience. Up to 16 conversations can proceed concurrently per process. Up to 48 more can wait in arrival order for 14 s, included in the 23 s limit. Active and waiting requests together are limited to four per account. A missing slot returns `503 STORAGE_BUSY` without a storage call. Releasing a slot does not carry session state forward. [Session and membership checks](SECURITY.md#feed-admission) happen after admission. Direct messages, uploads, publishing, changes to credentials and sign-in do not enter this queue.
 
 ## Serving the existing app during migration
 

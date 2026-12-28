@@ -29,6 +29,7 @@ const paths = require('./db/routes/paths.js');
 
 const auth = require("./db/middleware/auth");
 const { withMessageBudget } = require('./db/recordFetch');
+const { createFeedQueue } = require('./db/feedQueue');
 const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
 const { legacyWrite, parallel } = require('./db/legacyRollout');
@@ -176,7 +177,11 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     app.use('/api/auth', legacyAvailable, authRoutes);
 
     // Include the two session lookups in the timeline's read budget.
-    app.post('/api/chat/messages', (_req, _res, next) => withMessageBudget(next));
+    const enterFeed = createFeedQueue();
+    app.post('/api/chat/messages', (req, res, next) => {
+        if (req.body?.kind === 'school' || req.body?.kind === 'class') res.locals.enterFeed = enterFeed;
+        withMessageBudget(next);
+    });
     app.use(authenticate);
     app.use('/api/passkeys', legacyAvailable, limit(60), (req, res, next) => {
         if (req.provider) return res.status(403).json({ error: 'Manage credentials in X-Center ID.' });
