@@ -193,6 +193,67 @@ test("native voice capture restores the playback route after interruption and su
     assert.deepEqual(recording, [true, false, true, false]);
 });
 
+test("a cancelled microphone start cannot stop a retry or delete an earlier draft", async () => {
+    const preparing = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const calls = [];
+    const discarded = [];
+    let attempts = 0;
+    const recorder = {
+        uri: "previous",
+        async prepareToRecordAsync() {
+            attempts++;
+            if (attempts === 3) throw new Error("No storage");
+            this.uri = "clip-" + attempts;
+            if (attempts === 1) {
+                started.resolve();
+                await preparing.promise;
+            }
+        },
+        record() { calls.push("start " + this.uri); },
+        async stop() {
+            calls.push("stop " + this.uri);
+            if (attempts === 4) throw new Error("Disconnected");
+        },
+    };
+    const { useVoiceCapture } = load("utils/useVoiceCapture.ts", new Map(), {
+        react: { useCallback: fn => fn },
+        "./localMedia": { localFile: uri => ({ uri, dispose: () => discarded.push(uri) }) },
+        "expo-audio": {
+            RecordingPresets: {}, requestRecordingPermissionsAsync: async () => ({ granted: true }),
+            setAudioModeAsync: async mode => calls.push(mode.allowsRecording ? "record" : "listen"),
+            useAudioRecorder: () => recorder,
+        },
+    });
+    const capture = useVoiceCapture();
+    const first = new AbortController();
+    const cancelled = capture(first.signal);
+    await started.promise;
+    await assert.rejects(capture(new AbortController().signal), /in use/);
+    first.abort();
+    const waiting = new AbortController();
+    const delayed = capture(waiting.signal);
+    await new Promise(resolve => setImmediate(resolve));
+    waiting.abort();
+    const retry = capture(new AbortController().signal);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(attempts, 1);
+    preparing.resolve();
+    await assert.rejects(cancelled, /cancel/i);
+    await assert.rejects(delayed, /cancel/i);
+    const finish = await retry;
+    assert.equal((await finish()).uri, "clip-2");
+    await assert.rejects(finish(), /ended/);
+    assert.deepEqual(calls, ["record", "stop clip-1", "listen", "record", "start clip-2", "stop clip-2", "listen"]);
+    assert.deepEqual(discarded, ["clip-1"]);
+    await assert.rejects(capture(new AbortController().signal), /storage/);
+    assert.deepEqual(discarded, ["clip-1"]);
+    const interrupted = await capture(new AbortController().signal);
+    await assert.rejects(interrupted(), /Disconnected/);
+    assert.deepEqual(discarded, ["clip-1", "clip-4"]);
+    assert.equal(calls.at(-1), "listen");
+});
+
 test("web selection re-encodes photos, preserves documents and releases every temporary URL", async () => {
     const revoked = [];
     let made = 0;

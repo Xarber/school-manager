@@ -1104,3 +1104,7 @@ At `d1f8dc2`, a subject plus a day uses the first period still available on that
 ### Hosted Mac availability • 28 December 2026
 
 [Apple preview 52096610373](https://github.com/Xarber/school-manager/actions/runs/52096610373/job/161087614265) was cancelled after 18 minutes 52 seconds without acquiring a runner. Its annotations explicitly mention arm64 capacity. The alternate Apple runner selector is confined to testing. All 19 preview tests passed, including the runner choices, Linux routing and release isolation. Actionlint and the tracked source and lockfile checks passed. This changes neither the rendered app nor the package checks. Availability of a second image is not evidence that a job has run.
+
+### Recording interruptions • 28 December 2026
+
+A delayed native prepare followed by a cancel and retry started two recorder preparations before the first had stopped. With the new audio route guard, the second waits for playback restoration. The isolated test also covers a competing active session, cancelling a queued retry, a repeated stop, storage failure with the previous URI and a disconnected recorder. Four focused voice tests passed with simulated media and recorder adapters. A hardware microphone, Bluetooth interruption and real permission dialogs remain to be tested.
