@@ -1108,3 +1108,7 @@ At `d1f8dc2`, a subject plus a day uses the first period still available on that
 ### Recording interruptions • 28 December 2026
 
 A delayed native prepare followed by a cancel and retry started two recorder preparations before the first had stopped. With the new audio route guard, the second waits for playback restoration. The isolated test also covers a competing active session, cancelling a queued retry, a repeated stop, storage failure with the previous URI and a disconnected recorder. Four focused voice tests passed with simulated media and recorder adapters. A hardware microphone, Bluetooth interruption and real permission dialogs remain to be tested.
+
+### Priority work in two tabs • 28 December 2026
+
+[Browser job 161419079384](https://github.com/Xarber/school-manager/actions/runs/52199907486/job/161419079384) passed 68 of 69 journeys, including badge contrast, agenda deduplication, event removal and an editable assignment suggested by Search. The one failure reproduced on `70d2acd`. On Monday the Art fixture proposes Tuesday morning. Both the mounted Home tab and Registry therefore contained the lesson and homework titles. Inspection found one hidden and one visible title for each, and a single accessible button. The test now waits for each Registry route and clicks the unique matching button. The complete three-account journey passed locally against the previous export, including denial, revocation on return and cache removal. No application role or visibility rules changed. The failed run supplied no deployment.

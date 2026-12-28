@@ -596,14 +596,19 @@ test("priority homework and lessons require a current grant even on a previously
     await tab(staff, "Registry");
     await staff.waitForURL(env.site + "/registry");
     await staff.getByRole("heading", { name: "Group 4" }).waitFor();
+    // On the eve of an Art period, the mounted Home tab also lists
+    // tomorrow's work. Open the unique accessible row in Registry.
+    const assignment = title => staff.getByRole("button").filter({ has: text(staff, title) });
     await button(staff, "Lessons and exams").click();
-    await text(staff, topic).first().click();
+    await staff.waitForURL(env.site + "/registry/lessons/all");
+    await assignment(topic).click();
     await button(staff, "Edit").waitFor();
     const lesson = staff.url();
     await back(staff);
     await back(staff);
     await button(staff, "Homework").click();
-    await text(staff, task).first().click();
+    await staff.waitForURL(env.site + "/registry/homework");
+    await assignment(task).click();
     await button(staff, "Edit").waitFor();
     const homework = staff.url();
 
