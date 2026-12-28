@@ -62,9 +62,15 @@ At 04:53 UTC the development host served `smtest52056993156r1` from `f0b6d4cb7aa
 
 ### Testing site • 28 December 2026
 
-The [development site](https://schoolmanager--development.expo.app/) serves `70d2acdb842f3f8a7e9e696bc1c9d05b8b755044` from [web check 52096609768](https://github.com/Xarber/school-manager/actions/runs/52096609768). Verified artifact 17971003694, SHA-256 `9179602a6f872d9fea3b7ff01552692f3e756308cbf12dd1b79c7916566d9208`, the 239-file tree and project identity. Staged `smtest52096609768r1` with no alias. Confirmed the old development page and worker matched `smtest52056993156r1` before assigning only development. The old immutable deployment remains the rollback target.
+At the first checkpoint the [development site](https://schoolmanager--development.expo.app/) served `70d2acdb842f3f8a7e9e696bc1c9d05b8b755044` from [web check 52096609768](https://github.com/Xarber/school-manager/actions/runs/52096609768). Verified artifact 17971003694, SHA-256 `9179602a6f872d9fea3b7ff01552692f3e756308cbf12dd1b79c7916566d9208`, the 239-file tree and project identity. Staged `smtest52096609768r1` with no alias. Confirmed the old development page and worker matched `smtest52056993156r1` before assigning only development. The old immutable deployment remains the rollback target.
 
 The alias still returned the previous HTML for roughly five minutes. At 00:20 UTC the entry document, migration link, bundle, manifest, worker and both protected return cases matched the stage. Chrome displayed the sign-in and migration controls on both hosts. After taking each browser context offline, login reopened and all seven English light previews matched the recorded dimensions and SHA-256 at 390 × 844 and 1280 × 790. No throttling or server errors were observed in these checks. The live API at `9bfa8ae` passed readiness, issuer acceptance and isolated cancellation. The probe removed its handoff. No new consent or migration was attempted. The stable website, API and OTA channels were unchanged.
+
+#### Second testing rollout at 01:38 UTC
+
+[Run 52202215837](https://github.com/Xarber/school-manager/actions/runs/52202215837) passed 69 web cases. Matched artifact 18013416544 against SHA-256 `4898182d71dae2196caea19d217a3b3cad1e63035cdcc4162bee903f1673bd76`, 239 files and source `f2774874f91228d0617b0721a391b49e9109bcf3`. The [immutable stage](https://schoolmanager--smtest52202215837r1.expo.app/) passed the page, migration link, JavaScript, manifest, worker and callback comparisons. The earlier alias and the rollback deployment both matched `smtest52096609768r1` before activation.
+
+Assigned only [development](https://schoolmanager--development.expo.app/) to `smtest52202215837r1`. The first request still reached the earlier delivery. A new check confirmed the exact stage and offline gallery in both layouts. The API probe completed issuer cancellation and deleted its temporary request. Keep `smtest52096609768r1` for rollback. Reassign only development if necessary and repeat the same checks. This delivery excludes the later server read optimization, production web and OTA.
 
 ## Incident response
 

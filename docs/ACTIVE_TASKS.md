@@ -719,3 +719,9 @@ Physical device permissions, real institutional contacts and accounts, configure
 `a020903` serializes native recording retries after cancellation. 309 app tests passed locally, with 100% changed lines and 92.30% changed branches against `46dccc9`. `0e4e78e` verifies that the Tauri and browser bundles use their own recorder. Keep the 28 desktop images from `a23aa3a` only if no input to that renderer changes. `02ba52b` adds [offline playback checks](TESTING.md#offline-native-playback).
 
 **§8 recheck.** The new implementation, tooling and independent checks are ready. Repeat the web suite for a usable archive. Capture the mobile screens with the recorder fix and playback exercise, then inspect the seven sets before the testing packages. Keep the earlier mobile results for diagnosis only. Exercise the regular guest entry and standalone installation separately. No release delivery. Physical, provider, institution and protected recovery gates remain unchanged.
+
+### 28 December 2026 • 01:39 UTC, SM-45 through SM-48
+
+**SM-45 Verified again** on `f277487`. [Development is live](OPERATIONS.md#second-testing-rollout-at-0138-utc). [69 browser cases and the Android guest journey passed](TESTING.md#web-and-android-retest--28-december-2026). Imported 84 verified gallery entries from Linux and the two web layouts. The remaining 112 native entries need updated captures for SM-46. Check both new mobile jobs and the separate iOS guest and home-screen runs before packaging.
+
+**SM-48 Implemented** for [waiting service reads](TESTING.md#simultaneous-feed-opens--28-december-2026) in `e136877`. 108 API tests passed. The change is for testing only. Existing API approval covers the earlier media and badge deployment. The emulator's frame budget is still open under UADS-QA-104. No production load test or physical GPU measurement.
