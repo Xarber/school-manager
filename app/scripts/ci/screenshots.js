@@ -160,6 +160,13 @@ function importPreviews(inputs) {
 // calls for a layout check, not recapturing all seven identical sets.
 const viewers = new Set(["components/Introduction.tsx", "components/ScreenshotFrame.tsx"]);
 
+// Only these pairs have a resolver test for all three Metro platforms.
+// Shared callers and any change to the selected web module still count.
+const webAdapters = new Map([
+    ["components/ChatViewport.tsx", "components/ChatViewport.web.tsx"],
+    ["utils/useVoiceCapture.ts", "utils/useVoiceCapture.web.ts"],
+]);
+
 function changesCapture(paths, device) {
     const web = device === "desktop" || device?.startsWith("web");
     return paths.some(file => {
@@ -168,10 +175,8 @@ function changesCapture(paths, device) {
         if (file === "components/landing.css" || file === "components/PwaInstallPrompt.web.tsx") {
             return !device || device.startsWith("web");
         }
-        // Metro resolves both browser and Tauri imports to the web adapter.
-        // A change to that adapter, including its removal, still requires recapture.
-        if (web && file === "components/ChatViewport.tsx" &&
-            fs.existsSync(path.join(app, "components/ChatViewport.web.tsx"))) return false;
+        const adapter = webAdapters.get(file);
+        if (web && adapter && fs.existsSync(path.join(app, adapter))) return false;
         if (file === "scripts/patch-web-images.js" || file === "scripts/patch-desktop-styles.js") return web;
         if (file === "src-tauri/tauri.conf.json" || file === "scripts/ci/desktop-styles.js") return device === "desktop";
         return !viewers.has(file);

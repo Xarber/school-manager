@@ -321,7 +321,7 @@ test("the disposable browser handler rejects non-fixture URLs before opening a b
     }
 });
 
-test("native keyboard changes require new mobile evidence and preserve only the separate web renderer", () => {
+test("native keyboard and microphone adapters require fresh mobile captures and resolve separately on web", () => {
     const { resolve } = require("metro-resolver");
     const { changesCapture } = require("../scripts/ci/screenshots");
     const context = {
@@ -332,19 +332,27 @@ test("native keyboard changes require new mobile evidence and preserve only the 
             ? { exists: true, type: fs.statSync(file).isFile() ? "f" : "d", realPath: file }
             : { exists: false },
     };
-    const native = "components/ChatViewport.tsx";
-    const browser = "components/ChatViewport.web.tsx";
-    for (const platform of ["ios", "android", "web"]) {
-        const selected = resolve(context, "./ChatViewport", platform).filePath;
-        assert.equal(path.relative(path.join(__dirname, ".."), selected), platform === "web" ? browser : native);
-    }
-    for (const device of ["iphone", "ipad", "androidPhone", "androidTablet"]) {
-        assert.equal(changesCapture([native], device), true);
-    }
-    for (const device of ["webDesktop", "webMobile", "desktop"]) {
-        assert.equal(changesCapture([native], device), false);
-        assert.equal(changesCapture([native, browser], device), true);
-        assert.equal(changesCapture([native, "components/ChatComposer.tsx"], device), true);
+    for (const [origin, file, extension] of [
+        ["components/ChatRoom.tsx", "ChatViewport", ".tsx"],
+        ["utils/useVoiceDraft.ts", "useVoiceCapture", ".ts"],
+    ]) {
+        const native = path.join(path.dirname(origin), file + extension);
+        const browser = native.replace(extension, ".web" + extension);
+        context.originModulePath = path.resolve(__dirname, "..", origin);
+        for (const platform of ["ios", "android", "web"]) {
+            const selected = resolve(context, "./" + file, platform).filePath;
+            assert.equal(path.relative(path.join(__dirname, ".."), selected), platform === "web" ? browser : native);
+        }
+        assert.equal(changesCapture([native]), true);
+        for (const device of ["iphone", "ipad", "androidPhone", "androidTablet"]) {
+            assert.equal(changesCapture([native], device), true);
+        }
+        for (const device of ["webDesktop", "webMobile", "desktop"]) {
+            assert.equal(changesCapture([native], device), false);
+            assert.equal(changesCapture([native, browser], device), true);
+            assert.equal(changesCapture([native, origin], device), true);
+            assert.equal(changesCapture([native, "components/ChatComposer.tsx"], device), true);
+        }
     }
 });
 
