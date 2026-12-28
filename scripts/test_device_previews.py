@@ -2,6 +2,7 @@
 """Regression checks for the disposable simulator and emulator controller."""
 # SPDX-License-Identifier: AGPL-3.0-only
 from pathlib import Path
+from contextlib import contextmanager
 import hashlib
 import json
 import plistlib
@@ -13,7 +14,8 @@ from xml.etree import ElementTree
 
 from simulator_ui import host_architecture, test_passed as guest_passed
 from standalone_launch import android_home, retained_package
-from installation_preview import serve
+from installation_preview import has_manifest, serve
+from safari_pwa import check as safari
 from android_guest import elapsed_ms, frame_summary, match_node, memory_mib, require_disposable, reveal_control
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
@@ -525,6 +527,50 @@ class PreviewTests(unittest.TestCase):
 
 
 class GuestTests(unittest.TestCase):
+    def test_safari_starts_the_site_before_boot_and_checks_it_before_installation(self):
+        steps = []
+
+        @contextmanager
+        def site():
+            steps.append("start")
+            yield lambda: steps.append("manifest")
+            steps.append("offline")
+
+        def simulate(_, tool, action, *args, **kwargs):
+            self.assertEqual(tool, "simctl")
+            if action == "list":
+                return b'{"devices":{"test.iOS-26":[{"isAvailable":true,"name":"iPhone","udid":"test"}]}}'
+            steps.append(action)
+            return b""
+
+        def exercise(uid, suite, case):
+            self.assertEqual((uid, suite), ("test", "SafariUITests"))
+            steps.append(case)
+
+        with patch("safari_pwa.validate_runner"), patch.dict("os.environ", {"EXPO_PUBLIC_API_URL": "https://school.invalid"}):
+            with patch("safari_pwa.serve", site), patch("safari_pwa.run", simulate), patch("safari_pwa.exercise", exercise):
+                safari("iphone")
+        self.assertEqual(steps, ["start", "bootstatus", "manifest", "testInstallFromSafari",
+                                 "offline", "testReopenWithoutServer", "shutdown"])
+
+    def test_a_listening_port_is_not_proof_of_a_ready_installable_export(self):
+        with patch("installation_preview.HTTPConnection") as client:
+            response = client.return_value.getresponse.return_value
+            response.status = 200
+            valid = {"name": "School Manager", "display": "standalone", "start_url": "/"}
+            response.read.return_value = json.dumps(valid)
+            self.assertTrue(has_manifest())
+            for other in ({"name": "Other"}, {"display": "browser"}, {"start_url": "/other"}):
+                response.read.return_value = json.dumps({**valid, **other})
+                self.assertFalse(has_manifest())
+            response.read.return_value = b"<!doctype html>"
+            self.assertFalse(has_manifest())
+            response.status = 503
+            self.assertFalse(has_manifest())
+            client.return_value.request.side_effect = TimeoutError()
+            self.assertFalse(has_manifest())
+            self.assertEqual(client.return_value.close.call_count, 7)
+
     def test_simulator_result_needs_an_executed_guest_test(self):
         title = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed (15 seconds)"
         self.assertTrue(guest_passed(title + "\n** TEST SUCCEEDED **"))

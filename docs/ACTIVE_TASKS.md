@@ -743,3 +743,7 @@ Physical device permissions, real institutional contacts and accounts, configure
 [The 71-case browser run and 84 fresh desktop and web captures](TESTING.md#web-and-desktop-retest-at-667e502) passed. The testing site now serves `667e502`. [1129011](TESTING.md#five-minute-feed-replay) adds bounded admission before starting classroom reads, on testing only. Real provider load, the live API change and the Android frame target remain separate gates. The usage window reported 72% weekly remaining at 02:23 UTC with the same 4 January reset. No five-hour information was provided.
 
 Archived another six obsolete Expo exports when space fell below 2 GiB. SHA-256 verified copies remain on the external scratch volume with the original paths linked. Free internal space went from 2,036 MiB to 2,220 MiB during this operation.
+
+**02:25 UTC • SM-20, SM-46.** [The Intel Safari failure](TESTING.md#safari-preparation-and-share-sheet) has a controller fix. The Pixel 7 and tablet passed [52207355860](https://github.com/Xarber/school-manager/actions/runs/52207355860) on `667e502`. Review the 56 images and add their receipts. Both Intel native jobs remain in progress.
+
+**§8 recheck.** The shared client is unchanged since `667e502`. Independent feed and install-check implementation is complete. Repeat only the failed Safari test on the standard Apple silicon pool after the source checks. The new gallery requires both Apple captures plus the 140 reviewed images from the other targets. Check the first Apple run for failures before rebuilding. No promotion or delivery.

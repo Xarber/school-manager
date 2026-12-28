@@ -22,9 +22,6 @@ final class SafariUITests: XCTestCase {
         if !open.exists && browser.webViews.count == 0 { browser.open(page) }
         try expect(open, "landing page", app: browser, seconds: 45)
 
-        let share = try shareAction(in: browser)
-        share.tap()
-
         let items = browser.descendants(matching: .any)
         let addToHome = items.matching(NSPredicate(
             format: "label BEGINSWITH[c] %@ OR identifier == %@",
@@ -37,25 +34,31 @@ final class SafariUITests: XCTestCase {
         let popover = browser.popovers.firstMatch
         let sheet = browser.sheets.firstMatch
 
-        // The compact share sheet and the iPad popover both hide actions
-        // behind View More. Wait for that sheet before trying to scroll it.
+        // Safari also exposes unrelated sheets during first launch. Only
+        // an actual sharing action confirms that Share opened the menu.
+        // Resolve Share again after a missed tap, as the compact toolbar
+        // can replace the original button during the transition.
         for attempt in 0..<3 {
-            _ = more.waitForExistence(timeout: 6)
-            try trace(browser, "share")
-            if more.exists && more.isHittable { more.tap() }
-            if addToHome.waitForExistence(timeout: 4) || anchor.exists || popover.exists || sheet.exists { break }
-            if attempt < 2 && share.isHittable { share.tap() }
+            if attempt == 0 || (!addToHome.exists && !anchor.exists && !more.exists) {
+                let share = try shareAction(in: browser)
+                share.tap()
+            }
+            if more.waitForExistence(timeout: 12) && more.isHittable { more.tap() }
+            if addToHome.waitForExistence(timeout: 6) || anchor.exists { break }
+            try trace(browser, "share attempt \(attempt + 1)")
         }
         for _ in 0..<4 where !addToHome.exists || !addToHome.isHittable {
-            if anchor.exists && anchor.isHittable {
+            // The action list can populate while its popover expands.
+            if more.exists && more.isHittable {
+                more.tap()
+            } else if anchor.exists && anchor.isHittable {
                 anchor.swipeUp()
             } else if popover.exists {
                 popover.swipeUp()
             } else if sheet.exists {
                 sheet.swipeUp()
-            } else {
-                break
-            }
+            } else { break }
+            _ = addToHome.waitForExistence(timeout: 4)
         }
         try expect(addToHome, "Add to Home Screen", app: browser)
         addToHome.tap()
