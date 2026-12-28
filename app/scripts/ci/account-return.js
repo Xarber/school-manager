@@ -12,6 +12,7 @@ const callback = new URL(school.callback);
 const destination = school.api + "/api/account/callback";
 const namedRegex = "^/xcenter-id/callback$";
 const route = { file: "account-return.html", page: "/account-return", namedRegex, routeKeys: {} };
+const fallback = { file: "index.html", page: "/index", namedRegex: "^/.*$", routeKeys: {} };
 
 // The document is byte-identical for every request. Never interpolate a
 // response, load app code or take the destination from the query string.
@@ -106,12 +107,33 @@ function packageWebsite(root, output) {
     fs.mkdirSync(path.join(server, "_expo"), { recursive: true });
     fs.copyFileSync(path.join(source, "index.html"), path.join(server, "index.html"));
     fs.writeFileSync(path.join(server, manifest.htmlRoutes[0].file), returnPage);
-    const index = { file: "index.html", page: "/index", namedRegex: "^/.*$", routeKeys: {} };
     const routes = {
         apiRoutes: [], notFoundRoutes: [], rewrites: [], ...manifest,
-        htmlRoutes: [...manifest.htmlRoutes, index],
+        htmlRoutes: [...manifest.htmlRoutes, fallback],
     };
     fs.writeFileSync(path.join(server, "_expo/routes.json"), JSON.stringify(routes, null, 2) + "\n");
+}
+
+// CI runs against the raw Expo export. To repeat a browser check on the
+// exact hosted artifact, also accept its paired client and server trees.
+function previewRoutes(directory) {
+    if (!directory) return withAccountReturn();
+    const root = path.resolve(directory);
+    const file = path.join(root, "_expo/routes.json");
+    if (fs.existsSync(file)) return withAccountReturn(JSON.parse(fs.readFileSync(file, "utf8")));
+
+    assert.equal(path.basename(root), "client", "Expected an export or a packaged testing site.");
+    const server = path.join(root, "../server");
+    const routes = JSON.parse(fs.readFileSync(path.join(server, "_expo/routes.json"), "utf8"));
+    const { apiRoutes, notFoundRoutes, rewrites, htmlRoutes, ...manifest } = routes;
+    assert.deepEqual([apiRoutes, notFoundRoutes, rewrites], [[], [], []]);
+    assert.deepEqual(htmlRoutes, [route, fallback]);
+    assert.ok(!Object.hasOwn(manifest, "middleware"));
+    assert.equal(fs.readFileSync(path.join(server, route.file), "utf8"), returnPage);
+    assert.ok(fs.readFileSync(path.join(server, "index.html")).equals(fs.readFileSync(path.join(root, "index.html"))));
+    const checked = withAccountReturn({ ...manifest, htmlRoutes: [route] });
+    assert.deepEqual(checked, { ...manifest, htmlRoutes: [route] });
+    return checked;
 }
 
 // Probe with public sentinel values. Do not follow the redirect, open a real
@@ -133,4 +155,4 @@ async function verifyAccountReturn(site, request = fetch) {
     }
 }
 
-module.exports = { callback, destination, returnPage, withAccountReturn, writeAccountReturn, packageWebsite, verifyAccountReturn };
+module.exports = { callback, destination, returnPage, withAccountReturn, writeAccountReturn, packageWebsite, previewRoutes, verifyAccountReturn };

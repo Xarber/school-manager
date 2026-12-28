@@ -14,7 +14,7 @@ const { preview } = require("./preview");
 
 const site = "https://school.test";
 const school = require("../../constants/xcenter.json");
-const { returnPage, withAccountReturn } = require("./account-return");
+const { returnPage, previewRoutes } = require("./account-return");
 const { createRequestHandler } = require("expo-server/adapter/abstract");
 const api = process.env.EXPO_PUBLIC_API_URL || school.api;
 const provider = "https://id.xcenter.it";
@@ -272,8 +272,7 @@ async function lab(t, directory, { regular = false, headless = true, campus = fa
     if (campus) instance.campus = campusServer();
     if (webRelease) instance.release = webUpdate(directory);
     const credentials = testCertificate();
-    const manifestFile = directory && path.join(directory, "_expo/routes.json");
-    const manifest = withAccountReturn(manifestFile ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : {});
+    const manifest = previewRoutes(directory);
     const compile = rules => rules.map(rule => ({ ...rule, namedRegex: new RegExp(rule.namedRegex) }));
     const hosted = createRequestHandler({
         getRoutesManifest: () => ({

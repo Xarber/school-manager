@@ -141,8 +141,8 @@ test("the recovery inventory accepts local, referenced assets without following 
 test("the delivery artifact keeps the same web shell and places the callback before SPA navigation", async t => {
     const fs = require("node:fs");
     const path = require("node:path");
-    const { packageWebsite, writeAccountReturn } = require("../scripts/ci/account-return");
-    const dir = fs.mkdtempSync(path.join(__dirname, "../node_modules/school-hosting-"));
+    const { packageWebsite, writeAccountReturn, previewRoutes } = require("../scripts/ci/account-return");
+    const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "school-hosting-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const root = path.join(dir, "web");
     fs.mkdirSync(path.join(root, "_expo"), { recursive: true });
@@ -151,6 +151,9 @@ test("the delivery artifact keeps the same web shell and places the callback bef
     writeAccountReturn(root);
     const output = path.join(dir, "hosted");
     packageWebsite(root, output);
+    const client = path.join(output, "client");
+    assert.deepEqual(previewRoutes(client), previewRoutes(root));
+    assert.deepEqual(previewRoutes(), previewRoutes(root));
     assert.equal(fs.readFileSync(path.join(output, "client/_expo/entry.js"), "utf8"), "same bundle");
     assert.equal(fs.existsSync(path.join(output, "client/_expo/routes.json")), false);
     assert.equal(fs.readFileSync(path.join(output, "server/index.html"), "utf8"), "same index");
@@ -165,6 +168,11 @@ test("the delivery artifact keeps the same web shell and places the callback bef
     assert.equal(deepLink.status, 200);
     assert.equal(await deepLink.text(), "same index");
     assert.throws(() => packageWebsite(root, root), /outside/);
+    fs.writeFileSync(path.join(client, "index.html"), "other revision");
+    assert.throws(() => previewRoutes(client));
+    fs.writeFileSync(path.join(client, "index.html"), "same index");
+    fs.writeFileSync(path.join(output, "server/account-return.html"), "unexpected page");
+    assert.throws(() => previewRoutes(client));
     fs.writeFileSync(path.join(root, "_expo/.routes.json"), "{}");
     assert.throws(() => writeAccountReturn(root), /competing/);
 });
