@@ -9,7 +9,7 @@
     ],
     "references": {
         "plan": ["f0ea92f"],
-        "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50"],
+        "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50", "d89b4b4"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a", "4faabc2", "0f249f9", "6f5ec4e", "ea9e967", "ab0e99b", "ff4d652", "0056ec4", "40b6331", "f948ad0", "c153b2d", "85d3e00"],
         "local": ["c3537dc", "f70356a"],
         "webEntry": ["b31af4d", "45be0ed", "d515f2d", "278412b"],
@@ -22,7 +22,7 @@
         "progress": ["fedf9c5"],
         "parents": ["8a7d566", "fedf9c5"],
         "school": ["8a7d566", "ed741eb", "e035edd", "0446851", "9863609", "92a7f1c", "b2348cd", "8022a11"],
-        "talk": ["ed741eb", "ea917ae", "18f8d9f", "681f389", "f6acb90", "8e59a3c", "af3ce33", "f6c551c", "35e2d00", "ea7782e", "d654a99", "97c4e59", "cac7f89", "e16feb5", "fb79376", "4c7195d", "1bab84c", "ac75acb", "c33b6cc"],
+        "talk": ["ed741eb", "ea917ae", "18f8d9f", "681f389", "f6acb90", "8e59a3c", "af3ce33", "f6c551c", "35e2d00", "ea7782e", "d654a99", "97c4e59", "cac7f89", "e16feb5", "fb79376", "4c7195d", "1bab84c", "ac75acb", "c33b6cc", "a020903", "72b105a"],
         "library": ["ed741eb", "ffe60e9", "12e4175"],
         "study": ["43c84e6", "548bf1c", "bda8723"],
         "calendar": ["9f57933", "44f44be", "16947c5"],
