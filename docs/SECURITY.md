@@ -140,3 +140,9 @@ Only the timeline route installs the admission function. Authentication rejects 
 The storage scheduler can advance an ordinary read past queued timeline reads. Reordering across an earlier write could expose a stale permission decision. The selection stops at any non-GET and keeps insertion order within each read group. It never advances a write. Credentials, bodies and URLs play no part in that selection. Only a start time is reserved, so an earlier network call can still finish later. Account checks and conditional revisions remain mandatory.
 
 Run `node --test db/feedQueue.test.js db/feedBurst.test.js db/recordFetch.test.js` in the server workspace to exercise expiry, revocation, per-account fairness, independent readers, disconnects, queue limits and endpoint isolation. See the [five-minute simulation](TESTING.md#five-minute-feed-replay) for repeated use.
+
+### Client dependency advisory • 29 December 2026
+
+[Clean app audit](https://github.com/Xarber/school-manager/actions/runs/52414350865) reported a high-severity dependency finding for node-forge 1.4.4. The Expo CLI, certificate tooling and the existing authentication adapter resolve this dependency. Their declared ranges all support [the patched 1.5.0 release](https://github.com/advisories/GHSA-4f24-j528-49r3). The app lock now resolves that version with its registry SHA-512 verified. No new dependencies, permissions, credential changes or signing changes. The BSD-3-Clause license option remains available.
+
+The lock-only audit reported no findings. Reinstall from the lock in an isolated checkout before packaging, verify the clean audit and sign-in regressions, and retain the prior artifacts for rollback. The audit does not establish exposure in any specific installed app. No production app release has been made for this change.
