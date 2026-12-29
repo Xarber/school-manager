@@ -119,7 +119,7 @@
         },
         "plan": {
             "title": "Plan your day",
-            "description": "See lessons, homework and exams together, then add a private deadline of your own."
+            "description": "See lessons, homework and exams together and search your private planner by title, notes or subject."
         },
         "book": {
             "title": "Oral exam bookings",
@@ -187,7 +187,7 @@
         },
         "calendar": {
             "title": "Calendar and reminders",
-            "description": "Save an event to your calendar, choose class reminders and jump to daily tasks from the app icon on supported devices."
+            "description": "Save or share a calendar event, choose class reminders and find work saved from a shortcut at the top of its list."
         },
         "personalize": {
             "title": "Make it yours",

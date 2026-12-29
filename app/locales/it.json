@@ -119,7 +119,7 @@
         },
         "plan": {
             "title": "Organizza la giornata",
-            "description": "Consulta lezioni, compiti e verifiche in un solo posto e aggiungi le tue scadenze personali."
+            "description": "Consulta lezioni, compiti e verifiche insieme e cerca gli impegni personali per titolo, note o materia."
         },
         "book": {
             "title": "Interrogazioni programmate",
@@ -187,7 +187,7 @@
         },
         "calendar": {
             "title": "Calendario e promemoria",
-            "description": "Salva un evento nel calendario, scegli i promemoria di classe e usa le azioni rapide dell’icona sui dispositivi compatibili."
+            "description": "Salva o condividi un evento, scegli i promemoria di classe e ritrova in cima alla lista gli impegni creati con le azioni rapide."
         },
         "personalize": {
             "title": "Personalizza l’app",
