@@ -31,7 +31,7 @@ export default function RegistryTab() {
                             <OptionLine title={i18n.t("registry.class.schedule.title")} icon="time-outline"
                                 onPress={() => router.push("/registry/schedule")} />
                             <OptionLine title={i18n.t("profile.class.subjects.header.title")} icon="book-outline"
-                                onPress={() => router.push({ pathname: "/profile/class/[id]", params: { id: classid, page: "subjects" } }, { withAnchor: true })} />
+                                onPress={() => router.push("/registry/subjects")} />
                             <OptionLine title={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
                         </Section>
                     )}

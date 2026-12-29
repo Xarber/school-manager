@@ -58,6 +58,8 @@ Use **+** for photos, video, documents or a voice message. Record for up to two 
 
 In the offline class, add your own subject and a lesson. In a shared class, teachers assign work. Open Registry → My planner to keep a personal deadline separate. Open a lesson and choose Edit to remove it. Restore it from Deleted items in your class.
 
+Open Registry → Subjects for the active class. Add, edit and delete subjects here, and recover them from **Deleted items**. A subject still in use keeps its linked work and shows why it cannot be removed. Back returns to Registry. Profile → Classes still opens each class's own subjects, including other classes you teach. Both routes use the same permission checks in `components/ClassPage.tsx`.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-agenda-webMobile-dark-en.png" />
   <img src="../app/assets/images/tour-agenda-webMobile-light-en.png" width="300" alt="Lessons and homework on mobile web with sample data" />

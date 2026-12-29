@@ -70,45 +70,52 @@ export function Disclosure({ children, initial = false, keepDraft = false, ...pr
     );
 }
 
+// Search the whole class, but mount just a short page in each disclosure.
+// The editor owns any checked values, including choices outside the page.
+export function useOptionPage<T>(items: T[], label: (item: T) => string) {
+    const [query, setQuery] = useState("");
+    const [limit, setLimit] = useState(pageSize);
+    const term = normalizeText(query);
+    const matches = term ? items.filter(item => normalizeText(label(item)).includes(term)) : items;
+    const search = (text: string) => {
+        setQuery(text);
+        setLimit(pageSize);
+    };
+    return {
+        rows: matches.slice(0, limit),
+        filtering: !!term,
+        field: (items.length > 7 || !!query) && <Field label={i18n.t("commonActions.search")}
+            value={query} onChangeText={search} autoCorrect={false} />,
+        more: matches.length > limit && <Action plain icon="chevron-down" label={i18n.t("commonActions.moreOptions", {
+            remaining: matches.length - limit,
+        })} onPress={() => setLimit(size => size + pageSize)} />,
+    };
+}
+
 type Options<T extends string> = {
     options: { value: T; title: string }[];
     change: (value: T) => void;
     disabled?: boolean;
 };
 
-// Use the same search and selection behavior for long rosters and subjects.
-// Reset search on close without losing the selection owned by the editor.
 export function OptionsList<T extends string>({ options, change, disabled, selected, radio }: Options<T> & {
     selected: T[];
     radio?: boolean;
 }) {
-    const [query, setQuery] = useState("");
-    const [limit, setLimit] = useState(pageSize);
-    const term = normalizeText(query);
-    const matches = term ? options.filter(item => normalizeText(item.title).includes(term)) : options;
+    const page = useOptionPage(options, item => item.title);
     const checked = new Set(selected);
-    const search = (text: string) => {
-        setQuery(text);
-        setLimit(pageSize);
-    };
-
-    // Search all options, but mount a short list inside the form. Keep
-    // the selection in the editor even when a filter hides a chosen row.
     return (
         <View>
-            {(options.length > 7 || !!query) && <Field label={i18n.t("commonActions.search")}
-                value={query} onChangeText={search} autoCorrect={false} />}
-            {!matches.length ? <Note>{i18n.t("commonActions.noResults")}</Note> : (
+            {page.field}
+            {!page.rows.length ? <Note>{i18n.t("commonActions.noResults")}</Note> : (
                 <View accessibilityRole={radio ? "radiogroup" : undefined}>
-                    {matches.slice(0, limit).map(item => (
+                    {page.rows.map(item => (
                         <OptionLine key={item.value} title={item.title} checked={checked.has(item.value)} radio={radio}
                             disabled={disabled} onPress={() => change(item.value)} />
                     ))}
                 </View>
             )}
-            {matches.length > limit && <Action plain icon="chevron-down" label={i18n.t("commonActions.moreOptions", {
-                remaining: matches.length - limit,
-            })} onPress={() => setLimit(size => size + pageSize)} />}
+            {page.more}
         </View>
     );
 }

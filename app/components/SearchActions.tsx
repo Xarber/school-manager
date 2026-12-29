@@ -39,9 +39,7 @@ export function ScreenSuggestion({ screen }: { screen: Screen }) {
         return <Note>{i18n.t("commonActions.chooseClass")}</Note>;
     }
 
-    const href: Href = screen === "subjects" && classid
-        ? { pathname: "/profile/class/[id]", params: { id: classid, page: "subjects" } }
-        : path;
+    const href: Href = screen === "subjects" && classid ? "/registry/subjects" : path;
     return <OptionLine title={t(screen)} icon={icon} onPress={() => router.push(href, { withAnchor: true })} />;
 }
 

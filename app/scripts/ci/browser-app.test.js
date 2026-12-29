@@ -429,6 +429,9 @@ test("a guest can delete a subject from Registry and restore it after an offline
     await tab(page, "Registry");
     await button(page, "Subjects").click();
     await remove.waitFor();
+    const registry = page.getByRole("tab", { name: "Registry", exact: true });
+    await page.waitForURL(site + "/registry/subjects");
+    assert.equal(await registry.getAttribute("aria-selected"), "true");
     await accessibility(page, "Offline subject list");
     await layout(page, "Offline subject list");
     await remove.click();
@@ -442,6 +445,10 @@ test("a guest can delete a subject from Registry and restore it after an offline
     await remove.waitFor();
     await page.reload();
     await remove.waitFor();
+    assert.equal(await registry.getAttribute("aria-selected"), "true");
+    await page.getByRole("link", { name: /back$/ }).click();
+    await page.waitForURL(site + "/registry");
+    await button(page, "Subjects").waitFor();
     assert.deepEqual(events, []);
 });
 
