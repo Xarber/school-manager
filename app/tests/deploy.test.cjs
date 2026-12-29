@@ -32,10 +32,13 @@ function setup(channel = "development") {
         id: randomUUID(), group, platform, gitCommitHash: info.commit, runtimeVersion: info.runtimeVersion,
         message: dest.message, branch: dest.branch,
     }));
-    const f = { current: previous, commands: [], receipts: [], info, dest, files, rows, previous, input };
+    const f = { current: previous, commands: [], receipts: [], info, dest, files, rows, previous, input, elapsed: 0 };
     const old = Buffer.from("first deployment");
     const tools = {
-        wait: async () => {},
+        wait: async ms => {
+            f.elapsed += ms;
+            if (f.onWait) f.onWait();
+        },
         packageSite: () => "staged-website",
         async checkReturn(url) {
             assert.ok([dest.live, dest.stage].includes(url));
@@ -46,6 +49,10 @@ function setup(channel = "development") {
         async read(url) {
             const { origin, pathname } = new URL(url);
             if (origin === previousURL) return old;
+            if (origin === dest.live && pathname === "/" && f.elapsed < f.propagatingUntil) {
+                assert.equal(f.count("update"), 0);
+                return f.current === previous ? input.get("index.html") : old;
+            }
             if (origin === dest.live && f.current === previous) return old;
             if (origin === dest.stage && !f.staged) return null;
             if (origin === dest.live && f.unrelated) return Buffer.from("another promotion");
@@ -68,6 +75,7 @@ function setup(channel = "development") {
                     return { identifier: dest.id, url: dest.stage };
                 case "deploy:alias":
                     f.current = args[1];
+                    f.propagatingUntil = f.elapsed + ((f.current === previous ? f.recoveryDelay : f.delay) || 0);
                     assert.ok(args.includes(channel === "stable" ? "--prod" : "--alias"));
                     if (f.concurrent) f.unrelated = true;
                     return { identifier: f.current, ...(channel === "stable" ? { production: { url: dest.live } }
@@ -152,12 +160,55 @@ test("a missing offline group prevents promotion even when the entry and scripts
     assert.equal(f.count("update"), 0);
 });
 
+test("only the exact previous index can extend activation while the alias propagates", async () => {
+    const f = setup();
+    f.delay = 315_000;
+    await f.run();
+    assert.ok(f.elapsed >= f.delay && f.elapsed <= 360_000);
+    assert.equal(f.state(), "Verified");
+    assert.equal(f.count("deploy:alias"), 1);
+    assert.equal(f.count("update"), 1);
+});
+
+test("a stuck alias cannot publish an update or repeat the assignment", async () => {
+    const f = setup();
+    f.delay = Infinity;
+    await assert.rejects(f.run(), /Unverified web asset/);
+    assert.ok(f.elapsed >= 315_000 && f.elapsed <= 370_000);
+    assert.equal(f.state(), "Partial");
+    assert.equal(f.count("deploy:alias"), 1);
+    assert.equal(f.count("update"), 0);
+});
+
+test("a newer commit during propagation stops mobile delivery after checking the live website", async () => {
+    const f = setup();
+    f.delay = 45_000;
+    f.onWait = () => { f.stale = true; };
+    await assert.rejects(f.run(), /newer commit/);
+    assert.equal(f.state(), "Partial");
+    assert.ok(f.receipts.at(-1).webVerified);
+    assert.equal(f.count("deploy:alias"), 1);
+    assert.equal(f.count("update"), 0);
+});
+
+test("recovery waits for the old site when the faulty version is still served", async () => {
+    const f = setup();
+    f.recoveryDelay = 310_000;
+    f.broken = true;
+    await assert.rejects(f.run(), /Unverified web asset/);
+    assert.equal(f.state(), "Rolled back");
+    assert.equal(f.count("deploy:alias"), 2);
+    assert.equal(f.count("update"), 0);
+    assert.equal(f.current, f.previous);
+});
+
 test("bad live files restore the exact previous web deployment, without replacing an unrelated promotion", async () => {
     for (const concurrent of [false, true]) {
         const f = setup("beta");
         f.broken = true;
         f.concurrent = concurrent;
         await assert.rejects(f.run());
+        assert.ok(f.elapsed <= 10_000);
         assert.equal(f.count("update"), 0);
         assert.equal(f.count("deploy:alias"), concurrent ? 1 : 2);
         assert.equal(f.state(), concurrent ? "Partial" : "Rolled back");

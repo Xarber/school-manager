@@ -141,3 +141,11 @@ To recover, assign `development` to `smtest52423337892r1`, verify the [previous 
 At 02:50 UTC Chrome 159 exercised the rollback using the two downloaded, checked site exports behind the same loopback origin. After opening a lesson editor on `6ec30db`, the server switched to `3038c06` and the second tab applied the waiting worker in Settings. The first tab retained its draft. Saving offline, opening the planner, returning Home and reloading on `3038c06` kept the lesson. Zero outside writes and zero page errors. Both local previews closed. This rehearsal did not change any hosted alias.
 
 At 02:42 UTC the live API still reported `4ddae6a`, responded to both health checks and exposed chat uploads with general uploads disabled. Render retained `9bfa8ae` and reported no error or fatal application messages over the observed deployment interval. This check covers the app logs available at inspection time.
+
+### Development website at 344c2e2
+
+On 29 December 2026 [run 52436543443](https://github.com/Xarber/school-manager/actions/runs/52436543443) exported `344c2e253e31e8f8281f7cabf41847127784603a`. Verified archive 18109766890 against `sha256:bdd42b9d5ad70918d1e72d50bb08e54b731a69c742df828d29d64ce648f6bd05`. Only `development` was moved. The CLI acknowledged `smtest52436543443r1` before the alias changed. The previous index was still present at 03:11:11 UTC. The live entry, worker, scripts, return probes and both direct routes passed at 03:11:34 UTC. See [the two-tab rehearsal](TESTING.md#testing-website-and-simulator-handoff-29-december-2026). The public website and mobile delivery channels stayed unchanged.
+
+At 03:15 UTC a fresh integrated browser tab restored the migrated session. The account picture, full name, handle and verified email appeared. Manage account exposed sync controls. No profile or classroom information was changed or recorded.
+
+For recovery, first check that the development alias still identifies `smtest52436543443r1`. Reassign only that alias to [the previous site](#development-website-at-6ec30db) at `smtest52431345632r1`, then verify its index, scripts, worker, sign-in return and offline work. Stop if a different site has replaced either one.

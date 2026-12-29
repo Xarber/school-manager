@@ -83,6 +83,8 @@ The unprivileged browser job exports the app, captures the current web tour in a
 3. Before OTA, check the project branch and active channel again. Require the exact commit, update message, runtime, branch and common update group for iOS and Android. A rerun verifies an existing matching update group. A lost response or failed OTA after successful web delivery is partial. Inspect the receipt, deployment history and active channel before retrying the unsuccessful job. A successful delivery receipt covers web and OTA only. It never indicates a GitHub release or a production API deployment.
 4. Save the workflow's `delivery-receipt.json` with its state transitions and prior deployment. If automatic recovery cannot verify the previous site, follow [incident response](OPERATIONS.md) and check the recorded ID against its SHA-256 before restoring the alias with the Expo CLI. Do not retry publication blindly or roll back a newer promotion.
 
+An alias can still serve the verified earlier site after Expo accepts a change. During promotion and recovery the controller polls only the entry page for up to six minutes while its digest exactly matches the source of the move. It never issues another move to resolve a delay. A changed page, failed callback, incorrect script or corrupt offline pack follows the short verification path. If recovery is needed, only an alias still identifying the intended candidate can be restored. An unknown deployment must be left alone. Check the branch again before starting any mobile delivery.
+
 The first delivery using this change still needs an authorized candidate run. Test fixtures cover uploads, retries, failed previews, alias recovery, stale branch and unexpected channel handling.
 
 ### Pre-release screenshot and picker checks

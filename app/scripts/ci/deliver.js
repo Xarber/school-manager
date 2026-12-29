@@ -118,11 +118,29 @@ async function deliver(info, files, tools) {
         const live = change.production?.url || change.aliases?.find(alias => alias.name === info.channel)?.url;
         assert.equal(new URL(live).origin, dest.live);
     };
-    const confirm = async (url, expected) => {
+    const confirm = async (url, expected, previousHash) => {
+        // Expo can acknowledge an alias while the old index is still
+        // served. Only wait longer for the exact bytes verified before
+        // the switch. Never repeat the move or trust a partial export.
+        const intervals = [5_000, 10_000, 15_000, ...Array(11).fill(30_000)];
+        const deadline = Date.now() + 360_000;
+        let awaitingIndex = !!previousHash;
+        const readAsset = async path => {
+            let bytes = await read(path);
+            if (!awaitingIndex || path !== url + "/") return bytes;
+            while (bytes && digest(bytes) === previousHash && intervals.length) {
+                const ms = intervals.shift();
+                if (Date.now() + ms > deadline) break;
+                await wait(ms);
+                bytes = await read(path);
+            }
+            awaitingIndex = false;
+            return bytes;
+        };
         for (const ms of [0, 1000, 3000, 6000]) {
             if (ms) await wait(ms);
             try {
-                await verify(url, expected, read);
+                await verify(url, expected, readAsset);
                 if (expected === files) await tools.checkReturn(url);
                 return;
             } catch (error) {
@@ -161,7 +179,7 @@ async function deliver(info, files, tools) {
             moving = true;
             assign(dest.id);
         }
-        await confirm(dest.live, files);
+        await confirm(dest.live, files, moving ? hash : undefined);
         moving = false;
         receipt.webVerified = true;
         record("Web verified");
@@ -189,7 +207,7 @@ async function deliver(info, files, tools) {
                 const current = await read(dest.live + "/");
                 if (current && deployment(current.toString()) === dest.id) {
                     assign(receipt.previous.id);
-                    await confirm(dest.live, { "/": receipt.previous.hash });
+                    await confirm(dest.live, { "/": receipt.previous.hash }, files["/"]);
                     receipt.restored = true;
                 }
             } catch {
