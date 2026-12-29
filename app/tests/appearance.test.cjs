@@ -275,15 +275,17 @@ test("saved appearance presets retain only personal, ordinary colors", () => {
 test("native tabs leave the page background to the stack and keep safe insets and tab colors", () => {
     const React = require("react");
     const tabs = Object.assign(() => null, { Trigger: Object.assign(() => null, { Label: () => null, Icon: () => null }) });
-    const theme = { type: "light", background: "#fff", opaqueCard: "#eee", text: "#222", link: "#137" };
-    const screen = load("components/MainTabs.tsx", new Map(), {
+    const theme = { type: "light", background: "#fff", opaqueCard: "#eee", text: "#222", link: "#113377" };
+    const render = (OS, width, fontScale = 1) => load("components/MainTabs.tsx", new Map(), {
         "react/jsx-runtime": require("react/jsx-runtime"),
         "expo-router/native-tabs": { NativeTabs: tabs },
+        "react-native": { Platform: { OS }, useWindowDimensions: () => ({ width, fontScale }) },
         "react-native-safe-area-context": { SafeAreaView: "safe-area" },
         "@/constants/useThemes": { useTheme: () => theme },
         "@/constants/LanguageContext": { useLanguage() {} },
         "@/constants/i18n": { t: key => key },
     }).default();
+    const screen = render("ios", 390);
     assert.deepEqual([...screen.props.edges], ["top"]);
     assert.equal(screen.props.style.flex, 1);
     assert.equal(screen.props.style.backgroundColor, undefined);
@@ -292,4 +294,17 @@ test("native tabs leave the page background to the stack and keep safe insets an
     assert.equal(bar.props.iconColor.selected, theme.link);
     assert.deepEqual(React.Children.toArray(bar.props.children).map(child => child.props.name),
         ["home", "calendar", "registry", "profile", "ai"]);
+
+    const android = render("android", 411);
+    assert.deepEqual([...android.props.edges], []);
+    const settings = React.Children.only(android.props.children).props;
+    assert.equal(settings.labelVisibilityMode, "labeled");
+    assert.equal(settings.indicatorColor, "#1133771a");
+    assert.equal(settings.backgroundColor, "#f7f8fb");
+    assert.ok(contrast(theme.link, settings.backgroundColor) >= 4.5);
+    for (const [width, scale] of [[320, 1], [411, 1.4]]) {
+        assert.equal(render("android", width, scale).props.children.props.labelVisibilityMode, "selected");
+    }
+    theme.type = "dark";
+    assert.equal(render("android", 800).props.children.props.backgroundColor, theme.opaqueCard);
 });

@@ -94,6 +94,8 @@ Only `app/app/index.tsx` owns the root. Expo Router drops the tab group from pub
 
 One background sits under the navigation tree. Each tab uses the shared `SchoolStack` with reduced-motion support. Editors and account screens use opaque sheets for legibility. Native tab materials are confined to navigation controls.
 
+On Android the visible stack toolbar handles the status bar and display cutout. The phone conversation has its own header and applies the top inset while the stack header is hidden. Native tabs handle the lower edge. At normal text size the five labels fit from 380 points across. Narrower screens and larger font scales use the selected label and keep an accessible name on every tab. iOS retains its original top wrapper. Check [Expo's platform notes](https://docs.expo.dev/router/advanced/native-tabs/#safe-area-handling) and the installed react-native-screens header when changing inset ownership.
+
 ## Reusing school times
 
 The period editor offers available times from another day of the same timetable. Choose additional weekdays under **Also add to other days** to save one period to several days at once. A conflict names the day and stops the entire change before storage. Editing or removing an existing period only affects that occurrence in the weekly pattern.

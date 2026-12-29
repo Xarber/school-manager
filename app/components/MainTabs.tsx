@@ -1,4 +1,5 @@
 import { NativeTabs } from "expo-router/native-tabs";
+import { Platform, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
@@ -6,14 +7,19 @@ import i18n from "@/constants/i18n";
 
 export default function NativeTabsLayout() {
   const theme = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const android = Platform.OS === "android";
+  const light = theme.type === "light";
   useLanguage();
-  // The root already paints the status area and each stack owns its page.
-  // Leave the inset wrapper clear to avoid filling the whole screen again.
+  // On Android the stack toolbar consumes the status inset. A second
+  // inset here left an empty bar above every title on a cutout display.
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1 }} edges={android ? [] : ["top"]}>
       <NativeTabs
-        backgroundColor={theme.opaqueCard}
+        backgroundColor={android && light ? "#f7f8fb" : theme.opaqueCard}
         blurEffect={theme.type === "dark" ? "systemMaterialDark" : "systemMaterialLight"}
+        labelVisibilityMode={width >= 380 * Math.max(1, fontScale) ? "labeled" : "selected"}
+        indicatorColor={theme.link + "1a"}
         iconColor={{ default: theme.text, selected: theme.link }}
         labelStyle={{ default: { color: theme.text }, selected: { color: theme.link } }}
       >

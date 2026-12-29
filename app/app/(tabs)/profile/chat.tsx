@@ -112,7 +112,7 @@ function Chats({ schoolId, classId }: Target) {
     return (
         <View onLayout={event => setWidth(event.nativeEvent.layout.width)}
             style={[styles.page, { paddingLeft: left, paddingRight: right, backgroundColor: surface,
-                paddingTop: !showList && Platform.OS === "web" ? top : 0 }]}>
+                paddingTop: !showList && Platform.OS !== "ios" ? top : 0 }]}>
             <Stack.Screen options={{ title: t("title"), headerShown: showList }} />
             {classes.loaders}
             {showList && (
