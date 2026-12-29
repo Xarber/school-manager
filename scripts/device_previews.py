@@ -82,20 +82,40 @@ def check_media(manifest, directory):
     print("Audio and video playheads (ms), decoded 128x72 frame:", *playback, flush=True)
 
 
-def collect(device, read):
-    output = Path(os.environ["RUNNER_TEMP"]) / device
-    output.mkdir(exist_ok=False)
-
-    def complete():
+def await_manifest(device, read, directory=None):
+    # A slow simulator can still be writing images when the old fixed
+    # deadline expires. Only new files and forward progress buy more time.
+    # The emulator's reader crosses adb, so keep its original polling cost.
+    stages = ("reading photo", "converting photo", "playing voice", "playing video", "saving receipt")
+    started = last_progress = time.monotonic()
+    images = stage = 0
+    while True:
         problem = read("capture-error.txt")
         if problem:
             raise RuntimeError("Preview failed: " + problem[:120].decode(errors="replace"))
         data = read("screenshots.json")
         if data and data.strip().endswith(b"}"):
             return json.loads(data)
-        return None
 
-    manifest = wait_for(complete, "No completed screenshot manifest for " + device, 180)
+        now = time.monotonic()
+        if now - started >= 480 or now - last_progress >= 180:
+            raise RuntimeError("No completed screenshot manifest for " + device)
+        if directory is not None:
+            count = sum(1 for _ in directory.glob(f"tour-*-{device}-*.png"))
+            marker = read("media-step.txt").decode(errors="replace")
+            position = stages.index(marker) + 1 if marker in stages else 0
+            if count > images or position > stage:
+                images, stage = max(images, count), max(stage, position)
+                last_progress = now
+                label = stages[stage - 1] if stage else "capturing"
+                print(f"{device}: {images} images, {label} at {now - started:.1f}s", flush=True)
+        time.sleep(0.65)
+
+
+def collect(device, read, directory=None):
+    output = Path(os.environ["RUNNER_TEMP"]) / device
+    output.mkdir(exist_ok=False)
+    manifest = await_manifest(device, read, directory)
     for details in manifest["captures"]:
         name = details["file"]
         if not re.fullmatch(r"tour-[a-zA-Z]+-" + device + r"-(light|dark)-(en|it)\.png", name):
@@ -148,7 +168,8 @@ def installed_app(simctl, uid, bundle):
 def launch_preview(simctl, uid, directory):
     def started():
         return any(directory.glob("tour-*.png")) or any(
-            (directory / name).exists() for name in ("launcher.txt", "launcher-step.txt", "screenshots.json", "capture-error.txt"))
+            (directory / name).exists() for name in (
+                "launcher.txt", "launcher-step.txt", "media-step.txt", "screenshots.json", "capture-error.txt"))
 
     if started():
         raise RuntimeError("The simulator already contains preview files.")
@@ -210,7 +231,11 @@ def apple(device, bundle, *, launch_check=None):
         launch_preview(simctl, uid, directory)
         print("Waiting for the preview to save its captures", flush=True)
         try:
-            collect(device, lambda name: (directory / name).read_bytes() if (directory / name).is_file() else b"")
+            def read(name):
+                path = directory / name
+                return path.read_bytes() if path.is_file() else b""
+
+            collect(device, read, directory)
             exercise(uid, "IconUITests", "testConfirmAppearance")
             result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
                               "No alternate icon result from UIKit", 120)

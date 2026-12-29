@@ -22,12 +22,23 @@ from android_guest import (elapsed_ms, frame_summary, match_node, memory_mib, op
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
-from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, check_media, choose_simulator, coordinates,
+from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
                              create_emulator, failed_preview, installed_app, launch_preview, screen,
                              validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
+    @contextmanager
+    def simulated_time(self, interval):
+        elapsed = 0
+
+        def advance(_):
+            nonlocal elapsed
+            elapsed += interval
+
+        with patch("device_previews.time.monotonic", lambda: elapsed), patch("device_previews.time.sleep", advance):
+            yield lambda: elapsed
+
     def test_simulator_checks_put_the_binary_before_the_architecture_list(self):
         # Xcode 26.6 on Intel treats every argument after -verify_arch as a CPU.
         workflows = APP.parent / ".github" / "workflows"
@@ -44,6 +55,40 @@ class PreviewTests(unittest.TestCase):
         with patch("simulator_ui.platform.machine", return_value="unknown"):
             with self.assertRaises(RuntimeError):
                 host_architecture()
+
+    def test_slow_capture_waits_for_the_receipt_after_the_final_image(self):
+        directory = Mock()
+        directory.glob.side_effect = lambda _: range(min(28, elapsed() // 6))
+
+        def read(name):
+            if name == "media-step.txt" and elapsed() >= 260:
+                return b"playing video"
+            if name == "screenshots.json":
+                return b'{"media":{}}' if elapsed() >= 390 else b'{"media":'
+            return b""
+
+        with self.simulated_time(10) as elapsed:
+            self.assertEqual(await_manifest("ipad", read, directory), {"media": {}})
+            self.assertEqual(elapsed(), 390)
+
+    def test_stalled_or_repeating_progress_never_replaces_a_manifest(self):
+        for advancing, deadline in ((False, 180), (True, 480)):
+            with self.subTest(advancing=advancing):
+                directory = Mock()
+                directory.glob.side_effect = lambda _: range(elapsed() // 30 if advancing else 28)
+
+                def read(name):
+                    if name != "media-step.txt":
+                        return b""
+                    return b"playing video" if elapsed() % 60 == 0 else b"playing voice"
+
+                with self.simulated_time(30) as elapsed:
+                    with self.assertRaisesRegex(RuntimeError, "No completed screenshot manifest"):
+                        await_manifest("ipad", read, directory)
+                    self.assertEqual(elapsed(), deadline)
+
+        with self.assertRaisesRegex(RuntimeError, "Preview failed: sample"):
+            await_manifest("androidPhone", lambda _: b"sample")
 
     def test_attachment_check_matches_the_last_capture_and_rejects_bad_receipts(self):
         with TemporaryDirectory() as output:
@@ -424,8 +469,9 @@ class PreviewTests(unittest.TestCase):
                     raise subprocess.TimeoutExpired(action, kwargs["timeout"])
                 return b""
 
-            def finish(device, read):
+            def finish(device, read, directory):
                 self.assertEqual(device, "ipad")
+                self.assertEqual(directory, documents)
                 self.assertEqual(read("screenshots.json"), b"")
                 (documents / "tour-home-ipad-light-en.png").unlink()
                 manifest.write_bytes(b'{"captures":[]}')

@@ -60,10 +60,12 @@ async function preview(encoded: string, name: string, type: string, play: (uri: 
     }
 }
 
-export async function checkPlayback() {
+export async function checkPlayback(report: (stage: string) => void) {
     const samples = Constants.expoConfig?.extra?.captureSamples;
     if (!samples?.audio || !samples.video) throw new Error("Missing playback samples");
+    report("playing voice");
     const audioMs = await preview(samples.audio, "Voice.m4a", "audio/mp4", playVoice);
+    report("playing video");
     const videoMs = await preview(samples.video, "Video.mp4", "video/mp4", playVideo);
     return { audioMs, videoMs };
 }

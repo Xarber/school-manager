@@ -533,17 +533,23 @@ test("withdrawing an event clears only its preview, preserving drafts and later 
 
 test("the native sample receipt requires valid JPEG bytes and released copies", async () => {
     const existing = new Map();
+    const steps = [];
     const captured = new Uint8Array([9, 8, 7]).buffer;
     let encoded = new Uint8Array([255, 216, 11, 255, 217]).buffer;
     let keep = false;
     class File {
-        constructor(uri) { this.uri = uri; }
+        constructor(uri, name) { this.uri = name || uri; }
+        writeSync(step) { assert.equal(this.uri, "media-step.txt"); steps.push(step); }
         get exists() { return existing.has(this.uri); }
         arrayBuffer() { return existing.get(this.uri); }
     }
     const { checkMedia } = load("scripts/ci/media-probe.ts", new Map(), {
-        "./playback-probe": { checkPlayback: async () => ({ audioMs: 120, videoMs: 210 }) },
-        "expo-file-system": { File },
+        "./playback-probe": { checkPlayback: async report => {
+            report("playing voice");
+            report("playing video");
+            return { audioMs: 120, videoMs: 210 };
+        } },
+        "expo-file-system": { File, Paths: { document: "test" } },
         "@/utils/files": { digestBytes: async bytes => { assert.equal(bytes, captured); return "digest"; } },
         "@/utils/localMedia": {
             async temporaryMedia(bytes) {
@@ -565,9 +571,11 @@ test("the native sample receipt requires valid JPEG bytes and released copies", 
     assert.deepEqual({ ...await check() }, {
         source: "agenda.png", sha256: "digest", jpegBytes: 5, audioMs: 120, videoMs: 210,
     });
+    assert.deepEqual(steps.splice(0), ["reading photo", "converting photo", "playing voice", "playing video", "saving receipt"]);
     assert.equal(existing.size, 0);
     keep = true;
     await assert.rejects(check, /not released/);
+    assert.deepEqual(steps, ["reading photo", "converting photo"]);
     keep = false;
     encoded = new Uint8Array([255, 216, 3]).buffer;
     await assert.rejects(check, /Invalid photo/);
@@ -607,15 +615,18 @@ test("the native playback probe requires advancing media and releases failed pre
             },
         },
     }, { setTimeout: resolve => resolve() });
-    assert.deepEqual({ ...await checkPlayback() }, { audioMs: 200, videoMs: 300 });
+    const steps = [];
+    const play = () => checkPlayback(stage => steps.push(stage));
+    assert.deepEqual({ ...await play() }, { audioMs: 200, videoMs: 300 });
+    assert.deepEqual(steps.splice(0), ["playing voice", "playing video"]);
     assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
     assert.equal(files.size, 0);
     width = 0;
-    await assert.rejects(checkPlayback(), /video size/);
+    await assert.rejects(play(), /video size/);
     assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
     assert.equal(files.size, 0);
     seconds = 0;
-    await assert.rejects(checkPlayback(), /did not advance/);
+    await assert.rejects(play(), /did not advance/);
     assert.deepEqual(calls, ["audio", "remove"]);
     assert.equal(files.size, 0);
 });
