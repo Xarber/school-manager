@@ -1654,15 +1654,16 @@
         "config/performance-budgets.json",
         "docs/TESTING.md",
         "https://github.com/Xarber/school-manager/actions/runs/52038069073",
-        "https://github.com/Xarber/school-manager/actions/runs/52199958124"
+        "https://github.com/Xarber/school-manager/actions/runs/52199958124",
+        "https://github.com/Xarber/school-manager/actions/runs/52216894466"
       ],
       "proof": {
-        "revision": "a23aa3a6a06e489a7698c6dcf8a4485ecf462594",
-        "measuredAt": "2026-12-28T01:30:17Z",
+        "revision": "dc6f5ecd9d29a4157ce71a15fa933836c7c7a6dd",
+        "measuredAt": "2026-12-28T03:50:50Z",
         "platform": "API 35 Pixel 7 emulator on hosted Linux with SwiftShader",
         "method": "Measured Activity Manager initial display, PSS samples and graphics frame timestamps across offline guest creation and restart.",
-        "scope": "Initial display 2699 and 2004 ms. PSS snapshots 144.94 to 149.62 MiB. Median frames 110.91, 116.81 and 100.63 ms exceeded 16.7 ms. Navigation latency, peak memory and physical GPU behavior unverified.",
-        "run": 52199958124
+        "scope": "Initial display 2719, 2048 and 2170 ms. PSS samples 135.89 to 149.73 MiB. Frame medians of 122.70, 104.73, 103.54 and 100.47 ms exceeded 16.7 ms. Input to sync queue medians were 0.45 to 0.85 ms. Physical GPU behavior and peak memory unverified.",
+        "run": 52216894466
       },
       "reason": "After removing redundant backgrounds, interval medians still exceeded 16.7 ms on the software-rendered emulator. Profile frame completion and navigation on a GPU-backed device."
     },

@@ -1239,3 +1239,18 @@ The Android guest controller now exercises these two paths on a test-only packag
 [The first Android guest run](https://github.com/Xarber/school-manager/actions/runs/52213314931) passed deletion and reached the empty Subjects list after restarting in airplane mode. It then timed out before the first Restore after ten scrolls. No crash was reported. Without a guest screenshot or a distinct check of the expanded list, the log does not show whether the row was offscreen, the panel remained closed or the data was missing. Do not treat this as successful recovery. The initial Home sample showed 2,664 ms to first display, 145.01 MiB PSS and median frame time 110.70 ms on the software renderer.
 
 The new step checks the disclosure bounds twice and verifies Geometry before attempting to restore. It can retry opening the disclosure once. An empty recovery list fails explicitly. Only known sample labels are checked. No guest screenshots or UI dumps are retained. The 42 controller tests passed, including a moving row, a missed open and an empty result. Repeat the test on the optimized Android guest.
+
+### Cold recovery and Apple processor checks • 29 December 2026
+
+[Android guest dc6f5ec](https://github.com/Xarber/school-manager/actions/runs/52216894466) passed on a Pixel 7 emulator with API 35. The test verified the removed subject after a restart, restored it, and checked a saved lesson across a second restart. Homework and lesson removal and recovery passed. Deleting the in-use subject was refused and both records were still present. No physical device was involved.
+
+| SwiftShader interval | Frames | Median ms | Input to queue ms, median | PSS MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 50 | 122.70 | 0.45 | 146.94 |
+| Restored subject | 30 | 104.73 | 0.45 | 135.89 |
+| Saved lesson | 84 | 103.54 | 0.85 | 143.31 |
+| Reopened lesson | 39 | 100.47 | 0.49 | 149.73 |
+
+Initial displays took 2719, 2048 and 2170 ms. UADS-QA-104 still fails. Queue waits and swap completion times warrant GPU-backed comparison before attributing the delay to application work. Phase medians cannot be added to reconstruct an individual frame.
+
+[The Intel guest job](https://github.com/Xarber/school-manager/actions/runs/52215802127) finished compiling but Xcode 26.6 interpreted the executable path after `-verify_arch` as a processor. Both simulator workflows now put the executable first. All 43 controller tests passed, including a regression check on both commands. The Mac command line tools accepted the two installed slices of a system binary and rejected one absent slice. Repeat the remote tests to verify the app itself.

@@ -28,6 +28,15 @@ from device_previews import (APP, PACKAGE, apple, apple_frame, chat_send, check_
 
 
 class PreviewTests(unittest.TestCase):
+    def test_simulator_checks_put_the_binary_before_the_architecture_list(self):
+        # Xcode 26.6 on Intel treats every argument after -verify_arch as a CPU.
+        workflows = APP.parent / ".github" / "workflows"
+        for name, cpu in (("device-previews", "$(uname -m)"), ("testing-packages", "$arch")):
+            with self.subTest(workflow=name):
+                lines = (workflows / (name + ".yml")).read_text().splitlines()
+                checks = [line.strip() for line in lines if "lipo " in line and "-verify_arch" in line]
+                self.assertEqual(checks, [f'xcrun lipo "$app/SchoolManager" -verify_arch "{cpu}"'])
+
     def test_simulator_binaries_follow_the_host_architecture(self):
         for arch in ("arm64", "x86_64"):
             with patch("simulator_ui.platform.machine", return_value=arch):

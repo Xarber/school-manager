@@ -203,7 +203,7 @@ jobs:
             CODE_SIGN_IDENTITY=-
           app="$RUNNER_TEMP/GuestDerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
           test -s "$app/main.jsbundle"
-          xcrun lipo -verify_arch "$(uname -m)" "$app/SchoolManager"
+          xcrun lipo "$app/SchoolManager" -verify_arch "$(uname -m)"
           codesign --verify --deep --strict "$app"
       - name: Guest work on iPhone
         if: steps.guest_ios.outcome == 'success'
