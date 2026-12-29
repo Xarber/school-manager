@@ -248,7 +248,7 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     const starts = packages.split("\n      - ").filter(step => step.includes("standalone_launch.py"));
     assert.match(packages, /architectures=arm64\s+if .*x86_64.*architectures="arm64 x86_64"/);
     assert.match(packages, /ARCHS="\$architectures" ONLY_ACTIVE_ARCH=NO/);
-    assert.match(packages, /lipo -verify_arch "\$arch"/);
+    assert.match(packages, /for arch in \$architectures; do\s+xcrun lipo "\$app\/SchoolManager" -verify_arch "\$arch"\s+done/);
     const inspection = packages.indexOf("native_packages.py");
     assert.ok(inspection > 0 && saved > inspection);
     const jobs = require("yaml").parse(packages).jobs;
