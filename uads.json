@@ -694,15 +694,16 @@
         "app/tests/offlineShell.test.cjs",
         "app/scripts/ci/browser-app.test.js",
         "app/scripts/ci/install-pwa.test.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52038069073"
+        "https://github.com/Xarber/school-manager/actions/runs/52038069073",
+        "https://github.com/Xarber/school-manager/actions/runs/52423337892"
       ],
       "proof": {
-        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
-        "measuredAt": "2026-12-27T01:31:53Z",
-        "platform": "Hosted development site at 390 by 844 in Chrome 159 and a standalone Chrome installation on Linux",
-        "method": "Compared the deployed worker and document with staged bytes, reloaded offline and decoded seven previews. Tested public cache membership, private exclusions and incomplete update recovery in an isolated browser.",
-        "scope": "187 entries from 19 worker requests including four offline packs on the hosted site. A second tab kept an in-progress lesson during update. Linux standalone Chrome passed at f15630f.",
-        "run": 52038069073
+        "revision": "3038c06cab17353c8c2ce82c8552dd30cbf63e23",
+        "measuredAt": "2026-12-29T01:30:14Z",
+        "platform": "Chrome 159 on macOS, desktop and mobile layouts against the staged and development URLs, with separate CI browser checks on Linux",
+        "method": "Compared deployed assets with the checked export. Verified sign-in controls, worker installation, cached files, offline navigation and reopening. Checked private exclusions and update recovery with the isolated export.",
+        "scope": "19 unique worker downloads, 188 files in the cache, seven English light previews in each web layout. Offline subject removal, recovery, reload and return to Registry passed. Linux export passed 72 browser checks.",
+        "run": 52423337892
       }
     },
     {
@@ -1336,15 +1337,16 @@
         "app/scripts/ci/picker-probe.android.tsx",
         "https://github.com/Xarber/school-manager/actions/runs/51899201897",
         "https://github.com/Xarber/school-manager/actions/runs/52202227885",
-        "https://github.com/Xarber/school-manager/actions/runs/52207355860"
+        "https://github.com/Xarber/school-manager/actions/runs/52207355860",
+        "https://github.com/Xarber/school-manager/actions/runs/52423372675"
       ],
       "proof": {
-        "revision": "667e502c41020eabef3ef63adfab7f09e7cf9021",
-        "measuredAt": "2026-12-28T02:24:49Z",
+        "revision": "3038c06cab17353c8c2ce82c8552dd30cbf63e23",
+        "measuredAt": "2026-12-29T01:34:43Z",
         "platform": "Android 15 API 35 on Pixel phone and tablet emulators",
         "method": "Hosted capture build, UI Automator and activity alias readback",
-        "run": 52207355860,
-        "scope": "API 35 phone and tablet passed date and time selection, cancellation, retry, confirmation, rotation, foreground return, launcher aliases, JPEG conversion and cleanup, audio and video playback with a decoded frame."
+        "run": 52423372675,
+        "scope": "API 35 phone and tablet passed picker cancellation, retry, confirmation, rotation, foreground return, launcher changes, native file read, JPEG conversion, cleanup, audio and video playback. Chat text and school reply with a mention stayed above the keyboard. Physical hardware unverified."
       }
     },
     {
@@ -1732,10 +1734,10 @@
       "reason": "The API and development site are in scope. Alert delivery and a recovery drill with the original and migrated stores remain unverified.",
       "proof": {
         "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
-        "measuredAt": "2026-12-29T00:20:38Z",
+        "measuredAt": "2026-12-29T01:43:53Z",
         "platform": "Render API and registered Expo callback",
         "method": "Staged and live sign-in cancellation, liveness, readiness, upload policy, unauthenticated feed check and initial error log query",
-        "scope": "Exact API commit served. Storage ready, issuer accepted registration, cancellation returned correctly, guest feed request returned 401 and the original upload restrictions were preserved. No error-level app entries in initial checks. No authenticated live load test."
+        "scope": "The expected revision and readiness passed at rollout and on recheck. Provider registration and cancellation passed. Guest feed access returned 401, general uploads disabled, chat and feed uploads enabled. No error-level app entries in Render since rollout through recheck. No live stress test."
       }
     },
     {
