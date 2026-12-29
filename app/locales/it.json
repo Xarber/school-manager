@@ -123,7 +123,7 @@
         },
         "book": {
             "title": "Interrogazioni programmate",
-            "description": "Scegli un posto libero nelle date proposte dall’orario oppure, se insegni, gestisci priorità e scambi."
+            "description": "Prenota in base all’orario o, se insegni, gestisci priorità, spostamenti e scambi."
         },
         "identity": {
             "title": "Il tuo X-Center ID",
@@ -159,7 +159,7 @@
         },
         "recovery": {
             "title": "Recupera gli elementi eliminati",
-            "description": "Elimina una materia dall’elenco e ripristina classi, materie, lezioni e compiti rimossi."
+            "description": "Elimina una materia dal registro e recupera classi, materie, lezioni e compiti da Elementi eliminati."
         },
         "progress": {
             "title": "Voti e presenze",
@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chat e bacheca scolastica",
-            "description": "Condividi foto, file e messaggi vocali nelle chat. Leggi le comunicazioni della scuola e trova prima gli eventi in arrivo."
+            "description": "Sfoglia le foto a schermo intero, condividi file e vocali in chat e leggi avvisi ed eventi della scuola."
         },
         "library": {
             "title": "Materiali condivisi",
@@ -199,7 +199,7 @@
         },
         "navigation": {
             "title": "Navigazione più semplice",
-            "description": "Usa la barra laterale sugli schermi grandi, cerca negli elenchi e crea nuovi contenuti da un unico menu."
+            "description": "Cerca negli elenchi e usa la barra laterale sul computer. Su Android vedi i nomi delle schede quando c’è spazio."
         },
         "host": {
             "title": "Istituti indipendenti",

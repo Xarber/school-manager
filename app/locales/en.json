@@ -123,7 +123,7 @@
         },
         "book": {
             "title": "Oral exam bookings",
-            "description": "Pick a free seat on a timetable date, or manage priority access and swaps as a teacher."
+            "description": "Choose a time from your timetable or, as a teacher, manage priority access, moves and swaps."
         },
         "identity": {
             "title": "Your X-Center ID",
@@ -159,7 +159,7 @@
         },
         "recovery": {
             "title": "Recover deleted work",
-            "description": "Delete a subject from the list and restore removed classes, subjects, lessons and assignments."
+            "description": "Remove a subject in Registry and use Deleted items to restore classes, subjects, lessons and homework."
         },
         "progress": {
             "title": "Grades and attendance",
@@ -175,7 +175,7 @@
         },
         "talk": {
             "title": "Chats and school posts",
-            "description": "Share photos, files and voice messages in chats. Browse school announcements and see upcoming events first."
+            "description": "Browse full-screen photo albums, share files and voice messages in chats, and see school notices and upcoming events."
         },
         "library": {
             "title": "Shared resources",
@@ -199,7 +199,7 @@
         },
         "navigation": {
             "title": "A clearer workspace",
-            "description": "Use the sidebar on larger screens, search long lists and find creation tools in a single menu."
+            "description": "Search long lists, use the desktop sidebar and see tab names on Android when there’s room."
         },
         "host": {
             "title": "Independent schools",
