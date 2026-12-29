@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs/promises');
+const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { randomBytes, randomUUID, createHash } = require('node:crypto');
 const { container } = require('./testContainer');
@@ -84,14 +85,16 @@ test('a legacy attachment imports once under its original ID, rejecting missing 
     const { service, log } = await fixture();
     const cls = { _id: 'sample' };
     const file = { _id: randomBytes(12).toString('hex'), ...fields, size: bytes.length };
-    const source = path.join(__dirname, file._id);
-    await assert.rejects(importFile(service, cls, file, __dirname), { status: 409 });
+    // Keep the synthetic legacy file on the runner's temporary volume.
+    const directory = tmpdir();
+    const source = path.join(directory, file._id);
+    await assert.rejects(importFile(service, cls, file, directory), { status: 409 });
     await fs.writeFile(source, bytes, { flag: 'wx', mode: 0o600 });
     t.after(() => fs.unlink(source));
-    await assert.rejects(importFile(service, cls, { ...file, size: 1 }, __dirname), { status: 409 });
-    await assert.rejects(importFile(service, cls, { ...file, mimetype: 'image/png' }, __dirname), { status: 409 });
-    await importFile(service, cls, file, __dirname);
-    await importFile(service, cls, file, __dirname);
+    await assert.rejects(importFile(service, cls, { ...file, size: 1 }, directory), { status: 409 });
+    await assert.rejects(importFile(service, cls, { ...file, mimetype: 'image/png' }, directory), { status: 409 });
+    await importFile(service, cls, file, directory);
+    await importFile(service, cls, file, directory);
     assert.ok((await get(service, collection, file._id)).data.migrated);
     assert.deepEqual(await fs.readFile(source), bytes);
     assert.equal(log.starts, 1);

@@ -12,7 +12,12 @@ const { Subject } = require('./models/Subject');
 // Never attach the fixture to an existing application database.
 async function sourceRecords(t, email) {
     if (mongoose.connection.readyState !== 0) throw new Error('Expected an isolated database.');
-    const mongo = await MongoMemoryServer.create({ binary: { version: process.env.MONGOMS_VERSION || '8.2.1' } });
+    const mongo = await MongoMemoryServer.create({
+        binary: { version: process.env.MONGOMS_VERSION || '8.2.1' },
+        // The test client uses loopback. An extra socket in /tmp would
+        // escape the temporary volume selected for the database files.
+        instance: { ip: '127.0.0.1', args: process.platform === 'win32' ? [] : ['--nounixsocket'] },
+    });
     t.after(async () => {
         try { await mongoose.disconnect(); } finally { await mongo.stop(); }
     });
