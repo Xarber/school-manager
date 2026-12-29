@@ -23,7 +23,7 @@ from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, ch
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
-                             create_emulator, failed_preview, installed_app, launch_preview, screen,
+                             app_container, create_emulator, failed_preview, installed_app, launch_preview, screen,
                              validate_runner, wake_emulator)
 
 
@@ -89,6 +89,28 @@ class PreviewTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "Preview failed: sample"):
             await_manifest("androidPhone", lambda _: b"sample")
+
+    def test_idle_simulator_probe_does_not_count_as_progress(self):
+        directory = Mock()
+        directory.glob.return_value = range(28)
+        for resumes in (True, False):
+            probe = Mock(return_value=b"frame", side_effect=None if resumes else subprocess.TimeoutExpired("io", 30))
+
+            def read(name):
+                if name == "media-step.txt":
+                    return b"converting photo"
+                if resumes and name == "screenshots.json" and probe.called:
+                    return b'{"media":{}}'
+                return b""
+
+            with self.simulated_time(10) as elapsed:
+                if resumes:
+                    self.assertEqual(await_manifest("iphone", read, directory, probe), {"media": {}})
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "No completed screenshot manifest"):
+                        await_manifest("iphone", read, directory, probe)
+                    self.assertEqual(elapsed(), 180)
+                probe.assert_called_once_with()
 
     def test_attachment_check_matches_the_last_capture_and_rejects_bad_receipts(self):
         with TemporaryDirectory() as output:
@@ -416,6 +438,25 @@ Flags,IntendedVsync,FrameCompleted,
                 apple_frame(Mock(return_value=image), "phone")
             self.assertEqual(list(Path(output).iterdir()), [])
 
+    def test_bounded_simulator_lookup_retries_only_the_read(self):
+        delay = subprocess.TimeoutExpired("get_app_container", 60)
+        for kind in ("data", "app"):
+            simctl = Mock(side_effect=[delay, b"/path/to/container\n"])
+            self.assertEqual(app_container(simctl, "device", kind), Path("/path/to/container"))
+            self.assertEqual(len(simctl.call_args_list), 2)
+            for attempt in simctl.call_args_list:
+                self.assertEqual(attempt.args, ("get_app_container", "device", PACKAGE, kind))
+                self.assertLessEqual(attempt.kwargs["timeout"], 120)
+        unavailable = Mock(side_effect=delay)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            app_container(unavailable, "device", "app")
+        self.assertEqual(unavailable.call_count, 2)
+        for invalid in (b"", b"../not-an-install"):
+            simctl = Mock(return_value=invalid)
+            with self.assertRaises(RuntimeError):
+                app_container(simctl, "device", "data")
+            simctl.assert_called_once()
+
     def test_timed_out_install_requires_an_exact_simulator_bundle(self):
         with TemporaryDirectory() as output:
             bundle = Path(output)
@@ -490,7 +531,8 @@ Flags,IntendedVsync,FrameCompleted,
                     raise subprocess.TimeoutExpired(action, kwargs["timeout"])
                 return b""
 
-            def finish(device, read, directory):
+            def finish(device, read, directory, probe):
+                self.assertTrue(callable(probe))
                 self.assertEqual(device, "ipad")
                 self.assertEqual(directory, documents)
                 self.assertEqual(read("screenshots.json"), b"")

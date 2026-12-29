@@ -82,7 +82,7 @@ def check_media(manifest, directory):
     print("Audio and video playheads (ms), decoded 128x72 frame:", *playback, flush=True)
 
 
-def await_manifest(device, read, directory=None):
+def await_manifest(device, read, directory=None, probe=None):
     # A slow simulator can still be writing images when the old fixed
     # deadline expires. Only new files and forward progress buy more time.
     # The emulator's reader crosses adb, so keep its original polling cost.
@@ -109,13 +109,23 @@ def await_manifest(device, read, directory=None):
                 last_progress = now
                 label = stages[stage - 1] if stage else "capturing"
                 print(f"{device}: {images} images, {label} at {now - started:.1f}s", flush=True)
+            elif probe and stage and now - last_progress >= 90 and now - started < 450:
+                # The last failure frame already showed the next screen.
+                # Sample the simulator once while there is time to recover.
+                # A display response is never proof of a conversion.
+                print(f"{device}: checking the display during {stages[stage - 1]}", flush=True)
+                try:
+                    probe()
+                except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+                    print("Simulator display unavailable:", type(error).__name__, flush=True)
+                probe = None
         time.sleep(0.65)
 
 
-def collect(device, read, directory=None):
+def collect(device, read, directory=None, probe=None):
     output = Path(os.environ["RUNNER_TEMP"]) / device
     output.mkdir(exist_ok=False)
-    manifest = await_manifest(device, read, directory)
+    manifest = await_manifest(device, read, directory, probe)
     for details in manifest["captures"]:
         name = details["file"]
         if not re.fullmatch(r"tour-[a-zA-Z]+-" + device + r"-(light|dark)-(en|it)\.png", name):
@@ -138,6 +148,21 @@ def choose_simulator(devices, product):
     raise RuntimeError(f"No installed iOS runtime with {product} support")
 
 
+def app_container(simctl, uid, kind):
+    # A busy simulator may answer the install before it can locate
+    # the bundle. Retrying this lookup never starts a second install.
+    args = ("get_app_container", uid, PACKAGE, kind)
+    try:
+        result = simctl(*args, timeout=60)
+    except subprocess.TimeoutExpired:
+        print(f"Waiting for the {kind} container to become available", flush=True)
+        result = simctl(*args, timeout=120)
+    location = Path(result.decode().strip())
+    if not location.is_absolute():
+        raise RuntimeError(f"No simulator {kind} container for the application")
+    return location
+
+
 def installed_app(simctl, uid, bundle):
     # On a cold runner installd can outlive the client waiting for it.
     # Check the result before attempting to open a partially copied app.
@@ -146,10 +171,7 @@ def installed_app(simctl, uid, bundle):
         simctl("install", uid, bundle, timeout=360)
     except subprocess.TimeoutExpired:
         print("Install timed out. Checking whether the package was committed.", flush=True)
-    location = simctl("get_app_container", uid, PACKAGE, "app", timeout=60).decode().strip()
-    if not location or not Path(location).is_absolute():
-        raise RuntimeError("The simulator did not register the application")
-    installed = Path(location)
+    installed = app_container(simctl, uid, "app")
     with (installed / "Info.plist").open("rb") as file:
         info = plistlib.load(file)
     if info.get("CFBundleIdentifier") != PACKAGE or info.get("CFBundleSupportedPlatforms") != ["iPhoneSimulator"]:
@@ -225,7 +247,7 @@ def apple(device, bundle, *, launch_check=None):
             launch_check(uid)
             return
 
-        directory = Path(simctl("get_app_container", uid, PACKAGE, "data").decode().strip()) / "Documents"
+        directory = app_container(simctl, uid, "data") / "Documents"
         launcher = directory / "launcher.txt"
         step = directory / "launcher-step.txt"
         launch_preview(simctl, uid, directory)
@@ -235,7 +257,7 @@ def apple(device, bundle, *, launch_check=None):
                 path = directory / name
                 return path.read_bytes() if path.is_file() else b""
 
-            collect(device, read, directory)
+            collect(device, read, directory, lambda: apple_frame(simctl, uid))
             exercise(uid, "IconUITests", "testConfirmAppearance")
             result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
                               "No alternate icon result from UIKit", 120)
