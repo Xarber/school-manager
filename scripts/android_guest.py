@@ -25,6 +25,7 @@ def memory_mib(report):
 def frame_summary(report):
     """Ignore nonstandard frames and incomplete timestamps from the ring buffer."""
     durations = []
+    deadlines = []
     # Keep raw intervals separate. Neither an emulator's presentation
     # delay nor the rendering thread's wait is a JavaScript measurement.
     offsets = {
@@ -32,6 +33,7 @@ def frame_summary(report):
         "inputToSyncQueue": ("HandleInputStart", "SyncQueued"),
         "syncWait": ("SyncQueued", "SyncStart"),
         "syncToSwap": ("SyncStart", "SwapBuffers"),
+        "intendedToSwap": ("IntendedVsync", "SwapBuffers"),
         "swapToCompletion": ("SwapBuffers", "FrameCompleted"),
     }
     intervals = {name: [] for name in offsets}
@@ -52,6 +54,14 @@ def frame_summary(report):
             if not 0 < start < end < 2**63 - 1:
                 continue
             durations.append((end - start) / 1_000_000)
+            # FrameDeadline is an absolute timestamp. Some windows omit
+            # it or use INT64_MAX. Keep their durations in the sample.
+            try:
+                deadline = int(frame["FrameDeadline"])
+            except (ValueError, KeyError):
+                deadline = 0
+            if start < deadline < 2**63 - 1:
+                deadlines.append(end > deadline)
             for name, (left, right) in offsets.items():
                 try:
                     first, last = int(frame[left]), int(frame[right])
@@ -64,6 +74,8 @@ def frame_summary(report):
     durations.sort()
     summary = {"frames": len(durations), "medianMs": round(median(durations), 2),
                "p95Ms": round(durations[math.ceil(0.95 * len(durations)) - 1], 2)}
+    if deadlines:
+        summary["deadlines"] = {"samples": len(deadlines), "late": sum(deadlines)}
     for name, samples in intervals.items():
         if samples:
             summary[name] = {"samples": len(samples), "medianMs": round(median(samples), 2)}

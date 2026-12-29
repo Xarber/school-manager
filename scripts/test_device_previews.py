@@ -252,6 +252,27 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(result["inputToSyncQueue"], {"samples": 2, "medianMs": 2.5})
         self.assertEqual(result["syncWait"], {"samples": 1, "medianMs": 1})
         self.assertEqual(result["swapToCompletion"], {"samples": 2, "medianMs": 2.5})
+        self.assertEqual(result["intendedToSwap"], {"samples": 2, "medianMs": 5.5})
+        self.assertNotIn("deadlines", result)
+
+    def test_deadlines_use_the_device_timestamp_for_each_completed_frame(self):
+        frames = """Flags,IntendedVsync,FrameDeadline,FrameCompleted,
+0,1000000,17000000,17000000,
+0,1000000,18000000,19000000,
+0,1000000,34000000,20000000,
+1,1000000,17000000,19000000,
+0,1000000,18000000,9223372036854775807,
+0,1000000,0,18000000,
+0,1000000,1000000,18000000,
+0,1000000,9223372036854775807,18000000,
+0,1000000,,18000000,
+Flags,IntendedVsync,FrameCompleted,
+0,1000000,32000000,"""
+        result = frame_summary(frames)
+        # Older Android windows may only have the duration columns.
+        self.assertEqual(result["frames"], 8)
+        self.assertEqual(result["deadlines"], {"samples": 3, "late": 1})
+        self.assertNotIn("intendedToSwap", result)
 
     def test_android_profile_is_visible_to_the_same_emulator(self):
         def sdk(command, env, **kwargs):
