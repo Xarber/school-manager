@@ -66,11 +66,14 @@ function Plans({ saved }: { saved?: string }) {
 }
 
 export default function Planner() {
-    const { saved } = useLocalSearchParams<{ saved?: string }>();
+    const { saved, add, id } = useLocalSearchParams<{ saved?: string; add?: string; id?: string }>();
+    // A second launcher action can reuse this route. Start a new form at
+    // its title, but preserve list position during ordinary sheet edits.
+    const page = id ? "edit-" + id : add ? "add-" + add : saved;
     return (
-        <Page title={t("title")}>
+        <Page key={page} title={t("title")}>
             <PlanDetails>
-                <Plans key={saved} saved={saved} />
+                <Plans saved={saved} />
             </PlanDetails>
         </Page>
     );

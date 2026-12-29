@@ -475,6 +475,16 @@ test("offline launcher shortcuts show the saved work and preserve the ordinary e
         await saved.waitFor();
         await layout(page, "Launcher " + kind);
         await accessibility(page, "Launcher " + kind);
+        if (kind === "session") {
+            // Check the previous tab before a reload can lose its stack.
+            const journal = page.url();
+            await tab(page, "Registry");
+            await page.waitForURL(url => ["/registry", "/registry/planner"].includes(url.pathname)
+                && !url.searchParams.has("add"));
+            await field(page, en.planner.name).waitFor({ state: "hidden" });
+            await page.goto(journal);
+            await saved.waitFor();
+        }
         await page.reload();
         await saved.click();
         await page.waitForURL(url => url.pathname === "/modal/plan");

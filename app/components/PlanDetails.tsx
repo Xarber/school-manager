@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReactNode, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Note } from "./SchoolControls";
 import PersonalEditor from "./PersonalEditor";
 import { usePersonal } from "@/data/PersonalContext";
@@ -14,6 +14,7 @@ type Props = { params: Params; item?: Draft; modal: boolean };
 
 function EditPlan({ params, item, modal }: Props) {
     const { data } = useUserData();
+    const navigation = useNavigation();
     const [initial] = useState(() => {
         if (item) return item;
         const time = new Date();
@@ -28,6 +29,9 @@ function EditPlan({ params, item, modal }: Props) {
     };
     const showSaved = () => {
         const pathname = initial.category === "study" ? "/ai/history" : "/registry/planner";
+        // The journal is in another tab. Switching to it leaves Registry
+        // mounted, so retire the creation link once the write succeeds.
+        if (initial.category === "study") navigation.replaceParams(undefined);
         router.replace({ pathname, params: { saved: initial.id } });
     };
     const shortcut = !modal && !item && params.from === "shortcut";

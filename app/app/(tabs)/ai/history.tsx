@@ -35,10 +35,9 @@ function Review() {
     );
 }
 
-function Journal() {
+function Journal({ saved }: { saved?: string }) {
     const { entries, loading, stale, unavailable, refresh } = usePersonal();
     const { student } = useRoster();
-    const { saved } = useLocalSearchParams<{ saved?: string }>();
     const journal = entries.filter(item => item.category === "study" && !item.removed)
         .sort((a, b) => b.date.localeCompare(a.date));
     const progress = studyProgress(journal);
@@ -79,5 +78,6 @@ function Journal() {
 }
 
 export default function History() {
-    return <Page title={t("progress")}><Journal /></Page>;
+    const { saved } = useLocalSearchParams<{ saved?: string }>();
+    return <Page key={saved} title={t("progress")}><Journal saved={saved} /></Page>;
 }
