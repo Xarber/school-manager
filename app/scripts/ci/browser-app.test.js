@@ -507,6 +507,9 @@ test("a guest can create and reopen work with the network disconnected", async t
     await text(page, en.trash.errors.SUBJECT_IN_USE).waitFor();
     await removeSubject.waitFor();
     await tab("Home").click();
+    // The tab event precedes the router's history update. Reload the
+    // actual Home URL, then check both records against a fresh page.
+    await page.waitForURL(site + "/home");
     await page.reload();
     await text(page, "Inscribed angles").first().waitFor();
     await text(page, "Draw a triangle").first().waitFor();
