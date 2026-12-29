@@ -7,10 +7,11 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 from tempfile import TemporaryDirectory
 
 from android_guest import elapsed_ms, match_node, performance_sample
-from device_previews import APP, PACKAGE, android, apple, coordinates, run, screen, validate_runner, wait_for
+from device_previews import APP, PACKAGE, android, apple, coordinates, rectangle, run, screen, validate_runner, wait_for
 from native_packages import sha256
 from simulator_ui import exercise
 
@@ -36,6 +37,35 @@ def retained_package(directory, env):
             or fields[0] != sha256(package)):
         raise RuntimeError("The saved package does not match its checksum")
     return device, package
+
+
+def android_overview(adb, check_return):
+    """Inspect both a live task and the snapshot after Home on the isolated launcher."""
+    def card():
+        for node in screen(adb):
+            if (node.get("package") == "com.android.launcher3" and node.get("content-desc") == "School Manager"
+                    and node.get("resource-id", "").endswith(":id/snapshot")):
+                return rectangle(node)
+
+    def key(name):
+        adb("shell", "input", "keyevent", name)
+
+    if (adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1"
+            or adb("shell", "settings", "get", "global", "airplane_mode_on").strip() != b"1"):
+        raise RuntimeError("The Recents test requires an offline emulator")
+    for mode in ("live", "saved"):
+        if mode == "saved":
+            key("KEYCODE_HOME")
+            wait_for(lambda: any(n.get("package") == "com.android.launcher3" for n in screen(adb)),
+                     "Missing test launcher", 30)
+        key("KEYCODE_APP_SWITCH")
+        x, y, right, bottom = wait_for(card, "School Manager missing from Recents", 30)
+        frame = adb("exec-out", "screencap", "-p", timeout=15)
+        subprocess.run(["node", APP / "scripts/ci/task-preview.js", *map(str, (x, y, right, bottom))],
+                       input=frame, check=True, timeout=15)
+        adb("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+        check_return()
+        print("Verified covered", mode, "task and return to the guest screen", flush=True)
 
 
 def android_home(adb):
@@ -79,6 +109,7 @@ def android_home(adb):
     if match_node(controls("Add subject"), "Skip") is not None:
         raise RuntimeError("Onboarding returned after completion")
     print("APK emulator sample", json.dumps(performance_sample(shell, PACKAGE, "Reopened Home", second)), flush=True)
+    android_overview(adb, lambda: controls("Add subject"))
 
 
 def main():

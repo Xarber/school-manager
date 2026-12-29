@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const load = require("./load.cjs");
 
@@ -72,10 +74,50 @@ test("the installed Android template protects Recents without a permanent screen
     const result = activity(source);
     assert.equal(result, activity(result));
     assert.throws(() => activity(source.replace("super.onCreate(null)", "super.onCreate(state)")));
+    assert.match(result, /super\.onCreate\(null\)[^]*SchoolTaskPreview\(window\.decorView\)/);
+    assert.equal(result.match(/SchoolTaskPreview\(/g).length, 1);
     assert.match(result, /SDK_INT >= 33\) \{\s+setRecentsScreenshotEnabled\(false\)/);
     assert.match(result, /override fun onPause\(\)[^]*SDK_INT < 33[^]*flags and secure\) == 0/);
     assert.match(result, /window.addFlags\(secure\)[^]*super.onPause\(\)/);
     assert.match(result, /super.onResume\(\)[^]*if \(securedForRecents\) \{\s+window.clearFlags/);
+});
+
+test("the Android preview follows window focus even when Overview keeps the activity resumed", t => {
+    const { installPreview } = require("../plugins/withTaskPrivacy");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sm-preview-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, "SchoolTaskPreview.kt");
+
+    installPreview(dir);
+    const code = fs.readFileSync(file, "utf8");
+    assert.match(code, /onWindowFocusChanged[^]*if \(hasFocus\) windows.forEach\(::uncover\)[^]*postOnAnimation\(checkFocus\)/);
+    assert.match(code, /SDK_INT >= 29[^]*getGlobalWindowViews\(\)[^]*windows.any \{ it.hasWindowFocus\(\) \}/);
+    assert.match(code, /overlay.add\(cover\)[^]*overlay.remove\(cover\)/);
+    assert.match(code, /onViewDetachedFromWindow[^]*removeOnWindowFocusChangeListener\(this\)/);
+
+    installPreview(dir);
+    assert.equal(fs.readFileSync(file, "utf8"), code);
+    fs.writeFileSync(file, "// user file");
+    assert.throws(() => installPreview(dir), /unmanaged/);
+    assert.equal(fs.readFileSync(file, "utf8"), "// user file");
+});
+
+test("the Recents check rejects visible text, transparent and clipped cards", () => {
+    const { covered } = require("../scripts/ci/task-preview");
+    const card = [20, 20, 180, 380];
+    const data = Buffer.alloc(200 * 400 * 4, 255);
+    const image = { width: 200, height: 400, data };
+    data.fill(0, 0, 200 * 4 * 20); // Surrounding launcher
+    assert.equal(covered(image, card), true);
+    const title = 4 * (200 * 53 + 38);
+    data[title] = 90;
+    assert.equal(covered(image, card), false);
+    for (let i = 0; i < data.length; i += 4) data.fill(0, i, i + 3);
+    assert.equal(covered(image, card), true);
+    data[title + 3] = 0;
+    assert.equal(covered(image, card), false);
+    assert.throws(() => covered(image, [0, 10, 4, 390]), /clipped/);
+    assert.throws(() => covered(image, [0, 10, 270, 390]), /clipped/);
 });
 
 test("the installed iOS template covers each scene only in the background", () => {

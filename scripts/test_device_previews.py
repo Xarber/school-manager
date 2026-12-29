@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
 from simulator_ui import exercise as simulator_test, host_architecture, test_passed as guest_passed
-from standalone_launch import android_home, retained_package
+from standalone_launch import android_home, android_overview, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
@@ -359,8 +359,35 @@ Flags,IntendedVsync,FrameCompleted,
                 with self.assertRaisesRegex(RuntimeError, "checksum"):
                     retained_package(root, settings)
 
+    @patch("standalone_launch.subprocess.run")
     @patch("standalone_launch.screen")
-    def test_standalone_apk_requires_a_disconnected_emulator_and_a_persistent_tour(self, screen):
+    def test_recents_checks_only_the_school_card_and_returns_after_both_paths(self, screen, inspect):
+        def card(label, bounds):
+            return ElementTree.Element("node", package="com.android.launcher3", bounds=bounds,
+                                       **{"resource-id": "com.android.launcher3:id/snapshot", "content-desc": label})
+
+        apps = [card("Calendar", "[0,0][100,800]"), card("School Manager", "[130,50][630,850]")]
+        screen.side_effect = [apps, [ElementTree.Element("node", package="com.android.launcher3")], apps]
+        adb = Mock(side_effect=lambda *args, **kw: b"frame" if "screencap" in args else b"1")
+        returned = Mock()
+        android_overview(adb, returned)
+        self.assertEqual(returned.call_count, 2)
+        self.assertEqual(inspect.call_count, 2)
+        for call in inspect.call_args_list:
+            self.assertEqual(call.args[0][-4:], ["130", "50", "630", "850"])
+            self.assertEqual(call.kwargs["input"], b"frame")
+            self.assertTrue(call.kwargs["check"])
+        actions = [c.args[2:] for c in adb.call_args_list if c.args[:2] == ("shell", "input")]
+        self.assertEqual(actions, [("keyevent", "KEYCODE_APP_SWITCH"), ("tap", "380", "450"),
+                                   ("keyevent", "KEYCODE_HOME"), ("keyevent", "KEYCODE_APP_SWITCH"),
+                                   ("tap", "380", "450")])
+        for results in ([b"0"], [b"1", b"0"]):
+            with self.assertRaisesRegex(RuntimeError, "offline emulator"):
+                android_overview(Mock(side_effect=results), returned)
+
+    @patch("standalone_launch.android_overview")
+    @patch("standalone_launch.screen")
+    def test_standalone_apk_requires_a_disconnected_emulator_and_a_persistent_tour(self, screen, overview):
         def display(*labels):
             return [ElementTree.Element("node", text=text, bounds="[0,0][100,80]", package=PACKAGE) for text in labels]
 
@@ -371,6 +398,7 @@ Flags,IntendedVsync,FrameCompleted,
         screen.side_effect = [one, two, one, two, last, home, home]
         adb = Mock(side_effect=lambda *args: b"Status: ok\nTotalTime: 123" if "start" in args else b"1")
         android_home(adb)
+        overview.assert_called_once()
         calls = [call.args for call in adb.call_args_list]
         self.assertEqual(calls.count(("shell", "settings", "get", "global", "airplane_mode_on")), 2)
         self.assertEqual(calls.count(("shell", "am", "force-stop", PACKAGE)), 1)
