@@ -1378,7 +1378,7 @@
     {
       "id": "UADS-UI-105",
       "applicability": "required",
-      "state": "passed",
+      "state": "pending",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
@@ -1396,7 +1396,8 @@
         "method": "Verified four hosted ZIP checksums and all 196 individual PNGs against seven source archives. Reviewed the English and Italian light and dark views and ran the screenshot inventory.",
         "scope": "56 images from 0dafd59, 140 from 344c2e2. Both revisions match the rendered inputs at 01d31f7. Zero stale or missing images. The packaged app tour is checked separately.",
         "run": 52444236279
-      }
+      },
+      "reason": "The planner changes after 033503b require a fresh gallery. The prior 196 receipts remain intact until replacement."
     },
     {
       "id": "UADS-UI-106",
