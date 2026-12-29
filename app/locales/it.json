@@ -195,7 +195,7 @@
         },
         "privacy": {
             "title": "Gestisci i tuoi dati",
-            "description": "Controlla le modifiche in attesa, scegli cosa sincronizzare e proteggi l’app con il blocco del dispositivo."
+            "description": "Scegli cosa sincronizzare e proteggi l’app con il blocco del dispositivo. L’anteprima delle app recenti nasconde i tuoi dati."
         },
         "navigation": {
             "title": "Navigazione più semplice",
