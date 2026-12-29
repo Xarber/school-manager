@@ -1352,3 +1352,9 @@ The installation check now backgrounds the installed app and verifies its proces
 - At 02:36 UTC a new integrated browser tab restored the existing migrated session on development. Profile and Settings loaded a photo, multi-part name, handle and email. Verified profile, classes and Manage account & data with sync, planner, study and appearance were visible. No new consent or migration and no account edits. A restored session does not exercise fresh native consent or a physical security key.
 
 The Mac also ran the full browser suite against a separate SSD-only export of `6ec30db` with an isolated school and the test identity provider. 74 passed, zero failed or skipped in 490.81 seconds. This export had the local gallery. The production-style preview above came from GitHub Actions.
+
+### Media counter review, 29 December 2026
+
+The additional axe review of the downloaded `6ec30db` export found a generic web element labelled “Photo 2 of 2” in the full-screen album. It showed “2 / 2”, but did not expose a status role supporting that name. `AttachmentPosition` now keeps one polite status in the active viewer. The new browser assertions read the computed role and name in chat and the school feed. Use a photo, a document and another photo to distinguish the attachment count from the photo count, and verify that the document remains unopened.
+
+The local media and locale suites passed 23 tests, including English and Italian labels with web, iOS and Android adapters. The platform adapters do not exercise actual screen reader speech. Recheck the exported app and the named status after moving in both directions.

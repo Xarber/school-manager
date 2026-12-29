@@ -24,6 +24,8 @@ Choose **Verify membership** to open the three-step School badge screen. Enter y
 
 Tap **+** to add photos, videos or files when sharing is enabled. Choose several photos at once to make an album. You can describe individual images for screen readers. Swipe between items or use the arrows. Open a photo to browse the pictures full-screen. Left and Right work on a keyboard, and Escape closes the viewer. Closing takes you back to the attachment you opened. Video and audio load on request. The school’s documents section still holds official forms.
 
+The counter in the post or message counts every attachment in order. The full-screen counter counts only photos. For example, a photo, a PDF and another photo appear as three attachments and two full-screen photos. The current position has a translated accessibility label and a polite live region. Browsing the photos never opens the PDF.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-feed-webMobile-dark-en.png" />
   <img src="../app/assets/images/tour-feed-webMobile-light-en.png" width="300" alt="School feed on mobile web with sample data" />

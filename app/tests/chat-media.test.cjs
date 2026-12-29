@@ -465,6 +465,32 @@ function attachmentModule() {
     return { ...attachments, MediaContext: preview.MediaContext };
 }
 
+test("the album counter names photos separately from attachments in both languages", () => {
+    const { I18n } = require("i18n-js");
+    const i18n = new I18n({ en: require("../locales/en.json"), it: require("../locales/it.json") });
+    for (const OS of ["web", "ios", "android"]) {
+        const { AttachmentPosition } = load("components/AttachmentPages.tsx", new Map(), {
+            react: require("react"), "react/jsx-runtime": require("react/jsx-runtime"),
+            "react-native": { Platform: { OS }, Text: "span", StyleSheet: { create: value => value } },
+            "@/constants/i18n": i18n,
+        });
+        for (const [locale, file, photo] of [
+            ["en", "Attachment 2 of 3", "Photo 1 of 2"],
+            ["it", "Allegato 2 di 3", "Foto 1 di 2"],
+        ]) {
+            i18n.locale = locale;
+            const inline = AttachmentPosition({ active: 1, count: 3, color: "black" });
+            const viewer = AttachmentPosition({ active: 0, count: 2, full: true, color: "white" });
+            assert.equal(inline.props.accessibilityLabel, file);
+            assert.equal(viewer.props.accessibilityLabel, photo);
+            for (const { props } of [inline, viewer]) {
+                assert.equal(props.role, OS === "web" ? "status" : undefined);
+                assert.equal(props.accessibilityLiveRegion, "polite");
+            }
+        }
+    }
+});
+
 test("the isolated chat preview shows a file without a navigation tree or a live transfer", () => {
     const React = require("react");
     const { renderToStaticMarkup } = require("react-dom/server");

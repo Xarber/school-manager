@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import i18n from "@/constants/i18n";
 import type { ChatMedia } from "@/data/chat";
-import AttachmentPages from "./AttachmentPages";
+import AttachmentPages, { AttachmentPosition } from "./AttachmentPages";
 import Loading from "./Loading";
 import { Attachment, useAttachmentPreview } from "./useAttachmentPreview";
 
@@ -84,10 +84,7 @@ export default function PhotoViewer({ id, event, files, index, uri, close, fail 
                 <View style={styles.bar}>
                     {count > 1 && <>
                         <Control icon="chevron-back" label={t("previousPhoto")} disabled={!selected} press={() => setPage(selected - 1)} />
-                        <Text accessibilityLiveRegion="polite" style={styles.counter}
-                            accessibilityLabel={i18n.t("media.photoPosition", { number: selected + 1, count })}>
-                            {selected + 1} / {count}
-                        </Text>
+                        <AttachmentPosition active={selected} count={count} full color="white" />
                         <Control icon="chevron-forward" label={t("nextPhoto")} disabled={selected === count - 1}
                             press={() => setPage(selected + 1)} />
                     </>}
@@ -114,7 +111,6 @@ const styles = StyleSheet.create({
     bar: { flexDirection: "row", alignItems: "center", padding: 8, gap: 8 },
     spacer: { flexGrow: 1 },
     circle: { width: 48, height: 48, backgroundColor: "#25272c", borderRadius: 24, alignItems: "center", justifyContent: "center" },
-    counter: { color: "white", fontWeight: "600", fontVariant: ["tabular-nums"], flexShrink: 1, textAlign: "center" },
     description: { flexGrow: 0, maxHeight: "25%" },
     caption: { color: "white", fontSize: 15, padding: 14, textAlign: "center" },
 });

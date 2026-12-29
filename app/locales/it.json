@@ -1887,6 +1887,7 @@
         "previousPhoto": "Foto precedente",
         "nextPhoto": "Foto successiva",
         "photoPosition": "Foto %{number} di %{count}",
+        "attachmentPosition": "Allegato %{number} di %{count}",
         "retry": "Riprova con l’allegato",
         "save": "Salva allegato",
         "watch": "Apri video",

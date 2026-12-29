@@ -2067,6 +2067,15 @@ async function albumPhotos(page) {
     }));
 }
 
+// A mixed album counts all files inline, but only photos in the viewer.
+// Check the browser's computed role and name, not just the visible digits.
+async function albumPosition(container, name, digits) {
+    const position = container.getByRole("status", { name, exact: true });
+    await position.waitFor({ timeout: 5000 });
+    assert.equal(await position.innerText(), digits);
+    assert.equal(await position.getAttribute("aria-live"), "polite");
+}
+
 test("full-screen photos keep mixed attachment positions and leave documents unopened", async t => {
     const env = await lab(t, directory, { sample: true });
     const { media } = en;
@@ -2083,13 +2092,17 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
         if (req.method() === "POST" && req.url() === env.api + "/api/chat/attachment") reads.push(req.postDataJSON().index);
     });
     await button(page, en.commonActions.send).click();
+    await albumPosition(page, "Attachment 1 of 3", "1 / 3");
     await button(page, media.open + " · Blue jersey").click();
     const viewer = page.getByRole("dialog");
+    await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
     await button(viewer, media.nextPhoto).click();
     await text(viewer, "Gold jersey").waitFor();
+    await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
     await viewer.locator("img").first().waitFor({ state: "attached" });
     await button(viewer, media.close).click();
     await button(page, media.next).click();
+    await albumPosition(page, "Attachment 2 of 3", "2 / 3");
     const save = button(page, media.save + " · notes.txt");
     await save.waitFor();
     const [file, next] = await Promise.all([save.boundingBox(), button(page, media.next).boundingBox()]);
@@ -2160,12 +2173,14 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     assert.ok(await button(viewer, media.previousPhoto).isDisabled());
     await reader.keyboard.press("ArrowRight");
     await text(viewer, "Gold team").waitFor();
+    await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
     await viewer.locator("img").first().waitFor({ state: "attached" });
     assert.deepEqual(downloads, [1]);
     assert.ok(await button(viewer, media.nextPhoto).isDisabled());
     await accessibility(reader, "Full photo in an album");
     await button(viewer, media.previousPhoto).click();
     await text(viewer, "Blue team").waitFor();
+    await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
     assert.deepEqual(downloads, [1]);
     await reader.keyboard.press("Escape");
     await viewer.waitFor({ state: "detached" });

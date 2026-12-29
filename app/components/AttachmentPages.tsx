@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import i18n from "@/constants/i18n";
 
 type Props = {
     count: number;
@@ -9,6 +10,21 @@ type Props = {
     full?: boolean;
     children: (width: number) => ReactNode;
 };
+
+type PositionProps = Pick<Props, "active" | "count" | "full"> & { color: string };
+
+// Keep the visible counter compact. A web text node needs a role that
+// accepts a name for the translated position to reach screen readers.
+export function AttachmentPosition({ active, count, full, color }: PositionProps) {
+    const number = active + 1;
+    const label = full ? "media.photoPosition" : "media.attachmentPosition";
+    return (
+        <Text role={Platform.OS === "web" ? "status" : undefined} accessibilityLiveRegion="polite"
+            accessibilityLabel={i18n.t(label, { number, count })} style={[styles.counter, { color }]}>
+            {number} / {count}
+        </Text>
+    );
+}
 
 // Keep the viewport, including its paging offset, mounted across downloads.
 // Empty pages inherit the height of the current attachment. A document
@@ -53,6 +69,7 @@ export default function AttachmentPages({ count, active, change, full, children 
 }
 
 const styles = StyleSheet.create({
+    counter: { fontWeight: "600", fontVariant: ["tabular-nums"], flexShrink: 1, textAlign: "center" },
     full: { flex: 1, minHeight: 0 },
     inline: { minHeight: 53 },
 });
