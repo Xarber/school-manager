@@ -447,6 +447,10 @@ test("Safari launches the precise manifest icon instead of the adjacent UI test 
     assert.match(source, /XCTAssertEqual\(installed\.count, 1/);
     assert.ok(source.includes("try XCTUnwrap(installed.first).tap()"));
     assert.ok(source.includes('web.wait(for: .runningForeground'));
+    const [install, reopen] = source.split("func testReopenWithoutServer()");
+    assert.match(install, /"guest agenda"[\s\S]*press\(\.home\)[\s\S]*runningBackground[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
+    assert.match(reopen, /for stage in \["after backgrounding", "after force quit"\][\s\S]*try launchFromHome\(\)/);
+    assert.match(reopen, /try expect\(agenda,[\s\S]*XCTAssertFalse\(installedButton\("Skip",[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
 });
 
 test("a stalled desktop renderer may restart once and must deliver its own complete set", async () => {

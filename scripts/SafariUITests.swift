@@ -104,16 +104,31 @@ final class SafariUITests: XCTestCase {
         try expect(skip, "installed welcome tour", app: app)
         skip.tap()
         try expect(installedButton("Add subject", in: app), "guest agenda", app: app)
+        // Give the newly installed window its normal background transition.
+        // The controller will stop the server before either cold launch.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
         app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
     }
 
     // The test controller closes the preview server before this test.
     @MainActor
     func testReopenWithoutServer() throws {
         continueAfterFailure = false
-        let app = try launchFromHome()
-        try expect(installedButton("Add subject", in: app), "saved offline entry", app: app, seconds: 45)
-        XCTAssertFalse(installedButton("Skip", in: app).exists)
+        for stage in ["after backgrounding", "after force quit"] {
+            let app = try launchFromHome()
+            let agenda = installedButton("Add subject", in: app)
+            try expect(agenda, "saved offline entry " + stage, app: app, seconds: 45)
+            XCTAssertFalse(installedButton("Skip", in: app).exists)
+            print("Safari preview reopened the offline agenda " + stage)
+            // Kill Web.app directly this time. The next launch has to work
+            // without a background transition or another online request.
+            if stage == "after backgrounding" {
+                app.terminate()
+                XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
+            }
+        }
     }
 
     @MainActor
