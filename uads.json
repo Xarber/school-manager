@@ -852,15 +852,16 @@
         "config/performance-budgets.json",
         "docs/TESTING.md",
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
-        "https://github.com/Xarber/school-manager/actions/runs/52432537151"
+        "https://github.com/Xarber/school-manager/actions/runs/52432537151",
+        "https://github.com/Xarber/school-manager/actions/runs/52438883063"
       ],
       "proof": {
-        "revision": "32b6dbe4c5f7d94333baef8d8b786474c2e976e3",
-        "measuredAt": "2026-12-29T02:25:00Z",
+        "revision": "c02e3aa8b8b285fef5b536c836bcf616e62a18ba",
+        "measuredAt": "2026-12-29T03:13:01Z",
         "platform": "Hosted Linux, Node 24, Python 3.12",
         "method": "Source checks and changed business logic budgets",
-        "scope": "Against b92291c, changed testable logic reached 91.71% lines and 86.43% branches in the app, 89.90% and 81.30% in the API. Verified both coverage archive digests. Native frame times remain over budget under UADS-QA-104.",
-        "run": 52432537151
+        "scope": "Compared with b92291c, changed testable logic reached 91.71% lines and 86.43% branches in the app, 90.10% and 81.43% in the API. Verified both coverage archive digests. Native frame times remain over budget under UADS-QA-104.",
+        "run": 52438883063
       }
     },
     {
@@ -1253,15 +1254,17 @@
         "app/tests/examRoster.test.cjs",
         "server/db/managed.test.js",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750",
+        "server/db/bookingBurst.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/52438883063"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:13:33Z",
-        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
-        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51907544750,
-        "scope": "The server booking suite covered concurrent assignments, full seats, rebooking, stale previews, priority-only rounds, cancellations and edits. The Chrome suite at 58607d3 also exercised the teacher and student paths."
+        "revision": "c02e3aa8b8b285fef5b536c836bcf616e62a18ba",
+        "measuredAt": "2026-12-29T03:11:33Z",
+        "platform": "Hosted Linux, Node 24, and local Express with isolated service records",
+        "method": "Conditional schedule writes, 32 simultaneous bookings, privacy and revalidation on changes to priority and seat availability",
+        "run": 52438883063,
+        "scope": "Verified independent seats, competing moves, teacher locks, priority changes, disconnection, repeated actions and lost receipts. The staged sign-in cancellation returned to the app. No live bookings."
       }
     },
     {
