@@ -98,6 +98,43 @@ test("the clock reuses a guest agenda until work changes, without freezing the o
     assert.equal(homeHighlights(app.current.items, now).lateCount, 0);
 });
 
+test("the next seat follows the clock without reloading class data and honors a new reservation", async t => {
+    const f = school();
+    const classid = "class-a";
+    const early = "2030-10-14T09:30:00.000Z";
+    const late = "2030-10-14T10:30:00.000Z";
+    const student = { _id: managed.userid, name: "Example" };
+    const slots = [{ day: early, students: [], availability: 2 }, { day: late, students: [], availability: 2 }];
+    const documents = {
+        "/api/account/get": { data: { ...f.keys.userData.default, userid: managed.userid, userInfo: student,
+            classes: [classid], settings: { ...f.keys.userSettings.default, activeClassId: classid } } },
+        "/api/debug/get": { data: {} },
+        "/api/classes/get": { data: { ...f.keys.classData.default, _id: classid, students: [student], subjects: ["math"] } },
+        "/api/classes/subjects/get": { data: { ...f.keys.subjectData.default, _id: "math", name: "Math", lessons: ["oral"] } },
+        "/api/classes/lessons/get": { data: { _id: "oral", scheduled: true, isExam: true, title: "Oral", schedule: "dates" } },
+        "/api/classes/scheduled/get": { onlineOnly: true, data: { allowed: true, dates: slots } },
+    };
+    f.respond = ({ path }) => documents[path] ? json(documents[path]) : json({}, 404);
+    let now = Date.parse(early) - 60_000;
+    const app = await install(t, f, ({ useAgenda }) => useAgenda("lessons", now));
+    const first = app.current.items;
+    assert.equal(first[0].date.toISOString(), early);
+    assert.equal(first[0].openSeat, true);
+    const reads = f.requests.length;
+    now += 30_000;
+    await app.render();
+    assert.equal(app.current.items, first);
+    now += 30_000;
+    await app.render();
+    assert.equal(app.current.items[0].date.toISOString(), late);
+    assert.equal(f.requests.length, reads);
+    slots[0].students.push(student._id);
+    await app.act(app.current.reload);
+    assert.equal(app.current.items[0].date.toISOString(), early);
+    assert.equal(app.current.items[0].booked, true);
+    assert.equal(app.current.items[0].openSeat, false);
+});
+
 test("a confirmed exam time flows into the agenda, restricted data and personal records stay with the student", async t => {
     const f = school();
     const classid = "class-a";
