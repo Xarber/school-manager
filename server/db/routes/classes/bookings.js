@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { inAudience, needsLiveAccess } = require('../../examAudience');
 const { campaign, phaseFor, mayBook, advance } = require('../../bookingPolicy');
 const { itemAccess } = require('../../classAccess');
-const { get, replace, amend, requireValue, endpoint, objectId } = require('../../records');
+const { get, replace, amend, requireValue, endpoint, objectId, identifier } = require('../../records');
 const { readPrivate } = require('../../privateData');
 
 const router = express.Router();
@@ -145,35 +145,19 @@ router.post('/add', endpoint(async req => {
 }));
 
 router.post('/update', endpoint(async req => {
-    const { item, teacher, root } = await itemAccess(req, 'lessons', req.body.lessonid);
-    const me = req.user.userinfo_id;
-    requireValue(!teacher && item.data.isExam && item.data.scheduled, 403);
+    requireValue(!req.user.parent, 403);
+    const id = identifier(req.body.lessonid);
+    const student = req.user.userinfo_id;
     const day = z.iso.datetime().nullable().parse(req.body.day);
     const previous = z.iso.datetime().optional().parse(req.body.previousDay);
     requireValue(day || previous);
-    const record = await amend(req.provider.service, 'schedules', item.id, data => {
-        const state = phaseFor(data, item.data, root.data);
-        requireValue(mayBook(state, me, root.data), 403, 'Booking is closed.');
-        const mine = data.dates.find(entry => entry.students.includes(me));
-        if (mine?.day === day || (!mine && !day)) return null;
-        // A stale request must never remove a newer reservation. Check
-        // availability and move both seats in the same revision.
-        requireValue(mine?.day === previous, 409, 'Reload your booking.');
-        requireValue(!mine || Date.parse(mine.day) > Date.now(), 403, 'This exam has started.');
-        if (day) {
-            const slot = data.dates.find(entry => entry.day === day);
-            requireValue(slot, 404, 'This slot no longer exists.');
-            requireValue(Date.parse(day) > Date.now(), 403, 'This exam has started.');
-            requireValue(slot.availability === -1 || slot.students.length < slot.availability, 409, 'This slot is full.');
-        }
-        const dates = data.dates.map(entry => {
-            if (entry === mine) return { ...entry, students: entry.students.filter(id => id !== me) };
-            if (entry.day === day) return { ...entry, students: [...entry.students, me] };
-            return entry;
-        });
-        return advance({ ...data, editedAt: Date.now(), dates }, item.data, root.data);
+    const response = req.res;
+    const expiry = req.session?.expiresAt;
+    const { record, item, root } = await req.app.locals.reserveExam(req.provider.service, id, {
+        student, day, previous, expiry: expiry == null ? Infinity : +new Date(expiry),
+        closed: () => response.destroyed,
     });
-    return { data: visibleSchedule(record, me, false, item, root) };
+    return { data: visibleSchedule(record, student, false, item, root) };
 }));
 
 router.post('/delete', endpoint(async req => {

@@ -72,6 +72,10 @@ An exam can be visible to the entire class or to a named subset. Eligibility is 
 
 A student's `classes/scheduled/update` takes the lesson ID and a future date. Moving between slots requires the previous date, cancellation requires that date and a null destination. The server checks the existing booking, lock, time, capacity and exclusions before atomically replacing the schedule. A move to a full slot leaves the first seat reserved. Retried requests cannot cancel a different booking. The UI refreshes after a conflict.
 
+The X-Center ID route groups simultaneous student changes by lesson in `server/db/examBookings.js`. It processes arrivals in order and includes at most one choice per student in a conditional save. Each response shows only the caller's booking and anonymous occupancy counts. A competing write restarts the decisions on the latest schedule, up to four attempts. A lost receipt requires a fresh read. Repeating an already applied choice leaves the revision alone.
+
+The queue is local to one running API instance. It admits two outstanding requests per student, 64 waiting per lesson and 256 active students per instance. It checks for expired sessions, disconnected callers and a 15-second deadline before applying each choice. Busy callers get HTTP 429. These limits do not cancel a write already sent to storage or establish global ordering across instances.
+
 ## Text from class and school documents
 
 POST `/api/resources/text` with the same `classid` or `schoolId`, resource `id` and numeric `revision` shown by the library. It requires current membership and a readable PDF in that container. The server verifies the byte count and SHA-256 digest before parsing. The response includes `text`, the number of `pages` read and a `truncated` indicator. No text is persisted. Reopen changed documents (409). A scan without an embedded text layer, an encrypted file or malformed content may return 422. There is no OCR or URL fetching here.

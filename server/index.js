@@ -30,6 +30,7 @@ const paths = require('./db/routes/paths.js');
 const auth = require("./db/middleware/auth");
 const { withMessageBudget } = require('./db/recordFetch');
 const { createFeedQueue } = require('./db/feedQueue');
+const { createBookingQueue } = require('./db/examBookings');
 const authEnforce = require("./db/middleware/authenforce.js");
 const { validLegacyRead } = require('./db/legacyMigration');
 const { legacyWrite, parallel } = require('./db/legacyRollout');
@@ -108,6 +109,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     const app = express();
     const revision = sourceRevision();
     app.locals.identity = identity;
+    app.locals.reserveExam = createBookingQueue();
     app.locals.metrics = requestMetrics();
     app.locals.hosting = hosting;
     app.locals.sendMail = sendMail;
