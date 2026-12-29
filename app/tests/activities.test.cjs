@@ -45,6 +45,108 @@ test("calendar files round-trip instants and fold UTF-8 titles without adding fi
     assert.throws(() => calendarFile({ ...item, end: item.start }, "a".repeat(64)));
 });
 
+async function calendar(t, OS, Version = 36) {
+    const React = require("react");
+    const mount = require("./render.cjs");
+    const start = new Date(2030, 2, 31, 8, 30);
+    const item = { key: "exam-123", title: "Geometry", start, end: new Date(2030, 2, 31, 9) };
+    const screen = { items: [item], files: [], editors: [], requests: 0, action: "done" };
+    const { default: CalendarExport } = load("components/CalendarExport.tsx", undefined, {
+        react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-native": { Platform: { OS, Version } },
+        "expo-crypto": { CryptoDigestAlgorithm: { SHA256: "SHA256" }, digestStringAsync: async () => "a".repeat(64) },
+        "expo-calendar": { requestCalendarPermissions: async () => {
+            screen.requests++;
+            return { granted: false };
+        } },
+        "expo-calendar/legacy": { createEventInCalendarAsync: async event => {
+            screen.editors.push(event);
+            if (!screen.action) throw new Error("Missing editor");
+            return { action: screen.action };
+        } },
+        "./SchoolControls": { Note: ({ children }) => React.createElement("p", null, children) },
+        "./OptionList": {
+            Disclosure: ({ children }) => children,
+            OptionLine: ({ title, onPress, disabled }) => React.createElement("button", { onClick: onPress, disabled }, title),
+        },
+        "@/data/calendarExport": { calendarFile }, "@/utils/schoolDates": dates,
+        "@/constants/i18n": { t: key => key },
+        "@/utils/files": { exportFile: async (bytes, type, name) => {
+            if (screen.fail) throw new Error("Unavailable");
+            screen.files.push({ type, name, text: Buffer.from(bytes).toString() });
+        } },
+    }, { TextEncoder });
+    const view = await mount(t, () => screen, () => React.createElement(CalendarExport, { items: screen.items }));
+    return {
+        ...view, screen, item, text: () => document.body.textContent,
+        press: (index = 0) => view.act(() => document.querySelectorAll("button")[index].click()),
+    };
+}
+
+test("an Android handoff offers the current event without reporting a save or exporting stale data", async t => {
+    const { screen, item, press, text, render } = await calendar(t, "android");
+    assert.doesNotMatch(text(), /share/);
+    await press();
+    assert.equal(screen.requests, 0);
+    assert.equal(screen.editors.length, 1);
+    assert.match(text(), /calendarExport.share/);
+    assert.doesNotMatch(text(), /saved/);
+    screen.items = [{ ...item, start: item.end }];
+    await render();
+    assert.doesNotMatch(text(), /share/);
+    screen.items = [{ ...item, title: "Updated" }];
+    await render();
+    screen.fail = true;
+    await press(1);
+    assert.match(text(), /fileError.*share/);
+    screen.fail = false;
+    await press(1);
+    assert.equal(screen.files.length, 1);
+    assert.match(screen.files[0].text, /SUMMARY:Updated/);
+    assert.doesNotMatch(screen.files[0].text, /Geometry|exam-123/);
+    assert.equal(screen.files[0].type, "text/calendar");
+    assert.equal(screen.files[0].name, "School-Manager-2030-03-31.ics");
+    assert.doesNotMatch(text(), /fileError|share|saved/);
+});
+
+test("iOS distinguishes a cancelled calendar editor, a save and an unavailable editor", async t => {
+    const { screen, press, text } = await calendar(t, "ios", "17.2");
+    screen.action = "canceled";
+    await press();
+    assert.doesNotMatch(text(), /saved|share/);
+    screen.action = "saved";
+    await press();
+    assert.match(text(), /calendarExport.saved/);
+    assert.doesNotMatch(text(), /share/);
+    screen.action = null;
+    await press();
+    assert.match(text(), /calendarExport.error.*share/);
+    assert.equal(screen.requests, 0);
+});
+
+test("a denied calendar permission on older iOS leaves a file option", async t => {
+    const { screen, press, text } = await calendar(t, "ios", "16.6");
+    await press();
+    assert.match(text(), /denied.*share/);
+    await press(1);
+    assert.equal(screen.requests, 1);
+    assert.equal(screen.editors.length, 0);
+    assert.equal(screen.files.length, 1);
+});
+
+test("web calendar download retries in place without asking for calendar access", async t => {
+    const { screen, press, text } = await calendar(t, "web");
+    screen.fail = true;
+    await press();
+    assert.match(text(), /fileError/);
+    assert.doesNotMatch(text(), /share/);
+    screen.fail = false;
+    await press();
+    assert.equal(screen.files[0].type, "text/calendar;charset=utf-8");
+    assert.equal(screen.editors.length, 0);
+    assert.equal(screen.requests, 0);
+});
+
 test("native shortcuts match both manifests and reject arbitrary destinations", () => {
     const { shortcutIds, destination } = load("data/shortcuts.ts");
     for (const locale of ["en", "it"]) {

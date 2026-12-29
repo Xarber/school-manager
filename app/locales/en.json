@@ -2321,6 +2321,8 @@
     "calendarExport": {
         "title": "Add to device calendar",
         "download": "Download calendar event",
+        "share": "Share calendar file (.ics)",
+        "fileError": "Couldn’t export the calendar file. Try again.",
         "privacy": "Choose an event to copy its title and time. Your calendar may share these details with others. Later changes stay in School Manager.",
         "suggested": "Suggested duration",
         "denied": "Calendar access was declined. You can export a file instead.",

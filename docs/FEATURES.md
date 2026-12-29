@@ -76,6 +76,8 @@ Open Registry → Subjects for the active class. Add, edit and delete subjects h
 
 Enter a subject’s weekly periods. Check Calendar for upcoming work and select a day to see its lessons, homework and exams. You can also add a specific event to your device calendar.
 
+Open **Add to device calendar** and choose the event. The system editor gets only the title and time. Only iOS reports a confirmed save. If Android returns without a result, or the editor is unavailable, choose **Share calendar file (.ics)** next to the event to send it to a calendar app of your choice. Check your calendar first to avoid adding it twice. Web downloads the file directly. Neither path keeps a link to the original event. Check the recipient before sharing.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-calendar-webMobile-dark-en.png" />
   <img src="../app/assets/images/tour-calendar-webMobile-light-en.png" width="300" alt="Timetable and calendar on mobile web with sample data" />
@@ -157,7 +159,7 @@ Paths in the table are relative to `app/` unless they start with `server/` or `.
 | 8 | Profile → Family, access and feedback → Account role | `app/(tabs)/profile/access.tsx` submits a request. Only an administrator can grant the teacher role. | SM-10 |
 | 9 | Profile → Feedback and ideas | `app/(tabs)/profile/feedback.tsx` and `server/db/routes/management.js` support user feedback and review. Private [Developer Ideas](IDEAS.md) have a separate store. | SM-15 |
 | 10 | Alerts and expanding controls | `components/alert/alertElement.tsx`, `components/OptionList.tsx` and `components/SchoolStack.tsx` handle transitions and reduced motion. Check native motion and assistive technology on supported hardware. | SM-15, SM-22 |
-| 11 | Calendar → Add to device calendar | `components/CalendarExport.tsx` opens the system editor or exports an iCalendar event. Scheduled exams use the student's reservation. No calendar scan is required. | SM-12 |
+| 11 | Calendar → Add to device calendar | `components/CalendarExport.tsx` opens the system editor or exports an iCalendar event. Scheduled exams use the student's reservation. File sharing rechecks the event and time on return and uses the latest title. No calendar scan is required. | SM-12, SM-50 |
 | 12 | Platform licenses and beta distribution | **Blocked on distribution decisions.** See [release procedures](RELEASES.md). TestFlight needs enrollment, provisioning and submission permission. Android beta distribution needs a validated release and signing continuity. No purchase or publication is part of the testing push. | SM-16, SM-17 |
 | 13 | Settings → Class reminders | `components/NotificationSettings.tsx`, `server/db/pushWorker.js` and `server/db/pushDelivery.js` send opt-in alerts. Real delivery depends on platform credentials and device permissions. | SM-12 |
 | 14 | Passkeys and security keys | X-Center ID handles primary authentication. `app/passkeys/[action].tsx` and `components/LegacySecurity.tsx` preserve old credentials for migration. Virtual authenticators do not establish physical key compatibility. | SM-02 |

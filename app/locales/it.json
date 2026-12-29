@@ -2321,6 +2321,8 @@
     "calendarExport": {
         "title": "Aggiungi al calendario del dispositivo",
         "download": "Scarica evento del calendario",
+        "share": "Condividi file del calendario (.ics)",
+        "fileError": "Esportazione del file non riuscita. Riprova.",
         "privacy": "Scegli un evento per copiarne titolo e orario. Il calendario potrebbe condividerli con altri. Le modifiche successive restano in School Manager.",
         "suggested": "Durata suggerita",
         "denied": "Accesso al calendario negato. Puoi esportare un file.",

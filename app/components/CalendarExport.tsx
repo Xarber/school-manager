@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Platform } from "react-native";
 import * as Crypto from "expo-crypto";
-import { Action, Note } from "./SchoolControls";
+import { Note } from "./SchoolControls";
 import { Disclosure, OptionLine } from "./OptionList";
 import { calendarFile, CalendarEntry } from "@/data/calendarExport";
 import { dayKey, timeKey } from "@/utils/schoolDates";
@@ -10,23 +10,31 @@ import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("calendarExport." + key);
 
+type Feedback = {
+    key: string;
+    start: number;
+    message?: "saved" | "denied" | "error" | "fileError";
+};
+
 async function exportCalendarFile(event: CalendarEntry) {
     const uid = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, event.key);
     const file = calendarFile(event, uid);
     const bytes = new TextEncoder().encode(file);
-    await exportFile(bytes.buffer, "text/calendar;charset=utf-8", "School-Manager-" + dayKey(event.start) + ".ics");
+    const type = Platform.OS === "web" ? "text/calendar;charset=utf-8" : "text/calendar";
+    await exportFile(bytes.buffer, type, "School-Manager-" + dayKey(event.start) + ".ics");
 }
 
 export default function CalendarExport({ items }: { items: CalendarEntry[] }) {
     const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState("");
-    const [fallback, setFallback] = useState<CalendarEntry>();
+    const [feedback, setFeedback] = useState<Feedback>();
 
     const add = async (item: CalendarEntry, download = Platform.OS === "web") => {
         if (busy) return;
         setBusy(true);
-        setMessage("");
-        setFallback(undefined);
+        setFeedback(undefined);
+        // The event can change while the system editor is open. Keep a
+        // reference to this occurrence and export only the latest data.
+        const event = { key: item.key, start: item.start.getTime() };
         try {
             if (download) {
                 await exportCalendarFile(item);
@@ -37,8 +45,7 @@ export default function CalendarExport({ items }: { items: CalendarEntry[] }) {
             if (Platform.OS === "ios" && parseInt(String(Platform.Version), 10) < 17) {
                 const { requestCalendarPermissions } = await import("expo-calendar");
                 if (!(await requestCalendarPermissions()).granted) {
-                    setFallback(item);
-                    setMessage(t("denied"));
+                    setFeedback({ ...event, message: "denied" });
                     return;
                 }
             }
@@ -46,12 +53,12 @@ export default function CalendarExport({ items }: { items: CalendarEntry[] }) {
             const result = await createEventInCalendarAsync({
                 title: item.title, startDate: item.start, endDate: item.end,
             });
-            // Android can report "done" without telling us whether the
-            // user saved or cancelled. Only report an explicit save.
-            if (result.action === "saved") setMessage(t("saved"));
+            // Android also returns "done" when the receiving app exits
+            // before showing its editor. Offer a file without claiming a save.
+            if (result.action === "saved") setFeedback({ ...event, message: "saved" });
+            else if (Platform.OS === "android") setFeedback(event);
         } catch {
-            if (!download) setFallback(item);
-            setMessage(t("error"));
+            setFeedback({ ...event, message: download ? "fileError" : "error" });
         } finally {
             setBusy(false);
         }
@@ -60,13 +67,21 @@ export default function CalendarExport({ items }: { items: CalendarEntry[] }) {
     return (
         <Disclosure title={t(Platform.OS === "web" ? "download" : "title")} icon="calendar-outline">
             <Note>{t("privacy")}</Note>
-            {items.map(item => (
-                <OptionLine key={item.key} title={item.title} icon="calendar-clear-outline" disabled={busy}
-                    detail={timeKey(item.start) + " – " + timeKey(item.end) + (item.suggested ? " · " + t("suggested") : "")}
-                    onPress={() => add(item)} />
-            ))}
-            {!!message && <Note alert>{message}</Note>}
-            {fallback && items.some(item => item.key === fallback.key && item.start.getTime() === fallback.start.getTime()) && <Action label={t("download")} onPress={() => add(fallback, true)} busy={busy} />}
+            {items.map(item => {
+                const current = feedback?.key === item.key && feedback.start === item.start.getTime();
+                return (
+                    <Fragment key={item.key}>
+                        <OptionLine title={item.title} icon="calendar-clear-outline" disabled={busy}
+                            detail={timeKey(item.start) + " – " + timeKey(item.end) + (item.suggested ? " · " + t("suggested") : "")}
+                            onPress={() => add(item)} />
+                        {current && feedback.message && <Note alert>{t(feedback.message)}</Note>}
+                        {current && Platform.OS !== "web" && feedback.message !== "saved" && (
+                            <OptionLine title={t("share")} icon="share-outline" detail={item.title}
+                                onPress={() => add(item, true)} disabled={busy} />
+                        )}
+                    </Fragment>
+                );
+            })}
         </Disclosure>
     );
 }
