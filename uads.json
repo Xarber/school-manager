@@ -1713,15 +1713,16 @@
       "state": "blocked",
       "evidence": [
         "docs/OPERATIONS.md",
-        "docs/TESTING.md"
+        "docs/TESTING.md",
+        "https://dashboard.render.com/web/srv-d6eoicq4d50c73ft20t0/deploys/dep-dcpfp4vb9u1s73b2vlig"
       ],
-      "reason": "Live alert delivery and a recovery drill with the original and migrated stores remain unverified. Only the API and callback changes were approved.",
+      "reason": "The API and development site are in scope. Alert delivery and a recovery drill with the original and migrated stores remain unverified.",
       "proof": {
-        "revision": "6f5ec4e87b775aee832e00ade7b5d10959d60473",
-        "measuredAt": "2026-12-26T08:04:21Z",
-        "platform": "Render API, Expo Hosting, X-Center ID and Chrome on macOS",
-        "method": "Compared deployed SHA and HTTP readiness, verified rollback assets, exercised the real issuer and a cancelled web return.",
-        "scope": "Live API SHA, both health probes, exact callback, declined pickup and 169 hosted files passed. Render returned no HTTP metric samples in the immediate window."
+        "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
+        "measuredAt": "2026-12-29T00:20:38Z",
+        "platform": "Render API and registered Expo callback",
+        "method": "Staged and live sign-in cancellation, liveness, readiness, upload policy, unauthenticated feed check and initial error log query",
+        "scope": "Exact API commit served. Storage ready, issuer accepted registration, cancellation returned correctly, guest feed request returned 401 and the original upload restrictions were preserved. No error-level app entries in initial checks. No authenticated live load test."
       }
     },
     {
