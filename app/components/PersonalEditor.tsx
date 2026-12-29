@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { router } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
 import DateField from "./DateField";
 import SubjectChoices from "./SubjectChoices";
@@ -12,9 +13,15 @@ import { parseScore } from "@/data/register";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("planner." + key);
-type Props = { initial: Draft; existing: boolean; close: () => void; onSave?: () => void };
+type Props = {
+    initial: Draft;
+    existing: boolean;
+    close: () => void;
+    onSave?: () => void;
+    headerCancel?: boolean;
+};
 
-export default function PersonalEditor({ initial, existing, close, onSave }: Props) {
+export default function PersonalEditor({ initial, existing, close, onSave, headerCancel }: Props) {
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
     const { data: group } = useClassData();
@@ -25,6 +32,8 @@ export default function PersonalEditor({ initial, existing, close, onSave }: Pro
     const [progress, setProgress] = useState(String(initial.progress ?? ""));
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
+    // Keep Cancel and system Back from dismissing the sheet mid-write.
+    const leave = usePreventRemove(busy);
     const session = item.kind === "session";
     const goal = item.kind === "goal";
     const currentClass = item.classid === group._id;
@@ -46,10 +55,15 @@ export default function PersonalEditor({ initial, existing, close, onSave }: Pro
                 minutes: session && minutes.trim() ? Number(minutes) : undefined,
                 progress: session && progress.trim() ? parseScore(progress) ?? undefined : undefined,
             });
-            if (!removed && onSave) onSave();
-            else close();
-        } catch { setFailed(true); }
-        finally { setBusy(false); }
+        } catch {
+            setFailed(true);
+            return;
+        } finally {
+            setBusy(false);
+        }
+        leave();
+        if (!removed && onSave) onSave();
+        else close();
     };
 
     return (
@@ -93,7 +107,7 @@ export default function PersonalEditor({ initial, existing, close, onSave }: Pro
             {changed && <Note alert>{t("changed")}</Note>}
             {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
             <Row>
-                <Action label={i18n.t("commonActions.cancel")} disabled={busy} onPress={close} />
+                {!headerCancel && <Action label={i18n.t("commonActions.cancel")} disabled={busy} onPress={close} />}
                 <Action primary label={i18n.t("commonActions.save")} icon="checkmark-outline"
                     disabled={!allowed || changed} busy={busy} onPress={() => write(false)} />
                 {existing && <ConfirmAction label={i18n.t("commonActions.remove")} danger prompt={t("removePrompt")}
@@ -104,5 +118,6 @@ export default function PersonalEditor({ initial, existing, close, onSave }: Pro
 }
 
 export function openPlan(params: { id?: string; add?: Draft["kind"]; day?: string; subjectid?: string } = {}) {
-    router.push({ pathname: "/registry/planner", params }, { withAnchor: true });
+    if (params.id || params.add) router.push({ pathname: "/modal/plan", params });
+    else router.push("/registry/planner", { withAnchor: true });
 }

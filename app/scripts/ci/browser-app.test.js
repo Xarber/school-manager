@@ -477,10 +477,53 @@ test("offline launcher shortcuts show the saved work and preserve the ordinary e
         await accessibility(page, "Launcher " + kind);
         await page.reload();
         await saved.click();
+        await page.waitForURL(url => url.pathname === "/modal/plan");
         assert.equal(await field(page, en.planner.name).inputValue(), title);
         await button(page, en.commonActions.cancel).click();
+        await page.waitForURL(url => url.pathname === route && !!url.searchParams.get("saved"));
         await saved.waitFor();
     }
+    assert.deepEqual(events, []);
+});
+
+test("the journal and calendar keep their place through a personal edit", async t => {
+    const { browser, site, events } = await lab(t, directory);
+    const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });
+    await page.goto(site + "/ai/history");
+    const create = button(page, en.study.new);
+    await create.waitFor();
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    const title = field(page, en.planner.name);
+    await create.click();
+    await title.fill("Study the planets");
+    await button(page, en.commonActions.save).click();
+    await page.waitForURL(site + "/ai/history");
+    const session = button(page, /^Study the planets /);
+    await session.click();
+    await title.fill("Draft only");
+    await page.goBack();
+    await page.waitForURL(site + "/ai/history");
+    await session.waitFor();
+
+    // A non-default date catches a remounted calendar that silently
+    // selects tomorrow. The disclosure must also remain open.
+    const calendar = site + "/calendar?day=2030-04-04";
+    await page.goto(calendar);
+    const add = button(page, en.agenda.create);
+    await add.click();
+    await button(page, en.agenda.ownExam).click();
+    await title.fill("Planetary motion");
+    await button(page, en.commonActions.save).click();
+    await page.waitForURL(calendar);
+    const exam = text(page, "Planetary motion").first();
+    await exam.waitFor();
+    assert.equal(await add.getAttribute("aria-expanded"), "true");
+    await exam.click();
+    await title.waitFor();
+    await button(page, en.commonActions.cancel).click();
+    await page.waitForURL(calendar);
+    await exam.waitFor();
     assert.deepEqual(events, []);
 });
 

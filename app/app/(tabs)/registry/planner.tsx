@@ -1,40 +1,16 @@
 import { Fragment, useState } from "react";
-import { Href, router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Action, Note, Page, Row, Section } from "@/components/SchoolControls";
 import { Disclosure, OptionLine, useOptionPage } from "@/components/OptionList";
-import PersonalEditor, { openPlan } from "@/components/PersonalEditor";
-import { Draft, newEntry, plannerKinds, savedFirst, studyKinds } from "@/data/personal";
+import { openPlan } from "@/components/PersonalEditor";
+import PlanDetails from "@/components/PlanDetails";
+import { plannerKinds, savedFirst } from "@/data/personal";
 import { usePersonal } from "@/data/PersonalContext";
 import { useUserData } from "@/data/UserDataContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
-import { onDay } from "@/utils/schoolDates";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("planner." + key);
-
-type Params = { id?: string; add?: Draft["kind"]; day?: string; subjectid?: string; from?: string; saved?: string };
-
-function PlanDetails({ params, item }: { params: Params; item?: Draft }) {
-    const { data } = useUserData();
-    const [initial] = useState(() => {
-        if (item) return item;
-        const time = new Date();
-        time.setMinutes(0, 0, 0);
-        time.setHours(time.getHours() + 1);
-        const date = params.day && onDay(time, params.day);
-        return newEntry(params.add || "homework", data.settings.activeClassId || "", params.subjectid, date || time);
-    });
-    const close = () => {
-        if (router.canGoBack()) router.back();
-        else router.replace("/registry/planner" as Href);
-    };
-    const showSaved = () => {
-        const pathname = initial.category === "study" ? "/ai/history" : "/registry/planner";
-        router.replace({ pathname, params: { saved: initial.id } });
-    };
-    return <PersonalEditor initial={initial} existing={!!item} close={close}
-        onSave={!item && params.from === "shortcut" ? showSaved : undefined} />;
-}
 
 function Plans({ saved }: { saved?: string }) {
     const { entries, stale, refresh } = usePersonal();
@@ -89,20 +65,13 @@ function Plans({ saved }: { saved?: string }) {
     );
 }
 
-function PlannerContent() {
-    const params = useLocalSearchParams<Params>();
-    const store = usePersonal();
-    const user = useUserData();
-    const item = store.entries.find(entry => entry.id === params.id);
-    if (store.loading || user.loading) return <Note>{i18n.t("commonActions.loading")}</Note>;
-    if (store.unavailable) return <Note alert>{t("unavailable")}</Note>;
-    if (params.id && !item) return <Note>{t("missing")}</Note>;
-    if (item || params.add && [...plannerKinds, ...studyKinds].includes(params.add)) {
-        return <PlanDetails key={params.id || params.add} params={params} item={item} />;
-    }
-    return <Plans key={params.saved} saved={params.saved} />;
-}
-
 export default function Planner() {
-    return <Page title={t("title")}><PlannerContent /></Page>;
+    const { saved } = useLocalSearchParams<{ saved?: string }>();
+    return (
+        <Page title={t("title")}>
+            <PlanDetails>
+                <Plans key={saved} saved={saved} />
+            </PlanDetails>
+        </Page>
+    );
 }

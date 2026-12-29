@@ -185,6 +185,8 @@ The original notes also called for scoped notice replies, picker repairs, a fast
 
 ### Personal lists and home-screen shortcuts
 
+Opening a personal entry from the journal, calendar, Home or planner keeps the original screen underneath the editor. Save, Cancel and system Back return to that screen with its current filter or day. A write in progress briefly prevents dismissal. The same form in a worksheet review and in other sheets uses one Cancel action in the header. Direct links to `/registry/planner` continue to work. A link to an unavailable entry does not create a replacement.
+
 In **Registry → My planner**, tap an entry to open it. **Filters** contains completed work, other classes and refresh. Active filters remain visible when collapsed. The first page contains up to 12 items. Search includes notes and subject names on later pages. The journal also searches later titles and notes and keeps study totals independent of the search.
 
 The native and web launcher actions include `from=shortcut`. Only a successful creation takes that route back to its collection. Cancel, edits, deletion and ordinary in-app creation keep the existing return path. The destination is fixed by the draft category. Its `saved` parameter is a local entry identifier. It only reorders the current account’s visible entries, never fetches a record or grants access. A shortcut saved as complete opens the planner with completed work included.

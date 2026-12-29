@@ -372,7 +372,7 @@ test("a class PDF downloads intact and supports saved summaries and printable ex
     await button(student, /^Review for my planner /).click();
     await student.waitForURL(env.site + "/modal/review");
     assert.equal(await field(student, planner.notes).inputValue(), sheet);
-    await button(student, commonActions.cancel).last().click();
+    await button(student, commonActions.cancel).click();
     await student.getByTestId("study-reading").waitFor();
     await item(staff).click();
     await confirm(staff, "Remove", library.remove);

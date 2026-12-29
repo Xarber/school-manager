@@ -29,7 +29,7 @@ function PersonalDraft({ task, classid }: { task: TaskDraft; classid: string }) 
         };
     });
     if (personal.unavailable || !item) return <Note alert>{i18n.t("commonActions.unavailable")}</Note>;
-    return <PersonalEditor initial={item} existing={false} close={close} />;
+    return <PersonalEditor initial={item} existing={false} close={close} headerCancel />;
 }
 
 export default function Review() {
