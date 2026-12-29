@@ -9,8 +9,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-from simulator_ui import test_passed
-from device_previews import APP, DEVICES, choose_simulator, run, validate_runner
+from simulator_ui import run_test
+from device_previews import DEVICES, apple_frame, choose_simulator, failed_preview, run, validate_runner
 
 
 def guest_plan(derived):
@@ -35,23 +35,26 @@ def check(product):
     model = choose_simulator(devices, DEVICES[product])
     uid = model["udid"]
     print("School Manager guest test on", model["name"], flush=True)
+
+    def simctl(*args, **kwargs):
+        return run("xcrun", "simctl", *args, **kwargs)
+
     try:
-        run("xcrun", "simctl", "bootstatus", uid, "-b", timeout=720)
+        simctl("bootstatus", uid, "-b", timeout=720)
         print("Running the prebuilt guest test on", model["name"], flush=True)
-        job = subprocess.run([
+        case = "testReopenLocalLesson"
+        run_test(uid, [
             "xcodebuild", "test-without-building", "-xctestrun", plan,
-            "-destination", "platform=iOS Simulator,id=" + uid, "-parallel-testing-enabled", "NO",
-            "-only-testing:SchoolManagerGuest/GuestUITests/testReopenLocalLesson",
-        ], cwd=APP, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=2200)
-        lines = [line for line in job.stdout.splitlines()
-                 if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test"))]
-        for line in lines[-22:]:
-            print(line[:470])
-        if job.returncode or not test_passed(job.stdout):
-            raise RuntimeError("The simulator did not confirm the guest lesson workflow")
+            "-destination", "platform=iOS Simulator,id=" + uid, "-destination-timeout", "90",
+            "-parallel-testing-enabled", "NO", "-only-testing:SchoolManagerGuest/GuestUITests/" + case,
+        ], case, timeout=2200)
+    except (RuntimeError, subprocess.SubprocessError):
+        # Capture only the isolated guest, before shutting down its simulator.
+        failed_preview(product, lambda: apple_frame(simctl, uid))
+        raise
     finally:
         try:
-            run("xcrun", "simctl", "shutdown", uid, required=False, timeout=90)
+            simctl("shutdown", uid, required=False, timeout=90)
         except subprocess.TimeoutExpired as error:
             print("Simulator cleanup warning:", error, file=sys.stderr)
 

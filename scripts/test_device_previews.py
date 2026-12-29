@@ -648,19 +648,30 @@ class GuestTests(unittest.TestCase):
         result = subprocess.CompletedProcess([], 0, stdout=passed)
         env = {"EXPO_PUBLIC_API_URL": "https://school.invalid", "RUNNER_TEMP": "unused"}
         with patch("ios_guest.validate_runner"), patch.dict("os.environ", env), patch("ios_guest.guest_plan", return_value=plan):
-            with patch("ios_guest.run", return_value=inventory) as sim, patch("ios_guest.subprocess.run", return_value=result) as invoke:
+            with patch("ios_guest.run", return_value=inventory) as sim, \
+                    patch("ios_guest.failed_preview") as capture, \
+                    patch("simulator_ui.subprocess.run", return_value=result) as invoke:
                 guest("iphone")
                 guest("ipad")
+                capture.assert_not_called()
                 self.assertEqual([call.args[2] for call in sim.call_args_list], ["list", "bootstatus", "shutdown"] * 2)
                 self.assertEqual(invoke.call_count, 2)
                 for uid, call in zip(("phone", "tablet"), invoke.call_args_list):
                     command = call.args[0]
                     self.assertEqual(command[:4], ["xcodebuild", "test-without-building", "-xctestrun", plan])
                     self.assertIn("platform=iOS Simulator,id=" + uid, command)
+                    self.assertEqual(command[command.index("-destination-timeout") + 1], "90")
                     self.assertIn("-only-testing:SchoolManagerGuest/GuestUITests/testReopenLocalLesson", command)
                 result.stdout = "** TEST SUCCEEDED **"
                 with self.assertRaisesRegex(RuntimeError, "did not confirm"):
                     guest("iphone")
+                capture.assert_called_once()
+                device, frame = capture.call_args.args
+                self.assertEqual(device, "iphone")
+                with patch("ios_guest.apple_frame", return_value=b"frame") as screenshot:
+                    self.assertEqual(frame(), b"frame")
+                self.assertEqual(screenshot.call_args.args[1], "phone")
+                self.assertEqual(sim.call_args.args[2:4], ("shutdown", "phone"))
 
     def test_safari_starts_the_site_before_boot_and_checks_it_before_installation(self):
         steps = []

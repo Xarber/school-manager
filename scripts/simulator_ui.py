@@ -33,9 +33,14 @@ def exercise(uid, suite, case):
         "-derivedDataPath", workspace / "PreviewDerivedData", "-only-testing:" + SCHEME + "/" + suite + "/" + case,
         host_architecture(), "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
     ]
+    run_test(uid, command, case, timeout=1100)
+
+
+def run_test(uid, command, case, *, timeout):
+    """Run an explicit suite or the guest app's prebuilt test plan."""
     for attempt in range(2):
         result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1] / "app",
-                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1100)
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
         # Simulator discovery can fail between installation and offline
         # relaunch. Keep the same data and server state. Never retry a test
         # whose runner actually started, even if it later lost the device.
