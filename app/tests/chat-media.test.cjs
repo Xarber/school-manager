@@ -455,7 +455,7 @@ function attachmentModule() {
         "react-native-safe-area-context": {}, "expo-image": {}, "@expo/vector-icons": { Ionicons: () => null },
         "@/constants/i18n": { t: key => key },
         "@/data/chat": chat, "@/data/chatMedia": media, "@/utils/files": {},
-        "./useAttachmentPreview": preview, "./AttachmentPages": {}, "./PhotoViewer": {},
+        "./useAttachmentPreview": preview, "./AttachmentPages": {}, "./PhotoViewer": {}, "./AlbumControl": {},
         "./VoicePlayer": {}, "./InlineVideo": {}, "./Loading": {},
         "./ChatIdentity": {
             useChatColors: () => ({ theme: {} }),
@@ -464,6 +464,39 @@ function attachmentModule() {
     });
     return { ...attachments, MediaContext: preview.MediaContext };
 }
+
+test("album controls keep unavailable arrows inert and leave the other actions available", () => {
+    const api = { "react/jsx-runtime": require("react/jsx-runtime"), "@expo/vector-icons": { Ionicons: "span" } };
+    const web = load("components/AlbumControl.web.tsx", new Map(), {
+        ...api, "@/constants/useThemes": { useTheme: () => ({ link: "#115daf" }) }, "./albumControl.css": {},
+    }).default;
+    const native = load("components/AlbumControl.tsx", new Map(), {
+        ...api, "react-native": { StyleSheet: { create: value => value }, Pressable: "Pressable" },
+        "./ChatIdentity": { ChatControl: "ChatControl" },
+    }).default;
+    for (const inline of [false, true]) {
+        let moves = 0, stops = 0;
+        const event = { stopPropagation: () => stops++ };
+        const arrow = { inline, icon: "chevron-forward", label: "Next", onPress: () => moves++ };
+        const edge = web({ ...arrow, disabled: true }).props;
+        assert.equal(edge.tabIndex, -1);
+        assert.equal(edge["aria-disabled"], true);
+        assert.equal(edge.disabled, undefined);
+        edge.onClick(event);
+        assert.equal(moves, 0);
+        const active = web(arrow).props;
+        assert.equal(active.tabIndex, 0);
+        assert.equal(active["aria-label"], arrow.label);
+        active.onClick(event);
+        assert.equal(moves, 1);
+        assert.equal(stops, 2);
+
+        const button = native({ ...arrow, disabled: true });
+        assert.equal(button.type, inline ? "ChatControl" : "Pressable");
+        assert.equal(button.props.disabled, true);
+        assert.equal(button.props.onPress, arrow.onPress);
+    }
+});
 
 test("the album counter names photos separately from attachments in both languages", () => {
     const { I18n } = require("i18n-js");

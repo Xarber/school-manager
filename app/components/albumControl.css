@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.sm-album-control {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #25272c;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.sm-album-control[data-inline=true] {
+    width: 46px;
+    height: 46px;
+    background: transparent;
+}
+
+.sm-album-control[aria-disabled=true] {
+    cursor: default;
+}
+
+.sm-album-control[aria-disabled=true] > * {
+    opacity: .4;
+}
+
+.sm-album-control:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.sm-album-control:active:not([aria-disabled=true]) {
+    opacity: .72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sm-album-control[data-inline=true]:active:not([aria-disabled=true]) {
+        transform: scale(.95);
+    }
+}

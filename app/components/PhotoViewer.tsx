@@ -1,33 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import i18n from "@/constants/i18n";
 import type { ChatMedia } from "@/data/chat";
+import AlbumControl from "./AlbumControl";
 import AttachmentPages, { AttachmentPosition } from "./AttachmentPages";
 import Loading from "./Loading";
 import { Attachment, useAttachmentPreview } from "./useAttachmentPreview";
 
 const t = (key: string) => i18n.t("media." + key);
-type ControlProps = {
-    icon: "chevron-back" | "chevron-forward" | "close" | "reload";
-    label: string;
-    disabled?: boolean;
-    press: () => void;
-};
-
-function Control({ icon, label, press, disabled }: ControlProps) {
-    return (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={press}
-            accessibilityState={{ disabled }} disabled={disabled}
-            style={({ pressed }) => [styles.circle, { opacity: disabled ? .4 : pressed ? .7 : 1 }]}>
-            <Ionicons aria-hidden accessible={false} color="white" name={icon} size={24} />
-        </Pressable>
-    );
-}
 
 function FullPhoto({ uri, file, fail }: { uri: string; file: ChatMedia; fail: () => void }) {
     const reduced = useReducedMotion();
@@ -42,7 +26,7 @@ function OtherPhoto(props: Attachment) {
     if (uri && !failed) return <FullPhoto uri={uri} file={props.file} fail={failure} />;
     return (
         <View style={[styles.full, styles.center]}>
-            {failed ? <Control icon="reload" label={t("retry")} press={begin} /> : <Loading color="#fff" />}
+            {failed ? <AlbumControl icon="reload" label={t("retry")} onPress={begin} /> : <Loading color="#fff" />}
         </View>
     );
 }
@@ -83,13 +67,14 @@ export default function PhotoViewer({ id, event, files, index, uri, close, fail 
             }]}>
                 <View style={styles.bar}>
                     {count > 1 && <>
-                        <Control icon="chevron-back" label={t("previousPhoto")} disabled={!selected} press={() => setPage(selected - 1)} />
+                        <AlbumControl icon="chevron-back" label={t("previousPhoto")} disabled={!selected}
+                            onPress={() => setPage(selected - 1)} />
                         <AttachmentPosition active={selected} count={count} full color="white" />
-                        <Control icon="chevron-forward" label={t("nextPhoto")} disabled={selected === count - 1}
-                            press={() => setPage(selected + 1)} />
+                        <AlbumControl icon="chevron-forward" label={t("nextPhoto")} disabled={selected === count - 1}
+                            onPress={() => setPage(selected + 1)} />
                     </>}
                     <View style={styles.spacer} />
-                    <Control icon="close" label={t("close")} press={close} />
+                    <AlbumControl icon="close" label={t("close")} onPress={close} />
                 </View>
                 <AttachmentPages full count={count} active={selected} change={setPage}>
                     {() => current === index
@@ -110,7 +95,6 @@ const styles = StyleSheet.create({
     center: { alignItems: "center", justifyContent: "center" },
     bar: { flexDirection: "row", alignItems: "center", padding: 8, gap: 8 },
     spacer: { flexGrow: 1 },
-    circle: { width: 48, height: 48, backgroundColor: "#25272c", borderRadius: 24, alignItems: "center", justifyContent: "center" },
     description: { flexGrow: 0, maxHeight: "25%" },
     caption: { color: "white", fontSize: 15, padding: 14, textAlign: "center" },
 });

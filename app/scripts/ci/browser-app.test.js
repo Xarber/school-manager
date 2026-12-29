@@ -2086,6 +2086,15 @@ async function albumPosition(container, name, digits) {
     assert.equal(await position.getAttribute("aria-live"), "polite");
 }
 
+// A native disabled button can drop focus onto the document body. Retain
+// the current arrow at the end of the album and ignore a repeated press.
+async function albumEdge(arrow) {
+    assert.ok(await arrow.isDisabled());
+    assert.ok(await arrow.evaluate(element => element === document.activeElement));
+    assert.equal(await arrow.getAttribute("tabindex"), "-1");
+    await arrow.page().keyboard.press("Enter");
+}
+
 test("full-screen photos keep mixed attachment positions and leave documents unopened", async t => {
     const env = await lab(t, directory, { sample: true });
     const { media } = en;
@@ -2103,14 +2112,21 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     });
     await button(page, en.commonActions.send).click();
     await albumPosition(page, "Attachment 1 of 3", "1 / 3");
-    await button(page, media.open + " · Blue jersey").click();
+    const opener = button(page, media.open + " · Blue jersey");
+    await opener.press("Enter");
     const viewer = page.getByRole("dialog");
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
-    await button(viewer, media.nextPhoto).click();
+    const forward = button(viewer, media.nextPhoto);
+    await forward.press("ArrowRight");
     await text(viewer, "Gold jersey").waitFor();
+    await albumEdge(forward);
     await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
     await viewer.locator("img").first().waitFor({ state: "attached" });
-    await button(viewer, media.close).click();
+    await page.keyboard.press("ArrowLeft");
+    await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    assert.ok(await opener.evaluate(element => element === document.activeElement));
     await button(page, media.next).click();
     await albumPosition(page, "Attachment 2 of 3", "2 / 3");
     const save = button(page, media.save + " · notes.txt");
@@ -2188,15 +2204,19 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     assert.deepEqual(downloads, [1]);
     assert.ok(await button(viewer, media.nextPhoto).isDisabled());
     await accessibility(reader, "Full photo in an album");
-    await button(viewer, media.previousPhoto).click();
+    const back = button(viewer, media.previousPhoto);
+    await back.press("Enter");
     await text(viewer, "Blue team").waitFor();
+    await albumEdge(back);
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
     assert.deepEqual(downloads, [1]);
     await reader.keyboard.press("Escape");
     await viewer.waitFor({ state: "detached" });
     await blue.waitFor();
-    await button(article, media.next).press("Enter");
+    const nextAttachment = button(article, media.next);
+    await nextAttachment.press("Enter");
     await button(article, media.open + " · Gold team").waitFor();
+    await albumEdge(nextAttachment);
     await button(article, media.open + " · Gold team").click();
     await text(viewer, "Gold team").waitFor();
     await button(viewer, media.close).click();

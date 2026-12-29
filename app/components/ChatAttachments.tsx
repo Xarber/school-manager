@@ -8,6 +8,7 @@ import i18n from "@/constants/i18n";
 import { ChatMedia, ChatMessage, messageKey } from "@/data/chat";
 import { fileSize } from "@/data/chatMedia";
 import { exportFile } from "@/utils/files";
+import AlbumControl from "./AlbumControl";
 import AttachmentPages, { AttachmentPosition } from "./AttachmentPages";
 import PhotoViewer from "./PhotoViewer";
 import { MediaContext, useAttachmentPreview } from "./useAttachmentPreview";
@@ -145,9 +146,10 @@ export default function ChatAttachments({ item, visible }: { item: ChatMessage; 
             )}
             {files.length > 1 && (
                 <View style={styles.controls}>
-                    <ChatControl label={t("previous")} icon="chevron-back" disabled={!active} onPress={() => setSelected(active - 1)} />
+                    <AlbumControl inline label={t("previous")} icon="chevron-back" disabled={!active}
+                        onPress={() => setSelected(active - 1)} />
                     <AttachmentPosition active={active} count={files.length} color={muted} />
-                    <ChatControl label={t("next")} icon="chevron-forward" disabled={active === files.length - 1}
+                    <AlbumControl inline label={t("next")} icon="chevron-forward" disabled={active === files.length - 1}
                         onPress={() => setSelected(active + 1)} />
                 </View>
             )}

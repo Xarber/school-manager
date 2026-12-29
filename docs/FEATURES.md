@@ -26,6 +26,8 @@ Tap **+** to add photos, videos or files when sharing is enabled. Choose several
 
 The counter in the post or message counts every attachment in order. The full-screen counter counts only photos. For example, a photo, a PDF and another photo appear as three attachments and two full-screen photos. The current position has a translated accessibility label and a polite live region. Browsing the photos never opens the PDF.
 
+On the web, reaching the first or last item keeps keyboard focus on the arrow you used. A second press there does nothing. Tab and Shift-Tab skip unavailable arrows. Escape closes a full-screen photo and returns focus to the photo you opened.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-feed-webMobile-dark-en.png" />
   <img src="../app/assets/images/tour-feed-webMobile-light-en.png" width="300" alt="School feed on mobile web with sample data" />
