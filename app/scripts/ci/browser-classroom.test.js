@@ -116,7 +116,11 @@ test("grades and attendance are private until the student approves a specific fa
     const other = await signIn(env, bob);
     await tab(other, "Registry");
     await button(other, /^Grades/).click();
-    await text(other, register.noGrades).waitFor();
+    // The previous screen's grade summary can stay mounted while hidden.
+    // Wait for the student report before checking its own empty state.
+    await other.waitForURL(env.site + "/registry/grades");
+    await text(other, register.chooseGoal).waitFor();
+    await text(other, register.noGrades).filter({ visible: true }).waitFor();
     assert.doesNotMatch(await other.locator("body").innerText(), /Drawing|first/);
     await back(other);
     await button(other, register.attendance).click();
