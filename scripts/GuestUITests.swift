@@ -29,9 +29,9 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(lesson.waitForExistence(timeout: 20), "The saved lesson should appear in the agenda")
         // Check the return from a background scene before the cold launch.
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        guard reachedBackground(app) else { return }
         app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "Did not return from Home (state \(app.state.rawValue))")
         XCTAssertTrue(lesson.waitForExistence(timeout: 15) && lesson.isHittable)
         app.terminate()
         app.launch()
@@ -98,6 +98,30 @@ final class GuestUITests: XCTestCase {
         tap(app, "Edit")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.value as? String, expected)
+    }
+
+    // A simulator can go straight to suspended between two samples.
+    // Check both states throughout the transition, before calling
+    // activate(), which could otherwise relaunch a terminated app.
+    @MainActor
+    private func reachedBackground(_ app: XCUIApplication) -> Bool {
+        let deadline = ProcessInfo.processInfo.systemUptime + 30
+        while true {
+            let state = app.state
+            switch state {
+            case .runningBackground, .runningBackgroundSuspended:
+                return true
+            case .notRunning:
+                XCTFail("School Manager exited after pressing Home")
+                return false
+            default:
+                if ProcessInfo.processInfo.systemUptime >= deadline {
+                    XCTFail("Background state not observed after pressing Home (state \(state.rawValue))")
+                    return false
+                }
+                if app.wait(for: .runningBackground, timeout: 1) { return true }
+            }
+        }
     }
 
     @MainActor
