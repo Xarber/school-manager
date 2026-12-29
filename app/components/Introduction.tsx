@@ -1,6 +1,6 @@
 import { ComponentRef, useRef, useState } from "react";
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/constants/useThemes";
@@ -16,7 +16,6 @@ export const tourSteps = [
 ] as const;
 
 const t = (key: string) => i18n.t("introduction." + key);
-const appear = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
 
 function revealFocus() {
     const target = document.activeElement;
@@ -89,7 +88,7 @@ export default function Introduction({ complete }: { complete: () => void }) {
                 {...(Platform.OS === "web" && {
                     tabIndex: 0 as const, role: "region" as const, accessibilityLabel: t(step.name + ".title"),
                 })}>
-                <Animated.View key={index} entering={appear} style={[styles.content, wide && styles.wide]}>
+                <Reveal key={index} duration={180} style={[styles.content, wide && styles.wide]}>
                     <View style={[styles.copy, wide && { flex: 2 }]}>
                         <Ionicons accessible={false} name={step.icon} size={34} color={accent} />
                         <Text accessibilityRole="header" style={[styles.title, { color: theme.text, fontSize: compact ? 25 : wide ? 40 : 30 }]}>
@@ -100,7 +99,7 @@ export default function Introduction({ complete }: { complete: () => void }) {
                     <View style={wide ? { flex: 3 } : { width: "100%" }}>
                         <ScreenshotFrame feature={step.screen} />
                     </View>
-                </Animated.View>
+                </Reveal>
                 {scrollActions && actions}
             </ScrollView>
             {!scrollActions && actions}

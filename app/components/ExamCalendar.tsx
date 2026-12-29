@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReactNode, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
 import { useTheme } from "@/constants/useThemes";
@@ -13,7 +13,6 @@ import MonthGrid from "./MonthGrid";
 import { Action, Note, Row } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("seatCalendar." + key);
-const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 
 type Audience = { self: string; students?: never } | { self?: never; students: Member[] };
 
@@ -122,7 +121,7 @@ export default function ExamCalendar({ dates, now, children, onSelectDay, ...aud
                             onPress={() => choose(next.date, true)} />}
                     </View>
                 </View>
-                <Animated.View key={key} entering={selected ? enter : undefined} style={{ gap: 12 }}>
+                <Reveal key={key} duration={selected ? 140 : 0} style={{ gap: 12 }}>
                     {!current && <Note>{t("empty")}</Note>}
                     {current?.slots.map(slot => (
                         <View key={slot.day} style={{ gap: 8 }}>
@@ -130,7 +129,7 @@ export default function ExamCalendar({ dates, now, children, onSelectDay, ...aud
                             <Seats slot={slot} self={self} labels={labels} />
                         </View>
                     ))}
-                </Animated.View>
+                </Reveal>
             </View>
         </View>
     );

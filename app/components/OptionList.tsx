@@ -1,7 +1,7 @@
 import { ComponentProps, ReactNode, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import i18n from "@/constants/i18n";
 import { Action, Field, Note } from "./SchoolControls";
 import { useTheme } from "@/constants/useThemes";
@@ -19,7 +19,6 @@ type LineProps = {
     radio?: boolean;
 };
 
-const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 const pageSize = 12;
 
 // A row is one touch target and one accessible control. Keep the indicator
@@ -63,9 +62,9 @@ export function Disclosure({ children, initial = false, keepDraft = false, ...pr
         <View>
             <OptionLine {...props} expanded={open} onPress={toggle} />
             {(open || (keepDraft && visited)) && (
-                <Animated.View entering={enter} style={[styles.nested, !open && { display: "none" }]}>
+                <Reveal style={[styles.nested, !open && { display: "none" }]}>
                     {children}
-                </Animated.View>
+                </Reveal>
             )}
         </View>
     );
@@ -128,10 +127,10 @@ export function Choice<T extends string>({ title, icon, value, options, change, 
             <OptionLine title={title} detail={selected?.title} icon={icon} expanded={open}
                 disabled={disabled} onPress={() => setOpen(!open)} />
             {open && (
-                <Animated.View entering={enter} style={styles.nested}>
+                <Reveal style={styles.nested}>
                     <OptionsList options={options} selected={[value]} disabled={disabled} radio
                         change={next => { change(next); setOpen(false); }} />
-                </Animated.View>
+                </Reveal>
             )}
         </View>
     );

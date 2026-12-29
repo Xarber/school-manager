@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { memo, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import i18n from "@/constants/i18n";
@@ -12,7 +12,6 @@ import ChatAttachments from "./ChatAttachments";
 import { Action, ConfirmAction, Row } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("schoolPost." + key);
-const appear = FadeIn.duration(120).reduceMotion(ReduceMotion.System);
 
 // Keep the full local timestamp in the reading order. Browsers can drop
 // an accessibility label on plain text, even when it works on native.
@@ -128,7 +127,7 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
                 </View>
             </View>
             {options && (
-                <Animated.View entering={appear} style={[styles.actions, { backgroundColor: field }]}>
+                <Reveal duration={120} style={[styles.actions, { backgroundColor: field }]}>
                     <Text style={{ color: muted, fontSize: 14 }}>{author}{item.createdAt ? " · " + date : ""}</Text>
                     <Row>
                         {!!copy && <Action label={t("copy")} icon="copy-outline" onPress={async () => {
@@ -142,7 +141,7 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
                             {i18n.t("commonActions." + (copied ? "copied" : "copyFailed"))}
                         </Text>
                     )}
-                </Animated.View>
+                </Reveal>
             )}
         </View>
     );

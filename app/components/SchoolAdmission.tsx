@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import { useTheme } from "@/constants/useThemes";
 import { ApiError } from "@/utils/useSchoolApi";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -14,7 +14,6 @@ import { prepareBadgeReader } from "@/utils/prepareBadgeReader";
 
 const t = (key: string) => i18n.t("school." + key);
 
-const appear = FadeIn.duration(150).reduceMotion(ReduceMotion.System);
 const steps = ["address", "email", "qr"] as const;
 type Stage = typeof steps[number];
 
@@ -157,28 +156,28 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
         <Section icon="shield-checkmark-outline" title={i18n.t("badge.title")}>
             <AdmissionProgress stage={step} />
             {step === "address" ? (
-                <Animated.View entering={appear} style={styles.form}>
+                <Reveal duration={150} style={styles.form}>
                     <Note>{i18n.t("school.explain", { domain: school.domain })}</Note>
                     <Field label={t("address")} value={email} onChangeText={value => { clear(); setEmail(value); }}
                         editable={!busy} maxLength={254} returnKeyType="send" onSubmitEditing={() => { if (validAddress) void send(); }}
                         keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
                     <Action label={t("send")} icon="mail-outline" primary busy={busy} onPress={send}
                         disabled={!validAddress} />
-                </Animated.View>
+                </Reveal>
             ) : (
                 <>
                     <Note strong>{address}</Note>
                     {step === "email" ? (
-                        <Animated.View key="email" entering={appear} style={styles.form}>
+                        <Reveal key="email" duration={150} style={styles.form}>
                             <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setOtp(value.replace(/\D/g, "")); }}
                                 returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
                                 keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
                             <Action label={t("check")} icon="checkmark-circle-outline" primary onPress={verify}
                                 busy={busy} disabled={otp.length !== 6} />
                             <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
-                        </Animated.View>
+                        </Reveal>
                     ) : (
-                        <Animated.View key="qr" entering={appear} style={styles.form}>
+                        <Reveal key="qr" duration={150} style={styles.form}>
                             <Note>{t("qrInstructions")}</Note>
                             {!busy && <Scanner submit={editCode} primary={!ready} />}
                             <Field label={t("manual")} autoCapitalize="none" autoCorrect={false}
@@ -188,7 +187,7 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
                             {reviewCode && !!code.trim() && !ready && <Note alert>{t("invalidQR")}</Note>}
                             <Action label={t("join")} primary icon="school-outline" onPress={join}
                                 disabled={!ready} busy={busy} />
-                        </Animated.View>
+                        </Reveal>
                     )}
                     <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
                         editCode(""); setOtp(""); setStep("address");
@@ -250,7 +249,7 @@ export function IssueSchoolCode({ schoolId }: { schoolId: string }) {
         <Section title={t("admit")} icon="qr-code-outline">
             <Note>{t("admitInfo")}</Note>
             {ticket && remaining > 0 && (
-                <Animated.View entering={appear} style={[styles.ticket, { backgroundColor: theme.background }]}>
+                <Reveal duration={150} style={[styles.ticket, { backgroundColor: theme.background }]}>
                     <View style={styles.align}>
                         <Ionicons aria-hidden accessible={false} name="time-outline" color={theme.link} size={20} />
                         <Text style={[styles.counter, { color: theme.text }]}>
@@ -260,7 +259,7 @@ export function IssueSchoolCode({ schoolId }: { schoolId: string }) {
                     <Image accessibilityRole="image" source={{ uri: ticket.qr }} resizeMode="contain" accessibilityLabel={t("qr")}
                         style={styles.qr} />
                     <Text selectable style={[styles.code, { color: theme.text }]}>{ticket.code}</Text>
-                </Animated.View>
+                </Reveal>
             )}
             {expired && <Note alert>{i18n.t("badge.expired")}</Note>}
             <Row>

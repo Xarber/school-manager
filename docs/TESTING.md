@@ -1270,3 +1270,11 @@ From the same server tree at 207dac0, 121 tests passed against isolated records,
 ### Large exam schedules, 29 December 2026
 
 The local Node 24.14 check combined grouping 150 shuffled sessions, formatting Italian time choices, finding 300 student assignments and preparing eight visible seats in Europe/Rome. After five warmups, 60 in-memory trials measured a median of 4.43 ms and p95 of 5.02 ms before the change, then 0.35 ms and 0.41 ms with indexed reservations and bounded cards. This measures the data functions only. The 19 date, register and roster tests passed, including anonymous seats, invalid dates and the maximum roster. Browser cases cover paging, filtered selections, keyboard day changes, target sizes, teacher cancellation and confirmed moves.
+
+### Android dynamic panel bounds, 29 December 2026
+
+The earlier testing APK 155 (9d06b21) reproduced a failure on the dedicated SSD Pixel 7 emulator, Android 16 ARM64 with host GPU and airplane mode enabled. After creating and removing Geometry, cold starting, reopening Subjects and expanding Deleted items, the visible Restore button did not respond. Android reported its bottom above its top, clipped to a 73 px ancestor. Closing and reopening still clipped it. Rotation restored valid bounds and tapping then opened confirmation. The subject was recovered, a real Android time picker opened and dismissed, and Triangles saved and reopened across another cold start.
+
+The correction shares an opacity-only fade in `components/Reveal.tsx` across panels with changing content, independent of layout animation snapshots. The Android guest flow now cancels and reopens the confirmation before restoring without rotation. Repeat on the candidate and keep physical-device verification separate.
+
+For comparison, the earlier build reported 137.24 MiB PSS and a 17.10 ms median frame after creating a subject, 135.81 MiB and 24.03 ms in Registry, 145.62 MiB and 16.97 ms on lesson save and 144.64 MiB and 35.77 ms on cold reopen. ActivityManager reported 646 ms to initial display on that reopen. These simulated interactions exceed the 16.7 ms frame target. Initial display excludes time to interaction.

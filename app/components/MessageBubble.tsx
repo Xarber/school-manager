@@ -2,7 +2,7 @@
 import { memo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import i18n from "@/constants/i18n";
 import { ChatMessage, grouped, sameDay } from "@/data/chat";
 import { addDays } from "@/utils/schoolDates";
@@ -11,7 +11,6 @@ import ChatAttachments from "./ChatAttachments";
 import { ConfirmAction } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("chat." + key);
-const appear = FadeIn.duration(120).reduceMotion(ReduceMotion.System);
 
 function dayLabel(time: number) {
     const now = new Date();
@@ -81,10 +80,10 @@ export const Bubble = memo(function Bubble({ item, older, newer, group, remove, 
                 </View>
             </View>
             {expanded && item.canRemove && (
-                <Animated.View entering={appear} style={[styles.confirm, { alignSelf: item.mine ? "flex-end" : "flex-start" }]}>
+                <Reveal duration={120} style={[styles.confirm, { alignSelf: item.mine ? "flex-end" : "flex-start" }]}>
                     <ConfirmAction label={t("remove")} prompt={t("confirm")}
                         danger disabled={busy} icon="trash-outline" onPress={() => remove(item)} />
-                </Animated.View>
+                </Reveal>
             )}
         </View>
     );

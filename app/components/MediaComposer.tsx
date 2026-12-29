@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import i18n from "@/constants/i18n";
 import type { Sharing } from "@/data/chat";
 import { elapsed, fileSize, LocalMedia, maxVoiceSeconds, MediaDraft, Publication, selectionError } from "@/data/chatMedia";
@@ -15,7 +15,6 @@ import DateField from "./DateField";
 import VoicePlayer from "./VoicePlayer";
 
 const t = (key: string) => i18n.t("media." + key);
-const appear = FadeIn.duration(150).reduceMotion(ReduceMotion.System);
 const initialDate = () => {
     const date = new Date();
     date.setHours(date.getHours() + 1, 0, 0, 0);
@@ -145,7 +144,7 @@ export function useMediaComposer(limits: Sharing | undefined, feed: boolean, bus
     ) : undefined;
 
     const tray = (open || files.length > 0 || type !== "message" || voice.recording || !!issue) ? (
-        <Animated.View entering={appear} style={[styles.tray, { backgroundColor: field }]}>
+        <Reveal duration={150} style={[styles.tray, { backgroundColor: field }]}>
             {open && !voice.recording && (
                 <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: Math.max(100, height * .32) }}
                     contentContainerStyle={styles.menu} nestedScrollEnabled>
@@ -212,7 +211,7 @@ export function useMediaComposer(limits: Sharing | undefined, feed: boolean, bus
                 </ScrollView>
             )}
             {(!!issue || unavailable) && <Note alert>{t(unavailable ? "unavailable" : issue)}</Note>}
-        </Animated.View>
+        </Reveal>
     ) : undefined;
 
     return { type, files, event, reset, button, tray, ready, hasContent: !!event || files.length > 0, stop: voice.stop };

@@ -239,6 +239,12 @@ def exercise(adb, package, screen, coordinates):
     node_for("Geometry", scroll=True, timeout=60)
     tap("Restore", scroll=True, timeout=60)
     node_for(re.compile(r"^Restore .Geometry. with its original access settings"), scroll=True)
+    # The panel grows twice, first from a spinner to a row, then to the
+    # prompt. Both actions must stay tappable without rotating the phone.
+    tap("Cancel", scroll=True)
+    node_for("Geometry", scroll=True)
+    tap("Restore", scroll=True)
+    node_for(re.compile(r"^Restore .Geometry. with its original access settings"), scroll=True)
     tap("Restore", scroll=True, timeout=60)
     node_for("Delete subject, Geometry", scroll=True)
     tap("Home")

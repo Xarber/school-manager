@@ -5,7 +5,8 @@ import {
 } from "react-native";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn, ReduceMotion, useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "react-native-reanimated";
+import Reveal from "./Reveal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
@@ -13,7 +14,6 @@ import { useAccountData } from "@/data/AccountDataContext";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
 type Children = { children: ReactNode };
-const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
 
 type PageProps = Children & {
     title: string;
@@ -144,13 +144,13 @@ export function ConfirmAction({ prompt, beside, ...props }: ConfirmProps) {
     }
     if (!confirm) return <Action {...props} onPress={() => setConfirm(true)} />;
     return (
-        <Animated.View entering={enter} style={styles.confirm} accessibilityLiveRegion="polite">
+        <Reveal style={styles.confirm} accessibilityLiveRegion="polite">
             <Note strong>{prompt}</Note>
             <Row>
                 <Action label={i18n.t("commonActions.cancel")} disabled={props.busy} onPress={() => setConfirm(false)} />
                 <Action {...props} primary onPress={() => { setConfirm(false); props.onPress(); }} />
             </Row>
-        </Animated.View>
+        </Reveal>
     );
 }
 
