@@ -208,8 +208,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.072Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:24.461Z",
             "width": 1640,
             "height": 817,
             "sha256": "c0ed5e950e6d7f8ef9194a29af7c178b7b591b1677fb52cd6fca91b0a653dbc6"
@@ -222,8 +222,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:59.826Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:28.378Z",
             "width": 1640,
             "height": 817,
             "sha256": "3210dedbd9e0ed8710ecb925cadc31beae875f86d76490a37366b21ff267a30d"
@@ -236,8 +236,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:54.722Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:22.436Z",
             "width": 1640,
             "height": 817,
             "sha256": "8453dbdf03cd0e20cb526a1127f3d8677179e3f232f0df6be57d0faf21e93bfa"
@@ -250,8 +250,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:58.474Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:26.303Z",
             "width": 1640,
             "height": 817,
             "sha256": "a540af6a31c95b48016b6e46cef9b54606d840c927df70dbbd2de50fcd51a724"
@@ -264,8 +264,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:21.559Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:33.868Z",
             "width": 1206,
             "height": 1151,
             "sha256": "221c7cf15ddaf9f99198692a0dcf4fad3c165db8d27da7bad8cfaadeb0912f51"
@@ -278,8 +278,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:24.486Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:37.866Z",
             "width": 1206,
             "height": 1151,
             "sha256": "50dc60f8c1e2d3c234690259d8e73767de51aabbfc1762d6212216fe80ae002a"
@@ -292,8 +292,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:18.847Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:31.543Z",
             "width": 1206,
             "height": 1151,
             "sha256": "823eb30da42cf881aa0be34da5c23bf0636e7d0f478496b0ac31c87a06b5fa6c"
@@ -306,8 +306,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:23.024Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:35.947Z",
             "width": 1206,
             "height": 1151,
             "sha256": "0ae0bb006f57311f233eb8a808923006b7a2aecf0a793a4e9b950f4a8f3e563e"
@@ -600,11 +600,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.468Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:24.933Z",
             "width": 1640,
-            "height": 1293,
-            "sha256": "15e88722b673fca12eb8cd9228eeb71f58e1599a947375269b329130f092a42b"
+            "height": 1184,
+            "sha256": "db9b2043410377a24ea521ec5ab31ce90ce64379984e8cf852e78311fdc32825"
         },
         {
             "file": "tour-booking-ipad-dark-it.png",
@@ -614,11 +614,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:00.365Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:29.024Z",
             "width": 1640,
-            "height": 1405,
-            "sha256": "4cffc6cd35222e8513420c5031bf105e284483994d4b2cc968e38f532f6b187f"
+            "height": 1184,
+            "sha256": "a67e266cc8365338103a0db8058a3f2f91f07c09de9d4c424e01deb14626332d"
         },
         {
             "file": "tour-booking-ipad-light-en.png",
@@ -628,11 +628,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:55.338Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:23.080Z",
             "width": 1640,
-            "height": 1293,
-            "sha256": "5e59938749e8849990b1ad0984e51136454287033991b7266dce679fc3c796b2"
+            "height": 1184,
+            "sha256": "8e90e4d0f0f949ec3ab49f56f7dc8e3d4c8f9d78112a378666be8fc7e6b0c94c"
         },
         {
             "file": "tour-booking-ipad-light-it.png",
@@ -642,11 +642,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:58.929Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:26.895Z",
             "width": 1640,
-            "height": 1405,
-            "sha256": "7e19ac1eb9aab841d012790e36758dbc8ab1678c032e1ad9ddf43de95457273d"
+            "height": 1184,
+            "sha256": "4abd271ae77f0318ad35d1348e1f12978c4706b88e1fbcbb81a55a6b622f1ec4"
         },
         {
             "file": "tour-booking-iphone-dark-en.png",
@@ -656,11 +656,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:22.019Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:34.461Z",
             "width": 1206,
-            "height": 2410,
-            "sha256": "9269461aa8dd7b90fb622e4435be666863a71367a5e1e4cf1840784dfd91f06b"
+            "height": 2329,
+            "sha256": "b45ef20b47f113a84ea2a91f9b57b947f06f3fd96edce75d84de940c9069c03e"
         },
         {
             "file": "tour-booking-iphone-dark-it.png",
@@ -670,11 +670,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:25.004Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:38.351Z",
             "width": 1206,
-            "height": 2578,
-            "sha256": "035a65c53b3245e164a9532f1052c3a743eaee82134409f843f954871f64750b"
+            "height": 2329,
+            "sha256": "d89617d9d376e8a209529bf2e8c2df33910a28c55e876d0f13095d59249b2842"
         },
         {
             "file": "tour-booking-iphone-light-en.png",
@@ -684,11 +684,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:19.402Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:32.169Z",
             "width": 1206,
-            "height": 2410,
-            "sha256": "11b17a23cc2353ebe4b2e37fa129f7e245b64cfc7c90d347e9a5ad8da2e7c970"
+            "height": 2329,
+            "sha256": "60e45407cce775d71484817e3be2c689163d9c67fd393d59ca447f83126eceb6"
         },
         {
             "file": "tour-booking-iphone-light-it.png",
@@ -698,11 +698,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:23.504Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:36.494Z",
             "width": 1206,
-            "height": 2578,
-            "sha256": "bdbab4c87b3bc6970c4ecf59d0523020a84dd8abcbf8bc494191d1bf4f06c434"
+            "height": 2329,
+            "sha256": "2e881bb000e1c2708758d01b8fd490b59849722c31f93f555c7071961a5c5177"
         },
         {
             "file": "tour-booking-webDesktop-dark-en.png",
@@ -992,11 +992,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.246Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:24.667Z",
             "width": 1640,
             "height": 817,
-            "sha256": "57742cd8a399e58aa49dbd7dbbaaa2351b573d53387ae1c79cd59bd2f08d4f25"
+            "sha256": "253a45644c260aed56b643353faa018461f4566ad66f4db9e6a0af0510bc2193"
         },
         {
             "file": "tour-calendar-ipad-dark-it.png",
@@ -1006,11 +1006,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:00.031Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:28.687Z",
             "width": 1640,
             "height": 817,
-            "sha256": "7ae7810a4b18b999a580e938b401fff3fce8a656e61d849690382aa90e5b1ab6"
+            "sha256": "505511d69c9a4b02b74f93091214ef064e573d246d663d241396401db33e6576"
         },
         {
             "file": "tour-calendar-ipad-light-en.png",
@@ -1020,11 +1020,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:54.999Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:22.723Z",
             "width": 1640,
             "height": 817,
-            "sha256": "6a375db93499c7bd23721463fd8c469a0b489ff99b19c30091c79b3dc6652241"
+            "sha256": "85b0b1555aa56bf61e8876b1c4caba5e81d9043bbf3fcc334e101d7ac3fb2cd2"
         },
         {
             "file": "tour-calendar-ipad-light-it.png",
@@ -1034,11 +1034,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:58.690Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:26.588Z",
             "width": 1640,
             "height": 817,
-            "sha256": "b6e5405a83d58592ef9c4e36e92c466a23f3dfc7ef4693fa3c16135827e9bcc5"
+            "sha256": "cc6d1e1449541bc8cf7635c10d255e485473fc5532156b6f05d9207fb12972d4"
         },
         {
             "file": "tour-calendar-iphone-dark-en.png",
@@ -1048,11 +1048,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:21.799Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:34.094Z",
             "width": 1206,
-            "height": 1113,
-            "sha256": "a2905cef8bd56f123a33ab9fda327cfc667dad4950f995b34bdd75823810f9e6"
+            "height": 1124,
+            "sha256": "09454386e6a12c0da5ccb859c6d810cab86887d3eeec32b92fbe3a767541aca4"
         },
         {
             "file": "tour-calendar-iphone-dark-it.png",
@@ -1062,11 +1062,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:24.642Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:38.048Z",
             "width": 1206,
-            "height": 1113,
-            "sha256": "583abd9709d4613b66d05b57a1f5a21ddfc1a4db318ae258ba658b796199b719"
+            "height": 1124,
+            "sha256": "1ba00d45b953e2c469f7c0060d790732dab8687e5818f7bf514bbae702512e09"
         },
         {
             "file": "tour-calendar-iphone-light-en.png",
@@ -1076,11 +1076,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:19.069Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:31.783Z",
             "width": 1206,
-            "height": 1113,
-            "sha256": "e9a56cd101f73c1f08e62c0ac594d6f50daabcf087596fba46f06a2dff93aa65"
+            "height": 1124,
+            "sha256": "d862c027286841e7fe1b18f0e21ade8b5d4c8c554e8cc8c3a9a53ed9c2df5f96"
         },
         {
             "file": "tour-calendar-iphone-light-it.png",
@@ -1090,11 +1090,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:23.201Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:36.165Z",
             "width": 1206,
-            "height": 1113,
-            "sha256": "56cd882bd9c6b6b6381c63213307d3218dcba4c2f01732ceb674bb3ef3a29d7a"
+            "height": 1124,
+            "sha256": "f62b01711b81947fa6713f05ba65f5ff5fe528f2c7901d635840fdbc0bac1b4f"
         },
         {
             "file": "tour-calendar-webDesktop-dark-en.png",
@@ -1384,11 +1384,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.649Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:25.193Z",
             "width": 1640,
-            "height": 855,
-            "sha256": "7c44ad38c34dedd4d9d6acc96d93ad98d508ec631c88016ffe08edd50a161025"
+            "height": 979,
+            "sha256": "ccef5bebefb88ea863839efc0d093ceeff8087b9a33e5e4e9aa0b1fa2239c256"
         },
         {
             "file": "tour-chat-ipad-dark-it.png",
@@ -1398,11 +1398,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:00.563Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:29.285Z",
             "width": 1640,
-            "height": 855,
-            "sha256": "949281898e3170255aff90f5b2a9e4fecc8af386d93e8afee7f2bd2376f7b938"
+            "height": 979,
+            "sha256": "a79ae758a0ef0b9d993123d8e0d626e17128855cc12c8ef59c6d4604fc5479f2"
         },
         {
             "file": "tour-chat-ipad-light-en.png",
@@ -1412,11 +1412,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:55.670Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:23.495Z",
             "width": 1640,
-            "height": 855,
-            "sha256": "59be49b17a3f3741b623bde38868565684e78f5f8799be8b5ceb878363d1eaed"
+            "height": 979,
+            "sha256": "b8f1e1c79aaac3574bb2750484ef3c26870aa79cf3e5482bc8dcd596675291c3"
         },
         {
             "file": "tour-chat-ipad-light-it.png",
@@ -1426,11 +1426,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:59.107Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:27.216Z",
             "width": 1640,
-            "height": 855,
-            "sha256": "7f9b0690e8969a4d75f1f00f8e179c7c9b55f2e8b92f3e33151112129aa0a7c8"
+            "height": 979,
+            "sha256": "3d9818147a35fc52d70b3a15d1bce8dc326cc06058031621faafcf4cfe541a3f"
         },
         {
             "file": "tour-chat-iphone-dark-en.png",
@@ -1440,11 +1440,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:22.214Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:34.776Z",
             "width": 1206,
-            "height": 1581,
-            "sha256": "359da0e08c6ced228e85a6491810a3b23c5f30a44f03bc4613afd26b6400b040"
+            "height": 1767,
+            "sha256": "cc16cc9ca205a7924a45ad36a9fbb3c30e693830d8297c93b5453671e890fb47"
         },
         {
             "file": "tour-chat-iphone-dark-it.png",
@@ -1454,11 +1454,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:25.220Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:38.600Z",
             "width": 1206,
-            "height": 1581,
-            "sha256": "feec2d1edc4fe498c00c91c36d83c9004e7d00e659fda408e65a764ba6fc8988"
+            "height": 1701,
+            "sha256": "fded5b4b41eb71dcab0d63b4769f1cdae24548e27b3bb106a067ebe3e5f9f55f"
         },
         {
             "file": "tour-chat-iphone-light-en.png",
@@ -1468,11 +1468,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:19.808Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:32.696Z",
             "width": 1206,
-            "height": 1581,
-            "sha256": "11c1a0af7c50174a5baee7d0f673512528f1eec6249c69a2411fb9d465b25012"
+            "height": 1767,
+            "sha256": "ca838da9fcde40670bbbec9d298bfbef15c3e46ca93f27ffab8eb2268c66ec80"
         },
         {
             "file": "tour-chat-iphone-light-it.png",
@@ -1482,11 +1482,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:23.689Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:36.829Z",
             "width": 1206,
-            "height": 1581,
-            "sha256": "965b4fd80803337f6db666e0b009728f01dbab369f3d087789c4d8a3e0f1b291"
+            "height": 1701,
+            "sha256": "525cfcd9e7fad66bf0ccf594c82e79db4c230efcf9f90fc76643fded7c50bdc0"
         },
         {
             "file": "tour-chat-webDesktop-dark-en.png",
@@ -1776,11 +1776,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.834Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:25.507Z",
             "width": 1640,
-            "height": 1105,
-            "sha256": "7454d3c87aa7cfee8d77478fa47fd85a05ecb7bc73f61262514e94c379b0821d"
+            "height": 1316,
+            "sha256": "472d084e29bf719f2b7da37f6818ebbcc14f941aad527c0cef311b4ea73cc909"
         },
         {
             "file": "tour-feed-ipad-dark-it.png",
@@ -1790,11 +1790,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:00.761Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:29.644Z",
             "width": 1640,
-            "height": 1149,
-            "sha256": "098a7166eba9f35f68fd97a8d26d3d4db8810215a9bf65e4ef690ec4790cc014"
+            "height": 1360,
+            "sha256": "971f89d46c697c4a014f9508ce958d8fa950943316d02d3886a4703a984bf692"
         },
         {
             "file": "tour-feed-ipad-light-en.png",
@@ -1804,11 +1804,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:56.021Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:23.792Z",
             "width": 1640,
-            "height": 1105,
-            "sha256": "0ef1ce76a9fd177b619750a04df34b8a2e8a71ac94fa3077962983f125e53e70"
+            "height": 1316,
+            "sha256": "e0dc6e44ce815c2bbdc2bb9403e6293a331d5037e8e3b827f307c3eadea56e9a"
         },
         {
             "file": "tour-feed-ipad-light-it.png",
@@ -1818,11 +1818,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:59.350Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:27.572Z",
             "width": 1640,
-            "height": 1149,
-            "sha256": "5d21b0312421a8bcd33c00f90220bc83f7bcca834f0f1eada59167a960518f48"
+            "height": 1360,
+            "sha256": "6aa7ba4fb0d0a882038071b5e6a38e30ed1acb498808d8e9b4232c5d45152518"
         },
         {
             "file": "tour-feed-iphone-dark-en.png",
@@ -1832,11 +1832,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:22.426Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:35.153Z",
             "width": 1206,
-            "height": 1912,
-            "sha256": "858a6bed2ed3383237a66399c1ba6e591d88d41cdba2393e39e76c04abb63f74"
+            "height": 2229,
+            "sha256": "91b9a45ea36508c2ff21b627ad869675671f76528f3e8a00543da4e3d4181334"
         },
         {
             "file": "tour-feed-iphone-dark-it.png",
@@ -1846,11 +1846,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:25.546Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:38.884Z",
             "width": 1206,
-            "height": 1846,
-            "sha256": "c9a28dbb200258c0bea4e462ba11d34dbe4733443c7d16dfe302a08fc5ec3761"
+            "height": 2163,
+            "sha256": "16c711bfc513010e426a6d1634e9fb1ead83fe1667cb2f73b77325fcd87a1276"
         },
         {
             "file": "tour-feed-iphone-light-en.png",
@@ -1860,11 +1860,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:20.103Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:33.062Z",
             "width": 1206,
-            "height": 1912,
-            "sha256": "0bb6de19cc08817af2971314fc701d5fb02ee71c063aaa75612b303739e31c6e"
+            "height": 2229,
+            "sha256": "95c7bd2fc2169ede90538611f1d8151465b2a0c1cfb6af1465f447b9416d07a5"
         },
         {
             "file": "tour-feed-iphone-light-it.png",
@@ -1874,11 +1874,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:23.881Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:37.130Z",
             "width": 1206,
-            "height": 1846,
-            "sha256": "8b590e347bae013df4e36725e04bf3b420d555371c8c6ffffa942bf4f8f7b3cd"
+            "height": 2163,
+            "sha256": "100d010b9146755db86dd79eecf4901ba24f3235499e4d0476451dbbe6d92d44"
         },
         {
             "file": "tour-feed-webDesktop-dark-en.png",
@@ -2168,11 +2168,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:57.988Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:25.733Z",
             "width": 1640,
             "height": 934,
-            "sha256": "0926f8278a950d4175e576c75456db683db309c0c73e120d61b079fad6491d1d"
+            "sha256": "e7fe1d0244111c9e68dd01188f3ee7919e4266d5afe16b8a00de59aa02111a03"
         },
         {
             "file": "tour-grades-ipad-dark-it.png",
@@ -2182,11 +2182,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:00.978Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:29.921Z",
             "width": 1640,
             "height": 934,
-            "sha256": "1a53164f8991380ef32c749c2baa6c71d1319d76ef1004c910f29a3045fc8c61"
+            "sha256": "4ee114d2298d45c5ab50fd727a60a9d25099ab452b305017e68470ff1612abbc"
         },
         {
             "file": "tour-grades-ipad-light-en.png",
@@ -2196,11 +2196,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:56.758Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:24.017Z",
             "width": 1640,
             "height": 934,
-            "sha256": "a43b032e3b55193df65e770cd1dd9831b5126a9877710e7ea1e96d19fb133bad"
+            "sha256": "1a526a747475f5907ccec714a7c3fa3659bcbef47177f924c0d9b35d5890e6df"
         },
         {
             "file": "tour-grades-ipad-light-it.png",
@@ -2210,11 +2210,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:59.517Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:27.861Z",
             "width": 1640,
             "height": 934,
-            "sha256": "cc132ad87c2f068fb573047f29ea8c59e6bb6ba36bec350d05614f8261813d29"
+            "sha256": "d654332ec739d9eec5477263b30fd4da8ed9c2198365a7dc64d250e9b299f99c"
         },
         {
             "file": "tour-grades-iphone-dark-en.png",
@@ -2224,11 +2224,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:22.632Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:35.469Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "652f6c675ea6a9d26d1bf5c750fe476b2089cbb0e5b87b8dc509dcceb7859106"
+            "sha256": "e70808b8ca51d79a35e2a57e88ba5e1341c4a039c1fa1a778430c085265619e4"
         },
         {
             "file": "tour-grades-iphone-dark-it.png",
@@ -2238,11 +2238,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:25.814Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:39.201Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "e37110afa685c51ca8b84512c328428ac32b6a6619d9c6b68dfff812ec3048c5"
+            "sha256": "487d2f6f45d567625892b4efd05159868eae7c81930d91c4f57b495a8fa3b604"
         },
         {
             "file": "tour-grades-iphone-light-en.png",
@@ -2252,11 +2252,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:20.470Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:33.409Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "2be510f2f71f4bdbd7d5181f129a8694cf86c15a1cdc1d5c1e7e504a11b510b0"
+            "sha256": "68550c61300323cf8379f095a0a1e771d3149b3c3aed71849971e5b0ffb7a0c3"
         },
         {
             "file": "tour-grades-iphone-light-it.png",
@@ -2266,11 +2266,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:24.164Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:37.439Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "948111c5014b3936a1cc84a09835e0760f713c0a32805bc138aae20a12c1f93c"
+            "sha256": "c3d2e162d30e794dbd5a9a713c475fe7e8a21fa3e1e6d719ae42723edfe30b42"
         },
         {
             "file": "tour-grades-webDesktop-dark-en.png",
@@ -2560,8 +2560,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:58.219Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:25.980Z",
             "width": 1640,
             "height": 933,
             "sha256": "408e922856da40079c08ac55a58736d6c35137aba0da5d251ed3852680a0f037"
@@ -2574,8 +2574,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:31:01.147Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:30.167Z",
             "width": 1640,
             "height": 887,
             "sha256": "c2a94f33c799c46c9a051eb9cf16deb0e73cec1fabd67f9edfa19174cc270440"
@@ -2588,8 +2588,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:56.920Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:24.268Z",
             "width": 1640,
             "height": 933,
             "sha256": "edad3b703c0e7a8b2e42d4872bccc3ea9741a224e5e82242d55dea167c612438"
@@ -2602,8 +2602,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:30:59.683Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:39:28.102Z",
             "width": 1640,
             "height": 887,
             "sha256": "268d3bdcebaf9bd41b42bfee8ef8ecc5c62104a333c9ff867034f2cfbde6452a"
@@ -2616,8 +2616,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:22.834Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:35.716Z",
             "width": 1206,
             "height": 1602,
             "sha256": "a9a7f0e01242e588da083e5de02fd94b44caef71a7c75e07ee0fb0a11b2877d3"
@@ -2630,8 +2630,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:26.032Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:39.442Z",
             "width": 1206,
             "height": 1533,
             "sha256": "61ae1b19f0459321de00fa3c11f50bc520b16ebcc7f3ec805ceb268782fac847"
@@ -2644,8 +2644,8 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:20.660Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:33.690Z",
             "width": 1206,
             "height": 1602,
             "sha256": "ea8e9101f2d845c28ab14664ca6564fd4185214494d0b053a63f156b3c3d77c6"
@@ -2658,8 +2658,8 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-            "captured": "2026-12-27T05:24:24.343Z",
+            "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+            "captured": "2026-12-29T04:26:37.675Z",
             "width": 1206,
             "height": 1533,
             "sha256": "a80172310fe1cce5c24a0fa343aed30db1f50af4fdff9ced9073ab03582d42e1"

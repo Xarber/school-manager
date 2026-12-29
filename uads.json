@@ -1377,7 +1377,7 @@
     {
       "id": "UADS-UI-105",
       "applicability": "required",
-      "state": "pending",
+      "state": "passed",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
@@ -1389,12 +1389,12 @@
         "https://github.com/Xarber/school-manager/actions/runs/52444236279"
       ],
       "proof": {
-        "revision": "344c2e253e31e8f8281f7cabf41847127784603a",
-        "measuredAt": "2026-12-29T03:58:46Z",
-        "platform": "Browser, Linux desktop and Android API 35 emulators",
-        "method": "Verified three hosted ZIP digests, all five device archives, PNG dimensions, source identity and individual images. Compared 140 captures and inspected the changed views.",
-        "scope": "140 current images. The 56 Apple captures still refer to 2113595. Import the reviewed iPhone and iPad sets and rerun full validation before packaging.",
-        "run": 52436560698
+        "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
+        "measuredAt": "2026-12-29T06:56:49Z",
+        "platform": "iPhone and iPad simulators, Android phone and tablet emulators, desktop Linux and two Chrome sizes",
+        "method": "Verified four hosted ZIP checksums and all 196 individual PNGs against seven source archives. Reviewed the English and Italian light and dark views and ran the screenshot inventory.",
+        "scope": "56 images from 0dafd59, 140 from 344c2e2. Both revisions match the rendered inputs at 01d31f7. Zero stale or missing images. The packaged app tour is checked separately.",
+        "run": 52444236279
       }
     },
     {
