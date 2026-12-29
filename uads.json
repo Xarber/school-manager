@@ -1665,7 +1665,7 @@
         "scope": "Initial display 2719, 2048 and 2170 ms. PSS samples 135.89 to 149.73 MiB. Frame medians of 122.70, 104.73, 103.54 and 100.47 ms exceeded 16.7 ms. Input to sync queue medians were 0.45 to 0.85 ms. Physical GPU behavior and peak memory unverified.",
         "run": 52216894466
       },
-      "reason": "After removing redundant backgrounds, interval medians still exceeded 16.7 ms on the software-rendered emulator. Profile frame completion and navigation on a GPU-backed device."
+      "reason": "Pixel 7 medians exceed 16.7 ms on the hosted software renderer and on Android 16 with host graphics using testing APK 155. Compare the new candidate on the external volume and a physical device."
     },
     {
       "id": "UADS-QA-105",
