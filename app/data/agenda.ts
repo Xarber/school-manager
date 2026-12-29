@@ -34,6 +34,23 @@ type Sources = {
     personal: Draft[];
 };
 
+// A clock tick changes a seat choice only after a start time passes.
+// Rebuild the index when schedules change, including cancellations.
+export function examStartAt(schedules: Sources["schedules"]) {
+    const starts: number[] = [];
+    for (const schedule of Object.values(schedules)) {
+        for (const slot of schedule.dates) {
+            const time = Date.parse(slot.day);
+            if (Number.isFinite(time)) starts.push(time);
+        }
+    }
+    starts.sort((a, b) => a - b);
+    return (now: number) => {
+        const next = boundary(starts, start => start <= now);
+        return starts[next - 1] ?? -Infinity;
+    };
+}
+
 export function assembleAgenda(source: Sources, now = Date.now()) {
     const subjects = new Map<string, SubjectData>();
     const parents = new Map<string, SubjectData>();
@@ -54,20 +71,20 @@ export function assembleAgenda(source: Sources, now = Date.now()) {
     for (const lesson of source.lessons) {
         const subject = parents.get(lesson._id);
         const schedule = lesson.scheduled ? source.schedules[lesson._id] : undefined;
-        const dates = schedule?.dates.slice().sort((a, b) => Date.parse(a.day) - Date.parse(b.day)) || [];
-        const slot = dates.find(day => day.students.includes(source.member));
-        const future = dates.filter(day => Date.parse(day.day) > now);
-        const available = future.find(day => day.availability === -1 || day.students.length < day.availability);
+        const dates = schedule?.dates.slice().sort((a, b) => Date.parse(a.day) - Date.parse(b.day));
+        const slot = dates?.find(day => day.students.includes(source.member));
+        const future = dates?.filter(day => Date.parse(day.day) > now);
+        const available = future?.find(day => day.availability === -1 || day.students.length < day.availability);
         // Keep a reservation visible even after it started. Without one,
         // follow the remaining choices instead of an obsolete first date.
-        const next = slot || (!source.teacher && available) || future[0] || dates.at(-1);
+        const next = slot || (!source.teacher && available) || future?.[0] || dates?.at(-1);
         items.push({
             id: lesson._id, title: lesson.title, description: lesson.description, kind: lesson.isExam ? "exam" : "lesson",
             date: next ? new Date(next.day) : schoolDate(lesson.date + "T" + lesson.time),
             subjectid: subject?._id ?? "", subject: subject?.name, completed: false,
             scheduled: lesson.scheduled, booked: !!slot,
             ...(schedule && !source.teacher && { openSeat: !!(!slot && available && schedule.allowed && !schedule.lock) }),
-            ...(schedule && source.teacher && { teachingTimes: dates.map(entry => entry.day) }),
+            ...(dates && source.teacher && { teachingTimes: dates.map(entry => entry.day) }),
         });
     }
     for (const entry of source.personal) {
@@ -96,17 +113,21 @@ export function calendarActivities(items: Activity[]) {
         .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
-// Both assembleAgenda and calendarActivities return chronological rows.
-// Find the boundaries without formatting every date in the school year.
-function firstAt(items: Activity[], instant: number) {
+// Find the first item outside a sorted prefix. A calendar day includes
+// midnight, while a booking at the current instant has already started.
+function boundary<T>(items: T[], before: (item: T) => boolean) {
     let start = 0;
     let end = items.length;
     while (start < end) {
         const middle = Math.floor((start + end) / 2);
-        if (items[middle].date.getTime() < instant) start = middle + 1;
+        if (before(items[middle])) start = middle + 1;
         else end = middle;
     }
     return start;
+}
+
+function firstAt(items: Activity[], instant: number) {
+    return boundary(items, item => item.date.getTime() < instant);
 }
 
 function midnight(day: Date, offset = 0) {

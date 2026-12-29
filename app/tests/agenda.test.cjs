@@ -3,12 +3,43 @@ const assert = require("node:assert/strict");
 const load = require("./load.cjs");
 
 const dates = load("utils/schoolDates.ts");
-const { assembleAgenda, periodsOn, filterActivities, normalizeText, activitiesOn, registerWindow,
+const { assembleAgenda, periodsOn, filterActivities, normalizeText, activitiesOn, registerWindow, examStartAt,
     calendarActivities, homeHighlights } = load("data/agenda.ts", new Map(), {
     "@/utils/schoolDates": dates,
 });
 
 const subjects = [{ _id: "math", name: "Matematica", lessons: ["exam"], homework: [{ _id: "hw" }] }];
+
+test("the exam clock follows exact, repeated and out-of-order start times in both directions", () => {
+    const early = { day: "2030-10-27T02:30:00+02:00", students: [], availability: 1 };
+    const late = { ...early, day: "2030-10-27T02:30:00+01:00" };
+    const a = Date.parse(early.day);
+    const b = Date.parse(late.day);
+    const schedules = {
+        exam: { dates: [late, early], allowed: true },
+        other: { dates: [late, { day: "unknown" }] },
+    };
+    const at = examStartAt(schedules);
+    assert.equal(examStartAt({})(a), -Infinity);
+    assert.equal(at(a - 1), -Infinity);
+    assert.equal(at(a), a);
+    assert.equal(at(b - 1), a);
+    assert.equal(at(b), b);
+    assert.equal(at(b + 1), b);
+    assert.equal(at(a + 1), a);
+    assert.equal(examStartAt({ exam: { dates: [late] } })(a), -Infinity);
+
+    const source = {
+        member: "me", subjects, schedules, completed: [], homework: [], personal: [],
+        lessons: [{ _id: "exam", scheduled: true, isExam: true }],
+    };
+    for (const now of [a - 1, a, b - 1, b, b + 1]) {
+        assert.deepEqual(assembleAgenda(source, at(now)), assembleAgenda(source, now));
+    }
+    assert.equal(assembleAgenda(source, at(a))[0].date.getTime(), b);
+    assert.equal(assembleAgenda(source, at(b))[0].openSeat, false);
+    assert.deepEqual(schedules.exam.dates, [late, early]);
+});
 
 test("a booked exam, homework and a personal reminder use the right day and subject without changing source records", () => {
     const now = new Date(2030, 0, 1, 8).getTime();

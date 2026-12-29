@@ -8,7 +8,7 @@ import { useHomeworkData } from "./HomeworkMapContext";
 import { useLessonData } from "./LessonMapContext";
 import { useLessonScheduleData } from "./LessonScheduleContext";
 import { usePersonal } from "./PersonalContext";
-import { assembleAgenda } from "./agenda";
+import { assembleAgenda, examStartAt } from "./agenda";
 import { ClassData, SubjectData } from "./datamanager";
 import { localClassId } from "./localClass";
 import { recordIds } from "./linkedRecords";
@@ -46,11 +46,13 @@ export function useAgenda(view: AgendaView = "all", now?: number) {
     const lessonRows = withLessons ? lessons.lessons : undefined;
     const entries = withPersonal ? personal.entries : undefined;
     const completed = user.data.completedhomework;
+    const lastStart = useMemo(() => examStartAt(schedules.lessonScheduleMap), [schedules.lessonScheduleMap]);
+    const asOf = now === undefined ? undefined : lastStart(now);
     const items = useMemo(() => assembleAgenda({
         classid, member, teacher, subjects: subjects.subjects,
         homework: tasks ?? [], lessons: lessonRows ?? [], completed: completed ?? [],
         schedules: schedules.lessonScheduleMap, personal: entries ?? [],
-    }, now), [classid, member, teacher, subjects.subjects, tasks, lessonRows, completed, schedules.lessonScheduleMap, entries, now]);
+    }, asOf), [classid, member, teacher, subjects.subjects, tasks, lessonRows, completed, schedules.lessonScheduleMap, entries, asOf]);
     const reload = async () => {
         setRefreshing(true);
         try {

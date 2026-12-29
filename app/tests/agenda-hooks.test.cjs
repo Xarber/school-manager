@@ -76,6 +76,28 @@ test("offline agenda and search receive new tasks, completion and personal recor
     assert.equal(f.requests.length, 0);
 });
 
+test("the clock reuses a guest agenda until work changes, without freezing the overdue count", async t => {
+    const f = school(guest);
+    f.network.serverPath = null;
+    const due = "2030-09-10T09:00:00.000Z";
+    let now = Date.parse(due) - 15_000;
+    const app = await install(t, f, ({ useAgenda }) => useAgenda("all", now));
+    const { homeHighlights } = f.read("data/agenda.ts");
+    const classid = f.local.localClassId;
+    const subjectid = await app.act(() => f.local.createLocalClassItem("subject", { classid, name: "Music" }, f.keys));
+    const id = await app.act(() => f.local.createLocalClassItem("homework",
+        { classid, subjectid, title: "Composition", dueDate: due }, f.keys));
+    const first = app.current.items;
+    assert.equal(homeHighlights(first, now).lateCount, 0);
+    now += 30_000;
+    await app.render();
+    assert.equal(app.current.items, first);
+    assert.equal(homeHighlights(app.current.items, now).lateCount, 1);
+    await app.act(() => f.local.setLocalHomeworkDone(f.keys, id, subjectid, true));
+    assert.notEqual(app.current.items, first);
+    assert.equal(homeHighlights(app.current.items, now).lateCount, 0);
+});
+
 test("a confirmed exam time flows into the agenda, restricted data and personal records stay with the student", async t => {
     const f = school();
     const classid = "class-a";
