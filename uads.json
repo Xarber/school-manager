@@ -1544,15 +1544,16 @@
       "evidence": [
         "docs/OPERATIONS.md",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52056993156"
+        "https://github.com/Xarber/school-manager/actions/runs/52056993156",
+        "https://github.com/Xarber/school-manager/actions/runs/52436543443"
       ],
       "proof": {
-        "revision": "f0b6d4cb7aa4722654e58e5a5fe00a3eb085834a",
-        "measuredAt": "2026-12-27T04:55:14Z",
-        "platform": "Chrome desktop and phone layouts at 1280 × 790 and 390 × 844",
-        "method": "Isolated installation and offline review of the staged export and development alias",
-        "scope": "No API or authentication paths in the shell. 19 worker requests cached 187 public resources. Offline navigation, the gallery and recovery after an offline refresh succeeded.",
-        "run": 52056993156
+        "revision": "344c2e253e31e8f8281f7cabf41847127784603a",
+        "measuredAt": "2026-12-29T03:12:01Z",
+        "platform": "Chrome 159 on macOS, desktop and narrow phone layouts",
+        "method": "Verify the archive, staging and development alias. Exercise guest recovery and two-tab upgrades with a reverse rehearsal.",
+        "scope": "19 worker downloads cached 189 files. Verified offline delete and restore, both planner shortcuts, keyboard tour and an unsaved lesson during the site update.",
+        "run": 52436543443
       }
     },
     {
@@ -1567,15 +1568,17 @@
         "https://github.com/Xarber/school-manager/actions/runs/52047076172",
         "https://github.com/Xarber/school-manager/actions/runs/52047047279",
         "https://github.com/Xarber/school-manager/actions/runs/52047065167",
-        "https://github.com/Xarber/school-manager/actions/runs/52209684604"
+        "https://github.com/Xarber/school-manager/actions/runs/52209684604",
+        "https://github.com/Xarber/school-manager/actions/runs/52432892580",
+        "https://github.com/Xarber/school-manager/actions/runs/52432892601"
       ],
       "proof": {
-        "revision": "0ee358174185a157db8a6e798faeb7997a0df518",
-        "measuredAt": "2026-12-28T02:50:21Z",
-        "platform": "iPhone 17 and iPad A16 simulators, Safari",
-        "method": "Install from Safari, open as a guest, stop the test server, reopen from the launcher and check the saved entry",
-        "scope": "Each simulator ran and passed both named tests. Android and Linux results belong to their own runs. Physical installations remain unverified.",
-        "run": 52209684604
+        "revision": "32b6dbe4c5f7d94333baef8d8b786474c2e976e3",
+        "measuredAt": "2026-12-29T03:15:31Z",
+        "platform": "Safari on iPhone 17 and iPad A16 simulators, Chrome on the Android emulator",
+        "method": "Install using the browser, open from the launcher and repeat after shutting down the local test server.",
+        "scope": "Both Apple devices reopened the agenda offline after backgrounding and again after force quit. Android run 52432892580 opened the installed guest interface both online and offline. Physical installation remains unverified.",
+        "run": 52432892601
       }
     },
     {
