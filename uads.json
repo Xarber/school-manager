@@ -563,15 +563,16 @@
         "docs/TESTING.md",
         "scripts/coverage.cjs",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/52037825342"
+        "https://github.com/Xarber/school-manager/actions/runs/52037825342",
+        "https://github.com/Xarber/school-manager/actions/runs/52432537151"
       ],
       "proof": {
-        "revision": "f15630fca765be15fedbabb388d0d4b4a29eca8e",
-        "measuredAt": "2026-12-27T01:29:55Z",
+        "revision": "32b6dbe4c5f7d94333baef8d8b786474c2e976e3",
+        "measuredAt": "2026-12-29T02:25:00Z",
         "platform": "Hosted Linux runners on Node 24, Python and Chromium",
         "method": "Installed locked packages and ran the quality workflow on testing with isolated accounts.",
-        "scope": "Lint, type, configuration, isolated browser session, 272 app tests and 93 API tests passed. Audit gates passed at the configured high threshold.",
-        "run": 52037825342
+        "scope": "Clean install, lint, type and configuration checks, isolated browser session, 328 app and 121 API tests passed. Both npm audits reported zero vulnerabilities in this run.",
+        "run": 52432537151
       }
     },
     {
@@ -695,15 +696,16 @@
         "app/scripts/ci/browser-app.test.js",
         "app/scripts/ci/install-pwa.test.js",
         "https://github.com/Xarber/school-manager/actions/runs/52038069073",
-        "https://github.com/Xarber/school-manager/actions/runs/52423337892"
+        "https://github.com/Xarber/school-manager/actions/runs/52423337892",
+        "https://github.com/Xarber/school-manager/actions/runs/52431345632"
       ],
       "proof": {
-        "revision": "3038c06cab17353c8c2ce82c8552dd30cbf63e23",
-        "measuredAt": "2026-12-29T01:30:14Z",
+        "revision": "6ec30db25ca235954fccf4ed71dfaf50ae3f4342",
+        "measuredAt": "2026-12-29T02:35:37Z",
         "platform": "Chrome 159 on macOS, desktop and mobile layouts against the staged and development URLs, with separate CI browser checks on Linux",
         "method": "Compared deployed assets with the checked export. Verified sign-in controls, worker installation, cached files, offline navigation and reopening. Checked private exclusions and update recovery with the isolated export.",
-        "scope": "19 unique worker downloads, 188 files in the cache, seven English light previews in each web layout. Offline subject removal, recovery, reload and return to Registry passed. Linux export passed 72 browser checks.",
-        "run": 52423337892
+        "scope": "19 worker downloads, 189 cached files, seven English light previews per web layout. Offline subject recovery and both planner shortcuts passed. Updating one tab kept another tab's lesson draft. Linux export passed 74 browser checks and the installed web app check.",
+        "run": 52431345632
       }
     },
     {
@@ -849,15 +851,16 @@
       "evidence": [
         "config/performance-budgets.json",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/52069170193"
+        "https://github.com/Xarber/school-manager/actions/runs/52069170193",
+        "https://github.com/Xarber/school-manager/actions/runs/52432537151"
       ],
       "proof": {
-        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
-        "measuredAt": "2026-12-27T07:50:38Z",
+        "revision": "32b6dbe4c5f7d94333baef8d8b786474c2e976e3",
+        "measuredAt": "2026-12-29T02:25:00Z",
         "platform": "Hosted Linux, Node 24, Python 3.12",
         "method": "Source checks and changed business logic budgets",
-        "scope": "Coverage, lint, configuration, audits and isolated tests passed. The separate device frame budget remains failed under UADS-QA-104.",
-        "run": 52069170193
+        "scope": "Against b92291c, changed testable logic reached 91.71% lines and 86.43% branches in the app, 89.90% and 81.30% in the API. Verified both coverage archive digests. Native frame times remain over budget under UADS-QA-104.",
+        "run": 52432537151
       }
     },
     {
@@ -1632,15 +1635,16 @@
         "config/performance-budgets.json",
         "https://github.com/Xarber/school-manager/actions/runs/52056993156",
         "https://github.com/Xarber/school-manager/actions/runs/52202215837",
-        "https://github.com/Xarber/school-manager/actions/runs/52207352436"
+        "https://github.com/Xarber/school-manager/actions/runs/52207352436",
+        "https://github.com/Xarber/school-manager/actions/runs/52431345632"
       ],
       "proof": {
-        "revision": "667e502c41020eabef3ef63adfab7f09e7cf9021",
-        "measuredAt": "2026-12-28T02:12:28Z",
+        "revision": "6ec30db25ca235954fccf4ed71dfaf50ae3f4342",
+        "measuredAt": "2026-12-29T02:23:42Z",
         "platform": "Hosted Linux Chrome, mobile onboarding",
         "method": "Measure the browser startup on the exported website",
-        "scope": "LCP 628 ms, INP 40 ms, CLS 0.00238, gzip startup JavaScript 1,213,392 bytes. The browser measured 19 worker requests for 187 files. Isolated samples.",
-        "run": 52207352436
+        "scope": "LCP 780 ms, INP 80 ms, CLS 0.00238, gzip startup JavaScript 1,224,181 bytes. The browser measured 19 worker requests for 189 files. Isolated samples.",
+        "run": 52431345632
       }
     },
     {
