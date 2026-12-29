@@ -12,9 +12,9 @@ import { parseScore } from "@/data/register";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("planner." + key);
-type Props = { initial: Draft; existing: boolean; close: () => void };
+type Props = { initial: Draft; existing: boolean; close: () => void; onSave?: () => void };
 
-export default function PersonalEditor({ initial, existing, close }: Props) {
+export default function PersonalEditor({ initial, existing, close, onSave }: Props) {
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
     const { data: group } = useClassData();
@@ -46,7 +46,8 @@ export default function PersonalEditor({ initial, existing, close }: Props) {
                 minutes: session && minutes.trim() ? Number(minutes) : undefined,
                 progress: session && progress.trim() ? parseScore(progress) ?? undefined : undefined,
             });
-            close();
+            if (!removed && onSave) onSave();
+            else close();
         } catch { setFailed(true); }
         finally { setBusy(false); }
     };

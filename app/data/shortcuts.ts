@@ -2,9 +2,9 @@
 // The app owns the destinations, icons and translations. Feature modules
 // may request a named action, never a URL, a record ID or an executable.
 const actions = {
-    homework: { path: "/registry/planner?add=homework", icon: "compose", key: "agenda.ownHomework" },
+    homework: { path: "/registry/planner?add=homework&from=shortcut", icon: "compose", key: "agenda.ownHomework" },
     calendar: { path: "/calendar", icon: "date", key: "root.tabs.calendar.label" },
-    study: { path: "/registry/planner?add=session", icon: "time", key: "study.new" },
+    study: { path: "/registry/planner?add=session&from=shortcut", icon: "time", key: "study.new" },
     search: { path: "/ai", icon: "search", key: "root.tabs.ai.label" },
 } as const;
 

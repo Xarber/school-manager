@@ -270,14 +270,14 @@ test("a private edit survives disconnect, conflict review and remote device sign
     await one.context().setOffline(false);
     await resumed;
     await text(one, planner.pending).waitFor({ state: "hidden" });
-    await button(one, "Open").click();
+    await button(one, /^Linear perspective .*Homework/).click();
     await field(one, "Title").waitFor();
 
     const two = await signIn(env, alice);
     await tab(two, "Registry");
     await button(two, /^My planner /).click();
     await text(two, "Linear perspective").waitFor();
-    await button(two, "Open").click();
+    await button(two, /^Linear perspective .*Homework/).click();
     await field(two, "Title").fill("Desk copy");
     const saved = update(two, 200);
     await button(two, "Save").click();

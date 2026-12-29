@@ -452,6 +452,38 @@ test("a guest can delete a subject from Registry and restore it after an offline
     assert.deepEqual(events, []);
 });
 
+test("offline launcher shortcuts show the saved work and preserve the ordinary editor return path", async t => {
+    const { browser, site, events } = await lab(t, directory);
+    const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });
+    const { shortcuts } = require("../../public/manifest-en.json");
+    await page.goto(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    await readyWorker(page);
+    await page.context().setOffline(true);
+
+    for (const [kind, title, route] of [
+        ["homework", "Trace the diagram", "/registry/planner"],
+        ["session", "Practice the proof", "/ai/history"],
+    ]) {
+        const shortcut = shortcuts.find(item => new URL(item.url, site).searchParams.get("add") === kind);
+        await page.goto(site + shortcut.url);
+        await field(page, en.planner.name).fill(title);
+        if (kind === "homework") await button(page, en.planner.done).click();
+        await button(page, en.commonActions.save).click();
+        await page.waitForURL(url => url.pathname === route && !!url.searchParams.get("saved"));
+        const saved = button(page, new RegExp("^" + title + " "));
+        await saved.waitFor();
+        await layout(page, "Launcher " + kind);
+        await accessibility(page, "Launcher " + kind);
+        await page.reload();
+        await saved.click();
+        assert.equal(await field(page, en.planner.name).inputValue(), title);
+        await button(page, en.commonActions.cancel).click();
+        await saved.waitFor();
+    }
+    assert.deepEqual(events, []);
+});
+
 test("a guest can create and reopen work with the network disconnected", async t => {
     const { browser, site, events } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });

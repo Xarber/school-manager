@@ -36,6 +36,15 @@ export function newEntry(kind: PlannerKind | StudyKind, classid: string, subject
     } as PersonalEntry;
 }
 
+// A launcher shortcut has no list to return to. Bring the saved entry
+// into the first page without changing storage order or widening a filter.
+export function savedFirst(entries: Draft[], id?: string) {
+    if (!id) return entries;
+    const index = entries.findIndex(entry => entry.id === id);
+    if (index <= 0) return entries;
+    return [entries[index], ...entries.slice(0, index), ...entries.slice(index + 1)];
+}
+
 export function validEntry(value: unknown): value is PersonalEntry {
     if (!value || typeof value !== "object") return false;
     const item = value as PersonalEntry;

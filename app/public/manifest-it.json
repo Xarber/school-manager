@@ -50,7 +50,7 @@
   "shortcuts": [
     {
       "name": "Aggiungi compito",
-      "url": "/registry/planner?add=homework",
+      "url": "/registry/planner?add=homework&from=shortcut",
       "icons": [
         {
           "src": "/icons/school-192.png",
@@ -74,7 +74,7 @@
     },
     {
       "name": "Programma una sessione",
-      "url": "/registry/planner?add=session",
+      "url": "/registry/planner?add=session&from=shortcut",
       "icons": [
         {
           "src": "/icons/school-192.png",

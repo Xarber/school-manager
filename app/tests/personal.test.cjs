@@ -17,6 +17,18 @@ function setup(storage = new Map()) {
     return { data, queue, storage, create, read, write, merge };
 }
 
+test("shortcuts surface a saved item from a later page without mutating storage order or exposing another list", () => {
+    const { data, create } = setup();
+    const entries = Array.from({ length: 60 }, () => create());
+    const original = entries.slice();
+    const last = entries.at(-1);
+    assert.deepEqual(Array.from(data.savedFirst(entries, last.id)), [last, ...original.slice(0, -1)]);
+    assert.deepEqual(entries, original);
+    assert.equal(data.savedFirst(entries), entries);
+    assert.equal(data.savedFirst(entries, entries[0].id), entries);
+    assert.equal(data.savedFirst(entries, create("session").id), entries);
+});
+
 test("guest homework persists through restart without entering a signed-in class or its queue", async () => {
     const { create, write, read, storage, queue } = setup();
     const item = create("exam", "oflclsid");

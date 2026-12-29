@@ -1,13 +1,12 @@
-import { useState } from "react";
-import { router } from "expo-router";
-import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
-import { Disclosure, OptionLine } from "@/components/OptionList";
+import { router, useLocalSearchParams } from "expo-router";
+import { Action, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
+import { Disclosure, OptionLine, useOptionPage } from "@/components/OptionList";
 import { openPlan } from "@/components/PersonalEditor";
 import { useOwnRegister, useRoster } from "@/data/useRegister";
 import { usePersonal } from "@/data/PersonalContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import { reviewTopics, studyProgress } from "@/data/study";
-import { normalizeText } from "@/data/agenda";
+import { savedFirst } from "@/data/personal";
 import i18n from "@/constants/i18n";
 
 const t = (key: string) => i18n.t("study." + key);
@@ -39,12 +38,11 @@ function Review() {
 function Journal() {
     const { entries, loading, stale, unavailable, refresh } = usePersonal();
     const { student } = useRoster();
-    const [query, setQuery] = useState("");
-    const [limit, setLimit] = useState(20);
-    const saved = entries.filter(item => item.category === "study" && !item.removed);
-    const progress = studyProgress(saved);
-    const results = saved.filter(item => normalizeText(item.title + " " + item.description).includes(normalizeText(query)))
+    const { saved } = useLocalSearchParams<{ saved?: string }>();
+    const journal = entries.filter(item => item.category === "study" && !item.removed)
         .sort((a, b) => b.date.localeCompare(a.date));
+    const progress = studyProgress(journal);
+    const page = useOptionPage(savedFirst(journal, saved), item => item.title + " " + item.description, 5);
     return (
         <>
             <Section title={t("sessions")} icon="timer-outline">
@@ -61,10 +59,10 @@ function Journal() {
             {student && <Review />}
             {!loading && !unavailable && (
                 <Section title={t("library")} icon="bookmarks-outline">
-                    {saved.length > 5 && <Field label={i18n.t("commonActions.search")} value={query} onChangeText={setQuery} />}
-                    {!saved.length && <Note>{t("none")}</Note>}
-                    {!!saved.length && !results.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
-                    {results.slice(0, limit).map(item => (
+                    {page.field}
+                    {!journal.length && <Note>{t("none")}</Note>}
+                    {!!journal.length && !page.rows.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
+                    {page.rows.map(item => (
                         <OptionLine key={item.id} title={item.title}
                             detail={[t("kind." + item.kind), new Date(item.date).toLocaleDateString(),
                                 item.progress !== undefined && item.progress + "%",
@@ -73,7 +71,7 @@ function Journal() {
                             icon={item.completed ? "checkmark-circle-outline" : item.kind === "session" ? "time-outline" : "reader-outline"}
                             onPress={() => openPlan({ id: item.id })} />
                     ))}
-                    {results.length > limit && <Action label={i18n.t("library.more")} onPress={() => setLimit(limit + 20)} />}
+                    {page.more}
                 </Section>
             )}
         </>

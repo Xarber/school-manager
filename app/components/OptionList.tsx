@@ -72,7 +72,7 @@ export function Disclosure({ children, initial = false, keepDraft = false, ...pr
 
 // Search the whole class, but mount just a short page in each disclosure.
 // The editor owns any checked values, including choices outside the page.
-export function useOptionPage<T>(items: T[], label: (item: T) => string) {
+export function useOptionPage<T>(items: T[], label: (item: T) => string, searchAfter = 7) {
     const [query, setQuery] = useState("");
     const [limit, setLimit] = useState(pageSize);
     const term = normalizeText(query);
@@ -84,7 +84,7 @@ export function useOptionPage<T>(items: T[], label: (item: T) => string) {
     return {
         rows: matches.slice(0, limit),
         filtering: !!term,
-        field: (items.length > 7 || !!query) && <Field label={i18n.t("commonActions.search")}
+        field: (items.length > searchAfter || !!query) && <Field label={i18n.t("commonActions.search")}
             value={query} onChangeText={search} autoCorrect={false} />,
         more: matches.length > limit && <Action plain icon="chevron-down" label={i18n.t("commonActions.moreOptions", {
             remaining: matches.length - limit,

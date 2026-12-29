@@ -175,10 +175,16 @@ Paths in the table are relative to `app/` unless they start with `server/` or `.
 | 24 | Registry → Attendance | `app/(tabs)/registry/attendance.tsx` and `server/db/routes/classes/register.js` separate teacher entry from individual and approved family views. | SM-13 |
 | 25 | Administration | `components/Administration.tsx` and `server/db/routes/management.js` search limited directory data, review requests and feedback, disable accounts and archive or restore classes and schools. Administrative removal preserves data and blocks access. It does not erase the school. | SM-13, SM-23 |
 | 26 | Profile → Messages, class conversations and schools | `app/(tabs)/profile/chat.tsx`, `server/db/routes/chat.js` and `server/db/routes/schools.js` use current memberships for the [school timeline](EXPERIENCE.md#school-feed) and class chats, plus an explicit X-Center ID friend import for direct messages. | SM-04 |
-| 27 | Press and hold the app icon | `components/DeviceShortcuts.native.tsx` and `data/shortcuts.ts` handle planner, calendar, study and search shortcuts where supported. The PWA uses manifest shortcuts. | SM-12 |
+| 27 | Press and hold the app icon | `components/DeviceShortcuts.native.tsx` and `data/shortcuts.ts` handle planner, calendar, study and search shortcuts where supported. The PWA uses manifest shortcuts. Saving a new item from a shortcut shows it first in **My planner** or **Your study journal**. | SM-12, SM-51 |
 
 ## Additional task notes
 
 The original notes also called for scoped notice replies, picker repairs, a faster timetable editor, deferred reads, class profiles, saved themes, automatic dates with a manual override, a booking calendar and commands through Search. See **SM-19**, **SM-21** and **SM-29**. Profiles are limited to classmates. Commands open a review step before writing. Handoff is prepared for approved Apple team and domain configuration and remains inactive without both. Voice assistant and Bluetooth mesh entries were exploratory ideas in the original README.
 
 [First visit and recovery](EXPERIENCE.md) also covers the PWA, onboarding, release history, sidebar, display preferences and restoring deleted work. See the [API guide](API.md) for role checks and [operations](OPERATIONS.md) for the deployed API and callback. Keep named classes, accounts and access codes out of verification reports.
+
+### Personal lists and home-screen shortcuts
+
+In **Registry → My planner**, tap an entry to open it. **Filters** contains completed work, other classes and refresh. Active filters remain visible when collapsed. The first page contains up to 12 items. Search includes notes and subject names on later pages. The journal also searches later titles and notes and keeps study totals independent of the search.
+
+The native and web launcher actions include `from=shortcut`. Only a successful creation takes that route back to its collection. Cancel, edits, deletion and ordinary in-app creation keep the existing return path. The destination is fixed by the draft category. Its `saved` parameter is a local entry identifier. It only reorders the current account’s visible entries, never fetches a record or grants access. A shortcut saved as complete opens the planner with completed work included.
