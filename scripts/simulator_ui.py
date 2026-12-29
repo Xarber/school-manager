@@ -25,13 +25,26 @@ def test_passed(output, case="testReopenLocalLesson"):
 
 def exercise(uid, suite, case):
     workspace = Path(os.environ["RUNNER_TEMP"])
-    result = subprocess.run([
+    command = [
         "xcodebuild", "test", "-project", workspace / (SCHEME + ".xcodeproj"),
         "-scheme", SCHEME, "-configuration", "Release", "-sdk", "iphonesimulator",
-        "-destination", "platform=iOS Simulator,id=" + uid, "-parallel-testing-enabled", "NO",
+        "-destination", "platform=iOS Simulator,id=" + uid, "-destination-timeout", "90",
+        "-parallel-testing-enabled", "NO",
         "-derivedDataPath", workspace / "PreviewDerivedData", "-only-testing:" + SCHEME + "/" + suite + "/" + case,
         host_architecture(), "ONLY_ACTIVE_ARCH=YES", "CODE_SIGN_IDENTITY=-",
-    ], cwd=Path(__file__).resolve().parents[1] / "app", text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1100)
+    ]
+    for attempt in range(2):
+        result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1] / "app",
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1100)
+        # Simulator discovery can fail between installation and offline
+        # relaunch. Keep the same data and server state. Never retry a test
+        # whose runner actually started, even if it later lost the device.
+        missing = "xcodebuild: error: Unable to find a device matching the provided destination specifier" in result.stdout
+        started = re.search(r"Test (?:Suite|Case)|Testing started|\*\* TEST", result.stdout, re.IGNORECASE)
+        if not result.returncode or attempt or not missing or started:
+            break
+        print("Destination unavailable before testing. Checking the same simulator once.", flush=True)
+        subprocess.run(["xcrun", "simctl", "bootstatus", uid, "-b"], check=True, timeout=180)
     lines = [line for line in result.stdout.splitlines()
              if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test", "safari preview ", "icon preview "))]
     for line in lines[-22:]:

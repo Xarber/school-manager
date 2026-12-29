@@ -437,6 +437,10 @@ test("Safari launches the precise manifest icon instead of the adjacent UI test 
     assert.ok(source.includes('format: "label IN %@ OR identifier IN %@", titles, titles'));
     assert.ok(source.includes('["More", "More Options", "Page Menu"]'));
     assert.ok(source.includes('["Share", "Share…", "Share..."]'));
+    assert.ok(source.includes('try confirmInstallation(in: browser)'));
+    assert.ok(source.includes('allElementsBoundByIndex.filter { $0.exists && $0.isEnabled && $0.isHittable }'));
+    assert.ok(source.includes('actions.count == 1 ? actions.first : nil'));
+    assert.ok(!source.includes('browser.buttons["Add"].firstMatch'));
     assert.ok(source.includes("browser.descendants(matching: .any).matching"));
     assert.ok(source.includes("icons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.midY < dock }"));
     assert.match(source, /XCTAssertEqual\(installed\.count, 1/);

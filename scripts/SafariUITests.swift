@@ -63,25 +63,19 @@ final class SafariUITests: XCTestCase {
         try expect(addToHome, "Add to Home Screen", app: browser)
         addToHome.tap()
 
-        let add = browser.buttons["Add"].firstMatch
-        try expect(add, "confirm installation", app: browser)
         let standalone = browser.switches["Open as Web App"].firstMatch
-        if standalone.exists && standalone.value as? String == "0" {
+        if standalone.waitForExistence(timeout: 5) && standalone.value as? String == "0" {
             standalone.tap()
         }
-        if #available(iOS 18.0, *) {
-            XCTAssertTrue(add.wait(for: \.isEnabled, toEqual: true, timeout: 15))
-            XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 15))
-        }
         try trace(browser, "confirm")
-        add.tap()
+        try confirmInstallation(in: browser)
         // Safari can keep its last accessibility tree when SpringBoard
         // takes focus. Verify the resulting icon and launch, not a stale
         // off-screen button that may still exist in the suspended app.
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if !home.wait(for: .runningForeground, timeout: 10) && browser.state == .runningForeground {
             try trace(browser, "after confirmation")
-            if add.exists && add.isHittable {
+            if standalone.exists, let add = activeConfirmation(in: browser) {
                 add.tap()
                 _ = home.wait(for: .runningForeground, timeout: 8)
             }
@@ -204,6 +198,31 @@ final class SafariUITests: XCTestCase {
         }
         try trace(browser, "missing share")
         XCTFail("Missing Safari share action")
+        throw CocoaError(.fileReadUnknown)
+    }
+
+    // Safari can keep the disabled button behind the iPad sheet in its
+    // accessibility tree. Resolve the visible control in the current window
+    // on every attempt. Never guess which of two enabled actions to invoke.
+    @MainActor
+    private func activeConfirmation(in browser: XCUIApplication) -> XCUIElement? {
+        let actions = browser.buttons.matching(NSPredicate(format: "label == %@", "Add"))
+            .allElementsBoundByIndex.filter { $0.exists && $0.isEnabled && $0.isHittable }
+        return actions.count == 1 ? actions.first : nil
+    }
+
+    @MainActor
+    private func confirmInstallation(in browser: XCUIApplication) throws {
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            if let action = activeConfirmation(in: browser) {
+                action.tap()
+                return
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        } while Date() < deadline
+        try trace(browser, "missing confirmation")
+        XCTFail("Expected one enabled, hittable Add button")
         throw CocoaError(.fileReadUnknown)
     }
 

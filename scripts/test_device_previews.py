@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
-from simulator_ui import host_architecture, test_passed as guest_passed
+from simulator_ui import exercise as simulator_test, host_architecture, test_passed as guest_passed
 from standalone_launch import android_home, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
@@ -687,6 +687,28 @@ class GuestTests(unittest.TestCase):
                 safari("iphone")
         self.assertEqual(steps, ["start", "bootstatus", "manifest", "testInstallFromSafari",
                                  "offline", "testReopenWithoutServer", "shutdown"])
+
+    def test_simulator_discovery_can_recover_once_without_reinstalling_the_site(self):
+        error = "xcodebuild: error: Unable to find a device matching the provided destination specifier:"
+        success = "Test Case '-[SchoolPreviewTests.SafariUITests testReopenWithoutServer]' passed.\n** TEST SUCCEEDED **"
+        results = [Mock(returncode=70, stdout=error), Mock(returncode=0), Mock(returncode=0, stdout=success)]
+        with patch.dict("os.environ", {"RUNNER_TEMP": "/runner"}), patch("simulator_ui.subprocess.run", side_effect=results) as run:
+            simulator_test("same-device", "SafariUITests", "testReopenWithoutServer")
+        first, boot, second = [call.args[0] for call in run.call_args_list]
+        self.assertIn("platform=iOS Simulator,id=same-device", first)
+        self.assertIn("-only-testing:SchoolPreviewTests/SafariUITests/testReopenWithoutServer", first)
+        self.assertEqual(boot, ["xcrun", "simctl", "bootstatus", "same-device", "-b"])
+        self.assertEqual(first, second)
+
+    def test_simulator_discovery_never_repeats_a_started_test_or_hides_a_failure(self):
+        error = "xcodebuild: error: Unable to find a device matching the provided destination specifier:"
+        for output, attempts in [(error, 3), ("Test Case 'testInstallFromSafari' started.\n" + error, 1),
+                                 ("Testing started\n" + error, 1), ("** TEST FAILED **", 1), ("Compilation failed", 1)]:
+            with self.subTest(output=output), patch.dict("os.environ", {"RUNNER_TEMP": "/runner"}):
+                with patch("simulator_ui.subprocess.run", return_value=Mock(returncode=70, stdout=output)) as run:
+                    with self.assertRaisesRegex(RuntimeError, "did not confirm"):
+                        simulator_test("same-device", "SafariUITests", "testInstallFromSafari")
+                    self.assertEqual(run.call_count, attempts)
 
     def test_a_listening_port_is_not_proof_of_a_ready_installable_export(self):
         with patch("installation_preview.HTTPConnection") as client:
