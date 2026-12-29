@@ -768,11 +768,12 @@
     {
       "id": "UADS-UI-037",
       "applicability": "required",
-      "state": "passed",
+      "state": "pending",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
-        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761",
+        "https://github.com/Xarber/school-manager/actions/runs/52436543443"
       ],
       "proof": {
         "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
@@ -781,7 +782,8 @@
         "method": "Checked the 196 current captures for seven targets, browser interaction and the retained APK and simulator onboarding runs.",
         "scope": "Both embedded tours displayed the three expected images, exercised Back and finished at Home. Reopening kept the dismissal. Physical-device checks remain separate.",
         "run": 52069469761
-      }
+      },
+      "reason": "Guest onboarding passed in earlier packages and on the current testing website. Check the refreshed images inside the new standalone packages."
     },
     {
       "id": "UADS-OPS-038",
@@ -1375,20 +1377,24 @@
     {
       "id": "UADS-UI-105",
       "applicability": "required",
-      "state": "passed",
+      "state": "pending",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
         "app/scripts/ci/screenshots.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52059891410"
+        "https://github.com/Xarber/school-manager/actions/runs/52059891410",
+        "https://github.com/Xarber/school-manager/actions/runs/52436543443",
+        "https://github.com/Xarber/school-manager/actions/runs/52436551864",
+        "https://github.com/Xarber/school-manager/actions/runs/52436560698",
+        "https://github.com/Xarber/school-manager/actions/runs/52444236279"
       ],
       "proof": {
-        "revision": "2113595060de42c414cce9a3b74a708c4176ae67",
-        "measuredAt": "2026-12-27T05:39:18Z",
-        "platform": "iOS 26.5 simulators, API 35 emulators, browser and Linux desktop",
-        "method": "Verify source, SHA-256, pixels and archive inventory. Review every visual sheet.",
-        "scope": "Seven targets, seven screens, two themes and two languages. 196 unique images verified. The five f0b6d4c layouts have unchanged render dependencies at 2113595.",
-        "run": 52059891410
+        "revision": "344c2e253e31e8f8281f7cabf41847127784603a",
+        "measuredAt": "2026-12-29T03:58:46Z",
+        "platform": "Browser, Linux desktop and Android API 35 emulators",
+        "method": "Verified three hosted ZIP digests, all five device archives, PNG dimensions, source identity and individual images. Compared 140 captures and inspected the changed views.",
+        "scope": "140 current images. The 56 Apple captures still refer to 2113595. Import the reviewed iPhone and iPad sets and rerun full validation before packaging.",
+        "run": 52436560698
       }
     },
     {

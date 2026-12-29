@@ -1410,3 +1410,17 @@ All seven packaging tests passed, including repeated invocation, rejection of an
 The test now observes both [Apple background states](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/state-swift.enum) for up to 30 seconds. It reports termination separately and never tries to recover an exited app with `activate()`. Foreground, hit testing, cold relaunch, stored data and test receipt checks still apply. The test target alone changes.
 
 The local Swift compiler parsed the simulator branch. An isolated Swift harness with synthetic state and clock inputs exercised the helper on the Mac. Nine cases passed, covering both initial background states, foreground to running, unknown to suspended, delayed suspension, two exits and two timeouts. The 51 controller and five source checks passed. A simulator rerun is still required. Neither this state check nor the Home Screen image verifies the privacy cover in the app switcher.
+
+### Five refreshed galleries, 29 December 2026
+
+The five sets from `344c2e2` still matched their rendered dependencies at `480b71d`. Each set contains seven actual feature views in English and Italian, in light and dark mode. Source, size, PNG dimensions, archive and image digests were checked before the import. These are isolated sample profiles.
+
+| Target | Artifact | Archive SHA-256 |
+| --- | --- | --- |
+| [Desktop and mobile web](https://github.com/Xarber/school-manager/actions/runs/52436543443) | 18110365671 | `5038199347b2667cd424ddccb7f967fe488f21b5eb4e44f609bc57800b698957` |
+| [Linux desktop](https://github.com/Xarber/school-manager/actions/runs/52436551864) | 18110395095 | `069847b7cdaa75dad4c9fd11dabe61e7209f8dceab03dde511b3e981327142b3` |
+| [Android phone and tablet](https://github.com/Xarber/school-manager/actions/runs/52436560698) | 18111005801 | `feac5de5ecf8167afc55cd658bbd6678aeb18c7471245ef6d0a72fcafe22bcdd` |
+
+Of 140 current images, 112 matched the previous files exactly. Twenty booking images reflect the new date and seat controls, and eight Android calendar images include the updated month arrows. The generated registry stayed the same. An independent digest check covered all 196 files after import and matched the two existing Apple sets byte for byte to the previous manifest. The screenshot tool reported 56 stale images, 28 per Apple simulator, zero missing and only `ios` in the required targets. The [older seven-set review](https://github.com/Xarber/school-manager/actions/runs/52059891410) remains historical.
+
+Keep UADS-UI-105 pending until the Apple captures match and the full set passes. UADS-UI-037 also requires a check of the refreshed tour inside the new standalone packages. The live development URL already serves the matching web images. No distribution or live service changed during this import.
