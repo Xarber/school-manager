@@ -910,6 +910,22 @@ test("a day shows free seats, anonymises classmates and allows a different time 
     await accessibility(staff, "Class seat calendar");
     const result = await teacher.request("classes/scheduled/get", { lessonid });
     assert.deepEqual(result.data.dates.map(slot => slot.students), [[bob.member, alice.member], []]);
+
+    // Choosing a student previews the move. Cancel must leave both slots intact.
+    await button(staff, /Seats taken · 0 \/ 2/).click();
+    await button(staff, examSchedule.assign).click();
+    const aliceOption = staff.getByRole("radio", { name: /Sample first/ });
+    await aliceOption.click();
+    await staff.getByText(/^Move the booking from /).waitFor();
+    await button(staff, commonActions.cancel).click();
+    await aliceOption.waitFor();
+    const unchanged = await teacher.request("classes/scheduled/get", { lessonid });
+    assert.equal(unchanged.data._revision, result.data._revision);
+    await aliceOption.click();
+    await button(staff, commonActions.save).click();
+    await staff.getByRole("img", { name: /Seat 1, Sample first/ }).waitFor();
+    const moved = await teacher.request("classes/scheduled/get", { lessonid });
+    assert.deepEqual(moved.data.dates.map(slot => slot.students), [[bob.member], [alice.member]]);
 });
 
 test("regular lessons and homework propose the next subject period and allow a manual override", async t => {

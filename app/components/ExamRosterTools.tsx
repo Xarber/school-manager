@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import i18n from "@/constants/i18n";
 import { useClassData } from "@/data/ClassContext";
-import { Schedule, slotTime } from "@/data/examSeats";
+import { assignedSlots, Schedule, slotOptions, slotTime } from "@/data/examSeats";
 import { timetableSlots } from "@/data/examSlots";
 import { bookingReport, clearSeats, fillSeats, newAssignments, Proposal, reschedule, Review, swapSeats, upcoming } from "@/data/examRoster";
 import { Member, memberLabel } from "@/data/register";
@@ -63,9 +63,9 @@ function Draw({ schedule, students, now, disabled, save }: Props) {
 function Swap({ schedule, students, now, disabled, save }: Props) {
     const [first, setFirst] = useState("");
     const [second, setSecond] = useState("");
-    const future = upcoming(schedule, now);
+    const future = assignedSlots(upcoming(schedule, now));
     const options = students.flatMap(member => {
-        const slot = future.find(row => row.students.includes(member._id));
+        const slot = future.get(member._id);
         if (!slot) return [];
         const name = memberLabel(member);
         return [{ value: member._id, title: name + " · " + when(slot.day), day: slot.day, name }];
@@ -90,7 +90,7 @@ function Clear({ schedule, now, disabled, save }: Props) {
     const [selection, select] = useState("");
     const filled = upcoming(schedule, now).filter(slot => slot.students.length);
     if (!filled.length) return <Note>{t("noSeats")}</Note>;
-    const options = filled.map(slot => ({ value: slot.day, title: when(slot.day) }));
+    const options = slotOptions(filled.map(slot => slot.day), i18n.locale);
     if (filled.length > 1) options.push({ value: "all", title: t("all") });
     const draft = clearSeats(schedule, selection, now);
     const count = filled.reduce((total, slot) =>
@@ -109,10 +109,10 @@ function MoveTime({ subjectid, schedule, now, disabled, save }: Props) {
     const [day, select] = useState("");
     const [time, choose] = useState("");
     const [custom, change] = useState<Date>();
-    const current = upcoming(schedule, now).map(slot => ({ value: slot.day, title: when(slot.day) }));
+    const current = slotOptions(upcoming(schedule, now).map(slot => slot.day), i18n.locale);
     const start = new Date(now);
-    const suggestions = timetableSlots(group.schedule, subjectid, start, addDays(start, 90), schedule.dates, now)
-        .map(date => ({ value: date, title: when(date) }));
+    const periods = timetableSlots(group.schedule, subjectid, start, addDays(start, 90), schedule.dates, now);
+    const suggestions = slotOptions(periods, i18n.locale);
     const replacement = custom?.toISOString() ?? time;
     const draft = reschedule(schedule, day, replacement, now);
     return (

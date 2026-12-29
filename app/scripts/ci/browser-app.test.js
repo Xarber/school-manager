@@ -622,6 +622,29 @@ test("exam headings follow the activity and manual dates stay readable on a narr
     await heading(en.agenda.addExam);
     const date = page.locator("input[type=date]").first();
     await fieldContrast(page, date);
+    const through = page.getByLabel(/^Last day · /);
+    const end = new Date(await through.inputValue());
+    end.setUTCDate(end.getUTCDate() + 42);
+    await through.fill(end.toISOString().slice(0, 10));
+    const review = button(page, /^Review selected slots/);
+    await review.click();
+    const periods = page.getByRole("checkbox", { name: /8:00 AM/ });
+    await periods.first().waitFor();
+    assert.equal(await periods.count(), 12);
+    await button(page, /^Show more options/).click();
+    assert.ok(await periods.count() > 12);
+    const last = periods.last();
+    const title = (await last.innerText()).split("\n")[0];
+    await last.click();
+    const search = field(page, en.commonActions.search);
+    await search.fill("no matching period");
+    await text(page, en.commonActions.noResults).waitFor();
+    await search.fill(title);
+    assert.equal(await periods.count(), 1);
+    assert.equal(await periods.first().getAttribute("aria-checked"), "false");
+    await search.fill("");
+    assert.equal(await periods.count(), 12);
+    await review.click();
     await choose(en.booking.lesson);
     await heading(en.modal.lesson.create.stack.title);
     await choose(en.booking.exam);
@@ -684,7 +707,14 @@ test("a teacher creates timetable bookings, a priority student books and a class
     assert.equal((await seats.first().innerText()).split("\n")[0], day.split("\n")[0]);
     const choices = new Set();
     for (let index = 0; index < count - 1; index++) {
-        if (index) await button(student, en.seatCalendar.next).click();
+        const next = button(student, en.seatCalendar.next);
+        if (index === 2) {
+            const previous = button(student, en.seatCalendar.previous);
+            const [back, forward] = await Promise.all([previous.boundingBox(), next.boundingBox()]);
+            assert.ok([back, forward].every(rect => rect.width >= 44 && rect.height >= 44));
+            assert.ok(Math.abs(back.y - forward.y) <= 2 && back.x + back.width < forward.x);
+            await next.press("Enter");
+        } else if (index) await next.click();
         choices.add(await seats.first().innerText());
     }
     assert.equal(choices.size, count - 1);

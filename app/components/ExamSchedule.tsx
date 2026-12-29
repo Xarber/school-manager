@@ -3,7 +3,7 @@ import { useClock } from "@/utils/useClock";
 import { useFocusEffect } from "expo-router";
 import { AppState, View } from "react-native";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
-import { Disclosure, OptionLine } from "./OptionList";
+import { Disclosure, OptionLine, OptionsList } from "./OptionList";
 import ExamRosterTools from "./ExamRosterTools";
 import ExamCalendar from "./ExamCalendar";
 import { Priority, StudentChoices } from "./PriorityRoster";
@@ -13,7 +13,7 @@ import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { useRoster } from "@/data/useRegister";
 import { Member, memberLabel } from "@/data/register";
-import { assignSeat, capacity, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
+import { assignedSlots, assignSeat, capacity, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
 import { DataManager, LessonData } from "@/data/datamanager";
 import { refreshData } from "@/data/sync";
 
@@ -26,7 +26,7 @@ type Props = { schedule: Schedule; disabled: boolean; save: (value: Schedule) =>
 const b = (key: string) => i18n.t("booking." + key);
 
 function NewSlots({ schedule, disabled, save, subjectid }: Props & { subjectid: string }) {
-    const selection = useSlotSelection(subjectid, schedule.dates);
+    const selection = useSlotSelection(subjectid, true, schedule.dates);
     return (
         <>
             <SlotSelection value={selection} />
@@ -56,9 +56,32 @@ function Rules({ schedule, disabled, save, students, exclusive }: Props & { stud
     );
 }
 
+function AssignStudent({ names, slot, schedule, disabled, assign }: {
+    names: Map<string, string>; slot: Slot; schedule: Schedule; disabled: boolean; assign: (id: string) => void;
+}) {
+    const [selected, setSelected] = useState("");
+    const assignments = assignedSlots(schedule.dates);
+    const excluded = new Set(schedule.exclude);
+    const available = [...names].filter(([id]) => assignments.get(id) !== slot && !excluded.has(id))
+        .map(([value, title]) => ({ value, title }));
+    const student = available.find(item => item.value === selected);
+    const previous = assignments.get(selected);
+
+    if (!student) return <OptionsList options={available} radio selected={[]} change={setSelected} disabled={disabled} />;
+    return (
+        <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+            <Note strong>{student.title}</Note>
+            <Note>{previous ? i18n.t("examSchedule.moveFrom", { date: when(previous.day) }) : t("assignPrompt")}</Note>
+            <Row>
+                <Action label={i18n.t("commonActions.cancel")} disabled={disabled} onPress={() => setSelected("")} />
+                <Action label={i18n.t("commonActions.save")} primary icon="checkmark"
+                    disabled={disabled} onPress={() => assign(student.value)} />
+            </Row>
+        </View>
+    );
+}
+
 function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Slot; students: Member[] }) {
-    const [select, setSelect] = useState(false);
-    const [search, setSearch] = useState("");
     const [limit, setLimit] = useState(slot.availability < 0 ? "" : String(slot.availability));
     const places = capacity(limit);
     const valid = places !== null && (places === -1 || places >= slot.students.length);
@@ -67,23 +90,18 @@ function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Sl
     const move = (id: string, day: string | null) => {
         const next = assignSeat(schedule, id, day);
         if (next) save(next);
-        setSelect(false);
     };
-    const available = students.filter(person => !slot.students.includes(person._id)
-        && !schedule.exclude.includes(person._id) && memberLabel(person).toLowerCase().includes(search.trim().toLowerCase()));
+    const names = new Map(students.map(person => [person._id, memberLabel(person)]));
     return (
         <>
             {slot.students.map(id => {
                 if (typeof id !== "string") return null;
-                const person = students.find(item => item._id === id);
-                const label = person ? memberLabel(person) : t("former");
+                const label = names.get(id) || t("former");
+                const prompt = i18n.t("examSchedule.removePerson", { name: label });
                 return (
-                    <Row key={id}>
-                        <Note>{label}</Note>
-                        <ConfirmAction label={i18n.t("commonActions.remove")} danger icon="person-remove-outline"
-                            prompt={i18n.t("examSchedule.removePerson", { name: label })}
-                            disabled={disabled} onPress={() => move(id, null)} />
-                    </Row>
+                    <ConfirmAction key={id} label={i18n.t("commonActions.remove")} danger icon="person-remove-outline"
+                        beside={{ content: <Note>{label}</Note>, label: prompt }} prompt={prompt}
+                        disabled={disabled} onPress={() => move(id, null)} />
                 );
             })}
             <Disclosure title={b("capacity")} icon="options-outline">
@@ -97,30 +115,16 @@ function Roster({ slot, students, schedule, disabled, save }: Props & { slot: Sl
                         save({ ...schedule, dates });
                     }} />
             </Disclosure>
-            <Row>
-                {remainingSeats(slot) > 0 && (
-                    <Action label={select ? i18n.t("commonActions.cancel") : t("assign")} icon="people-outline"
-                        disabled={disabled} onPress={() => setSelect(!select)} />
-                )}
-                {!slot.students.length && (
-                    <ConfirmAction label={t("delete")} prompt={t("deletePrompt")} danger disabled={disabled || !removable}
-                        icon="trash-outline" onPress={() => save({ ...schedule, dates: remaining })} />
-                )}
-            </Row>
-            {!slot.students.length && !removable && <Note>{b("lastSlot")}</Note>}
-            {select && (
-                <>
-                    <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />
-                    {!available.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
-                    {available.map(person => {
-                        const previous = schedule.dates.find(entry => entry.students.includes(person._id));
-                        const prompt = previous
-                            ? i18n.t("examSchedule.moveFrom", { date: when(previous.day) }) : t("assignPrompt");
-                        return <ConfirmAction key={person._id} label={memberLabel(person)} icon="person-add-outline"
-                            prompt={prompt} disabled={disabled} onPress={() => move(person._id, slot.day)} />;
-                    })}
-                </>
+            {remainingSeats(slot) > 0 && (
+                <Disclosure title={t("assign")} icon="person-add-outline" disabled={disabled}>
+                    <AssignStudent {...{ names, slot, schedule, disabled }} assign={id => move(id, slot.day)} />
+                </Disclosure>
             )}
+            {!slot.students.length && (
+                <ConfirmAction label={t("delete")} prompt={t("deletePrompt")} danger disabled={disabled || !removable}
+                    icon="trash-outline" onPress={() => save({ ...schedule, dates: remaining })} />
+            )}
+            {!slot.students.length && !removable && <Note>{b("lastSlot")}</Note>}
         </>
     );
 }

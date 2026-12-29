@@ -1658,6 +1658,7 @@
         "chooseClass": "Scegli una classe",
         "chooseSubject": "Scegli una materia",
         "noResults": "Nessun risultato",
+        "moreOptions": "Mostra altre opzioni (%{remaining} rimanenti)",
         "error": "Si è verificato un problema. Riprova.",
         "offline": "Offline",
         "online": "Connesso",

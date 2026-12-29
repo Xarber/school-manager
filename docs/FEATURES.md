@@ -90,6 +90,8 @@ Enter a subject’s weekly periods. Check Calendar for upcoming work and select 
 
 Teachers can use timetable suggestions, set the number of seats and choose priority access. Students book a time and find it under My bookings. Organizers can move a group or swap two bookings. Priority-only assignments are also available for lessons and homework.
 
+The arrows beside the date jump to days with exam times. On a teacher's calendar, open a time with a free seat and choose **Assign a student**. Selecting a name shows the current booking before you confirm a move. Cancel leaves it in place. Long lists show twelve choices at a time. Search covers all names and dates and keeps selections when they are out of view.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../app/assets/images/tour-booking-webMobile-dark-en.png" />
   <img src="../app/assets/images/tour-booking-webMobile-light-en.png" width="300" alt="Scheduled oral exams on mobile web with sample data" />

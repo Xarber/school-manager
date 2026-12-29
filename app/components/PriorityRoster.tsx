@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { View } from "react-native";
 import i18n from "@/constants/i18n";
 import { Member, memberLabel } from "@/data/register";
 import { DataManager } from "@/data/datamanager";
 import { refreshData } from "@/data/sync";
-import { normalizeText } from "@/data/agenda";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
-import { Action, Field, Note, QueryStatus, Row } from "./SchoolControls";
-import { Disclosure, OptionLine } from "./OptionList";
+import { Action, Note, QueryStatus, Row } from "./SchoolControls";
+import { Disclosure, OptionsList } from "./OptionList";
 
 const t = (key: string) => i18n.t("booking." + key);
 export type Priority = { students: string[]; _revision: number };
@@ -16,23 +14,10 @@ type Group = { classid: string; students: Member[] };
 export function StudentChoices({ students, value, change, disabled }: {
     students: Member[]; value: string[]; change: (ids: string[]) => void; disabled?: boolean;
 }) {
-    const [search, setSearch] = useState("");
-    const matches = students.filter(person => normalizeText(memberLabel(person)).includes(normalizeText(search)));
+    const options = students.map(person => ({ value: person._id, title: memberLabel(person) }));
     return (
-        <View style={{ gap: 4 }}>
-            {students.length > 8 && (
-                <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />
-            )}
-            {matches.map(person => {
-                const id = person._id;
-                const checked = value.includes(id);
-                return (
-                    <OptionLine key={id} title={memberLabel(person)} checked={checked} disabled={disabled}
-                        onPress={() => change(checked ? value.filter(item => item !== id) : [...value, id])} />
-                );
-            })}
-            {!matches.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
-        </View>
+        <OptionsList options={options} selected={value} disabled={disabled}
+            change={id => change(value.includes(id) ? value.filter(item => item !== id) : [...value, id])} />
     );
 }
 
@@ -42,7 +27,8 @@ export function usePriorityRoster(classid: string, enabled = true) {
     const { run, request, busy, error, clear } = useSchoolAction();
     const saved = query.data?.students || [];
     const selected = draft?.students || saved;
-    const changed = selected.length !== saved.length || selected.some(id => !saved.includes(id));
+    const original = new Set(saved);
+    const changed = selected.length !== saved.length || selected.some(id => !original.has(id));
     const conflict = draft && query.data && draft._revision !== query.data._revision;
     const reload = () => {
         setDraft(undefined);

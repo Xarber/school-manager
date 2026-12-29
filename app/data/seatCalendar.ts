@@ -9,20 +9,24 @@ type Day = { key: string; date: Date; slots: Slot[]; status: Status };
 // the record can be different from the day shown on the student's phone.
 export function bookingDays(dates: Slot[], now: number, self?: string) {
     const groups = new Map<string, Day>();
-    const ordered = [...dates].sort((a, b) => Date.parse(a.day) - Date.parse(b.day));
-    for (const slot of ordered) {
-        const date = new Date(slot.day);
+    // Parse once before sorting. An invalid date between two real periods
+    // must not change their order or the first available day.
+    const ordered = dates.map(slot => ({ slot, date: new Date(slot.day) }))
+        .filter(row => Number.isFinite(row.date.getTime()))
+        .sort((a, b) => a.date.getTime() - b.date.getTime());
+    let next: Day | undefined;
+    for (const { slot, date } of ordered) {
         const mine = self !== undefined && slot.students.includes(self);
-        if (!Number.isFinite(date.getTime()) || (self !== undefined && !mine && date.getTime() <= now)) continue;
+        if (self !== undefined && !mine && date.getTime() <= now) continue;
         const key = dayKey(date);
         const group: Day = groups.get(key) || { key, date, slots: [], status: "full" };
         if (mine) group.status = "mine";
         else if (group.status !== "mine" && remainingSeats(slot) > 0) group.status = "open";
         group.slots.push(slot);
         groups.set(key, group);
+        if (!next && date.getTime() > now) next = group;
     }
     const days = [...groups.values()];
-    const next = days.find(day => day.slots.some(slot => Date.parse(slot.day) > now));
     const first = self === undefined ? next : days.find(day => day.status === "mine") || days.find(day => day.status === "open");
     return { days, first: first || next || days.at(-1) };
 }
@@ -31,12 +35,18 @@ export type Seat = "free" | "taken" | "mine" | { member: string };
 
 // Student presentation is anonymous even if an old server returns another
 // member's ID. A single open card represents unlimited capacity.
-export function seatCards(slot: Slot, self?: string): Seat[] {
-    const occupied: Seat[] = slot.students.map(id => {
+export function seatCount(slot: Slot) {
+    const free = slot.availability === -1 ? 1 : Math.min(300, remainingSeats(slot));
+    return slot.students.length + free;
+}
+
+export function seatCards(slot: Slot, self?: string, limit = Infinity): Seat[] {
+    const length = Math.min(limit, seatCount(slot));
+    return Array.from({ length }, (_, index): Seat => {
+        if (index >= slot.students.length) return "free";
+        const id = slot.students[index];
         if (typeof id !== "string") return "taken";
         if (self === undefined) return { member: id };
         return id === self ? "mine" : "taken";
     });
-    const free = slot.availability === -1 ? 1 : Math.min(300, remainingSeats(slot));
-    return occupied.concat(Array.from({ length: free }, () => "free" as const));
 }

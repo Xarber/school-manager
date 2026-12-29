@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import i18n from "@/constants/i18n";
 import { useClassData } from "@/data/ClassContext";
-import { Campaign, Slot, capacity, slotTime } from "@/data/examSeats";
+import { Campaign, Slot, capacity, slotOptions, slotTime } from "@/data/examSeats";
 import { addSlots, defaultCampaign, timetableSlots } from "@/data/examSlots";
 import { addDays, dayKey } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
-import { Disclosure, OptionLine } from "./OptionList";
+import { Disclosure, OptionLine, OptionsList } from "./OptionList";
 import { Action, Field, Note } from "./SchoolControls";
 import DateField from "./DateField";
 
 const t = (key: string) => i18n.t("booking." + key);
 const when = (day: string) => slotTime(day, i18n.locale);
+const noSlots: Slot[] = [];
 
-export function useSlotSelection(subjectid: string, existing: Slot[] = [], booking = true) {
+export function useSlotSelection(subjectid: string, booking: boolean, existing: Slot[] = noSlots) {
     const { data: group } = useClassData();
     const [start, setStart] = useState(() => new Date());
     const [end, setEnd] = useState(() => addDays(new Date(), 27));
@@ -30,19 +31,25 @@ export function useSlotSelection(subjectid: string, existing: Slot[] = [], booki
     // Normal assignments use the first period as a suggested date. Only
     // booking options should disappear mid-edit when a period begins.
     const [opened] = useState(() => new Date());
-    const options = booking ? timetableSlots(group.schedule, subjectid, start, end, existing, now)
-        : timetableSlots(group.schedule, subjectid, opened, addDays(opened, 27), [], opened.getTime());
+    const since = booking ? now : opened.getTime();
+    const options = useMemo(() => booking ? timetableSlots(group.schedule, subjectid, start, end, existing, since)
+        : timetableSlots(group.schedule, subjectid, opened, addDays(opened, 27), noSlots, since),
+    [booking, group.schedule, subjectid, start, end, existing, since, opened]);
+    const locale = i18n.locale;
+    const periods = useMemo(() => slotOptions(options, locale), [options, locale]);
     const duplicate = existing.some(slot => Date.parse(slot.day) === date.getTime());
-    const chosen = manual ? [date.toISOString()] : options.filter(day => !omit.includes(day));
+    const excluded = new Set(omit);
+    const chosen = manual ? [date.toISOString()] : options.filter(day => !excluded.has(day));
     const rangeError = dayKey(start) > dayKey(end) || dayKey(end) > dayKey(addDays(start, 90));
     const error = !manual && rangeError ? t("rangeError") : seats === null || (manual && date.getTime() <= now)
         ? i18n.t("examSchedule.invalid") : manual && duplicate ? i18n.t("examSchedule.duplicate")
         : existing.length + chosen.length > 150 ? t("tooMany") : "";
     const dates = addSlots(existing, chosen, seats ?? -1);
-    const toggle = (day: string) => setOmit(omit.includes(day) ? omit.filter(value => day !== value) : [...omit, day]);
+    const toggle = (day: string) => setOmit(previous =>
+        previous.includes(day) ? previous.filter(value => day !== value) : [...previous, day]);
     return {
         start, setStart, end, setEnd, limit, setLimit, manual, setManual, date, setDate,
-        options, chosen, toggle, dates, error, valid: !error && !!chosen.length,
+        options, periods, chosen, toggle, dates, error, valid: !error && !!chosen.length,
         selectAll: (all: boolean) => setOmit(all ? [] : options),
     };
 }
@@ -64,8 +71,7 @@ export function SlotSelection({ value }: { value: ReturnType<typeof useSlotSelec
                             detail={chosen.length ? when(chosen[0]) : t("choose")} icon="calendar-outline">
                             <Action label={t(chosen.length === options.length ? "clearDates" : "allDates")}
                                 onPress={() => value.selectAll(chosen.length !== options.length)} />
-                            {options.map(day => <OptionLine key={day} title={when(day)} checked={chosen.includes(day)}
-                                onPress={() => value.toggle(day)} />)}
+                            <OptionsList options={value.periods} selected={chosen} change={value.toggle} />
                         </Disclosure>
                     ) : !value.error && <Note>{t("noPeriods")}</Note>}
                 </>

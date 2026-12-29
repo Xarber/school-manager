@@ -195,6 +195,42 @@ test("publish selected subjects together, keep existing lessons and reject stale
     assert.equal(plan.planWeek(saved.schedule, [], {}, subjects).schedule, saved.schedule);
 });
 
+test("the roster visits each slot once and the collapsed calendar reads only visible seats", () => {
+    const seats = load("data/examSeats.ts");
+    const { seatCount, seatCards, bookingDays } = load("data/seatCalendar.ts", new Map(), {
+        "./examSeats": seats, "@/utils/schoolDates": load("utils/schoolDates.ts"),
+    });
+    const start = Date.UTC(2031, 0, 1, 8);
+    let reads = 0;
+    const dates = Array.from({ length: 150 }, (_, index) => ({
+        day: new Date(start + ((index * 71) % 150) * 86400000).toISOString(),
+        get students() { reads++; return ["a" + index, "b" + index]; },
+        availability: 300,
+    }));
+    const assignments = seats.assignedSlots(dates);
+    assert.equal(assignments.size, 300);
+    assert.equal(assignments.get("a149"), dates[149]);
+    assert.equal(reads, 150);
+    assert.equal(seats.assignedSlots([{ students: [1, 1, "self"] }]).size, 1);
+    assert.equal(seats.assignedSlots([dates[0], { students: ["b0"] }]).get("b0"), dates[0]);
+
+    const full = { ...dates[0], students: Array(300).fill(1) };
+    Object.defineProperty(full.students, 8, { get() { throw new Error("Read a hidden seat"); } });
+    assert.equal(seatCount(full), 300);
+    assert.deepEqual([...seatCards(full, "self", 8)], Array(8).fill("taken"));
+    assert.equal(seatCount({ ...dates[0], availability: -1 }), 3);
+    assert.equal(seatCards(dates[0], "b0", 8).length, 8);
+
+    const broken = { ...dates[0], day: "bad" };
+    const agenda = bookingDays([dates[1], broken, dates[0]], start - 1);
+    assert.equal(agenda.first.slots[0], dates[0]);
+    const choices = seats.slotOptions(dates.map(slot => slot.day), "it");
+    assert.equal(choices.length, 150);
+    assert.equal(choices[99].value, dates[99].day);
+    assert.equal(choices[99].title, seats.slotTime(dates[99].day, "it"));
+    assert.equal(seats.slotOptions([], "en").length, 0);
+});
+
 test("booking days use local dates, keep multiple times, and distinguish full, open and reserved days", () => {
     const slots = load("data/examSeats.ts");
     const { bookingDays, seatCards } = load("data/seatCalendar.ts", new Map(), {

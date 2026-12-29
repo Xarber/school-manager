@@ -1266,3 +1266,7 @@ The isolated host now grants up to three minutes from the last increase in image
 ### Server checks for 4ddae6a
 
 From the same server tree at 207dac0, 121 tests passed against isolated records, covering 100% of changed server logic lines and 99.05% of changed branches from 9bfa8ae. The separate targeted run passed 32 tests including mixed roles, expired grants, file access and queue fairness. With simulated storage, 40 readers completed 600 reads without deferrals. At 64 readers, 16 attempts were deferred and all readers completed at least eight requests, 672 successful reads in total. These are isolated simulations. See [the live check and fallback](OPERATIONS.md#approved-timeline-read-scheduling--29-december-2026).
+
+### Large exam schedules, 29 December 2026
+
+The local Node 24.14 check combined grouping 150 shuffled sessions, formatting Italian time choices, finding 300 student assignments and preparing eight visible seats in Europe/Rome. After five warmups, 60 in-memory trials measured a median of 4.43 ms and p95 of 5.02 ms before the change, then 0.35 ms and 0.41 ms with indexed reservations and bounded cards. This measures the data functions only. The 19 date, register and roster tests passed, including anonymous seats, invalid dates and the maximum roster. Browser cases cover paging, filtered selections, keyboard day changes, target sizes, teacher cancellation and confirmed moves.

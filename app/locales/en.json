@@ -1658,6 +1658,7 @@
         "chooseClass": "Choose a class",
         "chooseSubject": "Choose a subject",
         "noResults": "No results",
+        "moreOptions": "Show more options (%{remaining} left)",
         "error": "Something went wrong. Please try again.",
         "offline": "Offline",
         "online": "Connected",

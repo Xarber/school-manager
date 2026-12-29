@@ -3,8 +3,9 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
-import { Field, Note } from "./SchoolControls";
+import { Action, Field, Note } from "./SchoolControls";
 import { useTheme } from "@/constants/useThemes";
+import { normalizeText } from "@/data/agenda";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
 type LineProps = {
@@ -19,6 +20,7 @@ type LineProps = {
 };
 
 const enter = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
+const pageSize = 12;
 
 // A row is one touch target and one accessible control. Keep the indicator
 // inside it so a screen reader never encounters duplicate buttons.
@@ -82,17 +84,32 @@ export function OptionsList<T extends string>({ options, change, disabled, selec
     radio?: boolean;
 }) {
     const [query, setQuery] = useState("");
-    const term = query.trim().toLocaleLowerCase();
-    const matches = term ? options.filter(item => item.title.toLocaleLowerCase().includes(term)) : options;
+    const [limit, setLimit] = useState(pageSize);
+    const term = normalizeText(query);
+    const matches = term ? options.filter(item => normalizeText(item.title).includes(term)) : options;
+    const checked = new Set(selected);
+    const search = (text: string) => {
+        setQuery(text);
+        setLimit(pageSize);
+    };
+
+    // Search all options, but mount a short list inside the form. Keep
+    // the selection in the editor even when a filter hides a chosen row.
     return (
-        <View accessibilityRole={radio ? "radiogroup" : undefined}>
+        <View>
             {(options.length > 7 || !!query) && <Field label={i18n.t("commonActions.search")}
-                value={query} onChangeText={setQuery} autoCorrect={false} />}
-            {!matches.length && <Note>{i18n.t("commonActions.noResults")}</Note>}
-            {matches.map(item => (
-                <OptionLine key={item.value} title={item.title} checked={selected.includes(item.value)} radio={radio}
-                    disabled={disabled} onPress={() => change(item.value)} />
-            ))}
+                value={query} onChangeText={search} autoCorrect={false} />}
+            {!matches.length ? <Note>{i18n.t("commonActions.noResults")}</Note> : (
+                <View accessibilityRole={radio ? "radiogroup" : undefined}>
+                    {matches.slice(0, limit).map(item => (
+                        <OptionLine key={item.value} title={item.title} checked={checked.has(item.value)} radio={radio}
+                            disabled={disabled} onPress={() => change(item.value)} />
+                    ))}
+                </View>
+            )}
+            {matches.length > limit && <Action plain icon="chevron-down" label={i18n.t("commonActions.moreOptions", {
+                remaining: matches.length - limit,
+            })} onPress={() => setLimit(size => size + pageSize)} />}
         </View>
     );
 }

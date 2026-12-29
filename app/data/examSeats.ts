@@ -34,6 +34,18 @@ export function remainingSeats(slot: Slot) {
     return slot.availability === -1 ? Infinity : Math.max(0, slot.availability - slot.students.length);
 }
 
+// A teacher's roster and swap picker both ask about every student.
+// Read the reservations once, skipping anonymous seats in student views.
+export function assignedSlots(dates: Slot[]) {
+    const assigned = new Map<string, Slot>();
+    for (const slot of dates) {
+        for (const id of slot.students) {
+            if (typeof id === "string" && !assigned.has(id)) assigned.set(id, slot);
+        }
+    }
+    return assigned;
+}
+
 // Teacher changes are saved in one revision, including moves between slots.
 export function assignSeat(schedule: Schedule, student: string, day: string | null) {
     const target = schedule.dates.find(slot => slot.day === day);
@@ -49,4 +61,12 @@ export function assignSeat(schedule: Schedule, student: string, day: string | nu
 
 export function slotTime(value: string, locale: string) {
     return new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
+export function slotOptions(days: string[], locale: string) {
+    if (!days.length) return [];
+    // Keep the formatter local to this list so a new time zone or language
+    // takes effect when the editor opens again.
+    const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+    return days.map(value => ({ value, title: format.format(new Date(value)) }));
 }

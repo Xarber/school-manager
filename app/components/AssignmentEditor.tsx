@@ -7,7 +7,7 @@ import { useSubjectData } from "@/data/SubjectMapContext";
 import { assignmentText, draftDate, TaskDraft } from "@/data/searchActions";
 import { useRoster } from "@/data/useRegister";
 import { DataManager, SubjectData, useDBitem } from "@/data/datamanager";
-import { Campaign, slotTime } from "@/data/examSeats";
+import { Campaign } from "@/data/examSeats";
 import { defaultCampaign, validCampaign } from "@/data/examSlots";
 import { Action, Field, Note, Page, Section } from "./SchoolControls";
 import { Choice, Disclosure } from "./OptionList";
@@ -47,7 +47,7 @@ export function AssignmentForm({ homework, classid, subject, mode, setMode, pref
     const submitting = useRef(false);
     const current = subjects.find(item => item._id === chosen) || (subjects.length === 1 ? subjects[0] : undefined);
     const subjectid = current?._id || "";
-    const slots = useSlotSelection(subjectid, [], mode === "scheduled");
+    const slots = useSlotSelection(subjectid, mode === "scheduled");
     // A day from Search can follow the chosen subject. Once the author
     // picks a time or edits the date, their choice wins.
     const customDate = manualDate || (!period && prefill?.when
@@ -107,7 +107,7 @@ export function AssignmentForm({ homework, classid, subject, mode, setMode, pref
                     <Choice title={t("chooseTime")} icon="calendar-outline"
                         value={customDate ? "manual" : suggested}
                         options={[
-                            ...slots.options.map(value => ({ value, title: slotTime(value, i18n.locale) })),
+                            ...slots.periods,
                             { value: "manual", title: t("custom") },
                         ]}
                         change={value => {
