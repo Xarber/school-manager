@@ -34,7 +34,12 @@ module.exports = ({ config }) => {
     const notes = currentNotes(commit, channel);
     return {
         ...config,
-        plugins: ["./plugins/withThemeIcons", ...(config.plugins || []), ["./plugins/withAndroidUpdates", { variant }]],
+        plugins: [
+            "./plugins/withThemeIcons",
+            "./plugins/withTaskPrivacy",
+            ...(config.plugins || []),
+            ["./plugins/withAndroidUpdates", { variant }],
+        ],
         updates: { ...config.updates, requestHeaders: {
             ...config.updates?.requestHeaders, "expo-channel-name": otaChannel,
         } },

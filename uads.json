@@ -1168,8 +1168,21 @@
       "id": "UADS-SEC-111",
       "applicability": "required",
       "state": "blocked",
-      "evidence": [],
-      "reason": "No passcode or biometric device session is attached."
+      "evidence": [
+        "docs/TESTING.md",
+        "docs/SECURITY.md",
+        "app/tests/lock.test.cjs",
+        "https://github.com/Xarber/school-manager/actions/runs/52069469761"
+      ],
+      "reason": "Android 16 owner prompt tested with a temporary emulator PIN. Physical biometrics, iOS owner prompts and the new native preview behavior are still unverified.",
+      "proof": {
+        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
+        "measuredAt": "2026-12-29T01:08:33.000Z",
+        "platform": "Pixel 7 emulator, Android 16 ARM64",
+        "method": "Offline guest, device passcode, system authentication prompt and accessibility inspection",
+        "scope": "No credential, cancel, enable, background lock, Back, restart, unlock and confirmed disable. The separate earlier Recents privacy failure is tracked in SM-49.",
+        "run": 52069469761
+      }
     },
     {
       "id": "UADS-DATA-101",

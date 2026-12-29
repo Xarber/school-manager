@@ -34,6 +34,14 @@ The service queue discards class events after 24 hours and delivery claims after
 
 The native lock is a local privacy control around the router, including direct route and shortcut entry. It does not substitute for API authorization or encrypt files. An existing enabled preference is migrated to device-only SecureStore. Later changes are local to the installation and require the OS owner prompt, with device passcode fallback. The lock can be set to reappear on return from the background. Missing authentication, an unreadable setting and a cancelled prompt leave the lock closed. Re-enable the device passcode and try again if the OS has lost its enrollment. Web users rely on the browser and account session. No custom PIN is requested or stored.
 
+### Recent apps
+
+The OS may save a preview before the JavaScript lock receives a background event. A person looking at the app switcher could then read names, messages or grades. `app/plugins/withTaskPrivacy.js` protects the native preview for every class, including offline use and installations without App Lock. This needs a new binary.
+
+On [Android 13 or later](https://developer.android.com/reference/android/app/Activity#setRecentsScreenshotEnabled(boolean)), the main activity opts out of Recents screenshots. On older versions the activity temporarily sets the secure window flag when paused and removes only its own flag on resume. On [iOS and iPadOS](https://developer.apple.com/library/archive/qa/qa1838/_index.html), each Expo scene places an opaque cover on its window before the system saves a background snapshot and removes it when returning. Foreground screenshots remain available. No permission, account data or snapshot is passed to the app. Existing snapshots, other system surfaces, modified launchers and previews in a web browser are outside this control.
+
+Verify with a disposable lesson. Open recent apps, check for readable content, return and confirm both the lock setting and navigation still work. Repeat in split view, with a sheet open and with a launcher alias. Test OS owner verification separately.
+
 ### Credential retention
 
 The service checks expiry on every protected use. With X-Center ID configured, a bounded five-minute pass in `server/db/expiry.js` removes expired login transactions, QR and email challenges, mail quotas, family invitation proofs and product sessions. Multiple batches may be needed. Each removal requires the observed revision so that resending a code or renewing a session wins the race. Permanent owner and membership records, class information and personal containers are outside this worker. Process restarts reset traversal, never authentication deadlines. Repeated `credentials.expire` warnings require checking service permissions and reachability.

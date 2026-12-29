@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
 const load = require("./load.cjs");
 
 function fixture(platform = "ios") {
@@ -57,4 +59,33 @@ test("web never offers or claims device authentication", async () => {
     assert.equal((await lock.readDeviceLock({ enabled: true, background: true })).enabled, false);
     await assert.rejects(() => lock.verifyDeviceOwner());
     assert.equal(device.value, null);
+});
+
+function template(filename) {
+    return execFileSync("tar", ["-xOzf", path.join(__dirname, "../node_modules/expo/template.tgz"),
+        "package/" + filename], { encoding: "utf8" });
+}
+
+test("the installed Android template protects Recents without a permanent screen capture ban", () => {
+    const { activity } = require("../plugins/withTaskPrivacy");
+    const source = template("android/app/src/main/java/com/helloworld/MainActivity.kt");
+    const result = activity(source);
+    assert.equal(result, activity(result));
+    assert.throws(() => activity(source.replace("super.onCreate(null)", "super.onCreate(state)")));
+    assert.match(result, /SDK_INT >= 33\) \{\s+setRecentsScreenshotEnabled\(false\)/);
+    assert.match(result, /override fun onPause\(\)[^]*SDK_INT < 33[^]*flags and secure\) == 0/);
+    assert.match(result, /window.addFlags\(secure\)[^]*super.onPause\(\)/);
+    assert.match(result, /super.onResume\(\)[^]*if \(securedForRecents\) \{\s+window.clearFlags/);
+});
+
+test("the installed iOS template covers each scene only in the background", () => {
+    const { scene } = require("../plugins/withTaskPrivacy");
+    const source = template("ios/HelloWorld/SceneDelegate.swift");
+    const result = scene(source);
+    assert.equal(result, scene(result));
+    assert.throws(() => scene(source.replace("ExpoAppSceneDelegate", "SceneBase")));
+    assert.equal(result.match(/import UIKit/g).length, 1);
+    assert.match(result, /super.sceneDidEnterBackground\(scene\)[^]*window.addSubview\(cover\)/);
+    assert.match(result, /super.sceneWillEnterForeground\(scene\)[^]*schoolPreviewCover\?\.removeFromSuperview\(\)/);
+    assert.doesNotMatch(result, /DispatchQueue|UIApplication.shared|\.animate\(/);
 });

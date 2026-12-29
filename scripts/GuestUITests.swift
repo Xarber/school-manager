@@ -27,6 +27,12 @@ final class GuestUITests: XCTestCase {
 
         let lesson = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", topic)).firstMatch
         XCTAssertTrue(lesson.waitForExistence(timeout: 20), "The saved lesson should appear in the agenda")
+        // Check the return from a background scene before the cold launch.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
+        XCTAssertTrue(lesson.waitForExistence(timeout: 15) && lesson.isHittable)
         app.terminate()
         app.launch()
 
