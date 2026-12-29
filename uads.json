@@ -773,17 +773,18 @@
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
         "https://github.com/Xarber/school-manager/actions/runs/52069469761",
-        "https://github.com/Xarber/school-manager/actions/runs/52436543443"
+        "https://github.com/Xarber/school-manager/actions/runs/52436543443",
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
       ],
       "proof": {
-        "revision": "9d06b2177320b31e567a17de978a0569a57e3d98",
-        "measuredAt": "2026-12-27T07:50:37Z",
-        "platform": "Browser, Linux, Android API 35 and iOS 26.5 virtual devices",
-        "method": "Checked the 196 current captures for seven targets, browser interaction and the retained APK and simulator onboarding runs.",
-        "scope": "Both embedded tours displayed the three expected images, exercised Back and finished at Home. Reopening kept the dismissal. Physical-device checks remain separate.",
-        "run": 52069469761
+        "revision": "033503b71df74da17cbc01da654ec12f8358fce8",
+        "measuredAt": "2026-12-29T07:54:38Z",
+        "platform": "Web, Android API 35 and iOS Simulator",
+        "method": "Verified all 196 source images. Matched each of 56 Apple and 56 Android images in both hosted formats per platform. Completed the embedded tours and reopened Home offline.",
+        "scope": "Build 226 passed on both standalone platforms and the development web export. Check replacement packages after the planner repair.",
+        "run": 52469235119
       },
-      "reason": "Guest onboarding passed in earlier packages and on the current testing website. Check the refreshed images inside the new standalone packages."
+      "reason": "The baseline passed on build 226. The final client needs current captures and revalidation of the embedded tours."
     },
     {
       "id": "UADS-OPS-038",
@@ -1523,8 +1524,10 @@
       "id": "UADS-REL-106",
       "applicability": "required",
       "state": "blocked",
-      "evidence": [],
-      "reason": "Build 155 passed using the Expo test certificate and hosted Apple runners. Production signing, release toolchain verification and physical-device approval remain outstanding."
+      "evidence": [
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
+      ],
+      "reason": "All four formats passed on development build 226. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
     },
     {
       "id": "UADS-DIST-101",
@@ -1688,17 +1691,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/52199958124",
         "https://github.com/Xarber/school-manager/actions/runs/52216894466",
         "https://github.com/Xarber/school-manager/actions/runs/52428646913",
-        "https://github.com/Xarber/school-manager/actions/runs/52432892423"
+        "https://github.com/Xarber/school-manager/actions/runs/52432892423",
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
       ],
       "proof": {
-        "revision": "32b6dbe4c5f7d94333baef8d8b786474c2e976e3",
-        "measuredAt": "2026-12-29T02:45:19Z",
-        "platform": "API 35 Pixel 7 emulator on hosted Linux with SwiftShader",
-        "method": "Measured Activity Manager initial display, PSS samples and graphics frame timestamps across offline guest creation and restart.",
-        "scope": "Initial display 2748, 2033 and 1800 ms. PSS samples 129.33 to 148.85 MiB. Frame medians of 103.16, 81.77, 100.73 and 89.32 ms exceeded 16.7 ms. Input to sync queue medians were 0.34 to 0.76 ms. Physical GPU behavior and peak memory unverified.",
-        "run": 52432892423
+        "revision": "033503b71df74da17cbc01da654ec12f8358fce8",
+        "measuredAt": "2026-12-29T07:54:38Z",
+        "platform": "Android 16 ARM emulator with host graphics",
+        "method": "Installed the audited universal test APK over 155, measured 12 tab transitions per series and reopened the same lesson on three cold starts.",
+        "scope": "After compilation 5 of 386 frames missed their deadlines. Median of transition medians 17.05 ms, median to swap 4.07 ms. First display 1263, 884, 1381 ms. Physical GPU performance and peak memory are unverified.",
+        "run": 52469235119
       },
-      "reason": "Pixel 7 medians exceed 16.7 ms on the hosted software renderer and on Android 16 with host graphics using testing APK 155. Compare the new candidate on the external volume and a physical device."
+      "reason": "Both software and accelerated emulator samples exceeded the 16.7 ms completion target. Check the final candidate and physical hardware separately."
     },
     {
       "id": "UADS-QA-105",

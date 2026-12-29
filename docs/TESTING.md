@@ -1454,3 +1454,37 @@ The isolated test directories and the short-lived path alias were checked after 
 The 56 Apple captures replace the older inventory from `2113595`. Forty PNGs changed, in booking, calendar, chat, feed and grades. The other 16 acquired current capture metadata. All 196 image digests, dimensions, source revisions, themes and locales matched the [seven input sets](#five-refreshed-galleries-29-december-2026). The project tool reported zero stale, zero missing and no remaining targets at `01d31f7` with the reviewed files imported. The generated index did not change. This closes UADS-UI-105 for these rendered inputs.
 
 [Apple guest run 52445011848](https://github.com/Xarber/school-manager/actions/runs/52445011848/job/162237068210) on `480b71d` used Xcode 27.1. Both the iPhone 17 and iPad A16 recorded a passing `testReopenLocalLesson` and a successful execution receipt. Background return, cold reopen, confirmed removal, recovery, rapid edit and a final cold launch passed on both. The check does not inspect the app switcher's stored snapshot or a physical device. No failing run was counted as a pass.
+
+### Development website and recovery at 033503b
+
+SM-02, SM-03, SM-41–48 and SM-54–56. The [source checks](https://github.com/Xarber/school-manager/actions/runs/52468625959) passed for `033503b71df74da17cbc01da654ec12f8358fce8`. Against `b92291c`, changed-line and changed-branch coverage was 91.71% and 86.43% in the app, 90.10% and 81.41% in the API. These figures describe changed code in the measured modules.
+
+The [Linux browser job](https://github.com/Xarber/school-manager/actions/runs/52469242443) installed and reopened the PWA offline, then exercised the final export in 74 tests. Those included legacy verification with the old lesson URL, X-Center ID account details, two-role media access, a mixed photo and document viewer, voice playback, a school album after an interrupted receipt, priority bookings and revocation, navigation after a personal edit, and keyboard and accessibility checks. The site included byte-identical copies of all 84 reviewed desktop and web captures.
+
+On the Mac, a second Chrome check used the **two actual website archives** in the isolated school lab with local server fixtures. It ran `344c2e2 → 033503b` and `033503b → 344c2e2` in separate profiles. For each, the first tab opened a lesson editor with unsaved text, the second checked for updates and confirmed the switch, then the first saved offline. The lesson remained visible after reload under the target revision. Both directions passed. This was an isolated rollback rehearsal, without moving the live alias back. See the [operator record](OPERATIONS.md#exam-bookings-and-the-development-website-at-033503b) for the actual shared API switch, sign-in checks and development alias. Hearing the media counter spoken by a screen reader and using a real institutional mailbox or camera remain separate checks.
+
+### Development build 226 on 29 December 2026
+
+[Hosted run 52469235119](https://github.com/Xarber/school-manager/actions/runs/52469235119) used `033503b71df74da17cbc01da654ec12f8358fce8`, version 1.1.0, development, OTA disabled. All four jobs passed. Rechecked the archive digests, inner checksums, identifiers, native platforms and embedded data separately on the Mac. Both Apple package jobs discovered the modules and installed 158 pods. Each Apple file included all 56 matching images. Each Android archive matched all 56 decoded Android images. Both Android packages used the same Expo **test** certificate. Its legacy algorithm warning is recorded here. No production key was used. The Android bundles included arm64-v8a, armeabi-v7a, x86 and x86_64. The device IPA was unsigned. The signed simulator app and universal APK ran the three-step tour, Back and guest reopen offline.
+
+| Format | Actions artifact | Bytes | File SHA-256 |
+| --- | --- | ---: | --- |
+| ipa | 18122609052 | 39,988,622 | `d9463d556f7621711dbba8d1abf2813b6ba9aabe02984a78806cdf86f21958af` |
+| simulator | 18124087685 | 42,628,464 | `a1245b253f9df6faf4c3624b47e95b6b911510ff0baa6048d933cbec20b21350` |
+| apk | 18124651973 | 256,176,596 | `8924660bd77e96ba88d7dd56f7cbdc7e3604f422f1dea26dc19c8c7f949f243b` |
+| aab | 18124617951 | 190,034,696 | `8ab026ee3bfdc85b0411978054589ab5e4a109a6a990ecde9eeb32e7ba5d2c33` |
+| Local IPA | External SSD | 42,771,213 | `2f2c46c055dde5421bc86e8f94a21151849922b021a99fe6154e6d5eb0dce344` |
+
+The separate Xcode 27.1 device archive on the external SSD passed on the fifth attempt. Temporary writes for the asset compiler and nested Swift compilation had prevented an archive. The owner allowed temporary system compiler files. The project copy, build tools, archives, dependency caches and working directories remained on the external volume. The Apple module dependency was compiled for iOS arm64 with the same toolchain. The final archive command returned success at 07:38:11 UTC despite intermediate Swift diagnostics mentioning exit code 0. The independent ZIP and native validators, build number, commit, channel, OTA flag, bundle, all 56 images, unsigned status, iPhoneOS, ARM64 and deployment target 16.4 passed. Retain the reference until the replacement passes. Deliver only the final locally built IPA to iCloud.
+
+**Android 16, ARM emulator on the SSD.** Updated 155 to 226 without clearing data. The offline Geometry subject, Triangles lesson, grade target and study session survived. Created Music in Registry, deleted it and restarted. The first restore was cancelled and the next succeeded. Both subjects remained accessible. The system calendar editor again exited with its missing activity. The file fallback opened the emulator's only receiver, the Bluetooth confirmation. Cancel returned to Calendar without starting a transfer. Import into another calendar app remains untested. The launcher saved a private assignment and a study session with 15% progress to the correct lists. Cancelling edits returned to the journal and the original calendar day.
+
+| Emulator scenario | Frames past deadline | Median of tab medians | Median to swap | Highest sampled PSS |
+| --- | ---: | ---: | ---: | ---: |
+| 155, accelerated | 52 of 289 | 20.31 ms | 6.03 ms | 122.93 MiB |
+| 226, during compilation | 17 of 350 | 17.62 ms | 5.42 ms | 124.20 MiB |
+| 226, after compilation | 5 of 386 | 17.05 ms | 4.07 ms | 134.30 MiB |
+
+Each series used 12 transitions across Home, Calendar, Profile and Registry with the same offline guest. After compilation the largest transition p95 was 41.82 ms. The median of the swap-to-completion intervals was 13.43 ms. Three process starts reached first display after 1263, 884 and 1381 ms with the old lesson still present. Host load varied. Physical GPU performance and the change attributable to code remain unmeasured. UADS-QA-104 remains above its 16.7 ms target.
+
+**Two regressions.** Opening Overview directly kept the activity resumed and exposed the live school screen. Returning to Registry after saving a study session also reopened the old form. These prevent treating this build as the final development package. No beta, store or stable release was made.
