@@ -77,6 +77,39 @@ test('32 students can book distinct places at once without seeing classmates or 
     }
 });
 
+test('a full exam queue leaves the remaining places free for a safe retry', async t => {
+    const { students, service, submit, reserve, report } = await exam(t, 96);
+    const attempts = delayedWrites(service.records);
+
+    // Queue the choices in one turn. HTTP connections can open in waves
+    // and would make the exact admission boundary depend on the machine.
+    const first = students.slice(0, 64);
+    const waiting = students.slice(first.length);
+    const pending = first.map((student, i) => submit(student, i));
+    for (const [i, student] of waiting.entries()) {
+        assert.throws(() => submit(student, first.length + i), { status: 429 });
+    }
+    await Promise.all(pending);
+    const partial = await report();
+    assert.equal(attempts(), 1);
+    assert.equal(partial.awaiting, waiting.length);
+    assert.ok(partial.dates.slice(first.length).every(slot => !slot.students.length));
+
+    await Promise.all(waiting.map((student, i) => submit(student, first.length + i)));
+    const saved = await report();
+    assert.equal(saved.awaiting, 0);
+    assert.deepEqual(saved.dates.map(slot => slot.students), students.map(student => [student.member]));
+
+    // A student who missed the successful response can repeat the choice
+    // through the normal route without writing again or seeing the roster.
+    const last = students.at(-1);
+    const reply = await reserve(last, students.length - 1);
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.data.dates.map(slot => slot.students),
+        students.map(student => [student === last ? last.member : 1]));
+    assert.equal(attempts(), 2);
+});
+
 test('one place has one winner and every other student keeps their original seat', async t => {
     const { students, report, reserve, service } = await exam(t, 8, 9);
     for (const [i, student] of students.entries()) assert.equal((await reserve(student, i)).status, 200);
