@@ -33,7 +33,7 @@ Inventory refreshed on the overhaul branch at `aa5c6e8`. Paths are relative to t
 | Area | Entry points and boundaries |
 | --- | --- |
 | First visit | `app/app/index.tsx`, `app/components/Introduction.tsx`, `app/data/firstVisit.ts` and the web-only landing component handle entry and replay. Native platforms skip the website. |
-| Classes | `app/app/(tabs)/profile/class`, `app/app/modal`, `app/data/localClass.ts` and `app/data/classTrash.ts` handle roster views, editors and recovery. Server handlers in `server/db/routes/classes` recheck class access. |
+| Classes | Profile class routes and `app/app/(tabs)/registry/subjects.tsx` use `app/components/ClassPage.tsx` for the same roster, subject and recovery rules. `app/app/modal`, `app/data/localClass.ts` and `app/data/classTrash.ts` handle editors and offline changes. Server handlers in `server/db/routes/classes` recheck class access. |
 | Agenda | `app/data/agenda.ts`, `examSlots.ts`, `examSeats.ts` and `personal.ts` supply home, calendar, registry and private plans. Booking capacity and priority are enforced by the service. |
 | People | `app/components/XCenterAccount.tsx`, `app/utils/useManagedProfile.ts` and Profile routes integrate the account, messages, school, family and operator screens. See [identity](XCENTER_ID.md) and [authorization](SECURITY.md). |
 | Study | The Search tab (`ai`), `app/data/search.ts`, `study.ts`, `worksheet.ts` and platform utilities implement [local study](STUDY.md). |

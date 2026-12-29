@@ -180,6 +180,10 @@ The text field grows for longer messages. Only the conversation adjusts around a
 
 Polling compares the incoming page against an index tied to the current immutable list. Unchanged rows keep their identity, including verified attachments. A change to removal rights, content or metadata replaces the row even at the same revision. A full event snapshot can also withdraw an event. Ordinary pages cannot remove unrelated history. The index is held weakly and has no separate persistent storage.
 
+The chat and feed use the same `ChatAttachments` and `AttachmentPages`. Only the active attachment in a visible row gets a preview. The full-screen `PhotoViewer` reuses that photo and loads at most one other picture at a time. A photo's original attachment index stays intact when the viewer skips documents, audio or video. Swipe, use the arrows or press Left and Right on a keyboard. Close or Escape returns to the original attachment. Files need an explicit save. Each save rechecks access with the server.
+
+`useAttachmentPreview` verifies length and digest before creating the temporary copy. Changing pages or leaving the active room aborts its request and releases the copy, including a late file creation. The original photo remains while its inline row is active. The viewer has no persistent album cache.
+
 ### School feed
 
 **All posts** follows publication time. Choose **Announcements** for official notices or **Events** to plan ahead. Events start with today and the next dates in order. **Past events** starts with the most recent. The date boundary follows your device’s local calendar. These filters appear only when relevant posts are available. Publishing returns to All posts. Removing an event also removes its preview the next time the inbox receives the school calendar.

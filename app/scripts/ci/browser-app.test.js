@@ -1974,14 +1974,8 @@ test("a withdrawn event leaves the inbox as well as the school feed", async t =>
     assert.match(await row.innerText(), /The gallery visit form/);
 });
 
-test("a school album stays ordered across a lost receipt and calendar edits", async t => {
-    const env = await lab(t, directory, { sample: true });
-    const { schoolId, group } = env;
-    const { media, schoolPost, commonActions } = en;
-    const url = env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId);
-    const staff = await signIn(env, group.teacher, desktop);
-    await staff.goto(url);
-    const photos = await staff.evaluate(() => ["#115daf", "#efbd46"].map(color => {
+async function albumPhotos(page) {
+    const photos = await page.evaluate(() => ["#115daf", "#efbd46"].map(color => {
         const canvas = document.createElement("canvas");
         canvas.width = 120;
         canvas.height = 80;
@@ -1990,9 +1984,49 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
         drawing.fillRect(0, 0, canvas.width, canvas.height);
         return canvas.toDataURL().split(",")[1];
     }));
-    await chooseAttachments(staff, media.library, photos.map((image, index) => ({
+    return photos.map((image, index) => ({
         name: index + ".png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
-    })));
+    }));
+}
+
+test("full-screen photos keep mixed attachment positions and leave documents unopened", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { media } = en;
+    const page = await signIn(env, env.group.alice, mobile, { reducedMotion: "reduce" });
+    await page.goto(env.site + "/profile/chat?classId=" + encodeURIComponent(env.group.classid));
+    const [blue, gold] = await albumPhotos(page);
+    await chooseAttachments(page, media.files, [
+        blue, { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Practice notes") }, gold,
+    ]);
+    await field(page, media.describe + " 1").fill("Blue jersey");
+    await field(page, media.describe + " 3").fill("Gold jersey");
+    const reads = [];
+    page.on("request", req => {
+        if (req.method() === "POST" && req.url() === env.api + "/api/chat/attachment") reads.push(req.postDataJSON().index);
+    });
+    await button(page, en.commonActions.send).click();
+    await button(page, media.open + " · Blue jersey").click();
+    const viewer = page.getByRole("dialog");
+    await button(viewer, media.nextPhoto).click();
+    await text(viewer, "Gold jersey").waitFor();
+    await viewer.locator("img").first().waitFor({ state: "attached" });
+    await button(viewer, media.close).click();
+    await button(page, media.next).click();
+    const save = button(page, media.save + " · notes.txt");
+    await save.waitFor();
+    const [file, next] = await Promise.all([save.boundingBox(), button(page, media.next).boundingBox()]);
+    assert.ok(next.y - file.y < 90, "A document kept the height of the photo beside it");
+    assert.deepEqual(reads, [0, 2]);
+});
+
+test("a school album stays ordered across a lost receipt and calendar edits", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { schoolId, group } = env;
+    const { media, schoolPost, commonActions } = en;
+    const url = env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId);
+    const staff = await signIn(env, group.teacher, desktop);
+    await staff.goto(url);
+    await chooseAttachments(staff, media.library, await albumPhotos(staff));
     await field(staff, media.describe + " 1").fill("Blue team");
     await field(staff, media.describe + " 2").fill("Gold team");
     await button(staff, media.add).click();
@@ -2033,10 +2067,38 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     const article = reader.getByRole("article").filter({ hasText: "Sports day" });
     await text(article, "East field").waitFor();
     await article.scrollIntoViewIfNeeded();
-    await button(article, media.open + " · Blue team").click();
-    await button(reader, media.close).click();
+    const blue = button(article, media.open + " · Blue team");
+    await blue.waitFor();
+    const downloads = [];
+    reader.on("request", req => {
+        if (req.method() === "POST" && req.url() === env.api + "/api/chat/attachment") {
+            downloads.push(req.postDataJSON().index);
+        }
+    });
+    await blue.click();
+    const viewer = reader.getByRole("dialog");
+    await text(viewer, "Blue team").waitFor();
+    assert.deepEqual(downloads, []);
+    assert.ok(await button(viewer, media.previousPhoto).isDisabled());
+    await reader.keyboard.press("ArrowRight");
+    await text(viewer, "Gold team").waitFor();
+    await viewer.locator("img").first().waitFor({ state: "attached" });
+    assert.deepEqual(downloads, [1]);
+    assert.ok(await button(viewer, media.nextPhoto).isDisabled());
+    await accessibility(reader, "Full photo in an album");
+    await button(viewer, media.previousPhoto).click();
+    await text(viewer, "Blue team").waitFor();
+    assert.deepEqual(downloads, [1]);
+    await reader.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    await blue.waitFor();
     await button(article, media.next).press("Enter");
     await button(article, media.open + " · Gold team").waitFor();
+    await button(article, media.open + " · Gold team").click();
+    await text(viewer, "Gold team").waitFor();
+    await button(viewer, media.close).click();
+    await viewer.waitFor({ state: "detached" });
+    assert.deepEqual(downloads, [1, 1]);
     await layout(reader, "Event album at phone width");
     await accessibility(reader, "School event with two photos");
     await button(article, media.previous).click();

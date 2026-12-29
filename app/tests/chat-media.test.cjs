@@ -372,22 +372,97 @@ test("room changes preserve local media until sending, losing access or closing 
     assert.equal(count, 2);
 });
 
+function previewModule(files = {}, storage = {}) {
+    return load("components/useAttachmentPreview.ts", new Map(), {
+        react: require("react"), "@/utils/files": files, "@/utils/localMedia": storage,
+    }, { AbortController });
+}
+
+test("a photo is verified, released on page change and never replaced by a late download", async t => {
+    const React = require("react");
+    const released = [];
+    const reads = [];
+    const deferred = Promise.withResolvers();
+    const { MediaContext, useAttachmentPreview } = previewModule({
+        digestBytes: async bytes => String(bytes[0]),
+    }, {
+        temporaryMedia: async bytes => ({ uri: "file:" + bytes[0], dispose: () => released.push(bytes[0]) }),
+    });
+    const access = { active: true, load: async (id, event, index, signal) => {
+        assert.equal(id, "album");
+        assert.equal(event, true);
+        reads.push({ index, signal });
+        return index === 1 ? deferred.promise : new Uint8Array([index]);
+    } };
+    const file = { name: "photo.jpg", mimetype: "image/jpeg", size: 1 };
+    let index = 0;
+    const view = await require("./render.cjs")(t, () => useAttachmentPreview({
+        id: "album", event: true, index, file: { ...file, sha256: String(index) },
+    }), undefined, child => React.createElement(MediaContext.Provider, { value: access }, child));
+    assert.equal(view.current.uri, "file:0");
+    await view.render();
+    assert.equal(reads.length, 1);
+    index = 1;
+    await view.render();
+    assert.deepEqual(released, [0]);
+    assert.equal(view.current.uri, undefined);
+    index = 3;
+    await view.render();
+    assert.ok(reads[1].signal.aborted);
+    await view.act(() => deferred.resolve(new Uint8Array([1])));
+    assert.equal(view.current.uri, "file:3");
+    assert.deepEqual(reads.map(row => row.index), [0, 1, 3]);
+    assert.deepEqual(released, [0]);
+});
+
+test("audio waits for consent and bad lengths and digests never reach the player", async t => {
+    const React = require("react");
+    const stored = [];
+    const queue = [new Uint8Array(0), new Uint8Array([4]), new Uint8Array([7])];
+    const { MediaContext, useAttachmentPreview } = previewModule({
+        digestBytes: async bytes => String(bytes[0]),
+    }, {
+        temporaryMedia: async bytes => {
+            stored.push(bytes[0]);
+            return { uri: "voice", dispose() {} };
+        },
+    });
+    const file = { name: "note.m4a", mimetype: "audio/mp4", size: 1, sha256: "7" };
+    const access = { active: true, load: async () => queue.shift() };
+    const view = await require("./render.cjs")(t, () => useAttachmentPreview({
+        id: "audio", event: false, index: 0, file,
+    }), undefined, child => React.createElement(MediaContext.Provider, { value: access }, child));
+    assert.equal(queue.length, 3);
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await view.act(view.current.begin);
+        assert.ok(view.current.failed);
+        assert.deepEqual(stored, []);
+    }
+    await view.act(view.current.begin);
+    assert.equal(view.current.failed, false);
+    assert.equal(view.current.uri, "voice");
+    assert.deepEqual(stored, [7]);
+});
+
 function attachmentModule() {
     const React = require("react");
     const box = ({ children }) => React.createElement("div", null, children);
-    return load("components/ChatAttachments.tsx", new Map(), {
+    const preview = previewModule();
+    const attachments = load("components/ChatAttachments.tsx", new Map(), {
         react: React, "react/jsx-runtime": require("react/jsx-runtime"),
         "react-native": { StyleSheet: { create: s => s }, View: box, Text: box },
         "react-native-reanimated": { useReducedMotion: () => true },
         "react-native-safe-area-context": {}, "expo-image": {}, "@expo/vector-icons": { Ionicons: () => null },
         "@/constants/i18n": { t: key => key },
-        "@/data/chat": chat, "@/data/chatMedia": media, "@/utils/files": {}, "@/utils/localMedia": {},
+        "@/data/chat": chat, "@/data/chatMedia": media, "@/utils/files": {},
+        "./useAttachmentPreview": preview, "./AttachmentPages": {}, "./PhotoViewer": {},
         "./VoicePlayer": {}, "./InlineVideo": {}, "./Loading": {},
         "./ChatIdentity": {
             useChatColors: () => ({ theme: {} }),
             ChatControl: ({ disabled }) => React.createElement("button", { disabled }),
         },
     });
+    return { ...attachments, MediaContext: preview.MediaContext };
 }
 
 test("the isolated chat preview shows a file without a navigation tree or a live transfer", () => {
