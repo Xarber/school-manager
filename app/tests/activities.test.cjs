@@ -45,6 +45,39 @@ test("calendar files round-trip instants and fold UTF-8 titles without adding fi
     assert.throws(() => calendarFile({ ...item, end: item.start }, "a".repeat(64)));
 });
 
+test("the native calendar renders both month controls immediately and keeps local day selection", async t => {
+    const React = require("react");
+    const mount = require("./render.cjs");
+    const theme = { type: "light", link: "#135bb6" };
+    const changes = [];
+    const { default: MonthGrid } = load("components/MonthGrid.tsx", undefined, {
+        "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-native-calendars": {
+            Calendar: ({ renderArrow, onDayPress, onMonthChange }) =>
+                React.createElement("button", { onClick: () => {
+                    onMonthChange({ dateString: "2030-04-01" });
+                    onDayPress({ dateString: "2030-04-03" });
+                } }, renderArrow("left"), renderArrow("right")),
+        },
+        "@expo/vector-icons": { Ionicons: ({ name, color }) => React.createElement("span", { title: color }, name) },
+        "@/utils/schoolDates": dates,
+        "./useMonthMarks": { useMonthMarks: () => ({ theme, locale: "en" }) },
+    });
+    const view = await mount(t, () => null, () => React.createElement(MonthGrid, {
+        day: new Date(2030, 2, 31, 8, 30),
+        select: day => changes.push(dates.dayKey(day)),
+        changeMonth: month => changes.push(month),
+    }));
+    for (const link of ["#135bb6", "#acc6e5"]) {
+        theme.link = link;
+        await view.render();
+        const icons = Array.from(document.querySelectorAll("span"), element => [element.textContent, element.title]);
+        assert.deepEqual(icons, [["chevron-back", link], ["chevron-forward", link]]);
+    }
+    await view.act(() => document.querySelector("button").click());
+    assert.deepEqual(changes, ["2030-04", "2030-04-03"]);
+});
+
 async function calendar(t, OS, Version = 36) {
     const React = require("react");
     const mount = require("./render.cjs");

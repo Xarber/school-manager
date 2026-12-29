@@ -164,6 +164,7 @@ const viewers = new Set(["components/Introduction.tsx", "components/ScreenshotFr
 // Shared callers and any change to the selected web module still count.
 const webAdapters = new Map([
     ["components/ChatViewport.tsx", "components/ChatViewport.web.tsx"],
+    ["components/MonthGrid.tsx", "components/MonthGrid.web.tsx"],
     ["utils/useVoiceCapture.ts", "utils/useVoiceCapture.web.ts"],
 ]);
 

@@ -334,7 +334,7 @@ test("the disposable browser handler rejects non-fixture URLs before opening a b
     }
 });
 
-test("native keyboard and microphone adapters require fresh mobile captures and resolve separately on web", () => {
+test("native keyboard, calendar and microphone adapters require mobile captures and resolve separately on web", () => {
     const { resolve } = require("metro-resolver");
     const { changesCapture } = require("../scripts/ci/screenshots");
     const context = {
@@ -347,6 +347,7 @@ test("native keyboard and microphone adapters require fresh mobile captures and 
     };
     for (const [origin, file, extension] of [
         ["components/ChatRoom.tsx", "ChatViewport", ".tsx"],
+        ["components/ExamCalendar.tsx", "MonthGrid", ".tsx"],
         ["utils/useVoiceDraft.ts", "useVoiceCapture", ".ts"],
     ]) {
         const native = path.join(path.dirname(origin), file + extension);
