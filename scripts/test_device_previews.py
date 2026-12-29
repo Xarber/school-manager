@@ -644,7 +644,7 @@ class GuestTests(unittest.TestCase):
                    {"name": "iPad (A16)", "isAvailable": True, "udid": "tablet"}]
         inventory = json.dumps({"devices": {"test.iOS-26": devices}}).encode()
         plan = Path("SchoolManagerGuest_iphonesimulator.xctestrun")
-        passed = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed.\n** TEST SUCCEEDED **"
+        passed = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed.\n** TEST EXECUTE SUCCEEDED **"
         result = subprocess.CompletedProcess([], 0, stdout=passed)
         env = {"EXPO_PUBLIC_API_URL": "https://school.invalid", "RUNNER_TEMP": "unused"}
         with patch("ios_guest.validate_runner"), patch.dict("os.environ", env), patch("ios_guest.guest_plan", return_value=plan):
@@ -662,7 +662,7 @@ class GuestTests(unittest.TestCase):
                     self.assertIn("platform=iOS Simulator,id=" + uid, command)
                     self.assertEqual(command[command.index("-destination-timeout") + 1], "90")
                     self.assertIn("-only-testing:SchoolManagerGuest/GuestUITests/testReopenLocalLesson", command)
-                result.stdout = "** TEST SUCCEEDED **"
+                result.stdout = "** TEST EXECUTE SUCCEEDED **"
                 with self.assertRaisesRegex(RuntimeError, "did not confirm"):
                     guest("iphone")
                 capture.assert_called_once()
@@ -745,6 +745,16 @@ class GuestTests(unittest.TestCase):
         self.assertFalse(guest_passed(title))
         self.assertFalse(guest_passed("** TEST SUCCEEDED **"))
         self.assertFalse(guest_passed(title.replace("passed", "failed") + "\n** TEST SUCCEEDED **"))
+
+    def test_prebuilt_guest_reports_test_execute_and_requires_the_named_case(self):
+        title = "Test Case '-[SchoolManagerGuest.GuestUITests testReopenLocalLesson]' passed (183.431 seconds)."
+        receipt = "** TEST EXECUTE SUCCEEDED **"
+        self.assertTrue(guest_passed(title + "\n" + receipt, prebuilt=True))
+        self.assertFalse(guest_passed(title + "\n" + receipt))
+        self.assertFalse(guest_passed(receipt, prebuilt=True))
+        self.assertFalse(guest_passed(title.replace("passed", "failed") + "\n" + receipt, prebuilt=True))
+        self.assertFalse(guest_passed(title + "\n** TEST EXECUTE FAILED **", prebuilt=True))
+        self.assertFalse(guest_passed(title + "\n" + receipt, "testDifferentCase", prebuilt=True))
 
     def test_offline_web_app_check_requires_a_new_launch(self):
         title = "Test Case '-[SchoolPreviewTests.SafariUITests testInstallFromSafari]' passed."

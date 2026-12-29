@@ -17,10 +17,15 @@ def host_architecture():
     return f"ARCHS={arch}"
 
 
-def test_passed(output, case="testReopenLocalLesson"):
-    # A scheme with no scheduled tests can still build successfully.
-    return "** TEST SUCCEEDED **" in output and bool(re.search(
-        rf"Test [Cc]ase .*\b{re.escape(case)}\b.*\bpassed\b", output))
+def test_passed(output, case="testReopenLocalLesson", *, prebuilt=False):
+    # Xcode distinguishes test-without-building from a regular test run.
+    # A successful scheme alone can still mean that zero tests ran.
+    receipts = {"** TEST SUCCEEDED **"}
+    if prebuilt:
+        receipts.add("** TEST EXECUTE SUCCEEDED **")
+    if not any(line.strip() in receipts for line in output.splitlines()):
+        return False
+    return bool(re.search(rf"Test [Cc]ase .*\b{re.escape(case)}\b.*\bpassed\b", output))
 
 
 def exercise(uid, suite, case):
@@ -54,5 +59,5 @@ def run_test(uid, command, case, *, timeout):
              if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test", "safari preview ", "icon preview "))]
     for line in lines[-22:]:
         print(line[:1100] if "Safari preview " in line else line[:490], flush=True)
-    if result.returncode or not test_passed(result.stdout, case):
+    if result.returncode or not test_passed(result.stdout, case, prebuilt=command[1] == "test-without-building"):
         raise RuntimeError("Simulator did not confirm " + case)
