@@ -142,3 +142,9 @@ The owner authorized correcting only the existing [apps.json](https://github.com
 The rollback copy is the original 15,987-byte JSON, SHA-256 `74001fc1d06327d1d50eb9889a91d7d144357fed6eb64147d353622758e59e31`. The operator kept it in the ignored `app/.expo/verified-source-521434213.json` before staging. Check that digest before restoring it under the same name on the same release. The replacement, asset 949235094, was downloaded and compared before and after the switch. No app binaries or release branches changed.
 
 The staged SHA-256 `bc298064f0cce05cb1d53490b7bf3733e5f9d6ff3662de3f89520cf82539acaa` matched the asset downloaded from GitHub. The public verification command passed. Some requests initially received the exact previous copy. By 23:44 UTC, Python, curl and Node downloads from the permanent URL all matched the new digest. A second verified copy of the original is stored locally in the Git directory as `school-manager-altsource-74001fc1.json`. The release once again contains only `apps.json`.
+
+### Hosted Apple module discovery
+
+The [SDK 58 scanner](https://raw.githubusercontent.com/expo/expo/sdk-58/packages/expo-modules-autolinking/src/platforms/apple/moduleScanner.ts) allows five seconds for Swift discovery. Before each hosted iOS prebuild, `app/scripts/ci/apple-scan.js` extends this to 60 seconds in the runner's installed copy of Expo Autolinking 58.1.1. This keeps Expo's module checks, input list and generated provider intact. The helper requires a hosted Mac, checks the installed version and a digest of the original file, and tolerates a repeated invocation. It leaves local installs alone.
+
+On an Expo update inspect upstream behavior first. Remove the step and its packaging tests if the timeout is configurable or no longer a problem. Otherwise review the exact installed changes and revalidate the discovery and build checks before adjusting the pin. Revert the helper and its four calls together to restore Expo's default.

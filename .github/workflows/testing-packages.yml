@@ -130,6 +130,7 @@ jobs:
       - name: Compile the standalone Apple app
         if: matrix.format == 'ipa' || matrix.format == 'simulator'
         run: |
+          node scripts/ci/apple-scan.js
           npx expo prebuild --platform ios
           options=(-workspace ios/SchoolManager.xcworkspace -scheme SchoolManager -configuration Release -quiet)
           if [ "$FORMAT" = simulator ]; then

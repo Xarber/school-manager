@@ -261,6 +261,7 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          node scripts/ci/apple-scan.js
           npx expo prebuild --clean --platform ios
           config=Release
           if [ "$APP_CHANNEL" = development ]; then config=Debug; fi

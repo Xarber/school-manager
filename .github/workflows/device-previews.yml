@@ -184,6 +184,7 @@ jobs:
           EXPO_PUBLIC_API_URL: https://school.invalid
         run: |
           xcodebuild -version
+          node scripts/ci/apple-scan.js
           npx expo prebuild --platform ios
           if ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' 2>/dev/null; then
             ruby ../scripts/guest_target.rb
@@ -221,6 +222,7 @@ jobs:
         if: matrix.target == 'ios'
         run: |
           xcodebuild -version
+          node scripts/ci/apple-scan.js
           npx expo prebuild --platform ios
           xcodebuild build -quiet \
             -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \

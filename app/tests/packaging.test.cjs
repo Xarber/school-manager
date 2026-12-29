@@ -1,5 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { extendScan, file: scanner } = require("../scripts/ci/apple-scan");
 const { fileName, context } = require("../scripts/ci/build-context");
 const { categories, describe } = require("../scripts/ci/generate-release-notes");
 const { expo } = require("../app.json");
@@ -12,6 +15,28 @@ const hash = "a".repeat(40);
 const env = { GITHUB_SHA: hash, GITHUB_RUN_NUMBER: "78" };
 const origin = history.find(entry => entry.channel === "stable").commit;
 const make = branch => context(branch, hash, origin, env);
+
+test("the Apple build adjusts only the pinned scan timeout and rejects unexpected tooling", () => {
+    const source = fs.readFileSync(scanner, "utf8");
+    const { version } = require("expo-modules-autolinking/package.json");
+    const adjusted = extendScan(source, version);
+    assert.ok(adjusted.includes("timeout: 60000"));
+    assert.equal(adjusted.replace("timeout: 60000", "timeout: 5000"), source);
+    assert.equal(extendScan(adjusted, version), adjusted);
+    assert.throws(() => extendScan(source, "59.0.0"), /Expo version/);
+    assert.throws(() => extendScan(source + " ", version), /Unexpected Apple scanner/);
+});
+
+test("all four hosted Apple prebuild paths run the scanner adjustment first", () => {
+    for (const [workflow, count] of [["releases.yaml", 1], ["device-previews.yml", 2], ["testing-packages.yml", 1]]) {
+        const source = fs.readFileSync(path.resolve(__dirname, "../../.github/workflows", workflow), "utf8");
+        const calls = source.match(/node scripts\/ci\/apple-scan\.js/g) || [];
+        const paired = source.match(/node scripts\/ci\/apple-scan\.js\s+npx expo prebuild (?:--clean )?--platform ios/g) || [];
+        assert.equal(calls.length, count, workflow);
+        assert.equal(paired.length, count, workflow);
+        assert.equal(source.match(/npx expo prebuild (?:--clean )?--platform ios/g).length, count);
+    }
+});
 
 test("only established release branches get a build identity and parallel formats", () => {
     for (const branch of ["testing", "main", "test/school-manager-overhaul"]) assert.throws(() => make(branch));
