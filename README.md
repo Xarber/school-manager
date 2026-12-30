@@ -3,11 +3,17 @@
 ![React Native](https://img.shields.io/badge/React%20Native-0.88.2-green)
 ![License](https://img.shields.io/badge/license-AGPL%203.0-purple)
 
-Welcome to the school manager repo!
+**[Try class 4B](https://schoolmanager--development.expo.app/sample-class)** · [Open the development app](https://schoolmanager--development.expo.app/) · [Read the devlog](docs/DEVLOG.md)
 
-School Manager is a cross-platform app designed by a student to help you manage your school life better!
+School Manager started as a student project. It puts the timetable, homework and exams in one calendar. If your teacher opens bookings for an oral exam, you can pick a time when the class already has that subject.
 
-Its goal is to facilitate finding homework, lessons, and planning your study sessions, for both students and teachers.
+You can try the **1.1.0 development version** on a phone or computer without an account. In 4B, tick off *Exercises 8 to 12*, open **Scheduled exams** and move the physics exam to another open day. Check **Calendar** to see where it landed. Messages, posts and bookings in 4B are practice only. Closing or refreshing the sample discards your changes.
+
+Want to keep your own timetable? [Start an offline class](#plan-a-week-without-an-account). To work with classmates, [join a shared class](#join-a-class-or-bring-your-old-account).
+
+## Published downloads
+
+The [published web app](https://schoolmanager.expo.app/) and these downloads can be older than the development version above.
 
 <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FXarber%2Fschool-manager%2Freleases%2Fdownload%2F0.0%2Fapps.json">
   <img src="app/public/images/altdirect.png" alt="Add School Manager to AltStore" width="168" />
@@ -18,23 +24,21 @@ Its goal is to facilitate finding homework, lessons, and planning your study ses
 
 [Public downloads](https://github.com/Xarber/school-manager/releases) · [AltSource](https://github.com/Xarber/school-manager/releases/download/0.0/apps.json) · [Obtainium instructions](https://wiki.obtainium.imranr.dev/deep_links/)
 
-These links follow published releases. On hosts that filter app links, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The archived Android 1.0.5 build carries a debug signature and is for testing only. The unsigned IPA needs a compatible signing method. This branch contains work for 1.1.0.
+On Android you can install the web app from your browser. If a browser blocks the Obtainium link, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The archived Android 1.0.5 build carries a debug signature and is for testing only. The unsigned IPA needs a compatible signing method.
 
 ## Try School Manager
 
 [Browse seven screens with sample data](docs/FEATURES.md#visual-guide) to see the school feed, messages, agenda, calendar, oral exams, grades and study tools.
 
-[Open the published web app](https://schoolmanager.expo.app/) · [Development queue](docs/ACTIVE_TASKS.md) · [Project guide](docs/INDEX.md)
-
-This guide describes the 1.1.0 development branch. The published app may be older.
+[Development queue](docs/ACTIVE_TASKS.md) · [Project guide](docs/INDEX.md)
 
 ### Plan a week without an account
 
-1. On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
+1. Open the [development app](https://schoolmanager--development.expo.app/). On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
 2. On **Home**, choose **Add subject**. Try Mathematics or Music. You can also add subjects from **Registry**.
 3. Expand **Add a lesson, homework or exam**. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
 4. Open **Calendar** to see the deadlines. Open the homework and mark it complete. **Registry → My planner** keeps your own homework and exams separate from the teacher’s work.
-5. Find the **Offline Class** under **Profile** to edit subjects and the weekly timetable. Change the appearance or language under **Settings**.
+5. Find the **Offline Class** under **Profile** to edit subjects and the weekly timetable. For light or dark mode and background colors, open **Profile → Settings → Appearance** or use **Appearance** in the desktop sidebar.
 6. To remove a lesson or homework, open it and choose **Edit**. Confirm the delete action below the form. Recover it in **Profile → Offline Class → Deleted items**.
 
 Offline work stays in this browser profile or on this device. Clearing site data or uninstalling the app can remove it. Entering a shared class keeps the original offline class separate.
@@ -66,7 +70,7 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
 | Read or post a school update | Open **Profile → Schools → School feed** or choose your school in **Messages**. Reply starts a post with an editable @mention. All school members can read it. |
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
-| See what the feed looks like | On the web landing page, move through the screenshots to **School feed**. The gallery uses fictional posts. |
+| Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class), choose **School feed** and reply to a post about the concert. Only you can see your reply. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 
 See the [guide to booking, offline use and recovery](docs/EXPERIENCE.md). For practice questions, search for a subject or open a shared PDF with selectable text. [Study tools](docs/STUDY.md) can create printable exercises without an AI model.
