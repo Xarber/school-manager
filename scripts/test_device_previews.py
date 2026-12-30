@@ -39,6 +39,28 @@ class PreviewTests(unittest.TestCase):
         with patch("device_previews.time.monotonic", lambda: elapsed), patch("device_previews.time.sleep", advance):
             yield lambda: elapsed
 
+    def test_acceleration_setup_refuses_local_and_self_hosted_machines(self):
+        helper = APP.parent / "scripts" / "check-android-acceleration.sh"
+        subprocess.run(["bash", "-n", helper], check=True)
+        for runner, system in (("self-hosted", "Linux"), ("github-hosted", "macOS")):
+            with self.subTest(runner=runner, system=system):
+                env = {"RUNNER_ENVIRONMENT": runner, "RUNNER_OS": system, "GITHUB_ACTIONS": "true"}
+                result = subprocess.run(["bash", helper], env=env, capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(b"disposable GitHub Linux runners", result.stderr)
+
+    def test_android_preflight_runs_for_each_emulator(self):
+        workflows = APP.parent / ".github" / "workflows"
+        for name, count in (("device-previews", 4), ("testing-packages", 1)):
+            with self.subTest(workflow=name):
+                steps = (workflows / (name + ".yml")).read_text().split("\n      - name: ")
+                launches = [step for step in steps if "device_previews.py android" in step
+                            or "standalone_launch.py" in step and "matrix.format == 'apk'" in step]
+                self.assertEqual(len(launches), count)
+                for step in launches:
+                    self.assertRegex(step, r"bash \.\./scripts/check-android-acceleration\.sh\s+"
+                                           r"python3 -B \.\./scripts/(?:device_previews|standalone_launch)\.py")
+
     def test_simulator_checks_put_the_binary_before_the_architecture_list(self):
         # Xcode 26.6 on Intel treats every argument after -verify_arch as a CPU.
         workflows = APP.parent / ".github" / "workflows"

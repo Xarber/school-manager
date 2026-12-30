@@ -111,8 +111,7 @@ jobs:
         run: |
           npm run export:web
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash ../scripts/check-android-acceleration.sh
           python3 -B ../scripts/device_previews.py androidPhone pwa
       - name: Prepare the simulator UI tests
         id: simulator
@@ -162,20 +161,17 @@ jobs:
       - name: Offline first launch, creation and recovery
         if: steps.android.outcome == 'success' && matrix.target == 'guest'
         run: |
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash ../scripts/check-android-acceleration.sh
           python3 -B ../scripts/device_previews.py androidPhone android/app/build/outputs/apk/release/app-release.apk guest
       - name: Pixel phone and picker lifecycle
         if: steps.android.outcome == 'success' && matrix.target == 'android'
         run: |
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash ../scripts/check-android-acceleration.sh
           python3 -B ../scripts/device_previews.py androidPhone android/app/build/outputs/apk/release/app-release.apk
       - name: Pixel tablet and picker lifecycle
         if: ${{ !cancelled() && steps.android.outcome == 'success' && matrix.target == 'android' }}
         run: |
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash ../scripts/check-android-acceleration.sh
           python3 -B ../scripts/device_previews.py androidTablet android/app/build/outputs/apk/release/app-release.apk
 
       - name: Set up the regular app for Simulator UI tests

@@ -187,8 +187,7 @@ jobs:
           PREVIEW_IMAGE: system-images;android-35;default;x86_64
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$PREVIEW_IMAGE"
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          bash ../scripts/check-android-acceleration.sh
           python3 -B ../scripts/standalone_launch.py
       - name: Open the saved simulator archive on an iPhone
         if: matrix.format == 'simulator'
