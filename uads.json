@@ -1151,15 +1151,16 @@
         ".github/workflows/uads-quality.yml",
         "https://github.com/Xarber/school-manager/actions/runs/51907544750",
         "docs/SECURITY.md",
-        "app/tests/buildTools.test.cjs"
+        "app/tests/buildTools.test.cjs",
+        "https://github.com/Xarber/school-manager/actions/runs/52745330545"
       ],
       "proof": {
-        "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
-        "measuredAt": "2026-12-26T06:13:33Z",
-        "platform": "Hosted Linux runners, Node 24 and Python, with synthetic records",
-        "method": "Source workflow on testing with locked dependencies, validation, lint, isolated sessions and changed-code coverage",
-        "run": 51907544750,
-        "scope": "Lockfile and local SDK integrity, history scan and zero reported vulnerabilities for the two npm audits on this run."
+        "revision": "ff718d2f1c3782a4020026b1f3ef0fd2145e961e",
+        "run": 52745330545,
+        "scope": "Server development tools and runtime, app user agent parser and glob matchers. Both registry audits returned zero findings.",
+        "method": "Clean lockfile installs and registry audits in the source workflow",
+        "platform": "Hosted Linux runners, Node 24, Python",
+        "measuredAt": "2026-12-30T12:01:34Z"
       }
     },
     {
