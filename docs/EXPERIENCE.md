@@ -74,6 +74,8 @@ The developer changelog shows commit titles and descriptions or a short module l
 
 ## Appearance and language
 
+The desktop sidebar has an **Appearance** shortcut below the main tabs. It opens the same settings as Profile → Settings → Appearance. Press Enter to open it from the keyboard. Narrow windows and phones keep the bottom tabs and the existing Profile route.
+
 In Settings → Appearance choose System, Light, Dark or App Gradient. Open Accent color for presets and a six-digit RGB color. Links and filled buttons use separate contrast adjustments. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. Accent, tint, language and theme follow the same offline and private preference synchronization policy.
 
 **Saved themes** keeps up to twelve named combinations of an ordinary base theme, applied accent and background tint. Choose a saved theme to preview its colors, apply it or confirm removal. Removing the saved entry leaves the current appearance alone. The offline class stores these choices locally. Managed accounts use the private preference sync policy. Servers predating saved themes offer the original color controls. Managed and hidden appearances cannot be captured or selected as saved combinations.

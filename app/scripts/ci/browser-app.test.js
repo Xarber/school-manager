@@ -159,6 +159,15 @@ test("web tabs stay inside their column and keep the active route on resize", as
         await sidebar.waitFor();
         assert.equal(page.url(), site + "/profile");
     }
+    await page.setViewportSize({ width: 1060, height: 500 });
+    const appearance = button(sidebar, en.searchActions.appearance);
+    const bounds = await appearance.boundingBox();
+    assert.ok(bounds.height >= 48 && bounds.y + bounds.height <= 500);
+    await appearance.press("Enter");
+    await page.waitForURL(site + "/profile/settings/appearance");
+    await page.getByRole("button", { name: /^App Theme / }).waitFor();
+    assert.equal(await tabs.nth(3).getAttribute("aria-selected"), "true");
+    await accessibility(page, "Appearance from the desktop sidebar");
 });
 
 test("try a class before onboarding without sending work or seeding the offline class", async t => {

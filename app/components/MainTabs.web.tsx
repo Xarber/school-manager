@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { router, useIsFocused } from "expo-router";
 import { BottomTabBar, BottomTabBarProps, Tabs } from "expo-router/js-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -27,6 +27,7 @@ function TabScene({ children }: { children: ReactNode }) {
 
 function Sidebar(props: BottomTabBarProps) {
     const theme = useTheme();
+    const [hovered, setHovered] = useState(false);
     const logo = (
         <View style={styles.logo}>
             <Image source={themeIcon(theme)} accessible={false} style={{ width: 35, height: 35, borderRadius: 9 }} />
@@ -44,6 +45,17 @@ function Sidebar(props: BottomTabBarProps) {
                 </Pressable>
             )}
             <BottomTabBar {...props} />
+            <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("searchActions.appearance")}
+                onPress={() => router.navigate("/profile/settings/appearance", { withAnchor: true })}
+                onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+                style={({ pressed }) => [styles.appearance, {
+                    backgroundColor: pressed || hovered ? theme.card : "transparent",
+                }]}>
+                <Ionicons name="contrast-outline" size={21} color={theme.text} aria-hidden />
+                <Text style={{ color: theme.text, flexShrink: 1, fontSize: 15, fontWeight: "500" }}>
+                    {i18n.t("profile.settings.general.appearance.title")}
+                </Text>
+            </Pressable>
         </View>
     );
 }
@@ -88,6 +100,7 @@ const styles = StyleSheet.create({
     inactive: { display: "none" },
     sidebar: { width: 232, padding: 12, borderRightWidth: 1 },
     logo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 16 },
+    appearance: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, borderRadius: 12 },
     // Expo sizes a standalone rail against the entire window. In this layout
     // the logo and the tabs share a narrower column with its own inset.
     rail: {
