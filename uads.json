@@ -1149,7 +1149,9 @@
       "evidence": [
         "docs/TESTING.md",
         ".github/workflows/uads-quality.yml",
-        "https://github.com/Xarber/school-manager/actions/runs/51907544750"
+        "https://github.com/Xarber/school-manager/actions/runs/51907544750",
+        "docs/SECURITY.md",
+        "app/tests/buildTools.test.cjs"
       ],
       "proof": {
         "revision": "9badc5bff5ca5990aab318cb7de2242d70d48117",
