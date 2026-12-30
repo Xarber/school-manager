@@ -13,15 +13,18 @@ type Props = {
 
 type PositionProps = Pick<Props, "active" | "count" | "full"> & { color: string };
 
+function positionLabel(active: number, count: number, full?: boolean) {
+    const key = full ? "media.photoPosition" : "media.attachmentPosition";
+    return i18n.t(key, { number: active + 1, count });
+}
+
 // Keep the visible counter compact. A web text node needs a role that
 // accepts a name for the translated position to reach screen readers.
 export function AttachmentPosition({ active, count, full, color }: PositionProps) {
-    const number = active + 1;
-    const label = full ? "media.photoPosition" : "media.attachmentPosition";
     return (
         <Text role={Platform.OS === "web" ? "status" : undefined} accessibilityLiveRegion="polite"
-            accessibilityLabel={i18n.t(label, { number, count })} style={[styles.counter, { color }]}>
-            {number} / {count}
+            accessibilityLabel={positionLabel(active, count, full)} style={[styles.counter, { color }]}>
+            {active + 1} / {count}
         </Text>
     );
 }
@@ -58,6 +61,9 @@ export default function AttachmentPages({ count, active, change, full, children 
             {!!width && (count === 1 ? children(width) : (
                 <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
                     style={full && styles.full} scrollEventThrottle={64}
+                    {...(full && Platform.OS === "web" && {
+                        tabIndex: 0 as const, role: "region" as const, accessibilityLabel: positionLabel(active, count, full),
+                    })}
                     onContentSizeChange={() => scroll.current?.scrollTo({ x: width * active, animated: false })}
                     onMomentumScrollEnd={e => settle(e.nativeEvent.contentOffset.x)}
                     onScroll={Platform.OS === "web" ? ({ nativeEvent }) => {

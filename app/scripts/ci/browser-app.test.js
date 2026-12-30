@@ -2146,6 +2146,10 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     const viewer = page.getByRole("dialog");
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
     await visiblePhoto(viewer, jerseys.blue);
+    const pages = viewer.getByRole("region", { name: "Photo 1 of 2" });
+    await button(viewer, media.close).press("Tab");
+    await pages.waitFor({ timeout: 5000 });
+    assert.ok(await pages.evaluate(element => element === document.activeElement));
     const forward = button(viewer, media.nextPhoto);
     await forward.press("ArrowRight");
     await text(viewer, "Gold jersey").waitFor();
@@ -2161,10 +2165,13 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
 
     // Navigate before the wider page has been measured, then scroll
     // back with a trackpad. Never fetch the document between the photos.
+    await pages.focus();
     await page.setViewportSize(desktop);
     await page.keyboard.press("ArrowRight");
     await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
     await visiblePhoto(viewer, jerseys.gold);
+    assert.ok(await viewer.getByRole("region", { name: "Photo 2 of 2" })
+        .evaluate(element => element === document.activeElement));
     await page.mouse.move(desktop.width / 2, desktop.height / 2);
     await page.mouse.wheel(-desktop.width, 0);
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
