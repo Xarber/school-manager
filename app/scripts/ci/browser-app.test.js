@@ -2081,16 +2081,29 @@ async function albumPhotos(page) {
 
 // A decoded image can still have a height of zero. Sample the center of
 // the viewer so this also catches an empty page after rotating the phone.
-async function visiblePhoto(viewer, color) {
+async function visiblePhoto(viewer, color, source = "files") {
     const { PNG } = require("pngjs");
     const page = viewer.page();
     const photo = viewer.locator("img").first();
     await photo.waitFor({ state: "visible", timeout: 5000 });
-    await photo.evaluate(image => image.decode());
+    const decoded = await photo.evaluate(async image => {
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+    });
+
+    // The library re-encodes photos as JPEG. Allow for rounding there,
+    // but require the screen to match the decoded image exactly.
+    const expected = Buffer.from(color.slice(1), "hex");
+    const tolerance = source === "library" ? 3 : 0;
+    assert.ok(expected.every((channel, i) => Math.abs(channel - decoded[i]) <= tolerance));
+    assert.equal(decoded[3], 255);
     const { width, height } = page.viewportSize();
     const clip = { x: Math.floor(width / 2), y: Math.floor(height / 2), width: 1, height: 1 };
     const sample = await page.screenshot({ clip, scale: "css", animations: "disabled" });
-    assert.equal("#" + PNG.sync.read(sample).data.toString("hex", 0, 3), color);
+    assert.deepEqual(Array.from(PNG.sync.read(sample).data), decoded);
 }
 
 // A mixed album counts all files inline, but only photos in the viewer.
@@ -2216,13 +2229,13 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await blue.click();
     const viewer = reader.getByRole("dialog");
     await text(viewer, "Blue team").waitFor();
-    await visiblePhoto(viewer, jerseys.blue);
+    await visiblePhoto(viewer, jerseys.blue, "library");
     assert.deepEqual(downloads, []);
     assert.ok(await button(viewer, media.previousPhoto).isDisabled());
     await reader.keyboard.press("ArrowRight");
     await text(viewer, "Gold team").waitFor();
     await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
-    await visiblePhoto(viewer, jerseys.gold);
+    await visiblePhoto(viewer, jerseys.gold, "library");
     assert.deepEqual(downloads, [1]);
     assert.ok(await button(viewer, media.nextPhoto).isDisabled());
     await accessibility(reader, "Full photo in an album");
@@ -2241,7 +2254,7 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await albumEdge(nextAttachment);
     await button(article, media.open + " · Gold team").click();
     await text(viewer, "Gold team").waitFor();
-    await visiblePhoto(viewer, jerseys.gold);
+    await visiblePhoto(viewer, jerseys.gold, "library");
     await button(viewer, media.close).click();
     await viewer.waitFor({ state: "detached" });
     assert.deepEqual(downloads, [1, 1]);

@@ -1519,6 +1519,8 @@ On macOS, the exported app passed four focused launcher and album checks. Keyboa
 
 A temporary sizing experiment in the isolated lab kept the right picture on screen through 36 immediate resize and arrow-key changes. Type checking, targeted lint and 29 media and device-lock checks passed. Require the new export to paint the expected blue or gold pixel, including after rotation. The earlier capture runs remain diagnostic evidence only.
 
+The [browser run at `1610407`](https://github.com/Xarber/school-manager/actions/runs/52717427039) passed the chat PNG and rotation checks. The school library painted `#115eb0` for an original `#115daf`. The first test incorrectly expected a source PNG after `localMedia.web.ts` had encoded a JPEG. The revised test requires every rendered RGBA channel to match the decoded file exactly. It separately checks against the original solid-color fixture, allowing at most three levels per RGB channel only for library JPEGs. Files still require an exact source match. Twelve library checks passed in the temporary layout experiment. Require both the chat and school fixture on the unmodified new export.
+
 ## Pixel emulator startup on 30 December 2026
 
 SM-65. In [52713081462](https://github.com/Xarber/school-manager/actions/runs/52713081462/job/163139882757) the Android phone passed its picker step. Audio advanced to 173 ms and video to 112 ms with a decoded 128 × 72 frame. On the tablet, `emulator -accel-check` reported usable KVM at 08:50:50 UTC. The emulator process then reported missing permission on `/dev/kvm` at 08:50:52, before the app was installed. The log does not identify which operation changed access.
