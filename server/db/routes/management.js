@@ -5,6 +5,7 @@ const { limit } = require('../middleware/limits');
 const { isOperator } = require('./hosting');
 const { assignments, grantFor, assignTheme } = require('../themeAssignments');
 const { administrator } = require('../schoolAccess');
+const erasure = require('../erasure');
 const { memberName } = require('../principals');
 const { endpoint, requireValue, text, get, create, replace, all } = require('../records');
 
@@ -57,7 +58,10 @@ router.post('/directory', endpoint(async req => {
         } else if (kind === 'feedback') {
             entry = { name: record.category, detail: record.text, resolved: record.status === 'resolved' };
         } else {
+            if (record.erased) continue;
             entry = { name: record.name, archived: Boolean(record.archived) };
+            if (record.erasure) entry.erasing = true;
+            if (record.archived && process.env.MANAGED_ERASURE === 'true') entry.canErase = true;
             if (kind === 'schools') entry.detail = record.domain;
         }
         if (!query || [entry.name, entry.detail, item.id].some(value => value?.toLowerCase().includes(query))) {
@@ -68,6 +72,14 @@ router.post('/directory', endpoint(async req => {
 }));
 
 router.post('/theme', endpoint(assignTheme));
+
+const erase = handler => endpoint(req => {
+    requireValue(process.env.MANAGED_ERASURE === 'true', 403);
+    return handler(req);
+});
+router.post('/erase/review', limit(6, 60_000, req => req.provider.principal.id), erase(erasure.review));
+router.post('/erase/begin', limit(4, 60_000, req => req.provider.principal.id), erase(erasure.begin));
+router.post('/erase/continue', erase(erasure.advance));
 
 router.post('/action', endpoint(async req => {
     administrator(req);
@@ -92,6 +104,7 @@ router.post('/action', endpoint(async req => {
     } else if (kind === 'feedback') {
         data.status = z.enum(['resolve', 'reopen']).parse(action) === 'resolve' ? 'resolved' : 'new';
     } else {
+        requireValue(!data.erasure && !data.erased, 409);
         data.archived = z.enum(['archive', 'restore']).parse(action) === 'archive';
     }
     const change = { actor: principal.id, action, at: Date.now() };

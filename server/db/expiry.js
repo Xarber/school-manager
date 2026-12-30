@@ -4,7 +4,7 @@ const { sweepMedia } = require('./chatMedia');
 // Only expiring credentials and admission challenges belong here. Permanent
 // owner links, school memberships and student records must never be swept.
 const temporary = ['login-transactions', 'school-challenges', 'school-verifications', 'family-invites', 'school-mail-limits',
-    'resource-uploads', 'web-previews'];
+    'resource-uploads', 'web-previews', 'erase-approvals'];
 
 async function expirePage(records, bucket, cursor, now, field = 'expiresAt') {
     const page = await records.list(bucket, { cursor });

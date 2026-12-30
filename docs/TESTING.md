@@ -1699,3 +1699,7 @@ SM-79. Fourteen activities and assistant tests passed on Node 24, including stal
 ### Reading an edited title on iPhone
 
 The [30 December guest checks at fd3a65d](https://github.com/Xarber/school-manager/actions/runs/52774341440) passed on iPad. On iPhone the predicate timed out on line 86, but its diagnostic read the exact requested value, “Triangles geometry”. The test stopped before saving. `GuestUITests.swift` now waits for the matching field if needed and checks the actual named field unconditionally. It still types once and requires the same text after saving, termination and reopening. The Apple command line Swift parser accepted the simulator source under a read-only filesystem policy. Execution on the next hosted phone and tablet is pending.
+
+### Archived class and school removal on 30 December 2026
+
+43 Node 24 tests passed across erasure, management, trash, expiry, media and school enrollment, using in-memory service and file fixtures. They include attempts by a teacher or different administrator, a changed name, stale and expired approval, restore conflicts, 17 private replies across pages, family link isolation, retained personal copies, interrupted file storage and retry. TypeScript and targeted lint passed. No live erasure, device test or deployment was performed. Keep the feature gated until the shared server is ready.

@@ -2,6 +2,7 @@ import { useState } from "react";
 import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { Disclosure } from "./OptionList";
+import ArchiveRemoval from "./ArchiveRemoval";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("management." + key);
@@ -21,10 +22,13 @@ type Entry = {
     role?: string;
     disabled?: boolean;
     archived?: boolean;
+    canErase?: boolean;
+    erasing?: boolean;
     resolved?: boolean;
 };
 
 function actions(kind: Kind, entry: Entry) {
+    if (entry.erasing) return [];
     switch (kind) {
         case "requests": return entry.disabled ? [] : ["approve", "reject"];
         case "accounts": return entry.role === "admin" ? [] : [entry.disabled ? "enable" : "disable"];
@@ -106,6 +110,9 @@ function Directory({ kind }: { kind: Kind }) {
                                 onPress={() => update(entry, action)} />
                         ))}
                     </Row>
+                    {(kind === "classes" || kind === "schools") && entry.archived && entry.canErase && (
+                        <ArchiveRemoval kind={kind} entry={entry} disabled={list.loading || busy} onChange={list.reload} />
+                    )}
                 </Section>
             ))}
             {(list.data?.data.length ?? 0) > limit && (

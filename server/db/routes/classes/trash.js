@@ -24,7 +24,7 @@ function summary(kind, item) {
 // Keep the membership and the complete register together. A school
 // administrator's suspension can never be undone from a teacher's trash.
 function canRecover(req, root) {
-    return !req.user.parent && root.data.archived && root.data.removedAt
+    return !req.user.parent && !root.data.erasure && !root.data.erased && root.data.archived && root.data.removedAt
         && root.data.administration?.action !== 'archive'
         && root.data.teachers.includes(req.user.userinfo_id);
 }

@@ -1970,6 +1970,19 @@
         "hideReport": "Hide school report"
     },
     "management": {
+        "erase": {
+            "review": "Review permanent removal",
+            "summary": "Related records and links · %{records}   Files · %{files}",
+            "classes": "Permanently remove this class, including shared work, grades, attendance, bookings, chats, posts, notices, replies and files. Family links lose access to this class.",
+            "schools": "Permanently remove this school, including memberships, events, posts and files. Its domain will remain reserved.",
+            "copies": "Personal copies, backups and the original migration source are separate. You have five minutes to confirm.",
+            "type": "Type “%{name}” to confirm",
+            "confirm": "Delete permanently",
+            "prompt": "Once deletion starts, nobody can restore this entry. Continue?",
+            "started": "Deletion has started. This entry can no longer be restored. Continue to remove any remaining records.",
+            "resume": "Continue deletion",
+            "refresh": "This confirmation expired or the entry changed. Refresh and check its status."
+        },
         "access": "Account role",
         "intro": "Check your role and teacher requests.",
         "role": "Your role",

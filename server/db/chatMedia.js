@@ -94,6 +94,19 @@ async function removeWithMedia(service, collection, entry, replacement) {
     return saved;
 }
 
+// An archive cleanup must keep its place when the file provider is
+// unavailable. Drain the existing reservation before deleting the row.
+async function erasePublication(service, collection, entry) {
+    let job = await readPrivate(service, cleanup, slot(collection, entry.id, 'cleanup'));
+    if (!job && entry.data.media?.length) job = await schedule(service, collection, entry, entry.data.media.length, day);
+    if (job) {
+        requireValue(job.data.collection === collection && job.data.id === entry.id, 409);
+        if (!entry.data.removed) entry = await replace(service, collection, entry, { removed: true, archived: true });
+        await collect(service, job);
+    }
+    await service.records.delete(collection, entry.id, { revision: entry.revision });
+}
+
 async function sweepMedia(service, cursor, now) {
     const page = await service.records.list(cleanup, { cursor });
     for (const job of page.records) {
@@ -102,4 +115,4 @@ async function sweepMedia(service, cursor, now) {
     return page.nextCursor || undefined;
 }
 
-module.exports = { publish, download, removeWithMedia, sweepMedia };
+module.exports = { publish, download, removeWithMedia, erasePublication, sweepMedia };

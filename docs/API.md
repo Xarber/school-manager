@@ -197,3 +197,13 @@ Use the existing chat routes with `kind: "classFeed"` and the class ID as `targe
 ### Event previews in chat
 
 Only a successful first-page `chat/messages` response with an explicit full calendar, or the acknowledged removal of the exact event, can drop an event preview from the inbox. An omitted calendar means “no update”. Ordinary paginated messages never retract an event. The inbox keeps the event ID separately from its excerpt in memory so clearing text on blur does not leave an uncorrectable timestamp. Backgrounding aborts the room's current read. On returning, the client checks membership before repopulating excerpts and allowing attachment downloads. Drafts are separate and do not move between rooms.
+
+### Permanent removal of an archived entry
+
+The managed server offers removal only with `MANAGED_ERASURE=true`. The current administrator directory marks eligible archived entries with `canErase` and unfinished jobs with `erasing`. It omits retired entries. User accounts and non-archived entries are ineligible.
+
+1. POST `management/erase/review` with `kind` (classes or schools), `id` and `revision`. Returns counts of related records, links and published files, and a five-minute token. The preview excludes the directory entry itself and pending transfers. Counts can change as interrupted writes settle.
+2. POST `management/erase/begin` with the same target, exact `name` and `token`. A successful revision check locks restoration and returns the locked revision. This is the irreversible step.
+3. POST `management/erase/continue` with the target and current revision. Each request processes at most 12 dependent records. A successful response gives `complete` and, while incomplete, the next revision. Refresh the directory after lost receipts or interrupted batches. Only an administrator can continue a locked entry. Cleanup runs in the foreground.
+
+Private user copies, saved exports, infrastructure backups and the original Mongo source are outside this operation. An anonymous empty roster and a minimal administrative audit remain under the retired key so old invitations or migration retries cannot restore it. A retired school's domain stays reserved.

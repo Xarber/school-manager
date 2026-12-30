@@ -91,7 +91,7 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
     requireValue(quota.sent < 3, 429, 'Wait before requesting another verification email.');
     await replace(service, 'school-mail-limits', rate, { ...quota, sent: quota.sent + 1 });
     const saved = await replace(service, 'school-challenges', previous || { id, revision: 0 }, {
-        expiresAt: now + 300_000, remaining: 5, addressId, address: seal(email),
+        schoolId: school.id, expiresAt: now + 300_000, remaining: 5, addressId, address: seal(email),
         digest: codeDigest(id, email, code),
     });
     const italian = req.getLocale() === 'it';

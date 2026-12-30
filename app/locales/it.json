@@ -1970,6 +1970,19 @@
         "hideReport": "Nascondi riepilogo"
     },
     "management": {
+        "erase": {
+            "review": "Esamina eliminazione definitiva",
+            "summary": "Dati e collegamenti · %{records}   File · %{files}",
+            "classes": "La classe verrà eliminata insieme a materiali, voti, presenze, prenotazioni, chat, post, avvisi, risposte e file condivisi. Le famiglie perderanno l’accesso alla classe.",
+            "schools": "La scuola verrà eliminata insieme a iscrizioni, eventi, post e file. Il dominio resterà riservato.",
+            "copies": "Le copie personali, i backup e i dati originali della migrazione restano separati. Hai cinque minuti per confermare.",
+            "type": "Scrivi “%{name}” per confermare",
+            "confirm": "Elimina definitivamente",
+            "prompt": "Una volta avviata l’eliminazione, nessuno potrà ripristinare questi dati. Vuoi procedere?",
+            "started": "Eliminazione avviata. Non è più possibile ripristinare questi dati. Continua per rimuovere i dati rimanenti.",
+            "resume": "Continua l’eliminazione",
+            "refresh": "La conferma è scaduta o i dati sono cambiati. Aggiorna l’elenco e verifica lo stato."
+        },
         "access": "Ruolo dell’account",
         "intro": "Controlla il tuo ruolo e le richieste per docenti.",
         "role": "Il tuo ruolo",
