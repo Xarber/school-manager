@@ -168,6 +168,12 @@ test("web tabs stay inside their column and keep the active route on resize", as
     await page.getByRole("button", { name: /^App Theme / }).waitFor();
     assert.equal(await tabs.nth(3).getAttribute("aria-selected"), "true");
     await accessibility(page, "Appearance from the desktop sidebar");
+    const colors = en.profile.settings.appearance;
+    await page.getByRole("button", { name: new RegExp("^" + colors.accent) }).click();
+    const violet = page.getByRole("radio", { name: colors.violet });
+    await page.getByRole("radio", { name: colors.blue }).press("ArrowRight");
+    await page.getByRole("radio", { name: colors.violet, checked: true }).waitFor();
+    assert.ok(await violet.evaluate(control => document.activeElement === control));
 });
 
 test("try a class before onboarding without sending work or seeding the offline class", async t => {
@@ -187,7 +193,7 @@ test("try a class before onboarding without sending work or seeding the offline 
     const box = page.getByRole("checkbox", { name: /Exercises 8 to 12/ });
     await box.waitFor();
     await accessibility(page, "Guest class");
-    await box.check();
+    await box.press("Space");
     await text(page, "Homework done · 1 of 2").waitFor();
     const add = page.getByRole("button", { name: /^Add to 4B/ });
     await add.click();
@@ -207,7 +213,7 @@ test("try a class before onboarding without sending work or seeding the offline 
     await text(page, en.samples.algebra).waitFor();
     await button(page, en.samples.booking).click();
     await page.locator('time[datetime="2027-04-15"]').click();
-    await page.getByRole("radio").check();
+    await page.getByRole("radio").press("Space");
     await page.getByRole("button", { name: /^Confirm .*2027/ }).click();
     await button(page, en.samples.calendar).click();
     await text(page, en.samples.topic).waitFor();
@@ -251,6 +257,45 @@ test("try a class before onboarding without sending work or seeding the offline 
     await button(page, en.agenda.addSubject).first().waitFor();
     const local = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
     assert.doesNotMatch(local, /sample:added:|Demo (question|update|chat|watercolour)|Watercolour/);
+});
+
+test("a signed-in student can try 4B without sharing a message or replacing their profile", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.alice);
+    const sample = button(page, en.sampleClass.try);
+    const draft = page.getByTestId("chat-draft");
+    const marker = "PracticeChatFrom4B";
+    let shared = false;
+    await button(page, "Settings").click();
+    await sample.waitFor();
+    page.on("request", request => {
+        if (request.url().includes(marker) || request.postData()?.includes(marker)) shared = true;
+    });
+
+    await sample.click();
+    await button(page, en.samples.chat).click();
+    await draft.fill(marker);
+    await button(page, en.commonActions.send).click();
+    await text(page, marker).waitFor();
+    await draft.fill(marker + "Draft");
+    await button(page, en.samples.feed).click();
+    await page.getByTestId("school-post-draft").fill(marker + "Post");
+    await button(page, en.schoolPost.post).click();
+    await text(page, marker + "Post").waitFor();
+    await button(page, en.sampleClass.close).click();
+
+    await page.waitForURL(env.site + "/profile/settings/all");
+    await sample.click();
+    await button(page, en.samples.chat).click();
+    assert.equal(await draft.inputValue(), "");
+    assert.equal(await text(page, marker).count(), 0);
+    await button(page, en.sampleClass.close).click();
+    await page.waitForURL(env.site + "/profile/settings/all");
+    await page.goto(env.site + "/profile");
+    await text(page, "@" + env.group.alice.subject).waitFor();
+    assert.equal(shared, false);
+    const retained = await page.evaluate(value => JSON.stringify([localStorage, sessionStorage]).includes(value), marker);
+    assert.equal(retained, false);
 });
 
 test("the Italian guest class opens offline on a phone and drops demo work on refresh", async t => {

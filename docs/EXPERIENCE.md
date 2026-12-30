@@ -8,6 +8,8 @@ When you edit a downloaded class, subject, lesson, homework assignment or notice
 
 ## Try a sample class
 
+On a computer, the current section stays highlighted in the list on the left. Tab moves between controls. Space marks homework complete or picks a time. Choosing a time still requires a separate confirmation to move your reservation. These keys follow the [checkbox](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/) and [radio](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) conventions. In grouped choices such as accent colors, use arrow keys to select the next option.
+
 Open [class 4B](https://schoolmanager--development.expo.app/sample-class) from the web landing page, an empty Offline Class on Home or Settings beside Replay introduction. Visitors can try the class before onboarding. Opening it does not mark the introduction complete. Use the menu below the agenda on phones and beside it on wider screens. Change a time under Scheduled exams and return to Calendar to see the reservation. A full slot stays unavailable.
 
 The route `app/app/sample-class.tsx` owns the entire demo session. The reducer in `app/data/sampleClass.ts` starts with the same fictional week as the screenshot renderer. It reuses the timetable, seat allocator, calendar, grade calculator, chat and feed components. Posts, replies, bookings and homework changes stay in memory. There is no attachment picker, recipient directory, upload callback, notification, account write or sync queue. Closing the route, refreshing it or confirming Reset sample class discards those changes. The service worker can reopen the route using the cached app shell.

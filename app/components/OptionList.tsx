@@ -6,6 +6,7 @@ import i18n from "@/constants/i18n";
 import { Action, Field, Note } from "./SchoolControls";
 import { useTheme } from "@/constants/useThemes";
 import { normalizeText } from "@/data/agenda";
+import { optionKeys } from "@/utils/optionKeys";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
 type LineProps = {
@@ -15,6 +16,7 @@ type LineProps = {
     onPress: () => void;
     disabled?: boolean;
     checked?: boolean;
+    selected?: boolean;
     expanded?: boolean;
     radio?: boolean;
 };
@@ -23,24 +25,29 @@ const pageSize = 12;
 
 // A row is one touch target and one accessible control. Keep the indicator
 // inside it so a screen reader never encounters duplicate buttons.
-export function OptionLine({ title, detail, icon, onPress, disabled, checked, expanded, radio }: LineProps) {
+export function OptionLine({ title, detail, icon, onPress, disabled, checked, selected, expanded, radio }: LineProps) {
     const theme = useTheme();
     const accent = theme.link;
+    const color = selected ? accent : theme.text;
     const indicator = checked === undefined ? expanded ? "chevron-up" : "chevron-forward"
         : radio ? checked ? "radio-button-on" : "radio-button-off" : checked ? "checkbox" : "square-outline";
     return (
-        <Pressable onPress={onPress} disabled={disabled}
+        <Pressable onPress={onPress} disabled={disabled} {...(checked !== undefined && optionKeys)}
             accessibilityRole={checked === undefined ? "button" : radio ? "radio" : "checkbox"}
-            accessibilityState={{ disabled, expanded, checked }} aria-checked={checked} aria-expanded={expanded}
+            accessibilityState={{ disabled, expanded, checked, selected }}
+            aria-checked={checked} aria-expanded={expanded} aria-pressed={selected}
             accessibilityLabel={Platform.OS === "web" ? undefined : [title, detail].filter(Boolean).join(", ")}
-            style={({ pressed }) => [styles.line, { opacity: pressed || disabled ? 0.65 : 1 }]}>
-            {icon && <Ionicons aria-hidden accessible={false} name={icon} color={theme.text} size={21} />}
+            style={({ pressed }) => [styles.line, selected !== undefined && styles.destination,
+                selected && { backgroundColor: theme.card }, { opacity: pressed || disabled ? 0.65 : 1 }]}>
+            {icon && <Ionicons aria-hidden accessible={false} name={icon} color={color} size={21} />}
             <View style={styles.label}>
-                <Text style={{ color: theme.text, fontSize: 16, fontWeight: checked ? "600" : "400" }}>{title}</Text>
+                <Text style={{ color, fontSize: 16, fontWeight: checked || selected ? "600" : "400" }}>{title}</Text>
                 {!!detail && <Text style={{ color: theme.text, fontSize: 14 }}>{detail}</Text>}
             </View>
-            <Ionicons name={indicator} size={checked === undefined ? 18 : 23}
-                aria-hidden accessible={false} color={checked ? accent : theme.text} />
+            {selected === undefined && (
+                <Ionicons name={indicator} size={checked === undefined ? 18 : 23}
+                    aria-hidden accessible={false} color={checked ? accent : theme.text} />
+            )}
         </Pressable>
     );
 }
@@ -145,6 +152,7 @@ export function Choice<T extends string>({ title, icon, value, options, change, 
 
 const styles = StyleSheet.create({
     line: { minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 },
+    destination: { paddingHorizontal: 10, borderRadius: 10 },
     label: { flex: 1, gap: 3 },
     nested: { paddingStart: 10, paddingVertical: 4, gap: 6 },
 });

@@ -7,6 +7,7 @@ import { colors } from "@/constants/colors";
 import i18n, { translations } from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
 import { useTheme } from "@/constants/useThemes";
+import { optionKeys } from "@/utils/optionKeys";
 import { UserSettings } from "@/data/datamanager";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
@@ -123,7 +124,7 @@ export default function AppearanceSettings() {
                         detail={t(Object.entries(accents).find(([, hex]) => hex === saved)?.[0] || "custom")}>
                         <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
                             {Object.entries(accents).map(([name, value]) => (
-                                <Pressable key={name} accessibilityRole="radio" accessibilityLabel={t(name)}
+                                <Pressable key={name} accessibilityRole="radio" accessibilityLabel={t(name)} {...optionKeys}
                                     aria-checked={saved === value} accessibilityState={{ checked: saved === value, disabled: busy }} disabled={busy}
                                     onPress={async () => { if (await save({ accent: value })) setCustom(undefined); }}
                                     style={({ pressed }) => ({
