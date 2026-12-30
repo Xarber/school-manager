@@ -224,6 +224,29 @@ test("retrying a class after losing its response opens the saved class once", as
     assert.equal(new URL(staff.url()).pathname, "/profile/class/" + original);
 });
 
+test("permanent removal needs an archived class, its name and a final confirmation", async t => {
+    const env = await lab(t, directory);
+    const office = await signIn(env, env.admin, mobile);
+    const erase = management.erase;
+    await button(office, /^Family, access/).click();
+    await button(office, management.adminTitle).click();
+    await button(office, management.classes).click();
+    await button(office, management.archive).waitFor();
+    assert.equal(await button(office, erase.review).count(), 0);
+    await confirm(office, management.archive, management.archivePrompt);
+    await button(office, erase.review).click();
+    const name = field(office, erase.type.replace("%{name}", "Group 4"));
+    await name.fill("Group 5");
+    assert.ok(await button(office, erase.confirm).isDisabled());
+    await name.fill("Group 4");
+    await accessibility(office, "Review permanent removal");
+    await confirm(office, erase.confirm, erase.prompt);
+    await text(office, management.empty).waitFor();
+    await button(office, commonActions.refresh).click();
+    await text(office, management.empty).waitFor();
+    assert.equal(await button(office, management.restore).count(), 0);
+});
+
 test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
     const env = await lab(t, directory);
     const office = await signIn(env, env.admin);
