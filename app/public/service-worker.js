@@ -176,7 +176,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate" &&
-      /^\/(?:$|index\.html$|(?:home|registry|ai|calendar|profile|modal|welcome|passkeys)(?:\/|$))/.test(url.pathname)) {
+      /^\/(?:$|index\.html$|sample-class\/?$|(?:home|registry|ai|calendar|profile|modal|welcome|passkeys)(?:\/|$))/.test(url.pathname)) {
     // Serve the single entry document. Never store an authenticated URL,
     // a path containing a record ID or the query string of a deep link.
     event.respondWith(readFile(index));

@@ -2489,6 +2489,23 @@
         "viewRelease": "Leggi le novità",
         "sortTitle": "Titolo"
     },
+    "sampleClass": {
+        "try": "Prova una classe di esempio",
+        "title": "Classe di esempio · 4B",
+        "temporary": "Messaggi e prenotazioni restano nella demo. Le modifiche scompaiono quando la chiudi.",
+        "explore": "Esplora la 4B",
+        "close": "Chiudi la demo",
+        "back": "Torna alla classe",
+        "reset": "Reimposta la classe di esempio",
+        "resetPrompt": "Vuoi ripartire con l’orario, i compiti e i messaggi iniziali? Perderai le modifiche fatte nella demo.",
+        "progress": "Compiti completati · %{count} su %{total}",
+        "empty": "Nessuna attività per questo giorno.",
+        "firstDay": "Torna al primo giorno",
+        "add": "Aggiungi alla 4B",
+        "name": "Nome della materia",
+        "duplicate": "Questa materia è già presente in 4B.",
+        "save": "Aggiungi alla classe di esempio"
+    },
     "samples": {
         "title": "Genera schermate",
         "enable": "Dati di esempio",

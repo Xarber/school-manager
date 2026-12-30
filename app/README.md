@@ -2,6 +2,8 @@
 
 Start with the [offline walkthrough](../README.md#plan-a-week-without-an-account) or [developer index](../docs/INDEX.md). This directory holds the Expo application for iOS, Android and web and the Tauri desktop shell.
 
+To try the interface without installing anything, open the [interactive sample class](https://schoolmanager--development.expo.app/sample-class). It starts with a fictional school week. Closing the sample discards the edits. To keep work on this device, use the Offline Class instead.
+
 ## Work on the app
 
 From this directory use Node 24, run `npm ci`, then `npm run web`. Installation verifies the local patches for the installed picker and model bridges. Keep the adjacent `vendor/` directory from the same commit. A guest can plan a week without signing in.

@@ -2489,6 +2489,23 @@
         "viewRelease": "Read release notes",
         "sortTitle": "Title"
     },
+    "sampleClass": {
+        "try": "Try a sample class",
+        "title": "Sample class · 4B",
+        "temporary": "Messages and bookings stay in this demo. Your changes disappear when you close it.",
+        "explore": "Explore 4B",
+        "close": "Close sample",
+        "back": "Back to class",
+        "reset": "Reset sample class",
+        "resetPrompt": "Start over with the original timetable, homework and messages? This clears your demo edits.",
+        "progress": "Homework done · %{count} of %{total}",
+        "empty": "Nothing planned for this day.",
+        "firstDay": "Return to the first day",
+        "add": "Add to 4B",
+        "name": "Subject name",
+        "duplicate": "This subject is already in 4B.",
+        "save": "Add to sample class"
+    },
     "samples": {
         "title": "Render screenshots",
         "enable": "Sample data",

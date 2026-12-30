@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
@@ -157,9 +158,15 @@ export default function WebLanding({ open }: { open: () => void }) {
                         <div className="sm-copy">
                             <h1>{t("title")} <em>{t("accent")}</em></h1>
                             <p>{t("description")}</p>
-                            <button className="sm-open" onClick={open}>
-                                {t("open")} <Ionicons aria-hidden color="currentColor" name="arrow-forward" size={21} />
-                            </button>
+                            <div className="sm-actions">
+                                <button className="sm-open" onClick={open}>
+                                    {t("open")} <Ionicons aria-hidden color="currentColor" name="arrow-forward" size={21} />
+                                </button>
+                                <button onClick={() => router.push("/sample-class")}>
+                                    <Ionicons aria-hidden color="currentColor" name="play-circle-outline" size={22} />
+                                    {i18n.t("sampleClass.try")}
+                                </button>
+                            </div>
                             <OfflineNotice landing />
                         </div>
                         <Preview />

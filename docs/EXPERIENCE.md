@@ -6,6 +6,14 @@ The offline class can store subjects, lessons, exams with a fixed date, and home
 
 When you edit a downloaded class, subject, lesson, homework assignment or notice, School Manager can [save the change for later](SYNC.md) if the record supports offline editing. It retries under the same account and server when the connection returns. If another person changed the same record, compare the two copies in **Settings → Manage account & data**. Creating a shared record, changing class membership, reserving an exam seat and opening restricted work require a connection.
 
+## Try a sample class
+
+Open [class 4B](https://schoolmanager--development.expo.app/sample-class) from the web landing page, an empty Offline Class on Home or Settings beside Replay introduction. Visitors can try the class before onboarding. Opening it does not mark the introduction complete. Use the menu below the agenda on phones and beside it on wider screens. Change a time under Scheduled exams and return to Calendar to see the reservation. A full slot stays unavailable.
+
+The route `app/app/sample-class.tsx` owns the entire demo session. The reducer in `app/data/sampleClass.ts` starts with the same fictional week as the screenshot renderer. It reuses the timetable, seat allocator, calendar, grade calculator, chat and feed components. Posts, replies, bookings and homework changes stay in memory. There is no attachment picker, recipient directory, upload callback, notification, account write or sync queue. Closing the route, refreshing it or confirming Reset sample class discards those changes. The service worker can reopen the route using the cached app shell.
+
+The demo has a different purpose from the [local school lab](../app/README.md#try-a-school-with-multiple-roles), which exercises permissions with several test identities. To save your own work without an account, close the sample, enter the app and add a subject on Home.
+
 ## Release surfaces
 
 The landing page resolves compatible downloads from GitHub Releases. The PWA install action uses the browser prompt or iOS instructions. When you first open the installed copy, stay connected until the line below **Open web app** says **Ready offline without an account**. You can enter immediately. If preparation is still underway, a short reminder appears on Home until the files are ready. The service worker caches public shell assets and never caches API requests, credentials or other origins. A waiting worker is activated only after the user chooses Reload from Home.

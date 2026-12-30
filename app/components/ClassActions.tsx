@@ -26,6 +26,8 @@ export default function ClassActions({ agenda }: { agenda: Agenda }) {
                         <Note>{t(local ? "firstHint" : "teacherHint")}</Note>
                     </View>
                     <Action label={t("addSubject")} primary icon="add-circle-outline" disabled={!enabled} onPress={addSubject} />
+                    {local && <Action label={i18n.t("sampleClass.try")} plain icon="play-circle-outline"
+                        onPress={() => router.push("/sample-class")} />}
                 </View>
                 {!enabled && <Note>{i18n.t("commonActions.unavailable")}</Note>}
             </Section>

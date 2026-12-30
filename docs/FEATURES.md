@@ -4,6 +4,7 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 ## Which account to use
 
+- **[Sample class 4B](https://schoolmanager--development.expo.app/sample-class)** opens without an account. Try the interactive timetable, move an oral exam, or write a practice post. Your work disappears when you leave the demo.
 - **Offline Class** is for planning on one device. Add a subject on Home, then create lessons, homework and exams. No sign-in is required. This class stays separate when you sign in.
 - **X-Center ID** supplies the profile, friends and the private copy of the user's work. Shared resources require current access to the class, school or conversation. All other members need their own accounts.
 - **Still using an unlinked School Manager account?** Choose **Migrate an existing School Manager account** before ordinary sign-in. Verify the old account, choose your X-Center ID and check the class list. After linking, choose **Continue with X-Center ID** with that same account on every device. See [account migration](XCENTER_ID.md).

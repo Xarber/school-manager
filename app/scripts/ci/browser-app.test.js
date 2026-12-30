@@ -161,6 +161,114 @@ test("web tabs stay inside their column and keep the active route on resize", as
     }
 });
 
+test("try a class before onboarding without sending work or seeding the offline class", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser);
+    const demo = en.sampleClass;
+    const visitor = "Demo watercolour lesson";
+    const posts = [];
+    await page.goto(site);
+    await readyWorker(page);
+    page.on("request", request => {
+        if (request.method() !== "GET" && request.method() !== "OPTIONS") posts.push(request.method());
+    });
+    const sample = button(page, demo.try);
+    await sample.press("Enter");
+    await page.waitForURL(site + "/sample-class");
+    const box = page.getByRole("checkbox", { name: /Exercises 8 to 12/ });
+    await box.waitFor();
+    await accessibility(page, "Guest class");
+    await box.check();
+    await text(page, "Homework done · 1 of 2").waitFor();
+    const add = page.getByRole("button", { name: /^Add to 4B/ });
+    await add.click();
+    await button(page, en.agenda.addSubject).click();
+    await field(page, demo.name).fill("Watercolour");
+    await button(page, demo.save).click();
+    await add.click();
+    await button(page, en.agenda.addLesson).click();
+    await text(page, "Watercolour").waitFor();
+    await field(page, en.commonActions.title).fill(visitor);
+    await button(page, demo.save).click();
+    await text(page, visitor).waitFor();
+
+    await button(page, en.samples.calendar).click();
+    await text(page, visitor).waitFor();
+    await page.locator('time[datetime="2027-04-13"]').click();
+    await text(page, en.samples.algebra).waitFor();
+    await button(page, en.samples.booking).click();
+    await page.locator('time[datetime="2027-04-15"]').click();
+    await page.getByRole("radio").check();
+    await page.getByRole("button", { name: /^Confirm .*2027/ }).click();
+    await button(page, en.samples.calendar).click();
+    await text(page, en.samples.topic).waitFor();
+    assert.equal(await page.locator('td[aria-selected="true"] time').getAttribute("datetime"), "2027-04-15");
+
+    await button(page, en.samples.chat).click();
+    await page.getByTestId("chat-draft").fill("Demo question for 4B");
+    await button(page, en.commonActions.send).click();
+    await text(page, "Demo question for 4B").waitFor();
+    await page.getByTestId("chat-draft").fill("Demo chat draft");
+    await button(page, en.samples.feed).click();
+    await page.getByTestId("school-post-draft").fill("Demo update for 4B");
+    await button(page, en.schoolPost.post).click();
+    await text(page, "Demo update for 4B").waitFor();
+    await button(page, en.samples.chat).click();
+    assert.equal(await page.getByTestId("chat-draft").inputValue(), "Demo chat draft");
+    await button(page, en.samples.grades).click();
+    await text(page, en.samples.physics).waitFor();
+    await button(page, en.samples.study).click();
+    await text(page, en.samples.topic).first().waitFor();
+    await confirm(page, demo.reset, demo.resetPrompt);
+    await box.waitFor();
+    assert.equal(await box.isChecked(), false);
+    assert.equal(await text(page, visitor).count(), 0);
+    await button(page, en.samples.chat).click();
+    assert.equal(await page.getByTestId("chat-draft").inputValue(), "");
+    assert.equal(await text(page, "Demo question for 4B").count(), 0);
+    await button(page, demo.close).click();
+    await sample.waitFor();
+    assert.deepEqual(posts, []);
+    assert.equal(await page.evaluate(() => localStorage.getItem("schoolmanager.web.entered")), null);
+    await page.getByRole("button", { name: /Open web app/ }).click();
+    await text(page, "Step 1 of 3").waitFor();
+    await button(page, en.introduction.skip).click();
+    await page.waitForURL(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    await sample.click();
+    await box.check();
+    await button(page, demo.close).click();
+    await page.waitForURL(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    const local = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+    assert.doesNotMatch(local, /sample:added:|Demo (question|update|chat|watercolour)|Watercolour/);
+});
+
+test("the Italian guest class opens offline on a phone and drops demo work on refresh", async t => {
+    const { browser, site } = await lab(t, directory);
+    const it = require("../../locales/it.json");
+    const page = await openPage(browser, { width: 320, height: 568 }, { locale: "it-IT", colorScheme: "dark" });
+    await page.goto(site);
+    await button(page, it.sampleClass.try).waitFor();
+    await readyWorker(page);
+    await page.context().setOffline(true);
+    await page.goto(site + "/sample-class");
+    const first = page.getByRole("checkbox").first();
+    await first.check();
+    await accessibility(page, "Italian guest class on a small phone");
+    await button(page, it.samples.chat).click();
+    await page.getByTestId("chat-draft").fill("Domanda di prova");
+    await button(page, it.commonActions.send).click();
+    await text(page, "Domanda di prova").waitFor();
+    await button(page, it.sampleClass.back).click();
+    assert.ok(await first.isChecked());
+    await page.reload();
+    await first.waitFor();
+    assert.equal(await first.isChecked(), false);
+    await button(page, it.sampleClass.close).click();
+    await button(page, it.sampleClass.try).waitFor();
+});
+
 test("the public page opens a keyboard accessible tour and returns to the guest workspace", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);

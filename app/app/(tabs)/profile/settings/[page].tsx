@@ -113,6 +113,8 @@ function AllSettingsTab() {
                         <Section title={i18n.t("introduction.settings")}>
                             <OptionLine icon="play-circle-outline" title={i18n.t("introduction.replay")}
                                 onPress={() => router.push({ pathname: "/", params: { tour: "1" } })} />
+                            <OptionLine icon="school-outline" title={i18n.t("sampleClass.try")}
+                                onPress={() => router.push("/sample-class")} />
                             <OptionLine icon="arrow-up-circle-outline" title={i18n.t("updates.title")}
                                 onPress={() => router.push("/profile/settings/updates")} />
                             {Platform.OS === "web" && !isDesktop && (

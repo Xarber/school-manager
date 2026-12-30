@@ -110,6 +110,7 @@
 }
 .sm-landing em { color: var(--link); font-family: Georgia, ui-serif, serif; font-weight: normal; letter-spacing: -0.055em; }
 .sm-landing .sm-copy p { font-size: clamp(1.075rem, 1.4vw, 1.3rem); max-width: 37ch; }
+.sm-landing .sm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
 .sm-landing .sm-open {
     justify-content: space-between;
     font-size: 1.06rem;
@@ -179,6 +180,7 @@
 @media (max-width: 850px) {
     .sm-landing .sm-hero { grid-template-columns: 1fr; gap: 36px; }
     .sm-landing .sm-copy { justify-items: center; text-align: center; gap: 20px; }
+    .sm-landing .sm-actions { justify-content: center; }
     .sm-landing .sm-copy > h1 { max-width: 13ch; font-size: clamp(2.6rem, 10.25vw, 4rem); }
     .sm-landing .sm-features { grid-template-columns: 1fr; gap: 24px; }
     .sm-landing .sm-features article { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
