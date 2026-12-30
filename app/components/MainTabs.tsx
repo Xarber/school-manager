@@ -1,5 +1,6 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { Platform, useWindowDimensions } from "react-native";
+import { Platform } from "react-native";
+import { useWindowDimensions } from "@/components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";

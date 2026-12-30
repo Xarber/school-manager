@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { memo, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import Reveal from "./Reveal";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";

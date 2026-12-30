@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, useCallback, useReducer, useRef, useState } from "react";
-import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
+import { Text, useWindowDimensions } from "@/components/Typography";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import i18n from "@/constants/i18n";

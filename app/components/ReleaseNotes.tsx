@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppState, Image, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, Image, Modal, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { router, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";

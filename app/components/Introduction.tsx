@@ -1,5 +1,6 @@
 import { ComponentRef, useRef, useState } from "react";
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, useWindowDimensions } from "@/components/Typography";
 import Reveal from "./Reveal";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

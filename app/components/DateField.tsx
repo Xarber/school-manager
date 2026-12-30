@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { Keyboard, Platform, Text, View } from "react-native";
+import { Keyboard, Platform, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useFocusEffect } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "@/constants/useThemes";

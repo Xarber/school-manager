@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Image, Platform, Text, useWindowDimensions, View } from "react-native";
+import { Image, Platform, useWindowDimensions, View } from "react-native";
+import { Text } from "@/components/Typography";
 import * as Device from "expo-device";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";

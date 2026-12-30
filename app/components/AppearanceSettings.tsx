@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useIsFocused } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { accentColor, accents, activeTheme, palette, Preference, publicThemes } from "@/constants/appearance";

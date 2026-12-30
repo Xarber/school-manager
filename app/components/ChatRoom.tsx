@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, BackHandler, FlatList, StyleSheet, Text, View } from "react-native";
+import { AppState, BackHandler, FlatList, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useFocusEffect } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { useReducedMotion } from "react-native-reanimated";

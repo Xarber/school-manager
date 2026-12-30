@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import i18n from "@/constants/i18n";
 
 type Props = {

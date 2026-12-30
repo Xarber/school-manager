@@ -2,7 +2,8 @@ import i18n from "@/constants/i18n";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Typography";
 
 type ResourceItem = {
     title: string;

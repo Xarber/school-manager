@@ -10,9 +10,8 @@ function updateManifest(manifest) {
     main.$["android:configChanges"] = changes.join("|");
 }
 
-// In RN 0.88 a change in text metrics alone can leave a clean Fabric
-// root with the old line heights. Measure the contents at the available
-// height before the parent applies its normal bounds in the same frame.
+// The activity can get a new font scale without a resize or another
+// onResume. Pass Android's own sp measurements to the mounted screen.
 function activity(source) {
     const insert = (src, tag, anchor, newSrc) => CodeGenerator.mergeContents({
         src, newSrc, tag: "school-text-" + tag, anchor, offset: 1, comment: "//",
@@ -26,16 +25,28 @@ function activity(source) {
     super.onConfigurationChanged(newConfig)
     if (newConfig.fontScale == schoolFontScale) return
     schoolFontScale = newConfig.fontScale
-    val root = reactDelegate?.reactRootView ?: return
-    com.facebook.react.uimanager.DisplayMetricsHolder.initDisplayMetrics(root.context)
-    root.postOnAnimation {
-      if (!root.isAttachedToWindow || root.width == 0 || root.height == 0) return@postOnAnimation
-      val width = android.view.View.MeasureSpec.makeMeasureSpec(root.width, android.view.View.MeasureSpec.EXACTLY)
-      val height = android.view.View.MeasureSpec.makeMeasureSpec(root.height, android.view.View.MeasureSpec.AT_MOST)
-      root.forceLayout()
-      root.measure(width, height)
-      root.requestLayout()
+    val context = reactDelegate?.currentReactContext ?: return
+    val display = resources.displayMetrics
+    val sizes = com.facebook.react.bridge.Arguments.createArray()
+    val heights = com.facebook.react.bridge.Arguments.createArray()
+    val paint = android.graphics.Paint()
+
+    // Android 14 scales smaller type more than headings. Measure once
+    // per change, including the space for ascenders and descenders.
+    for (sp in 0..64) {
+      val px = android.util.TypedValue.applyDimension(
+        android.util.TypedValue.COMPLEX_UNIT_SP, sp.toFloat(), display
+      )
+      sizes.pushDouble((px / display.density).toDouble())
+      paint.textSize = kotlin.math.ceil(px)
+      val bounds = paint.fontMetricsInt
+      heights.pushDouble(((bounds.bottom - bounds.top) / display.density).toDouble())
     }
+    val metrics = com.facebook.react.bridge.Arguments.createMap()
+    metrics.putDouble("scale", schoolFontScale.toDouble())
+    metrics.putArray("sizes", sizes)
+    metrics.putArray("heights", heights)
+    context.emitDeviceEvent("schoolManagerTextSize", metrics)
   }
 `);
 }

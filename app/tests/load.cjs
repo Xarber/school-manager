@@ -30,6 +30,11 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
     };
     runInNewContext(outputText, { exports, __coverage__: globalThis.__coverage__, URL, Headers, Response, setTimeout, clearTimeout, console, ...globals,
         require: name => {
+            if (name === "@/components/Typography" && !(name in imports)) {
+                imports[name] = load("components/Typography.tsx", storage, {
+                    react: require("react"), ...modules,
+                }, globals);
+            }
             if (name === "@/utils/previewAccess" && !(name in imports)) {
                 imports[name] = load("utils/previewAccess.ts", storage, modules, globals);
             }

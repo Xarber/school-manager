@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
 import { Choice, Disclosure, OptionLine } from "./OptionList";
 import { TaskSuggestion } from "./SearchActions";

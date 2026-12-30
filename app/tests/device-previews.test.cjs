@@ -351,10 +351,8 @@ test("the disposable browser handler rejects non-fixture URLs before opening a b
     }
 });
 
-test("native keyboard, calendar and microphone adapters require mobile captures and resolve separately on web", () => {
-    const { resolve } = require("metro-resolver");
-    const { changesCapture } = require("../scripts/ci/screenshots");
-    const context = {
+function resolverContext() {
+    return {
         originModulePath: path.resolve(__dirname, "../components/ChatRoom.tsx"),
         sourceExts: ["js", "jsx", "ts", "tsx"], assetExts: new Set(), preferNativePlatform: true,
         getPackageForModule: () => null, resolveAsset: () => null,
@@ -362,6 +360,22 @@ test("native keyboard, calendar and microphone adapters require mobile captures 
             ? { exists: true, type: fs.statSync(file).isFile() ? "f" : "d", realPath: file }
             : { exists: false },
     };
+}
+
+test("Metro selects live text sizing only for Android", () => {
+    const { resolve } = require("metro-resolver");
+    const context = resolverContext();
+    for (const platform of ["android", "ios", "web"]) {
+        const selected = resolve(context, "./Typography", platform).filePath;
+        const file = platform === "android" ? "Typography.android.tsx" : "Typography.tsx";
+        assert.equal(selected, path.resolve(__dirname, "../components", file));
+    }
+});
+
+test("native keyboard, calendar and microphone adapters require mobile captures and resolve separately on web", () => {
+    const { resolve } = require("metro-resolver");
+    const { changesCapture } = require("../scripts/ci/screenshots");
+    const context = resolverContext();
     for (const [origin, file, extension] of [
         ["components/ChatRoom.tsx", "ChatViewport", ".tsx"],
         ["components/ExamCalendar.tsx", "MonthGrid", ".tsx"],

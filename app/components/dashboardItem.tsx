@@ -2,7 +2,8 @@ import i18n from "@/constants/i18n";
 import createStyling from "@/constants/styling";
 import { useTheme } from "@/constants/useThemes";
 import { MaterialIcons } from "@expo/vector-icons";
-import { Image, ImageSourcePropType, Pressable, Text, View } from "react-native";
+import { Image, ImageSourcePropType, Pressable, View } from "react-native";
+import { Text } from "@/components/Typography";
 
 type DashboardItemBadge = {
     text: string;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactElement, Ref, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text, TextInput, useWindowDimensions } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";

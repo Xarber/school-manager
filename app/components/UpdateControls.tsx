@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { AppState, Platform, Text, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";

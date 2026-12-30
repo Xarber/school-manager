@@ -83,7 +83,7 @@ test("the Android activity keeps drafts while React Native updates the text size
     assert.equal(main.$["android:launchMode"], "singleTask");
 });
 
-test("font changes remeasure mounted content within the Android window before the parent lays it out", () => {
+test("font changes send Android's actual type metrics without replacing the open screen", () => {
     const { activity } = require("../plugins/withAndroidFontScale");
     const { activity: privacy } = require("../plugins/withTaskPrivacy");
     const source = template("android/app/src/main/java/com/helloworld/MainActivity.kt");
@@ -93,12 +93,11 @@ test("font changes remeasure mounted content within the Android window before th
         assert.equal(result.match(/override fun onConfigurationChanged/g).length, 1);
         assert.match(result, /super\.onCreate\(null\)[^]*schoolFontScale = resources\.configuration\.fontScale/);
         assert.match(result, /super\.onConfigurationChanged\(newConfig\)[^]*newConfig.fontScale == schoolFontScale/);
-        assert.match(result, /reactDelegate\?\.reactRootView[^]*postOnAnimation[^]*root\.requestLayout\(\)/);
-        assert.match(result, /DisplayMetricsHolder\.initDisplayMetrics\(root\.context\)\s+root\.postOnAnimation/);
-        assert.match(result, /!root\.isAttachedToWindow \|\| root\.width == 0 \|\| root\.height == 0/);
-        assert.match(result, /makeMeasureSpec\(root\.width, android\.view\.View\.MeasureSpec\.EXACTLY\)/);
-        assert.match(result, /makeMeasureSpec\(root\.height, android\.view\.View\.MeasureSpec\.AT_MOST\)/);
-        assert.match(result, /root\.forceLayout\(\)\s+root\.measure\(width, height\)\s+root\.requestLayout\(\)/);
+        assert.match(result, /reactDelegate\?\.currentReactContext \?: return/);
+        assert.match(result, /for \(sp in 0\.\.64\)[^]*COMPLEX_UNIT_SP, sp.toFloat\(\), display/);
+        assert.match(result, /bounds\.bottom - bounds\.top/);
+        assert.match(result, /context\.emitDeviceEvent\("schoolManagerTextSize", metrics\)/);
+        assert.doesNotMatch(result, /forceLayout|root\.measure|requestLayout/);
         assert.doesNotMatch(result, /SchoolGuestText/);
         assert.doesNotMatch(result, /\brecreate\(\)/);
     }

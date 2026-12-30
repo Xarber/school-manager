@@ -1,6 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useTheme } from "@/constants/useThemes";
 import i18n from "@/constants/i18n";
 import { Action, Note, Row } from "./SchoolControls";

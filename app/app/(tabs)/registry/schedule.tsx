@@ -1,6 +1,7 @@
 import Loading from "@/components/Loading";
 import { useState } from "react";
-import { RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
+import { useWindowDimensions } from "@/components/Typography";
 import { router, Stack } from "expo-router";
 import { TabView, TabBar } from "react-native-tab-view";
 import { useReducedMotion } from "react-native-reanimated";

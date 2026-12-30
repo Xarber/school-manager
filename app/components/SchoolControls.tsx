@@ -1,8 +1,9 @@
 import Loading from "@/components/Loading";
 import { ComponentProps, ReactNode, useState } from "react";
 import {
-    Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View,
+    Pressable, RefreshControl, ScrollView, StyleSheet, TextInputProps, View,
 } from "react-native";
+import { Text, TextInput } from "@/components/Typography";
 import { router, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";

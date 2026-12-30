@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ReactElement, useState } from "react";
-import { Platform, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
+import { TextInput, useWindowDimensions } from "@/components/Typography";
 import i18n from "@/constants/i18n";
 import { ChatControl, draftLabel, useChatColors } from "./ChatIdentity";
 

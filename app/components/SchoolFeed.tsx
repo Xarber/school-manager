@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactElement, RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useTheme } from "@/constants/useThemes";

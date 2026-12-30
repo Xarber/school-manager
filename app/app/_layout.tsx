@@ -37,6 +37,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { TextSizeProvider } from "@/components/Typography";
 
 function InvalidTokenHandler() {
   const alert = useAlert();
@@ -201,7 +202,9 @@ export default function RootLayout() {
                                   <AlertProvider>
                                     <InvalidTokenHandler />
                                     <SessionRenewal />
-                                    <AppLayout />
+                                    <TextSizeProvider>
+                                      <AppLayout />
+                                    </TextSizeProvider>
                                   </AlertProvider>
                                 </LanguageProvider>
                               </ContextThemeProvider>

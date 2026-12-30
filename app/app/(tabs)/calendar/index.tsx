@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
+import { useWindowDimensions } from "@/components/Typography";
 import MonthGrid from "@/components/MonthGrid";
 import { useLocalSearchParams } from "expo-router";
 import { AgendaRow, AgendaStatus, formatDay, PeriodList } from "@/components/Agenda";
