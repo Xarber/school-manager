@@ -1397,7 +1397,7 @@
             "singleSubject": "1 subject",
             "noSubjects": "No subjects yet.",
             "unavailable": "This class couldn’t be loaded. Check your connection or class membership.",
-            "chat": "Class conversation"
+            "chat": "Class chat and posts"
         },
         "settings": {
             "restartrequired": "App restart is required to apply changes.",
@@ -1820,6 +1820,10 @@
         "busy": "The service is busy. We’ll try again automatically.",
         "direct": "Direct message",
         "class": "Class chat",
+        "classFeed": "Class posts",
+        "chatTab": "Chat",
+        "postsTab": "Posts",
+        "noticesTab": "Notices",
         "school": "School feed",
         "search": "Search chats",
         "clear": "Clear search",
@@ -1908,6 +1912,14 @@
         "expired": "This badge has expired. Generate a new code to continue."
     },
     "schoolPost": {
+        "classPlaceholder": "Share something with your class",
+        "classAudience": "Visible to class members",
+        "classReplyHint": "Reply to this post in the class feed.",
+        "classConfirm": "Remove this post for everyone in the class?",
+        "classEmpty": "No class posts yet. Share a question, photo or update.",
+        "cancelReply": "Stop replying and keep my draft",
+        "replyGone": "The original post is unavailable. Cancel the reply to keep writing a new post.",
+        "earlier": "Earlier class post",
         "new": "New post",
         "placeholder": "What’s happening?",
         "post": "Post",

@@ -35,8 +35,9 @@ export function useChatColors() {
 export function Avatar({ title, kind = "direct", size = 48 }: { title: string; kind?: Kind; size?: number }) {
     const name = initials(title);
     const tone = Array.from(title).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-    const backgroundColor = kind === "school" ? "#74519c" : kind === "class" ? "#136963" : tones[tone % tones.length];
-    const icon = kind === "school" ? "school" : kind === "class" ? "people" : "person";
+    const group = kind === "class" || kind === "classFeed";
+    const backgroundColor = kind === "school" ? "#74519c" : group ? "#136963" : tones[tone % tones.length];
+    const icon = kind === "school" ? "school" : group ? "people" : "person";
 
     return (
         <View aria-hidden accessible={false} style={[styles.center, {
@@ -112,7 +113,37 @@ function ChatHeading({ conversation }: { conversation: Conversation }) {
     );
 }
 
+type ClassTabsProps = {
+    posts: boolean;
+    change: (posts: boolean) => void;
+    notices?: () => void;
+};
+
+export function ClassTabs({ posts, change, notices }: ClassTabsProps) {
+    const { theme, field, muted, line } = useChatColors();
+    const section = (key: string, onPress: () => void, selected = false) => (
+        <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}
+            style={({ pressed }) => [styles.tab, {
+                backgroundColor: pressed ? field : "transparent",
+                borderBottomColor: selected ? theme.link : "transparent",
+            }]}>
+            <Text style={{ color: selected ? theme.link : muted, fontSize: 15, fontWeight: "600", textAlign: "center" }}>
+                {t(key)}
+            </Text>
+        </Pressable>
+    );
+    return (
+        <View style={[styles.tabs, { borderBottomColor: line }]}>
+            {section("chatTab", () => change(false), !posts)}
+            {section("postsTab", () => change(true), posts)}
+            {notices && section("noticesTab", notices)}
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
+    tabs: { flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 680, borderBottomWidth: StyleSheet.hairlineWidth },
+    tab: { flex: 1, minHeight: 44, padding: 5, justifyContent: "center", borderBottomWidth: 2 },
     toolbar: { flexDirection: "row", alignItems: "center", gap: 4, padding: 5, borderBottomWidth: StyleSheet.hairlineWidth },
     center: { alignItems: "center", justifyContent: "center" },
     control: { width: 46, minHeight: 46 },

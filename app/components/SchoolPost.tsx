@@ -29,10 +29,12 @@ function WebPostTime({ date, short, full }: { date: Date; short: string; full: s
 
 type Props = {
     item: ChatMessage;
+    parent?: ChatMessage;
+    classPost?: boolean;
     visible?: boolean;
     now: number;
     busy: boolean;
-    mention: (username: string) => void;
+    mention: (username: string, id: string) => void;
     remove: (item: ChatMessage) => void;
 };
 
@@ -57,7 +59,22 @@ function EventDetails({ event }: { event: NonNullable<ChatMessage["event"]> }) {
     );
 }
 
-function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props) {
+export function ReplyPreview({ parent, cancel, busy }: { parent?: ChatMessage; cancel?: () => void; busy?: boolean }) {
+    const { theme, field, muted } = useChatColors();
+    const author = parent?.username?.replace(/^@/, "");
+    const preview = author && !parent?.removed
+        ? "@" + author + " · " + (parent?.text || parent?.media?.[0]?.name || "")
+        : t(parent?.removed ? "removed" : "earlier");
+    return (
+        <View style={[styles.reference, { backgroundColor: field, borderLeftColor: theme.link }]}>
+            <Ionicons aria-hidden accessible={false} name="return-up-back-outline" size={16} color={muted} />
+            <Text numberOfLines={2} style={{ color: muted, fontSize: 14, flex: 1 }}>{preview}</Text>
+            {cancel && <ChatControl icon="close" label={t("cancelReply")} disabled={busy} onPress={cancel} />}
+        </View>
+    );
+}
+
+function SchoolPost({ item, now, busy, mention, remove, visible = true, parent, classPost }: Props) {
     const { theme, field, muted, line } = useChatColors();
     const [expanded, setExpanded] = useState(false);
     const [options, setOptions] = useState(false);
@@ -108,6 +125,7 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
                         </View>
                     )}
                     {details && <EventDetails event={details} />}
+                    {classPost && item.replyTo && <ReplyPreview parent={parent} />}
                     {!!text && <Text selectable style={[styles.body, { color: theme.text }]}>{expanded ? text : excerpt}</Text>}
                     {excerpt !== text && (
                         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
@@ -116,11 +134,11 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
                         </Pressable>
                     )}
                     {!!item.media?.length && <ChatAttachments item={item} visible={visible} />}
-                    {username && !item.mine && (
+                    {username && (classPost || !item.mine) && (
                         <Pressable accessibilityRole="button" accessibilityLabel={t("reply") + " · " + author}
-                            accessibilityHint={t("replyHint")} disabled={busy}
+                            accessibilityHint={t(classPost ? "classReplyHint" : "replyHint")} disabled={busy}
                             style={({ pressed }) => [styles.reply, { backgroundColor: pressed ? field : "transparent" }]}
-                            onPress={() => mention(username)}>
+                            onPress={() => mention(username, item.id)}>
                             <Ionicons aria-hidden accessible={false} name="chatbubble-outline" size={17} color={muted} />
                             <Text style={{ color: muted, fontSize: 14 }}>{t("reply")}</Text>
                         </Pressable>
@@ -134,7 +152,8 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
                         {!!copy && <Action label={t("copy")} icon="copy-outline" onPress={async () => {
                             setCopied(await Clipboard.setStringAsync(copy).catch(() => false));
                         }} />}
-                        {item.canRemove && <ConfirmAction label={t("remove")} prompt={details ? i18n.t("media.removeEvent") : t("confirm")}
+                        {item.canRemove && <ConfirmAction label={t("remove")}
+                            prompt={details ? i18n.t("media.removeEvent") : t(classPost ? "classConfirm" : "confirm")}
                             danger disabled={busy} icon="trash-outline" onPress={() => remove(item)} />}
                     </Row>
                     {copied !== undefined && (
@@ -151,6 +170,8 @@ function SchoolPost({ item, now, busy, mention, remove, visible = true }: Props)
 export default memo(SchoolPost);
 
 const styles = StyleSheet.create({
+    reference: { flexDirection: "row", alignItems: "center", gap: 7, marginVertical: 6,
+        paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, borderLeftWidth: 3 },
     post: { paddingTop: 14, paddingBottom: 10, paddingHorizontal: 15, borderBottomWidth: StyleSheet.hairlineWidth },
     event: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 8, padding: 12, borderRadius: 16 },
     calendar: { minWidth: 51, padding: 6, alignItems: "center", borderRadius: 11 },

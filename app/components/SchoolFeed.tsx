@@ -14,12 +14,14 @@ import { useChatColors } from "./ChatIdentity";
 import { keyboardDismissMode } from "./ChatViewport";
 import { Note } from "./SchoolControls";
 import PostComposer from "./PostComposer";
-import SchoolPost from "./SchoolPost";
+import SchoolPost, { ReplyPreview } from "./SchoolPost";
 
 type Props = {
     list: RefObject<FlatList<ChatMessage> | null>;
     posts: ChatMessage[];
     draft: string;
+    replyTo?: string;
+    reply?: (id?: string) => void;
     onChange: (value: string) => void;
     publish: () => Promise<boolean | undefined>;
     remove: (item: ChatMessage) => void;
@@ -55,6 +57,7 @@ export default function SchoolFeed(props: Props) {
 // can exercise the same reply action without loading a real school.
 export function SchoolTimeline({
     list, posts, draft, onChange, publish, remove, more, busy, blocked, failed, author, now, tools, tray, attached, disabled,
+    reply, replyTo,
 }: Props & { author?: string; now: number }) {
     const editor = useRef<ComponentRef<typeof TextInput>>(null);
     const [full, setFull] = useState(false);
@@ -65,6 +68,9 @@ export function SchoolTimeline({
     const today = new Date(now).setHours(0, 0, 0, 0);
     const { filters, selected, shown, pastStart } = useMemo(() =>
         schoolTimeline(posts, filter, today), [posts, filter, today]);
+    // Reference the latest visible version, never a saved excerpt.
+    const originals = useMemo(() => reply ? new Map(posts.map(post => [post.id, post])) : undefined, [posts, reply]);
+    const parent = replyTo ? originals?.get(replyTo) : undefined;
 
     const change = useCallback((value: string) => {
         setFull(false);
@@ -75,13 +81,16 @@ export function SchoolTimeline({
     // not reformat the date and excerpt of every visible school post.
     const latestDraft = useRef(draft);
     useLayoutEffect(() => { latestDraft.current = draft; }, [draft]);
-    const mention = useCallback((username: string) => {
+    const mention = useCallback((username: string, id: string) => {
         list.current?.scrollToOffset({ offset: 0, animated: false });
-        const next = addressedDraft(latestDraft.current, username);
-        if (next === undefined) setFull(true);
-        else if (latestDraft.current !== next) change(next);
+        if (reply) reply(id);
+        else {
+            const next = addressedDraft(latestDraft.current, username);
+            if (next === undefined) setFull(true);
+            else if (latestDraft.current !== next) change(next);
+        }
         editor.current?.focus();
-    }, [change, list]);
+    }, [change, list, reply]);
 
     return (
         <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
@@ -90,8 +99,13 @@ export function SchoolTimeline({
             keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
             ListHeaderComponent={blocked ? undefined : (
                 <View>
+                    {reply && replyTo && (
+                        <View style={{ paddingHorizontal: 15 }}>
+                            <ReplyPreview parent={parent} busy={busy} cancel={() => reply()} />
+                        </View>
+                    )}
                     <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
-                        busy={busy} tools={tools} tray={tray} attached={attached} disabled={disabled}
+                        classPost={!!reply} busy={busy} tools={tools} tray={tray} attached={attached} disabled={disabled || parent?.removed}
                         onPost={async () => {
                             if (await publish()) { setFilter("all"); editor.current?.blur(); }
                         }} />
@@ -120,13 +134,16 @@ export function SchoolTimeline({
                         </Text>
                     )}
                     <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
+                        classPost={!!reply} parent={item.replyTo ? originals?.get(item.replyTo) : undefined}
                         mention={mention} remove={remove} />
                 </>
             )}
             ListEmptyComponent={failed || blocked ? undefined : (
                 <View style={styles.empty}>
                     <Ionicons aria-hidden accessible={false} color={muted} name="newspaper-outline" size={35} />
-                    <Text style={{ color: muted, fontSize: 16, textAlign: "center" }}>{i18n.t("schoolPost.empty")}</Text>
+                    <Text style={{ color: muted, fontSize: 16, textAlign: "center" }}>
+                        {i18n.t(reply ? "schoolPost.classEmpty" : "schoolPost.empty")}
+                    </Text>
                 </View>
             )}
             ListFooterComponent={selected === "events" ? undefined : more} />

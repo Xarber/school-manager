@@ -26,6 +26,7 @@ type Target = { schoolId?: string; classId?: string };
 
 function Chats({ schoolId, classId }: Target) {
     const [selected, setSelected] = useState<Conversation>();
+    const [postClass, setPostClass] = useState<string>();
     const [fromDirectory, setFromDirectory] = useState(Boolean(schoolId || classId));
     const { data: user, loading } = useUserData();
     const [search, setSearch] = useState("");
@@ -59,12 +60,20 @@ function Chats({ schoolId, classId }: Target) {
     // A deep link may only open a room found in the user's own directory.
     const school = fromDirectory && joined.find(item => item.id === schoolId);
     const group = fromDirectory && classes.records.find(item => item._id === classId);
-    const room: Conversation | undefined = selected || (school ? {
+    const entry: Conversation | undefined = selected || (school ? {
         kind: "school", title: school.name, target: school.id,
     } : group ? {
         kind: "class", title: group.name, target: group._id,
     } : undefined);
+    // Keep a single inbox row per class. Switching tabs remounts the
+    // reader and composer, each with its own attachments and retry key.
+    const room: Conversation | undefined = entry?.kind === "class" && entry.target === postClass
+        ? { ...entry, kind: "classFeed" } : entry;
     const key = room && threadKey(room);
+    const open = useCallback((item: Conversation) => {
+        setSelected(item);
+        setPostClass(undefined);
+    }, []);
     const showInbox = useCallback(() => {
         setSelected(undefined);
         setFromDirectory(false);
@@ -118,7 +127,7 @@ function Chats({ schoolId, classId }: Target) {
             {classes.loaders}
             {showList && (
                 <View style={split ? [styles.column, { borderRightColor: line }] : styles.single}>
-                    <ChatInbox rooms={rooms} open={setSelected} selected={room} activity={activity}
+                    <ChatInbox rooms={rooms} open={open} selected={entry} activity={activity}
                         imported={imported} refreshing={friends.loading} search={search} onSearch={setSearch}
                         importFriends={() => imported ? friends.reload() : setImported(true)}
                         pending={pending || !!schools.error || !!friends.error}
@@ -131,6 +140,9 @@ function Chats({ schoolId, classId }: Target) {
             )}
             {room && key ? (
                 <ChatRoom key={key} conversation={room} back={back} state={activity.get(key)} update={update}
+                    classTab={entry?.kind === "class" ? setPostClass : undefined}
+                    notices={entry?.kind === "class" && entry.target === user.settings?.activeClassId
+                        ? () => router.push("/registry/comunications/all", { withAnchor: true }) : undefined}
                     backLabel={fromDirectory ? i18n.t("commonActions.back") : t("all")} />
             ) : split && (
                 <View style={styles.empty}>

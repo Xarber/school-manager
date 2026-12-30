@@ -14,6 +14,7 @@ const t = (key: string) => i18n.t("schoolPost." + key);
 type Props = {
     editor?: Ref<ComponentRef<typeof TextInput>>;
     author?: string;
+    classPost?: boolean;
     availableHeight?: number;
     value: string;
     onChange: (value: string) => void;
@@ -27,7 +28,7 @@ type Props = {
 };
 
 export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly,
-    tools, tray, attached, disabled: waiting }: Props) {
+    tools, tray, attached, disabled: waiting, classPost }: Props) {
     const { theme, field, line, muted } = useChatColors();
     const [focused, setFocused] = useState(false);
     const { height, width, fontScale } = useWindowDimensions();
@@ -39,10 +40,11 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     // Measure the feed below the toolbar. On a landscape phone the
     // keyboard can leave room for just one row, even in a tall window.
     const inline = editing && availableHeight !== undefined && availableHeight < 170 * fontScale;
+    const audienceLabel = t(classPost ? "classAudience" : "audience");
     const audience = (
         <View style={[styles.audience, inline ? styles.side : styles.grow]}>
             <Ionicons aria-hidden accessible={false} color={muted} name="people-outline" size={17} />
-            <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{t("audience")}</Text>
+            <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{audienceLabel}</Text>
         </View>
     );
     const count = remaining < 200 && <Text style={{ color: muted }}>{remaining}</Text>;
@@ -70,8 +72,8 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                 )}
                 {inline && tools}
                 <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
-                    {...draftLabel(t("placeholder"), value)} placeholderTextColor={muted}
-                    accessibilityHint={t("new") + ". " + t("audience")} editable={!busy && !readOnly}
+                    {...draftLabel(t(classPost ? "classPlaceholder" : "placeholder"), value)} placeholderTextColor={muted}
+                    accessibilityHint={t("new") + ". " + audienceLabel} editable={!busy && !readOnly}
                     onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                     onKeyPress={event => {
                         if (Platform.OS !== "web") return;

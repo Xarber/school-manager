@@ -32,9 +32,10 @@ async function thread(req) {
         const key = pair.some(value => value.includes(':')) ? JSON.stringify(pair) : pair.join(':');
         return { collection: 'chat-' + hash(key), moderator: false };
     }
-    if (kind === 'class') {
+    if (kind === 'class' || kind === 'classFeed') {
         const { teacher } = await membership(req, target);
-        return { collection: 'class-chat-' + target, moderator: teacher };
+        const prefix = kind === 'class' ? 'class-chat-' : 'class-posts-';
+        return { collection: prefix + target, moderator: teacher };
     }
     if (kind === 'school') {
         const { school } = await schoolAccess(req, target);
@@ -47,11 +48,26 @@ async function thread(req) {
     requireValue(false, 400, 'Unknown conversation.');
 }
 
+// Replies point into this class's posts only. Copying an excerpt into a
+// reply would leave the original text visible after teacher moderation.
+function replyFields({ kind, replyTo }) {
+    if (replyTo === undefined) return {};
+    requireValue(kind === 'classFeed');
+    return { replyTo: z.string().regex(/^[a-f0-9]{64}$/).parse(replyTo) };
+}
+
+async function checkReply(service, collection, reply) {
+    if (!reply.replyTo) return;
+    const parent = await readPrivate(service, collection, reply.replyTo);
+    requireValue(parent && !parent.data.removed && !parent.data.preparing && !parent.data.abandoned,
+        409, 'The original post is unavailable.', 'REPLY_UNAVAILABLE');
+}
+
 function messageFor(req, record, moderator) {
     const { data, id, revision } = record;
     const mine = data.sender === req.provider.principal.id || data.sender === req.provider.subject;
     const details = data.removed ? { removed: true } : {
-        username: data.username, text: data.text, media: data.media, announcement: data.announcement,
+        username: data.username, text: data.text, media: data.media, announcement: data.announcement, replyTo: data.replyTo,
     };
     return { ...details, createdAt: data.createdAt, id, revision, mine, canRemove: !data.removed && (mine || moderator) };
 }
@@ -89,8 +105,9 @@ router.post('/publish', limit(16, 60_000, user), receive, endpoint(async req => 
     const { service, client, subject, principal } = req.provider;
     const type = z.enum(['message', 'announcement', 'event']).parse(req.body.type);
     const id = hash(subject + ':' + z.uuid().parse(req.body.id));
-    const authorize = current => requireValue(type === 'message' || current.canPublish, 403);
+    const authorize = current => requireValue(type === 'message' || (req.body.kind === 'school' && current.canPublish), 403);
     authorize({ canPublish });
+    const reply = replyFields(req.body);
     const files = req.files || [];
     const media = await describeFiles(files, req.body.descriptions);
     const content = text(req.body.text, 4000, true);
@@ -103,8 +120,11 @@ router.post('/publish', limit(16, 60_000, user), receive, endpoint(async req => 
     requireValue(profile.sub === subject && profile.preferred_username, 403);
     const destination = event ? 'events-' + req.body.target : collection;
     const saved = await publish(service, destination, id, {
-        sender: principal.id, username: profile.preferred_username, media, ...details,
-    }, files, async () => authorize(await thread(req)));
+        sender: principal.id, username: profile.preferred_username, media, ...details, ...reply,
+    }, files, async () => {
+        authorize(await thread(req));
+        await checkReply(service, collection, reply);
+    });
     return { message: event ? eventFor(req, saved, canPublish) : messageFor(req, saved, moderator) };
 }));
 
@@ -124,20 +144,23 @@ router.post('/send', limit(40, 60_000, user), endpoint(async req => {
     const content = text(req.body.text, 4000);
     const id = z.uuid().parse(req.body.id);
     const { client, service, subject, principal } = req.provider;
+    const reply = replyFields(req.body);
     const profile = await client.userInfo();
     requireValue(profile.sub === subject && profile.preferred_username, 403);
+    await checkReply(service, collection, reply);
     // Keep a stable key even after a message is removed. An uncertain
     // earlier upload must not republish a message after moderation.
     const messageId = hash(subject + ':' + id);
     let saved;
     try {
         saved = await create(service, collection, messageId, {
-            sender: principal.id, username: profile.preferred_username, text: content, createdAt: Date.now(),
+            sender: principal.id, username: profile.preferred_username, text: content, createdAt: Date.now(), ...reply,
         });
     } catch (error) {
         if (![409, 412].includes(error.status)) throw error;
         saved = await get(service, collection, messageId);
-        requireValue(!saved.data.removed && !saved.data.signature && saved.data.text === content,
+        requireValue(!saved.data.removed && !saved.data.signature && saved.data.text === content &&
+            saved.data.replyTo === reply.replyTo,
             409, 'Message identifier already used.');
     }
     return { message: messageFor(req, saved, moderator) };

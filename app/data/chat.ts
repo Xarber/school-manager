@@ -1,11 +1,12 @@
 import type { MediaDraft } from "./chatMedia";
 
-export type Conversation = { kind: "direct" | "class" | "school"; target: string; title: string };
+export type Conversation = { kind: "direct" | "class" | "classFeed" | "school"; target: string; title: string };
 export type ChatMedia = { name: string; mimetype: string; size: number; alt: string; sha256: string };
 export type Sharing = { maxFiles: number; maxBytes: number; canPublish: boolean };
 export type EventDetails = { title: string; date: string; location: string };
 export type ChatMessage = {
     announcement?: boolean;
+    replyTo?: string;
     event?: EventDetails;
     media?: ChatMedia[];
     id: string;
@@ -27,7 +28,7 @@ export function messageKey(item: ChatMessage) {
 function sameMessage(a: ChatMessage, b: ChatMessage) {
     return a.revision === b.revision && a.createdAt === b.createdAt && a.mine === b.mine &&
         a.canRemove === b.canRemove && a.removed === b.removed && a.announcement === b.announcement &&
-        a.username === b.username && a.text === b.text && a.event?.title === b.event?.title &&
+        a.username === b.username && a.text === b.text && a.replyTo === b.replyTo && a.event?.title === b.event?.title &&
         a.event?.date === b.event?.date && a.event?.location === b.event?.location &&
         a.media?.length === b.media?.length && (!a.media || a.media.every((file, index) => {
             const other = b.media![index];
@@ -63,6 +64,7 @@ type Preview = Pick<ChatMessage, "id" | "revision" | "mine" | "text" | "username
 export type ThreadState = {
     draft: string;
     draftId?: string;
+    replyTo?: string;
     attachments?: MediaDraft;
     lastMessage?: number;
     lastEvent?: string;

@@ -13,7 +13,7 @@ import { publicationBody, updateTimeline } from "@/data/chatMedia";
 import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
-import { Avatar, ChatHeader, useChatColors } from "./ChatIdentity";
+import { Avatar, ChatHeader, ClassTabs, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
 import { useVisibleMedia } from "./ChatAttachments";
 import { LoadMedia, MediaContext } from "./useAttachmentPreview";
@@ -29,12 +29,16 @@ type Props = {
     back: () => void;
     backLabel: string;
     state?: ThreadState;
+    classTab?: (classId?: string) => void;
+    notices?: () => void;
     update: (change: ThreadChange, receipt?: string) => void;
 };
 
-export default function ChatRoom({ conversation, back, backLabel, state, update }: Props) {
+export default function ChatRoom({ conversation, back, backLabel, state, update, classTab, notices }: Props) {
     const { kind, target, title } = conversation;
-    const feed = kind === "school";
+    const feed = kind === "school" || kind === "classFeed";
+    const replyTo = kind === "classFeed" ? state?.replyTo : undefined;
+    const reply = useCallback((id?: string) => update({ replyTo: id, draftId: undefined }), [update]);
     const api = useSchoolApi();
     const download = useSchoolApi("xcenter", "binary");
     const { visible, changed } = useVisibleMedia();
@@ -107,7 +111,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                 let events: ChatMessage[] | undefined;
                 let permissions: Sharing | undefined;
                 const page = await readMessages(async after => {
-                    const includeEvents = feed && !after && (explicit || Date.now() - calendarRead >= 60_000);
+                    const includeEvents = kind === "school" && !after && (explicit || Date.now() - calendarRead >= 60_000);
                     const batch = await api<MessagePage>("chat/messages", { kind, target, cursor: after, includeEvents }, signal);
                     permissions = batch.sharing;
                     if (includeEvents) {
@@ -169,12 +173,13 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
             reader.current = null;
             changeVisibility(false);
         };
-    }, [api, kind, target, feed, resetAccess, update]));
+    }, [api, kind, target, resetAccess, update]));
 
     const report = useCallback((cause: ApiError) => {
         if (cause.code === "MEDIA_TYPE") return i18n.t("media.invalid");
         if (cause.code === "MEDIA_SIZE" || cause.status === 413) return i18n.t("media.size");
         if (cause.code === "UPLOADS_DISABLED") return i18n.t("media.unavailable");
+        if (cause.code === "REPLY_UNAVAILABLE") { reader.current?.refresh(); return i18n.t("schoolPost.replyGone"); }
         if (cause.status === 429) return i18n.t("media.wait");
         if (cause.status === 409) { reader.current?.refresh(); return i18n.t("media.conflict"); }
         if (![401, 403, 404].includes(cause.status)) return;
@@ -196,14 +201,14 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
         const rich = media.type !== "message" || media.files.length > 0;
         const result = rich
             ? await api<{ message: ChatMessage }>("chat/publish",
-                publicationBody(conversation, id, draft, media.type, media.files, media.event))
-            : await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id });
+                publicationBody(conversation, id, draft, media.type, media.files, media.event, replyTo))
+            : await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id, replyTo });
         if (generation.current !== request) return;
         if (result.message.event) generation.current++;
         resetMedia();
         setMessages(current => mergeMessages(current, [result.message]));
         update({
-            draft: "", draftId: undefined, attachments: undefined,
+            draft: "", draftId: undefined, attachments: undefined, replyTo: undefined,
             lastMessage: result.message.createdAt, lastEvent: result.message.event ? result.message.id : undefined,
         }, id);
         list.current?.scrollToOffset({ offset: 0, animated: !reduced });
@@ -235,10 +240,13 @@ export default function ChatRoom({ conversation, back, backLabel, state, update 
                     clear();
                     reader.current?.refresh();
                 }} />
+                {classTab && <ClassTabs posts={kind === "classFeed"} notices={notices}
+                    change={show => classTab(show ? target : undefined)} />}
                 <View style={[styles.content, feed && styles.feed]}>
                     {!!(failure || error) && <Note alert>{failure || error}</Note>}
                     {loading ? <View style={styles.center}><Loading /></View> : feed ? (
                         <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
+                            replyTo={replyTo} reply={kind === "classFeed" ? reply : undefined}
                             tools={media.button} tray={media.tray} attached={media.hasContent} disabled={!media.ready}
                             remove={remove} more={more} busy={busy} blocked={blocked} failed={!!failure} />
                     ) : (

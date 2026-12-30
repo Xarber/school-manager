@@ -1397,7 +1397,7 @@
             "singleSubject": "1 materia",
             "noSubjects": "Non ci sono ancora materie.",
             "unavailable": "Non è stato possibile caricare la classe. Verifica la connessione o l’iscrizione.",
-            "chat": "Chat di classe"
+            "chat": "Chat e post di classe"
         },
         "settings": {
             "restartrequired": "È richiesto il riavvio dell'app per applicare le modifiche.",
@@ -1820,6 +1820,10 @@
         "busy": "Il servizio è occupato. Riproveremo automaticamente.",
         "direct": "Messaggio privato",
         "class": "Chat di classe",
+        "classFeed": "Bacheca di classe",
+        "chatTab": "Chat",
+        "postsTab": "Post",
+        "noticesTab": "Avvisi",
         "school": "Bacheca scolastica",
         "search": "Cerca nelle chat",
         "clear": "Cancella ricerca",
@@ -1908,6 +1912,14 @@
         "expired": "Badge scaduto. Genera un nuovo codice per continuare."
     },
     "schoolPost": {
+        "classPlaceholder": "Scrivi alla classe",
+        "classAudience": "Visibile ai membri della classe",
+        "classReplyHint": "Rispondi a questo post nella bacheca di classe.",
+        "classConfirm": "Rimuovere il post per tutta la classe?",
+        "classEmpty": "Non ci sono ancora post. Fai una domanda o condividi una foto o una novità.",
+        "cancelReply": "Annulla la risposta e conserva la bozza",
+        "replyGone": "Il post originale non è disponibile. Annulla la risposta per continuare a scrivere un nuovo post.",
+        "earlier": "Post precedente della classe",
         "new": "Nuovo post",
         "placeholder": "Che succede?",
         "post": "Pubblica",

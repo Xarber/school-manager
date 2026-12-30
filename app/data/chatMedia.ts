@@ -61,8 +61,12 @@ export function updateTimeline(previous: ChatMessage[], messages: ChatMessage[],
 }
 
 export function publicationBody(room: Conversation, id: string, text: string, type: Publication,
-    files: LocalMedia[], event?: ChatMessage["event"]) {
-    const post = { id, kind: room.kind, target: room.target, type, text, event, descriptions: files.map(item => item.alt || "") };
+    files: LocalMedia[], event?: ChatMessage["event"], replyTo?: string) {
+    const post = {
+        id, kind: room.kind, target: room.target, type, text, event,
+        ...(replyTo && room.kind === "classFeed" && { replyTo }),
+        descriptions: files.map(item => item.alt || ""),
+    };
     if (!files.length) return post;
     const body = new FormData();
     body.append("post", JSON.stringify(post));
