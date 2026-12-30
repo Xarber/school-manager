@@ -1573,3 +1573,29 @@ One supplemental accessibility scan during a size change flagged the full-screen
 SM-67. The [first guest job at b537d6a](https://github.com/Xarber/school-manager/actions/runs/52726969066) restored Geometry after a restart. It could still find the lesson title after increasing the system text size. The input bounds did not change across four observations. That alone cannot distinguish a fixed-height field from an out-of-date layout.
 
 A separate check on the Android 16 ARM emulator with build 226 reproduced the old return to Home. On opening a fresh lesson editor, the title label and typed field measured 54 and 126 pixels high at 100%, then 87 and 148 pixels at 175%. The test restored the original size. The updated guest check requires the actual typed title and visible label in one frame, growth of both heights and restoration of both heights. It reports a separate Home and return measurement on failure. Scrolling and a successful return alone cannot pass this check. All 55 Python controller tests and 27 preview and lock tests passed. The hosted check is still required.
+
+### Browser and desktop regression checks on 30 December 2026
+
+SM-23, SM-51, SM-54, SM-62, SM-64, SM-66 and SM-68. The [source run](https://github.com/Xarber/school-manager/actions/runs/52726585213) for `b537d6a` passed 340 app and 130 server tests. The two verified coverage reports against `b92291c` measured 91.71% of changed lines and 86.41% of changed branches in the app, and 90.10% and 81.41% on the server.
+
+The [Linux browser job](https://github.com/Xarber/school-manager/actions/runs/52726969032) launched Chrome in standalone mode twice and passed offline navigation and all 74 browser checks. The mobile onboarding and guest entry sample had a largest contentful paint of 640 ms, a layout shift score of 0.0024 and an interaction to next paint of 56 ms. These are lab observations. The [desktop job](https://github.com/Xarber/school-manager/actions/runs/52726969489) captured 28 WebKit views.
+
+In Chrome on the Mac the same export passed these additional checks with isolated data.
+
+- Four regressions covered shortcuts, returning to the editor from the journal and calendar, mixed attachments and the school album after an interrupted save. The Italian tour worked at 320 × 590 and 659 × 298. Deleting and restoring an offline subject survived reloads. Desktop layout and replay from Settings passed.
+- Two temporary measurement scripts initially found no scroller. They were searching only for `div` elements after the viewer gained a named region. Selecting the accessible region fixed the probes without modifying the app or any measurements. All 36 resize and navigation sequences selected the expected picture. Screen pixels matched 48 resize checks, 12 chat samples, 12 library samples, six horizontal wheel gestures and six simulated touch swipes. The eight-photo album passed all 15 forward and return positions.
+- Tab, Space, arrows, Escape, modal focus and the accessibility tree distinguished photo numbers from attachment numbers. Browsing did not open the intervening document. Caption contrast measured 17.61:1 in dark mode and 21:1 in light mode. The sampled dark control focus ring measured 14.94:1. VoiceOver and TalkBack speech still need real device checks.
+
+### Picker and playback checks on 30 December 2026
+
+SM-41, SM-42, SM-63 and SM-65. The [Android previews](https://github.com/Xarber/school-manager/actions/runs/52726969184) on `b537d6a` started both API 35 emulators on the same runner. The Pixel 7 and Pixel Tablet both kept the composer and reply actions above the keyboard and accepted a draft and reply with a mention. Picker cancellation, retry, confirmation, rotation, foreground return and launcher changes passed on both. The phone recorded audio at 163 ms and video at 114 ms. The tablet recorded 154 and 105 ms respectively. Both decoded the 128 × 72 sample frame.
+
+The [earlier Apple preview](https://github.com/Xarber/school-manager/actions/runs/52717427009) on `1610407` passed the separate loading and playback test on iOS 26.5. Both simulators completed all captures and verified alternate icon selection. The iPhone recorded audio and video at 163 and 114 ms and the iPad at 166 and 115 ms. The iPad took 529.6 seconds to boot.
+
+### Android editor measurements on 30 December 2026
+
+SM-67. The [API 35 test at b50469b](https://github.com/Xarber/school-manager/actions/runs/52731908892) confirmed that the lesson title survived. On switching to 1.75, the label and input stayed at 54 and 126 pixels, even after switching away and returning. The controller restored the original system setting. By comparison, a newly opened editor in build 226 on Android 16 measured 87 and 148 pixels at 1.75. That older build lost the in-progress draft when the activity restarted.
+
+The next candidate requests layout on the React surface after forwarding a font change to Expo. Nine template, lock and preview tests passed locally. This is a proposed fix pending the same runtime test. The tests still require a larger label and input, the unsaved title and the original dimensions on return.
+
+A separate comparison on the SSD Android 16 emulator used six swipes in each settings screen. Android Settings missed 9 deadlines in 325 frames and School Manager 226 missed 12 in 392. Both recorded a median of 16.98 ms. Repeating the planner sample gave 15 misses in 383 frames and 16.98 ms. These measurements do not establish the 16.7 ms target or physical performance.

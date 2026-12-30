@@ -83,6 +83,22 @@ test("the Android activity keeps drafts while React Native updates the text size
     assert.equal(main.$["android:launchMode"], "singleTask");
 });
 
+test("font changes request one new surface measurement without replacing the open Android screen", () => {
+    const { activity } = require("../plugins/withAndroidFontScale");
+    const { activity: privacy } = require("../plugins/withTaskPrivacy");
+    const source = template("android/app/src/main/java/com/helloworld/MainActivity.kt");
+    for (const result of [activity(privacy(source)), privacy(activity(source))]) {
+        assert.equal(result, activity(result));
+        assert.equal(result, privacy(result));
+        assert.equal(result.match(/override fun onConfigurationChanged/g).length, 1);
+        assert.match(result, /super\.onCreate\(null\)[^]*schoolFontScale = resources\.configuration\.fontScale/);
+        assert.match(result, /super\.onConfigurationChanged\(newConfig\)[^]*newConfig.fontScale == schoolFontScale/);
+        assert.match(result, /reactDelegate\?\.reactRootView[^]*postOnAnimation[^]*root\.requestLayout\(\)/);
+        assert.doesNotMatch(result, /\brecreate\(\)/);
+    }
+    assert.throws(() => activity(source.replace("super.onCreate(null)", "super.onCreate(state)")));
+});
+
 test("the installed Android template protects Recents without a permanent screen capture ban", () => {
     const { activity } = require("../plugins/withTaskPrivacy");
     const source = template("android/app/src/main/java/com/helloworld/MainActivity.kt");

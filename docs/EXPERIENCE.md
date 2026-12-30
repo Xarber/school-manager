@@ -26,7 +26,7 @@ The manifest lives at `app/assets/images/screenshots.json`. The importer writes 
 
 ## Android text size
 
-Changing the system text size can recreate the Android activity while a student is typing. The Expo plugin `withAndroidFontScale` adds `fontScale` to the main activity’s existing configuration flags. React Native 0.88.2 handles the layout update through `ReactHostImpl.onConfigurationChanged` and `ReactSurfaceImpl`. Existing navigation, drafts and modals can stay mounted. This does not save unfinished forms to disk. Process termination and a system text size change are separate cases.
+Changing the system text size can recreate the Android activity while a student is typing. The Expo plugin `withAndroidFontScale` adds `fontScale` to the main activity’s existing configuration flags. React Native 0.88.2 forwards the configuration through `ReactHostImpl.onConfigurationChanged` and `ReactSurfaceImpl`. When the scale changes without a change in window dimensions, the activity also requests a new measurement on the next frame. The [runtime check](TESTING.md#android-editor-measurements-on-30-december-2026) measures text and verifies draft retention separately. This does not save unfinished forms to disk. Process termination and a system text size change are separate cases.
 
 ## Android picker verification
 
