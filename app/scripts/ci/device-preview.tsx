@@ -103,7 +103,8 @@ function DevicePreview() {
         void take().catch(error => {
             if (signal.aborted) return;
             setFailed(true);
-            renderError([device, item.locale, item.theme, item.feature, error?.name ?? "CaptureError"].join(" "));
+            const stage = entries.current.length === batch.length ? "media" : [item.locale, item.theme, item.feature].join(" ");
+            renderError([device, stage, error?.name ?? "CaptureError"].join(" "));
         });
         return () => controller.abort();
     }, [device, failed, fontError, index, item, ready]);

@@ -7,15 +7,31 @@ import { File } from "expo-file-system";
 import { createVideoPlayer } from "expo-video";
 import { temporaryMedia } from "@/utils/localMedia";
 
-async function advance(player: { currentTime: number; duration: number }) {
-    for (let attempt = 0; attempt < 100; attempt++) {
+type Media = "Voice" | "Video";
+
+// Only the error name crosses the simulator boundary. Don't include local
+// paths or decoder messages in the screenshot report.
+function failure(name: string, message: string) {
+    return Object.assign(new Error(message), { name });
+}
+
+async function start(player: { play(): void; currentTime: number; duration: number }, media: Media, ready: () => boolean) {
+    // A cold simulator can spend longer loading the file than playing it.
+    // Wait for the decoder before starting the separate playhead check.
+    for (let attempt = 0; !ready(); attempt++) {
+        if (attempt === 240) throw failure(media + "LoadTimeout", "Sample did not load");
+        await new Promise(resolve => setTimeout(resolve, 250));
+    }
+
+    player.play();
+    for (let attempt = 0; attempt < 200; attempt++) {
         const { duration, currentTime } = player;
         if (duration >= .9 && duration < 1.2 && currentTime >= .1 && currentTime <= duration) {
             return Math.round(currentTime * 1000);
         }
         await new Promise(resolve => setTimeout(resolve, 100));
     }
-    throw new Error("Playback did not advance");
+    throw failure(media + "PlaybackTimeout", "Playback did not advance");
 }
 
 async function playVoice(uri: string) {
@@ -23,8 +39,7 @@ async function playVoice(uri: string) {
     try {
         player.muted = true;
         player.loop = true;
-        player.play();
-        return await advance(player);
+        return await start(player, "Voice", () => player.isLoaded);
     } finally {
         player.remove();
     }
@@ -35,12 +50,14 @@ async function playVideo(uri: string) {
     try {
         player.muted = true;
         player.loop = true;
-        player.play();
-        const time = await advance(player);
+        const time = await start(player, "Video", () => {
+            if (player.status === "error") throw failure("VideoLoadFailed", "Video could not load");
+            return player.status === "readyToPlay";
+        });
         const [frame] = await player.generateThumbnailsAsync(.25);
-        if (!frame) throw new Error("No video frame");
+        if (!frame) throw failure("VideoFrameMissing", "No video frame");
         try {
-            if (frame.width !== 128 || frame.height !== 72) throw new Error("Unexpected video size");
+            if (frame.width !== 128 || frame.height !== 72) throw failure("VideoFrameSize", "Unexpected video size");
         } finally {
             frame.release();
         }

@@ -719,14 +719,18 @@ test("the native sample receipt requires valid JPEG bytes and released copies", 
 test("the native playback probe requires advancing media and releases failed previews", async () => {
     let seconds = .2;
     let width = 128;
+    let loading = 0;
+    let videoStatus = "readyToPlay";
     const calls = [];
     const files = new Set();
     const audio = {
-        play() { calls.push("audio"); assert.ok(this.muted); },
+        get isLoaded() { return loading-- <= 0; },
+        play() { calls.push("audio"); assert.ok(this.muted); assert.ok(loading <= 0); },
         get currentTime() { return seconds; }, duration: 1,
         remove() { calls.push("remove"); },
     };
     const video = {
+        get status() { return videoStatus; },
         play() { calls.push("video"); assert.ok(this.muted); },
         currentTime: .3, duration: 1,
         async generateThumbnailsAsync(time) {
@@ -751,16 +755,28 @@ test("the native playback probe requires advancing media and releases failed pre
     }, { setTimeout: resolve => resolve() });
     const steps = [];
     const play = () => checkPlayback(stage => steps.push(stage));
+    // The sample may still be loading after the old playback deadline.
+    loading = 120;
     assert.deepEqual({ ...await play() }, { audioMs: 200, videoMs: 300 });
     assert.deepEqual(steps.splice(0), ["playing voice", "playing video"]);
     assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
     assert.equal(files.size, 0);
+    loading = Infinity;
+    await assert.rejects(play(), { name: "VoiceLoadTimeout" });
+    assert.deepEqual(calls.splice(0), ["remove"]);
+    assert.equal(files.size, 0);
+    loading = 0;
+    videoStatus = "error";
+    await assert.rejects(play(), { name: "VideoLoadFailed" });
+    assert.deepEqual(calls.splice(0), ["audio", "remove", "release"]);
+    assert.equal(files.size, 0);
+    videoStatus = "readyToPlay";
     width = 0;
     await assert.rejects(play(), /video size/);
     assert.deepEqual(calls.splice(0), ["audio", "remove", "video", "frame", "release"]);
     assert.equal(files.size, 0);
     seconds = 0;
-    await assert.rejects(play(), /did not advance/);
+    await assert.rejects(play(), { name: "VoicePlaybackTimeout", message: /did not advance/ });
     assert.deepEqual(calls, ["audio", "remove"]);
     assert.equal(files.size, 0);
 });
