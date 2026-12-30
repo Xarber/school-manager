@@ -133,6 +133,10 @@
             "title": "Fewer downloads at first sign-in",
             "description": "The web app saves your tour progress, groups its downloads and tells you when it’s ready offline."
         },
+        "sampleClass": {
+            "title": "Try class 4B",
+            "description": "Add a lesson, move an oral exam or write a practice post without signing in. The class resets when you leave."
+        },
         "local": {
             "title": "An offline class",
             "description": "Add subjects, set up a timetable and track schoolwork on this device without signing in."
@@ -191,7 +195,7 @@
         },
         "personalize": {
             "title": "Make it yours",
-            "description": "Save your favorite color combinations and match the app icon on supported devices."
+            "description": "Open Appearance from the desktop sidebar, save your favorite colors and match the app icon on supported devices."
         },
         "privacy": {
             "title": "Control your data",

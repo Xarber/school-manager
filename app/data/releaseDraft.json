@@ -3,7 +3,7 @@
     "identity": "1.1.0",
     "highlights": ["plan", "book", "identity"],
     "details": [
-        "plan", "book", "identity", "local", "teachers", "classroom", "timetable", "recovery", "progress",
+        "plan", "book", "identity", "sampleClass", "local", "teachers", "classroom", "timetable", "recovery", "progress",
         "parents", "school", "talk", "library", "searchWork", "study", "calendar", "personalize",
         "webEntry", "privacy", "navigation", "tabs", "host", "feedback"
     ],
@@ -12,6 +12,7 @@
         "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50", "d89b4b4", "837abee"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a", "4faabc2", "0f249f9", "6f5ec4e", "ea9e967", "ab0e99b", "ff4d652", "0056ec4", "40b6331", "f948ad0", "c153b2d", "85d3e00"],
         "local": ["c3537dc", "f70356a"],
+        "sampleClass": ["c17ced0"],
         "webEntry": ["b31af4d", "45be0ed", "d515f2d", "278412b"],
         "tabs": ["b9fc931", "035f509"],
         "teachers": ["8a7d566", "fedf9c5", "bef37b7", "feccfff"],
@@ -26,9 +27,9 @@
         "library": ["ed741eb", "ffe60e9", "12e4175"],
         "study": ["43c84e6", "548bf1c", "bda8723"],
         "calendar": ["9f57933", "44f44be", "16947c5", "edcc085", "d6b7af7", "3696c1d", "ef2ce2e"],
-        "personalize": ["1a9c7d4", "5df13a1", "3d0ae7b"],
+        "personalize": ["1a9c7d4", "5df13a1", "3d0ae7b", "a9ec371"],
         "privacy": ["437becc", "e6acc12", "fc5c17a", "4305556", "207dac0", "d94cde0", "d68e81d"],
-        "navigation": ["f70356a", "50353cd", "345e7ef", "ea667c7", "d5603b3", "b249092", "4a78394", "ca26671", "dc619c9", "01f7e87", "0a40836", "2cca65a", "1cb1766", "347877b", "924726e"],
+        "navigation": ["f70356a", "50353cd", "345e7ef", "ea667c7", "d5603b3", "b249092", "4a78394", "ca26671", "dc619c9", "01f7e87", "0a40836", "2cca65a", "1cb1766", "347877b", "924726e", "fd50132"],
         "host": ["7095065"],
         "feedback": ["fedf9c5"]
     }

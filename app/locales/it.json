@@ -133,6 +133,10 @@
             "title": "Meno download al primo accesso",
             "description": "L’app web salva i progressi della guida, raggruppa i download e ti avvisa quando è pronta per l’uso offline."
         },
+        "sampleClass": {
+            "title": "Prova la 4B",
+            "description": "Aggiungi una lezione, sposta un’interrogazione o scrivi un post di prova senza accedere. Quando esci, la classe torna come prima."
+        },
         "local": {
             "title": "Una classe offline",
             "description": "Aggiungi materie, definisci l’orario e gestisci i compiti sul dispositivo anche senza accedere."
@@ -191,7 +195,7 @@
         },
         "personalize": {
             "title": "Personalizza l’app",
-            "description": "Salva le combinazioni di colori che preferisci e abbina l’icona sui dispositivi compatibili."
+            "description": "Apri Aspetto dalla barra laterale sul computer, salva i colori che preferisci e abbina l’icona sui dispositivi compatibili."
         },
         "privacy": {
             "title": "Gestisci i tuoi dati",
