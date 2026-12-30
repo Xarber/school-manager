@@ -404,15 +404,17 @@ Flags,IntendedVsync,FrameCompleted,
         one = display("Step 1 of 3", "Daily agenda", "Continue")
         two = display("Step 2 of 3", "Calendar", "Continue", "Back")
         last = display("Step 3 of 3", "Scheduled exams", "Done")
-        home = display("Add subject")
-        screen.side_effect = [one, two, one, two, last, home, home]
+        home = display("Add subject", "Try a sample class")
+        fresh = display("Homework done · 0 of 2", "Close sample", "Exercises 8 to 12, 11:30")
+        changed = display("Homework done · 1 of 2", "Close sample")
+        screen.side_effect = [one, two, one, two, last, home, home, home, fresh, changed, home, fresh, home]
         adb = Mock(side_effect=lambda *args: b"Status: ok\nTotalTime: 123" if "start" in args else b"1")
         android_home(adb)
         overview.assert_called_once()
         calls = [call.args for call in adb.call_args_list]
         self.assertEqual(calls.count(("shell", "settings", "get", "global", "airplane_mode_on")), 2)
         self.assertEqual(calls.count(("shell", "am", "force-stop", PACKAGE)), 1)
-        self.assertEqual(calls.count(("shell", "input", "tap", "50", "40")), 5)
+        self.assertEqual(calls.count(("shell", "input", "tap", "50", "40")), 10)
         samples = [i for i, args in enumerate(calls) if args == ("shell", "dumpsys", "gfxinfo", PACKAGE, "framestats")]
         self.assertEqual(len(samples), 2)
         stop = calls.index(("shell", "am", "force-stop", PACKAGE))

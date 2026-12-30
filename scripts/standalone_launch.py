@@ -111,6 +111,20 @@ def android_home(adb):
     print("APK emulator sample", json.dumps(performance_sample(shell, PACKAGE, "Reopened Home", second)), flush=True)
     android_overview(adb, lambda: controls("Add subject"))
 
+    # Leave the original guest class intact. A second visit must start
+    # with both assignments unchecked, even in the same process.
+    for edit in (True, False):
+        home = controls("Add subject", "Try a sample class")
+        shell("input", "tap", *coordinates(match_node(home, "Try a sample class")))
+        task = re.compile(r"^Exercises 8 to 12\b")
+        demo = controls("Homework done · 0 of 2", "Close sample", task)
+        if edit:
+            shell("input", "tap", *coordinates(match_node(demo, task)))
+            demo = controls("Homework done · 1 of 2", "Close sample")
+        shell("input", "tap", *coordinates(match_node(demo, "Close sample")))
+    controls("Add subject")
+    print("Verified offline sample changes, reset on exit and the empty guest class", flush=True)
+
 
 def main():
     device, package = retained_package(APP / ".ci/artifacts", os.environ)

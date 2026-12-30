@@ -36,6 +36,27 @@ final class StandaloneUITests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 35))
         XCTAssertFalse(app.buttons["Skip"].exists)
         XCTAssertFalse(app.staticTexts["Step 1 of 3"].exists)
+
+        // Verify the installed app can change a practice assignment without
+        // introducing classwork into the user's empty offline class.
+        for edit in [true, false] {
+            let sample = app.buttons["Try a sample class"].firstMatch
+            XCTAssertTrue(sample.waitForExistence(timeout: 20))
+            if !sample.isHittable { app.swipeUp() }
+            sample.tap()
+            XCTAssertTrue(app.staticTexts["Homework done · 0 of 2"].firstMatch.waitForExistence(timeout: 15))
+            if edit {
+                let task = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label BEGINSWITH %@", "Exercises 8 to 12")).firstMatch
+                XCTAssertTrue(task.waitForExistence(timeout: 10) && task.isHittable)
+                task.tap()
+                XCTAssertTrue(app.staticTexts["Homework done · 1 of 2"].firstMatch.waitForExistence(timeout: 10))
+            }
+            let close = app.buttons["Close sample"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 10) && close.isHittable)
+            close.tap()
+            XCTAssertTrue(home.waitForExistence(timeout: 15))
+        }
     }
 }
 #endif
