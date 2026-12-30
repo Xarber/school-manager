@@ -152,7 +152,7 @@
       "plist": "5.0.1"
     },
     "@expo/fingerprint": {
-      "minimatch": "11.0.21"
+      "minimatch": "11.0.25"
     }
   }
 }

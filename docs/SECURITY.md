@@ -158,3 +158,12 @@ Run `node --test db/feedQueue.test.js db/feedBurst.test.js db/recordFetch.test.j
 [Clean app audit](https://github.com/Xarber/school-manager/actions/runs/52414350865) reported a high-severity dependency finding for node-forge 1.4.4. The Expo CLI, certificate tooling and the existing authentication adapter resolve this dependency. Their declared ranges all support [the patched 1.5.0 release](https://github.com/advisories/GHSA-4f24-j528-49r3). The app lock now resolves that version with its registry SHA-512 verified. No new dependencies, permissions, credential changes or signing changes. The BSD-3-Clause license option remains available.
 
 The lock-only audit reported no findings. Reinstall from the lock in an isolated checkout before packaging, verify the clean audit and sign-in regressions, and retain the prior artifacts for rollback. The audit does not establish exposure in any specific installed app. No production app release has been made for this change.
+
+### Browser and build dependency patches on 30 December 2026
+
+The [app job for 5d9d0b8](https://github.com/Xarber/school-manager/actions/runs/52741866886/job/163236819612) passed its configured high-severity gate and still reported four moderate findings. Two advisories accounted for the direct and inherited findings.
+
+- Expo Device and fbjs read browser identifiers. Keep their respective MIT parser branches on [ua-parser-js 0.7.42 and 1.0.42](https://github.com/advisories/GHSA-xmcr-vgrj-vxj8) or compatible patched versions.
+- Expo fingerprinting and the TypeScript linter use the affected pattern compiler in tooling. Both copies now use [minimatch 11.0.25](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) with its required helper at 1.1.13. The existing Expo-only override stays narrow. Review it again when the upstream dependency range changes.
+
+The npm 11.9.0 install from the new lock on the external volume resolved 972 packages. Only five lock records changed. No SDK, platform target, signing identity, server package or service setting changed. The clean dependency audit and project audit returned zero findings. The local project also picked up the previously locked node-forge 1.5.0. The browser parser tests cover both consumers, and the existing fingerprint and plist tests passed in the clean install and the project. TypeScript, lint on the changed test and the Expo package check passed. Run the normal source and app checks before delivering this revision. An npm audit covers the advisories known to that registry at the time of the check.
