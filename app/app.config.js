@@ -36,6 +36,7 @@ module.exports = ({ config }) => {
         ...config,
         plugins: [
             "./plugins/withThemeIcons",
+            "./plugins/withAndroidFontScale",
             "./plugins/withTaskPrivacy",
             ...(config.plugins || []),
             ["./plugins/withAndroidUpdates", { variant }],

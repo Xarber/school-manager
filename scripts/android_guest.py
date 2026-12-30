@@ -114,6 +114,30 @@ def require_disposable(properties, package_dump):
         raise RuntimeError("Expected a test-only optimized build on a fresh emulator")
 
 
+def check_text_size(shell, read_draft):
+    """Exercise a live resize on the disposable guest, before saving anything."""
+    setting = ("system", "font_scale")
+    previous = shell("settings", "get", *setting)
+    if previous != "null" and not re.fullmatch(r"\d+(?:\.\d+)?", previous):
+        raise RuntimeError("Unknown emulator font scale")
+    target = "1.75" if previous == "null" or float(previous) < 1.5 else "1.0"
+    original = read_draft()
+    try:
+        shell("settings", "put", *setting, target)
+        # A settings write can return before the activity has redrawn.
+        for _ in range(4):
+            if read_draft() != original:
+                break
+        else:
+            raise RuntimeError("The editor did not adapt to the new text size")
+    finally:
+        if previous == "null":
+            shell("settings", "delete", *setting)
+        else:
+            shell("settings", "put", *setting, previous)
+    read_draft()
+
+
 def open_deleted_subject(locate, visible, press):
     """Wait for a settled disclosure and check the sample row before restoring it."""
     for attempt in range(2):
@@ -267,6 +291,8 @@ def exercise(adb, package, screen, coordinates):
     tap("Add a lesson, homework or exam")
     tap("Add lesson")
     enter("Title", "Triangles")
+    check_text_size(shell, lambda: node_for("Triangles", field=True, scroll=True).get("bounds"))
+    print("The unsaved lesson survived a text size change.", flush=True)
     # Open and dismiss the real modal's time field before saving the lesson.
     tap(re.compile(r"^\d{1,2}:\d\d$"), scroll=True)
     for _ in range(10):

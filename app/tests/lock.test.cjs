@@ -68,6 +68,21 @@ function template(filename) {
         "package/" + filename], { encoding: "utf8" });
 }
 
+test("the Android activity keeps drafts while React Native updates the text size", async () => {
+    const { AndroidConfig, XML } = require("expo/config-plugins");
+    const xml = template("android/app/src/main/AndroidManifest.xml");
+    const manifest = await XML.parseXMLAsync(xml);
+    const main = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
+    const original = main.$["android:configChanges"].split("|");
+    const changes = new Set([...original, "fontScale"]);
+    const { updateManifest } = require("../plugins/withAndroidFontScale");
+    updateManifest(manifest);
+    updateManifest(manifest);
+    assert.deepEqual(main.$["android:configChanges"].split("|"), [...changes]);
+    assert.equal(main.$["android:windowSoftInputMode"], "adjustResize");
+    assert.equal(main.$["android:launchMode"], "singleTask");
+});
+
 test("the installed Android template protects Recents without a permanent screen capture ban", () => {
     const { activity } = require("../plugins/withTaskPrivacy");
     const source = template("android/app/src/main/java/com/helloworld/MainActivity.kt");

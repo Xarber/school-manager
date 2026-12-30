@@ -17,8 +17,8 @@ from standalone_launch import android_home, android_overview, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import (elapsed_ms, frame_summary, match_node, memory_mib, open_deleted_subject, performance_sample,
-                           require_disposable, reveal_control)
+from android_guest import (check_text_size, elapsed_ms, frame_summary, match_node, memory_mib, open_deleted_subject,
+                           performance_sample, require_disposable, reveal_control)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
@@ -889,6 +889,23 @@ class GuestTests(unittest.TestCase):
         for device, flags in [("0", "TEST_ONLY"), ("1", "HAS_CODE"), ("1", "DEBUGGABLE TEST_ONLY")]:
             with self.assertRaises(RuntimeError):
                 require_disposable(device, flags)
+
+    def test_guest_text_resize_requires_a_redraw_and_restores_the_original_setting(self):
+        shell = Mock(return_value="1.0")
+        draft = Mock(side_effect=["normal", "normal", "large", "normal"])
+        check_text_size(shell, draft)
+        self.assertEqual(draft.call_count, 4)
+        shell.assert_any_call("settings", "put", "system", "font_scale", "1.75")
+        shell.assert_called_with("settings", "put", "system", "font_scale", "1.0")
+
+        with self.assertRaisesRegex(RuntimeError, "did not adapt"):
+            check_text_size(shell, lambda: "unchanged")
+        shell.assert_called_with("settings", "put", "system", "font_scale", "1.0")
+
+        shell = Mock(return_value="null")
+        with self.assertRaisesRegex(RuntimeError, "missing title"):
+            check_text_size(shell, Mock(side_effect=["normal", RuntimeError("missing title")]))
+        shell.assert_called_with("settings", "delete", "system", "font_scale")
 
     def test_type_in_the_enabled_editor_not_the_label_or_a_hidden_field(self):
         label = ElementTree.Element("node", text="Title")

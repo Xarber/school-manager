@@ -24,6 +24,10 @@ In `app`, run `npm run screenshots -- --import <archive.zip>` with an archive fr
 
 The manifest lives at `app/assets/images/screenshots.json`. The importer writes explicit image loaders in `app/data/captureIndex.ts`. A direct [React Native Platform.select](https://docs.expo.dev/guides/tree-shaking/) lets Expo keep only Apple, Android or web assets for the matching bundle. Tauri shares the web renderer. Its desktop images ship with the executable and stay out of the browser's offline cache. The frame resolves just the picture it needs. Run `npm run screenshots -- --index` after a generator change and check with `npm run screenshots`. The additional `-- --release` flag fails on missing variants, changed rendered dependencies or a mismatched release. An ancestor revision is retained only when the rendered dependencies match. A release still needs a visual comparison of each capture with the actual current feature.
 
+## Android text size
+
+Changing the system text size can recreate the Android activity while a student is typing. The Expo plugin `withAndroidFontScale` adds `fontScale` to the main activity’s existing configuration flags. React Native 0.88.2 handles the layout update through `ReactHostImpl.onConfigurationChanged` and `ReactSurfaceImpl`. Existing navigation, drafts and modals can stay mounted. This does not save unfinished forms to disk. Process termination and a system text size change are separate cases.
+
 ## Android picker verification
 
 Lesson and homework subject selectors now use regular rows on Android. The common date/time wrapper validates the input, blocks overlapping dialogs and handles dismissal or asynchronous native errors. Reproduce on a connected Android build by opening and dismissing both dialogs, rapidly tapping their triggers, selecting a subject, and creating a lesson or homework. No Android device was available for that verification.
