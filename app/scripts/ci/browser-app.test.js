@@ -2062,8 +2062,10 @@ test("a withdrawn event leaves the inbox as well as the school feed", async t =>
     assert.match(await row.innerText(), /The gallery visit form/);
 });
 
+const jerseys = { blue: "#115daf", gold: "#efbd46" };
+
 async function albumPhotos(page) {
-    const photos = await page.evaluate(() => ["#115daf", "#efbd46"].map(color => {
+    const photos = await page.evaluate(colors => colors.map(color => {
         const canvas = document.createElement("canvas");
         canvas.width = 120;
         canvas.height = 80;
@@ -2071,10 +2073,24 @@ async function albumPhotos(page) {
         drawing.fillStyle = color;
         drawing.fillRect(0, 0, canvas.width, canvas.height);
         return canvas.toDataURL().split(",")[1];
-    }));
+    }), Object.values(jerseys));
     return photos.map((image, index) => ({
         name: index + ".png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
     }));
+}
+
+// A decoded image can still have a height of zero. Sample the center of
+// the viewer so this also catches an empty page after rotating the phone.
+async function visiblePhoto(viewer, color) {
+    const { PNG } = require("pngjs");
+    const page = viewer.page();
+    const photo = viewer.locator("img").first();
+    await photo.waitFor({ state: "visible", timeout: 5000 });
+    await photo.evaluate(image => image.decode());
+    const { width, height } = page.viewportSize();
+    const clip = { x: Math.floor(width / 2), y: Math.floor(height / 2), width: 1, height: 1 };
+    const sample = await page.screenshot({ clip, scale: "css", animations: "disabled" });
+    assert.equal("#" + PNG.sync.read(sample).data.toString("hex", 0, 3), color);
 }
 
 // A mixed album counts all files inline, but only photos in the viewer.
@@ -2116,14 +2132,19 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     await opener.press("Enter");
     const viewer = page.getByRole("dialog");
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
+    await visiblePhoto(viewer, jerseys.blue);
     const forward = button(viewer, media.nextPhoto);
     await forward.press("ArrowRight");
     await text(viewer, "Gold jersey").waitFor();
     await albumEdge(forward);
     await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
-    await viewer.locator("img").first().waitFor({ state: "attached" });
+    await visiblePhoto(viewer, jerseys.gold);
+    await page.setViewportSize({ width: 667, height: 320 });
+    await visiblePhoto(viewer, jerseys.gold);
     await page.keyboard.press("ArrowLeft");
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
+    await visiblePhoto(viewer, jerseys.blue);
+    await page.setViewportSize(mobile);
     await page.keyboard.press("Escape");
     await viewer.waitFor({ state: "detached" });
     assert.ok(await opener.evaluate(element => element === document.activeElement));
@@ -2195,12 +2216,13 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await blue.click();
     const viewer = reader.getByRole("dialog");
     await text(viewer, "Blue team").waitFor();
+    await visiblePhoto(viewer, jerseys.blue);
     assert.deepEqual(downloads, []);
     assert.ok(await button(viewer, media.previousPhoto).isDisabled());
     await reader.keyboard.press("ArrowRight");
     await text(viewer, "Gold team").waitFor();
     await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
-    await viewer.locator("img").first().waitFor({ state: "attached" });
+    await visiblePhoto(viewer, jerseys.gold);
     assert.deepEqual(downloads, [1]);
     assert.ok(await button(viewer, media.nextPhoto).isDisabled());
     await accessibility(reader, "Full photo in an album");
@@ -2219,6 +2241,7 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await albumEdge(nextAttachment);
     await button(article, media.open + " · Gold team").click();
     await text(viewer, "Gold team").waitFor();
+    await visiblePhoto(viewer, jerseys.gold);
     await button(viewer, media.close).click();
     await viewer.waitFor({ state: "detached" });
     assert.deepEqual(downloads, [1, 1]);

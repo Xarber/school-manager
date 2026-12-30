@@ -34,6 +34,10 @@ export default function AttachmentPages({ count, active, change, full, children 
     const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
     const offset = useRef(0);
 
+    // Web paging wraps each page in a snap container. Without a height
+    // the full-size image inside it collapses. Inline files size themselves.
+    const height = full && Platform.OS === "web" ? "100%" : undefined;
+
     useLayoutEffect(() => {
         const x = active * width;
         if (!width || Math.abs(offset.current - x) < 1) return;
@@ -58,7 +62,7 @@ export default function AttachmentPages({ count, active, change, full, children 
                     onMomentumScrollEnd={e => settle(e.nativeEvent.contentOffset.x)}
                     onScroll={Platform.OS === "web" ? e => settle(e.nativeEvent.contentOffset.x) : undefined}>
                     {Array.from({ length: count }, (_, index) => (
-                        <View key={index} style={{ width }} aria-hidden={active !== index}>
+                        <View key={index} style={{ width, height }} aria-hidden={active !== index}>
                             {index === active && children(width)}
                         </View>
                     ))}
