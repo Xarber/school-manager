@@ -17,12 +17,10 @@ final class GuestUITests: XCTestCase {
 
         tap(app, "Continue")
         tap(app, "Skip")
-        tap(app, addSubject)
-        enter(app, "Subject Name", text: "Geometry")
+        enter(app, after: addSubject, field: "Subject Name", text: "Geometry")
         tap(app, "Create")
         tap(app, addWork)
-        tap(app, "Add lesson")
-        enter(app, "Title", text: topic)
+        enter(app, after: "Add lesson", field: "Title", text: topic)
         tap(app, "Create")
 
         let lesson = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", topic)).firstMatch
@@ -53,8 +51,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Delete lesson"].firstMatch.exists)
         tap(app, "Home")
         tap(app, addWork)
-        tap(app, "Add homework")
-        enter(app, "Title", text: "Angles")
+        enter(app, after: "Add homework", field: "Title", text: "Angles")
         tap(app, "Create")
         let homework = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Angles")).firstMatch
         XCTAssertTrue(homework.waitForExistence(timeout: 20))
@@ -149,17 +146,33 @@ final class GuestUITests: XCTestCase {
             return
         }
 
-        // Scroll the editor if the keyboard covers its primary action.
-        for _ in 0..<3 where !control.isHittable {
+        // Let the disclosure finish opening before deciding to scroll.
+        // Scrolling immediately can move a newly visible action away.
+        for _ in 0..<3 {
+            if control.wait(for: \.isHittable, toEqual: true, timeout: 2) { break }
             app.swipeUp()
         }
         XCTAssertTrue(control.isEnabled && control.isHittable, "Unavailable action: \(name)")
     }
 
     @MainActor
-    private func enter(_ app: XCUIApplication, _ label: String, text: String) {
+    private func enter(_ app: XCUIApplication, after action: String, field label: String, text: String) {
+        tap(app, action)
         let field = app.textFields[label].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 15), "Missing field: \(label)")
+        guard field.waitForExistence(timeout: 30),
+              field.wait(for: \.isHittable, toEqual: true, timeout: 5) else {
+            // Both editors have a Title field. The failure screenshot can
+            // show SpringBoard after teardown, so check the live scene here.
+            let state = app.state
+            guard state == .runningForeground else {
+                XCTFail("\(action) lost the foreground before \(label) (state \(state.rawValue))")
+                return
+            }
+            let fields = app.textFields.allElementsBoundByAccessibilityElement.prefix(5).map { $0.label }
+            let buttons = app.buttons.allElementsBoundByAccessibilityElement.prefix(10).map { $0.label }
+            XCTFail("\(action) could not reach \(label). Fields \(fields), buttons \(buttons)")
+            return
+        }
         field.tap()
         // A single rapid event sequence during the initial keyboard
         // transition lost characters on both simulators. Check each edit
