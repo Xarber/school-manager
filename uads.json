@@ -67,6 +67,11 @@
       "implementation": "source",
       "source": "app/data/samples.ts"
     },
+    "sampleClass": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/app/sample-class.tsx"
+    },
     "screenshotRendering": {
       "required": true,
       "implementation": "partial",

@@ -1599,3 +1599,9 @@ SM-67. The [API 35 test at b50469b](https://github.com/Xarber/school-manager/act
 The next candidate requests layout on the React surface after forwarding a font change to Expo. Nine template, lock and preview tests passed locally. This is a proposed fix pending the same runtime test. The tests still require a larger label and input, the unsaved title and the original dimensions on return.
 
 A separate comparison on the SSD Android 16 emulator used six swipes in each settings screen. Android Settings missed 9 deadlines in 325 frames and School Manager 226 missed 12 in 392. Both recorded a median of 16.98 ms. Repeating the planner sample gave 15 misses in 383 frames and 16.98 ms. These measurements do not establish the 16.7 ms target or physical performance.
+
+### Sample class and desktop changes on 30 December 2026
+
+SM-69, SM-70, SM-72. Source checks covered the 4B session, selections, calendar ordering, invalid subjects, completion, timetable slots and capacity, reservation moves, cancellation, conversation separation, reset and read-only fixtures. Sixteen focused cases passed including the template and Handoff checks. TypeScript and targeted lint passed. The history check at `9134b8d` found 24 localized changes.
+
+With writes restricted to the external test area the first full run could not write Handoff fixtures or Expo's generated icon types into the source dependencies. `9b60dca` now uses the configured temporary directory for the fixtures. The rerun passed 343 of 344 tests. The Metro cache identity test passed separately on the SSD where Expo could generate its icon types. Require a clean run in the hosted checkout before starting capture work.
