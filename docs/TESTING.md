@@ -1695,3 +1695,7 @@ SM-79. Fourteen activities and assistant tests passed on Node 24, including stal
 ### Class post isolation on 30 December 2026
 
 [Hosted checks at a3b7700](https://github.com/Xarber/school-manager/actions/runs/52779906347) passed for the initial class feed. The additional isolated Node 24 checks in `chatMedia.test.js` and `managed.test.js` passed 26 tests. They cover separate collections, teacher removal, revoked access, an archived class, missing reply targets and cleanup after moderation during upload. The app's `chat-media`, `chat-refresh` and `school` suites passed 42 checks including late receipts and per-tab drafts. Targeted lint passed. The new browser case in `browser-app.test.js` needs the next export. No production post or school record was created or erased.
+
+### Reading an edited title on iPhone
+
+The [30 December guest checks at fd3a65d](https://github.com/Xarber/school-manager/actions/runs/52774341440) passed on iPad. On iPhone the predicate timed out on line 86, but its diagnostic read the exact requested value, “Triangles geometry”. The test stopped before saving. `GuestUITests.swift` now waits for the matching field if needed and checks the actual named field unconditionally. It still types once and requires the same text after saving, termination and reopening. The Apple command line Swift parser accepted the simulator source under a read-only filesystem policy. Execution on the next hosted phone and tablet is pending.

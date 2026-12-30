@@ -82,8 +82,13 @@ final class GuestUITests: XCTestCase {
         end.tap()
         let expected = topic + " geometry"
         title.typeText(" geometry")
-        let complete = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: title)
-        XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 10), .completed, "Rapid edit ended at \(String(describing: title.value))")
+        // A waiter can time out while the simulator is refreshing its
+        // accessibility snapshot. Check the actual title before saving.
+        let editedField = app.textFields.matching(NSPredicate(format: "value == %@", expected)).firstMatch
+        if title.value as? String != expected {
+            _ = editedField.waitForExistence(timeout: 10)
+        }
+        XCTAssertEqual(title.value as? String, expected, "The complete title must be visible before saving")
         tap(app, "Save")
         XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 20))
         app.terminate()
