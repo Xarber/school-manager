@@ -8,6 +8,27 @@ const media = load("data/chatMedia.ts", new Map(), { "./chat": chat }, { FormDat
 const room = { kind: "school", target: "school", title: "Not shared" };
 const event = { title: "Workshop", date: new Date().toISOString(), location: "Library" };
 
+test("class tabs isolate draft text, reply links, attachments and late send receipts", () => {
+    const feed = { ...room, kind: "classFeed" };
+    const chatKey = chat.threadKey({ ...feed, kind: "class" });
+    const feedKey = chat.threadKey(feed);
+    const chatDraft = chat.updateThread(new Map(), chatKey, { draft: "Chat", draftId: "a" });
+    const first = chat.updateThread(chatDraft, feedKey, { draft: "Post", draftId: "b", replyTo: "parent" });
+    const edited = chat.updateThread(first, feedKey, { replyTo: undefined, draftId: undefined });
+    assert.equal(chat.updateThread(edited, feedKey, { draft: "" }, "b"), edited);
+    assert.equal(edited.get(chatKey).draft, "Chat");
+    assert.equal(edited.get(feedKey).draft, "Post");
+    assert.equal(edited.get(feedKey).replyTo, undefined);
+    const file = { name: "test.txt", file: new Blob(["hello"]) };
+    const body = media.publicationBody(feed, "b", "Post", "message", [file], undefined, "parent");
+    assert.equal(JSON.parse(body.get("post")).replyTo, "parent");
+    assert.equal(media.publicationBody(room, "b", "Post", "message", [], undefined, "parent").replyTo, undefined);
+    const post = { id: "b", text: "Post", revision: 1, createdAt: 1 };
+    const changes = chat.mergeMessages([post], [{ ...post, replyTo: "parent" }]);
+    assert.equal(changes[0].replyTo, "parent");
+    assert.equal(chat.updateThread(edited, feedKey, null).has(chatKey), true);
+});
+
 test("a calendar snapshot replaces removed events and leaves messages and moderation intact", () => {
     const message = { id: "same", revision: 1, createdAt: 1, text: "Hello" };
     const entry = { ...message, createdAt: 2, event };

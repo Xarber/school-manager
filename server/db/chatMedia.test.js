@@ -87,6 +87,89 @@ test('albums preserve order and retries, check membership on every byte request 
     assert.equal(files.bytes.size, 0);
 });
 
+test('class posts and their media stay separate from chat, notices and school events', async t => {
+    const { teacher, alice, bob, scope, post, add, send, read, service, files } = await room(t);
+    const feed = { ...scope, kind: 'classFeed' };
+    const outsider = await add('other', 'admin');
+    await outsider.request('chat/messages', feed, 403);
+    await send(outsider, { ...post, ...feed }, album, 403);
+    for (const type of ['event', 'announcement']) {
+        await teacher.request('chat/publish', { ...post, ...feed, type }, 403);
+    }
+
+    const entry = await send(alice, { ...post, ...feed });
+    const file = { ...feed, id: entry.id, index: 0 };
+    assert.deepEqual(await read(bob, file), photo);
+    await read(bob, { ...file, ...scope }, 404);
+    await read(bob, { ...file, event: true }, 400);
+    assert.deepEqual((await bob.request('chat/messages', scope)).messages, []);
+    const page = await teacher.request('chat/messages', { ...feed, includeEvents: true });
+    assert.equal(page.events, undefined);
+    assert.equal(page.sharing.canPublish, false);
+    assert.equal(page.messages[0].canRemove, true);
+    assert.deepEqual((await get(service, 'classes', scope.target)).data.comunications, []);
+
+    const removal = { ...feed, id: entry.id, revision: entry.revision };
+    await bob.request('chat/remove', removal, 403);
+    await teacher.request('chat/remove', { ...removal, revision: 0 }, 409);
+    await teacher.request('chat/remove', removal);
+    await read(alice, file, 404);
+    assert.equal(files.bytes.size, 0);
+    const [removed] = (await bob.request('chat/messages', feed)).messages;
+    assert.equal(removed.removed, true);
+    assert.equal(removed.media, undefined);
+    assert.equal(removed.text, undefined);
+});
+
+test('a moderated post cannot acquire a reply during a slow class upload', async t => {
+    const { teacher, alice, bob, scope, service, send, post, files } = await room(t);
+    const feed = { ...scope, kind: 'classFeed' };
+    const { message } = await alice.request('chat/send', { ...feed, id: randomUUID(), text: 'Question' });
+    const upload = files.uploadChunks;
+    files.uploadChunks = async (...args) => {
+        await teacher.request('chat/remove', { ...feed, id: message.id, revision: message.revision });
+        return upload(...args);
+    };
+    const reply = { ...post, ...feed, replyTo: message.id };
+    await send(bob, reply, [album[0]], 409);
+    const page = await alice.request('chat/messages', feed);
+    assert.deepEqual(page.messages.map(item => item.removed), [true]);
+    await sweepMedia(service, undefined, afterExpiry());
+    assert.equal(files.bytes.size, 0);
+    await send(bob, { ...reply, id: randomUUID() }, [album[0]], 409);
+    assert.equal(files.bytes.size, 0);
+});
+
+test('class replies bind to a live post in the same class and recheck access on retrieval', async t => {
+    const { teacher, alice, bob, scope, service, send, post, read } = await room(t);
+    const feed = { ...scope, kind: 'classFeed' };
+    const { message: chat } = await alice.request('chat/send', { ...scope, id: randomUUID(), text: 'In chat' });
+    const { message: parent } = await alice.request('chat/send', { ...feed, id: randomUUID(), text: 'In posts' });
+    const reply = { ...feed, id: randomUUID(), text: 'Reply', replyTo: parent.id };
+    await bob.request('chat/send', { ...reply, ...scope }, 400);
+    await bob.request('chat/send', { ...reply, replyTo: 'invalid' }, 400);
+    const denied = await bob.request('chat/send', { ...reply, replyTo: chat.id }, 409);
+    assert.equal(denied.code, 'REPLY_UNAVAILABLE');
+    const { message } = await bob.request('chat/send', reply);
+    assert.equal(message.replyTo, parent.id);
+    assert.deepEqual((await bob.request('chat/send', reply)).message, message);
+    await bob.request('chat/send', { ...reply, replyTo: undefined }, 409);
+    const albumReply = await send(bob, { ...post, ...feed, replyTo: parent.id });
+    assert.equal(albumReply.replyTo, parent.id);
+    await teacher.request('chat/remove', { ...feed, id: parent.id, revision: parent.revision });
+    await bob.request('chat/send', { ...reply, id: randomUUID() }, 409);
+    assert.doesNotMatch(JSON.stringify((await bob.request('chat/messages', feed)).messages), /In posts/);
+
+    await amend(service, 'classes', feed.target, data => ({
+        ...data, students: data.students.filter(id => id !== alice.member),
+    }));
+    await alice.request('chat/messages', feed, 403);
+    await read(alice, { ...feed, id: albumReply.id, index: 0 }, 403);
+    await amend(service, 'classes', feed.target, data => ({ ...data, archived: true }));
+    await teacher.request('chat/messages', feed, 403);
+    await bob.request('chat/send', reply, 403);
+});
+
 test('a direct media-only message cannot be read after removing a friend', async t => {
     const { alice, bob, send, read, post, files } = await room(t);
     alice.friends.add(bob.subject);

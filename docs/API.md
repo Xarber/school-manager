@@ -188,6 +188,12 @@ See [the sharing boundary](SECURITY.md#conversation-attachments) and [the Androi
 
 The connection check reports `chatUploadsEnabled` separately from `uploadsEnabled`. The latter continues to describe the document and legacy upload setting. Neither flag authorizes a request. The client must use the current room’s limits and permissions. Each shared attachment descriptor includes a SHA-256 digest so the receiving client can verify the exact bytes before presenting or exporting them.
 
+### Class posts
+
+The class inbox row opens Chat. Choose Posts to read or publish inside the same current roster. The active class also links to the register's Notices screen. Its private responses never appear in either conversation.
+
+Use the existing chat routes with `kind: "classFeed"` and the class ID as `target`. This selects `class-posts-<id>`. Text and albums can include a server-issued post ID as `replyTo`. A missing or moderated parent returns HTTP 409 with `REPLY_UNAVAILABLE`. The client can clear the reference and keep the draft. Only the ID is stored. The inline excerpt is resolved from current posts, with a fallback for older pages or removed records. Class posts never publish school events or announcements.
+
 ### Event previews in chat
 
 Only a successful first-page `chat/messages` response with an explicit full calendar, or the acknowledged removal of the exact event, can drop an event preview from the inbox. An omitted calendar means “no update”. Ordinary paginated messages never retract an event. The inbox keeps the event ID separately from its excerpt in memory so clearing text on blur does not leave an uncorrectable timestamp. Backgrounding aborts the room's current read. On returning, the client checks membership before repopulating excerpts and allowing attachment downloads. Drafts are separate and do not move between rooms.

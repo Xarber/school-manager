@@ -1048,6 +1048,58 @@ test("account details use the signed-in profile and only imported friends can ex
     assert.equal(await text(receiver, message).count(), 0);
 });
 
+test("classmates can reply in Posts without mixing chat drafts or private notices", async t => {
+    const env = await lab(t, directory);
+    const { chat, schoolPost: post, commonActions } = en;
+    const { alice, bob, teacher } = env.group;
+    const student = await signIn(env, alice, mobile);
+    const classmate = await signIn(env, bob, desktop);
+    for (const page of [student, classmate]) {
+        await page.bringToFront();
+        await page.goto(env.site + "/profile/chat");
+        await chatRow(page, "Group 4").click();
+        await text(page, chat.empty).waitFor();
+        await field(page, chat.message).fill("Only in chat");
+        await button(page, chat.postsTab).click();
+        await text(page, post.classEmpty).waitFor();
+    }
+    const question = "Which brushes should I bring?";
+    await student.bringToFront();
+    const draft = field(student, post.classPlaceholder);
+    await draft.fill(question);
+    await button(student, chat.chatTab).click();
+    assert.equal(await field(student, chat.message).inputValue(), "Only in chat");
+    await button(student, chat.postsTab).click();
+    assert.equal(await draft.inputValue(), question);
+    await button(student, post.post).click();
+    await text(student, question).waitFor();
+    await classmate.bringToFront();
+    await button(classmate, commonActions.refresh).click();
+    await button(classmate, post.reply + " · @" + alice.subject).click();
+    const answer = "A round one";
+    await field(classmate, post.classPlaceholder).fill(answer);
+    await button(classmate, post.post).click();
+    await text(classmate, answer).waitFor();
+    await accessibility(classmate, "Class posts with a reply");
+    await layout(student, "Class posts on mobile");
+
+    const { classid } = env.group;
+    const scope = { kind: "classFeed", target: classid };
+    const { messages } = await teacher.request("chat/messages", scope);
+    const original = messages.find(item => item.text === question);
+    assert.equal(messages.find(item => item.text === answer).replyTo, original.id);
+    await teacher.request("chat/remove", { ...scope, id: original.id, revision: original.revision });
+    await button(classmate, commonActions.refresh).click();
+    await text(classmate, post.removed).first().waitFor();
+    assert.ok(!(await classmate.locator("body").innerText()).includes(question));
+    await text(classmate, answer).waitFor();
+    await student.bringToFront();
+    await button(student, chat.chatTab).click();
+    await text(student, chat.empty).waitFor();
+    await button(student, chat.noticesTab).click();
+    await student.waitForURL(/\/registry\/comunications\/all/);
+});
+
 test("a busy conversation keeps its draft during a manual retry", async t => {
     const env = await lab(t, directory);
     const page = await signIn(env, env.group.alice, mobile);

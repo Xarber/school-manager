@@ -178,8 +178,8 @@
             "description": "Verifica l’email scolastica, poi scansiona o inserisci il codice della segreteria entro un minuto per accedere a eventi e moduli."
         },
         "talk": {
-            "title": "Chat e bacheca scolastica",
-            "description": "Sfoglia le foto a schermo intero, condividi file e vocali in chat e leggi avvisi ed eventi della scuola."
+            "title": "Chat e post di classe",
+            "description": "Rispondi ai post di classe, sfoglia gli album, invia file e vocali in chat e consulta avvisi ed eventi della scuola."
         },
         "library": {
             "title": "Materiali condivisi",

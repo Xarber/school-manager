@@ -109,6 +109,7 @@ router.post('/publish', limit(16, 60_000, user), receive, endpoint(async req => 
     authorize({ canPublish });
     const reply = replyFields(req.body);
     const files = req.files || [];
+    if (files.length) await checkReply(service, collection, reply);
     const media = await describeFiles(files, req.body.descriptions);
     const content = text(req.body.text, 4000, true);
     requireValue(media.length || content || type === 'event');

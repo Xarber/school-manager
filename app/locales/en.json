@@ -178,8 +178,8 @@
             "description": "Verify your school email, then scan or enter the one-minute office code to access events and forms."
         },
         "talk": {
-            "title": "Chats and school posts",
-            "description": "Browse full-screen photo albums, share files and voice messages in chats, and see school notices and upcoming events."
+            "title": "Chat and class posts",
+            "description": "Reply to class posts, browse photo albums, send files and voice messages in chat, and see school notices and events."
         },
         "library": {
             "title": "Shared resources",
