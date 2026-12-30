@@ -32,6 +32,10 @@ The user's delegated X-Center ID container stores a session-specific consent rec
 
 The service queue discards class events after 24 hours and delivery claims after 48 hours while running. Conditional leases suppress concurrent sends. Transient errors have bounded backoff and claims recheck consent and eligibility on retry. Receipt lookup starts after 15 minutes. A network failure after a provider accepted a request can still cause a duplicate. Provider acceptance does not prove display. Disabled workers require an operational cleanup check before retirement. Live provider and device behavior must be tested with consenting test recipients before deployment.
 
+## Assistant navigation
+
+Assistant input is untrusted. Neither bridge accepts a destination URL, school ID, account identifier or content. The Apple request stores a short-lived navigation name and time. The Android service requires the platform binding permission and returns only explicit, immutable activity intents. Both enter the launcher's public action registry and wait for normal authentication. A forged public shortcut must be harmless even if triggered directly. A draft has no effect on a server until the user saves and the destination rechecks permissions. Assistant services can retain the invocation itself according to their own settings. School Manager provides no student information in its response.
+
 ## Device lock
 
 The native lock is a local privacy control around the router, including direct route and shortcut entry. It does not substitute for API authorization or encrypt files. An existing enabled preference is migrated to device-only SecureStore. Later changes are local to the installation and require the OS owner prompt, with device passcode fallback. The lock can be set to reappear on return from the background. Missing authentication, an unreadable setting and a cancelled prompt leave the lock closed. Re-enable the device passcode and try again if the OS has lost its enrollment. Web users rely on the browser and account session. No custom PIN is requested or stored.

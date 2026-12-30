@@ -56,6 +56,16 @@ For class-wide changes, open **Manage bookings → Manage seats**. Teachers can 
 
 The register has a **Scheduled oral exams** filter. Students can select **Filters → Activity → My bookings** to see just their own reservations, including earlier appointments. On Home an eligible student can open a subject with a free future slot. If the first date is past or full, the agenda looks ahead for an available time. Only confirmation creates a reservation. The class list never exposes which students have priority. Teachers see each date in the calendar and one row per exam in the register. A release of a seat or a priority change can affect what others see after their next refresh.
 
+## Assistant actions
+
+The development app offers four destinations. Calendar and Search open the corresponding screen. Homework and Study open a personal draft. Review the date and press Save yourself. Assistants cannot create a shared assignment, message a school or read the contents of the planner.
+
+On iPhone and iPad, the [App Shortcuts](https://developer.apple.com/documentation/appintents/appshortcutsprovider) appear in Shortcuts and Siri. Try “Show my calendar in School Manager” or “Aggiungi i compiti in School Manager”. The shortcuts request device authentication and wait for any School Manager lock. The app reads a timestamp and an action name from Settings on launch and when the setting changes. It clears the request on receipt and ignores stale requests after two minutes.
+
+Android exposes [AppFunctions](https://developer.android.com/ai/appfunctions) on compatible devices. Each function returns an immutable action targeting this app. The user can open it in the foreground. An assistant with platform permission can discover the actions. Gemini discovery also requires Connected Apps enrollment and approval. The development build alone cannot enable that access.
+
+The Expo plugin `app/plugins/withSchoolAssistants.js` adds the Swift source and English and Italian catalogs to the app target. Android uses Jetpack AppFunctions 1.0.0 and Expo's KSP version. The four IDs use the same allowlist as the launcher in `app/data/shortcuts.ts`. Preserve the existing app identifier, check the installed quick actions adapter before changing it, and rebuild for native changes.
+
 ## Calendar and reminders
 
 In Calendar select a day and expand **Add to device calendar** or **Download calendar event**. The displayed time uses the student's actual booking. An unbooked scheduled exam is skipped. A matching period supplies the end time, a study session can use its recorded duration, and other events show a suggested 30-minute duration. The device editor receives the title and dates. The browser exports one private iCalendar event. These are one-time copies. Recheck a changed booking before sharing or relying on a copy. Notes, student names and class membership are never added as separate fields.

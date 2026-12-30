@@ -38,6 +38,7 @@ module.exports = ({ config }) => {
             "./plugins/withThemeIcons",
             "./plugins/withAndroidFontScale",
             "./plugins/withTaskPrivacy",
+            "./plugins/withSchoolAssistants",
             ...(config.plugins || []),
             ["./plugins/withAndroidUpdates", { variant }],
         ],

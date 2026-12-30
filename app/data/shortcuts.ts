@@ -71,6 +71,16 @@ export function actionRegistry(manifests = features, disabled: ReadonlySet<strin
 export const schoolActions = actionRegistry();
 export const shortcutIds = schoolActions.shortcuts.map(item => item.id);
 
+// Siri can launch the app before the router has mounted. Ignore stale
+// requests after a restart and accept only the public launcher actions.
+export function assistantAction(value: unknown, now = Date.now()) {
+    if (typeof value !== "string") return;
+    const request = /^(\d{13}):([a-z]+)$/.exec(value);
+    if (!request || !schoolActions.resolve("launcher", request[2])) return;
+    const started = Number(request[1]);
+    if (started <= now && now - started < 120_000) return { id: request[2], expires: started + 120_000 };
+}
+
 export function destination(id: string) {
     return schoolActions.resolve(id === "registry" ? "notification" : "launcher", id);
 }

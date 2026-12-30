@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const xcode = require("xcode");
+const { parse } = require("xcode/lib/parser/pbxproj");
+const load = require("./load.cjs");
+const plugin = require("../plugins/withSchoolAssistants");
+
+const { assistantAction, destination, shortcutIds } = load("data/shortcuts.ts");
+const source = name => fs.readFileSync(path.join(__dirname, "../plugins", name), "utf8");
+const template = name => execFileSync("tar", ["-xOf", path.join(__dirname, "../node_modules/expo/template.tgz"),
+    "package/" + name], { encoding: "utf8" });
+
+test("only recent public launcher requests can pass from Siri to the router", () => {
+    const start = 1800000000000;
+    for (const id of shortcutIds) {
+        const value = start + ":" + id;
+        assert.deepEqual({ ...assistantAction(value, start) }, { id, expires: start + 120000 });
+        assert.ok(destination(assistantAction(value, start + 119999).id));
+        assert.equal(assistantAction(value, start + 120000), undefined);
+        assert.equal(assistantAction(value, start - 1), undefined);
+    }
+    for (const value of [null, 1, {}, "search", start + ":registry", start + ":constructor",
+        start + ":homework:submit", start + ":file:///tmp", start + ":/profile", start + ":search?user=1"]) {
+        assert.equal(assistantAction(value, start), undefined);
+    }
+});
+
+test("Expo links each shortcut and its English and Italian phrases once", () => {
+    const project = xcode.project("template");
+    project.hash = parse(template("ios/HelloWorld.xcodeproj/project.pbxproj"));
+    plugin.linkApple(project, "HelloWorld");
+    const first = project.writeSync();
+    plugin.linkApple(project, "HelloWorld");
+    assert.equal(project.writeSync(), first);
+    assert.doesNotThrow(() => parse(first));
+    assert.match(first, /SchoolIntents\.swift in Sources/);
+    const swift = source("SchoolIntents.swift");
+    const names = [...swift.matchAll(/requestSchoolAction\("([a-z]+)"\)/g)].map(match => match[1]);
+    assert.deepEqual(names.sort(), [...shortcutIds].sort());
+    assert.equal(swift.match(/\.requiresAuthentication/g).length, names.length);
+    for (const [name, values] of [["AppShortcuts", plugin.shortcutPhrases], ["Localizable", plugin.titles]]) {
+        assert.equal(project.hasFile("HelloWorld/" + name + ".xcstrings").lastKnownFileType, "text.json.xcstrings");
+        const catalog = JSON.parse(plugin.catalog(values));
+        assert.equal(Object.keys(catalog.strings).length, names.length);
+        for (const [en, data] of Object.entries(catalog.strings)) {
+            const it = data.localizations.it.stringUnit.value;
+            assert.notEqual(en, it);
+            if (name === "AppShortcuts") assert.ok(it.includes("${applicationName}"));
+            assert.ok(swift.includes(en.replace("${applicationName}", "\\(.applicationName)")));
+        }
+    }
+});
+
+test("the Android assistant service is protected and exposes only immutable launcher destinations", () => {
+    const service = { $: { "android:name": "system.ExistingService" } };
+    const app = { $: { "android:name": ".MainApplication" }, service: [service] };
+    const config = { manifest: { application: [app] } };
+    plugin.androidService(config);
+    plugin.androidService(config);
+    assert.equal(app.service.length, 2);
+    assert.equal(app.service[0], service);
+    assert.equal(app.service[1].$["android:permission"], "android.permission.BIND_APP_FUNCTION_SERVICE");
+    assert.equal(app.property.length, 1);
+    const gradle = plugin.gradle(template("android/app/build.gradle"));
+    assert.equal(gradle, plugin.gradle(gradle));
+    assert.ok(gradle.includes("rootProject.kspVersion"));
+    assert.ok(gradle.includes("appfunctions-compiler:1.0.0"));
+    assert.throws(() => plugin.gradle("unsupported"));
+    app.property[0].$["android:resource"] = "@xml/other";
+    assert.throws(() => plugin.androidService(config));
+
+    const kotlin = source("SchoolFunctions.kt");
+    const routes = [...kotlin.matchAll(/destination\((\d+), "([a-z]+)"\)/g)];
+    assert.equal(new Set(routes.map(match => match[1])).size, shortcutIds.length);
+    assert.deepEqual(routes.map(match => match[2]).sort(), [...shortcutIds].sort());
+    assert.match(kotlin, /PendingIntent\.FLAG_IMMUTABLE/);
+    assert.match(kotlin, /Intent\(this, MainActivity::class\.java\)/);
+    assert.doesNotMatch(kotlin, /startActivity|FLAG_MUTABLE/);
+});

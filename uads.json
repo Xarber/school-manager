@@ -37,6 +37,11 @@
       "implementation": "source",
       "source": "app/data/outbox.ts"
     },
+    "assistantActions": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/plugins/withSchoolAssistants.js"
+    },
     "pwa": {
       "required": true,
       "implementation": "source",
@@ -1604,7 +1609,7 @@
       "applicability": "required",
       "state": "blocked",
       "evidence": [],
-      "reason": "Needs real platform permissions, test devices and push provider configuration. Apple Handoff also requires a matching provisioned app and associated site."
+      "reason": "Needs real platform permissions, test devices and push provider configuration. Handoff needs a matching provisioned app and associated site. Gemini requires approval through Google Connected Apps. Native assistant routing still needs package and device checks."
     },
     {
       "id": "UADS-PLAT-104",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, Settings } from "react-native";
 import { router, usePathname } from "expo-router";
 import * as QuickActions from "expo-quick-actions";
 import type { NotificationResponse } from "expo-notifications";
@@ -8,11 +8,11 @@ import i18n from "@/constants/i18n";
 import { useLanguage } from "@/constants/LanguageContext";
 import { useUserData } from "@/data/UserDataContext";
 import { useAccountData } from "@/data/AccountDataContext";
-import { canOpenShortcut, schoolActions } from "@/data/shortcuts";
+import { assistantAction, canOpenShortcut, schoolActions } from "@/data/shortcuts";
 import { notificationAddress, PushStatus, supportsPush } from "@/data/notifications";
 import { useSchoolApi } from "@/utils/useSchoolApi";
 
-type PendingAction = { source: "launcher" | "notification"; id: string };
+type PendingAction = { source: "launcher" | "notification"; id: string; expires?: number };
 
 export default function DeviceShortcuts() {
     const { locale } = useLanguage();
@@ -28,6 +28,21 @@ export default function DeviceShortcuts() {
     useEffect(() => {
         const events = QuickActions.addListener(action => setPending({ source: "launcher", id: action.id }));
         return () => events.remove();
+    }, []);
+
+    useEffect(() => {
+        if (Platform.OS !== "ios") return;
+        const key = "SchoolManagerAssistantAction";
+        const consume = () => {
+            const value = Settings.get(key);
+            if (!value) return;
+            Settings.set({ [key]: null });
+            const action = assistantAction(value);
+            if (action) setPending({ source: "launcher", ...action });
+        };
+        const handle = Settings.watchKeys(key, consume);
+        consume();
+        return () => Settings.clearWatch(handle);
     }, []);
 
     useEffect(() => {
@@ -82,7 +97,7 @@ export default function DeviceShortcuts() {
         const path = schoolActions.resolve(pending.source, pending.id);
         const frame = requestAnimationFrame(() => {
             setPending(undefined);
-            if (path) router.push(path);
+            if (path && (!pending.expires || pending.expires > Date.now())) router.push(path);
         });
         return () => cancelAnimationFrame(frame);
     }, [pending, pathname, isAuthenticated, user.loading, account.loading]);
