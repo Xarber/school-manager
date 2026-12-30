@@ -1607,3 +1607,9 @@ SM-69, SM-70, SM-72. Source checks covered the 4B session, selections, calendar 
 With writes restricted to the external test area the first full run could not write Handoff fixtures or Expo's generated icon types into the source dependencies. `9b60dca` now uses the configured temporary directory for the fixtures. The rerun passed 343 of 344 tests. The Metro cache identity test passed separately on the SSD where Expo could generate its icon types. Require a clean run in the hosted checkout before starting capture work.
 
 The standalone package checks now reopen the empty guest class, mark one sample assignment complete and open the sample a second time without restarting the process. Both visits must start at zero of two. All 55 preview controller tests passed. Swift parsing of the simulator test passed with the SSD toolchain. These checks cover test code only until the retained APK and simulator app run.
+
+### Focusing the iPad composer on 30 December 2026
+
+The [Apple capture job](https://github.com/Xarber/school-manager/actions/runs/52726969641) for `b537d6a` produced both image sets. On iOS 26.5, the iPhone audio and video playheads reached 149 and 112 ms and iPad reached 157 and 114 ms. Both decoded the 128 × 72 frame. iPhone passed the composer, reply and alternate icon checks. On iPad the software keyboard did not appear within 20 seconds. The failure image showed the empty Italian composer and the initial status with no keyboard. The reason the tap did not focus it is unknown.
+
+The simulator check now activates the app only when necessary. A second focus gesture is logged and allowed only before typing when the composer is reachable in the foreground and both UIKit and the app still report no keyboard. Typing, Send, Post, button geometry, the reply mention and UIKit icon readback remain mandatory. No production composer change. The SSD toolchain parsed the updated Swift test.

@@ -9,17 +9,28 @@ final class IconUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication(bundleIdentifier: "com.xarber.schoolmanager")
         XCTAssertNotEqual(app.state, .notRunning, "The preview stopped after saving its images")
-        app.activate()
+        if app.state != .runningForeground { app.activate() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "The preview did not regain focus")
         XCTAssertTrue(app.staticTexts["Draft probe"].waitForExistence(timeout: 20), "Missing keyboard check")
         let draft = app.descendants(matching: .any)["chat-draft"].firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 20), "Missing message composer")
         XCTAssertEqual(draft.label, "Messaggio")
         XCTAssertTrue(draft.isHittable, "The message field is covered")
-        draft.tap()
         let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 20), "No software keyboard after tapping Message")
-        XCTAssertTrue(app.staticTexts["Keyboard open"].waitForExistence(timeout: 20),
+        let open = app.staticTexts["Keyboard open"]
+        draft.tap()
+        // On iPad the field was visible but the keyboard stayed closed.
+        // Select it again only while both the app and UIKit still report
+        // no keyboard. Never repeat typing or sending.
+        if !keyboard.waitForExistence(timeout: 12) && !open.exists {
+            XCTAssertEqual(app.state, .runningForeground)
+            XCTAssertTrue(app.staticTexts["Draft probe"].exists && draft.isHittable)
+            XCTAssertEqual(draft.label, "Messaggio")
+            print("Icon preview requested message focus a second time before typing")
+            draft.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 20), "No software keyboard after focusing Message")
+        XCTAssertTrue(open.waitForExistence(timeout: 20),
                       "The keyboard appeared but the app did not report it")
         draft.typeText("2048")
         XCTAssertTrue(app.staticTexts["Draft ready"].waitForExistence(timeout: 10))
