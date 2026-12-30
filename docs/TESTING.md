@@ -1543,3 +1543,9 @@ SM-07, SM-21, SM-48 and SM-55. At `f3bdfdb`, 31 focused queue, booking, record a
 Both trials met the 1,500 ms target. The eight withdrawn seats stayed vacant. Each affected request received 404. Accepted students could see their own identifier and anonymous occupancy, with no classmate identifiers, priority list or draw candidates. Counts exclude the teacher's final inspection. These are simulated storage delays. No live class or production student was involved.
 
 The [source workflow](https://github.com/Xarber/school-manager/actions/runs/52712699538) passed on the same revision. The downloaded reports matched their artifact digests. Relative to `b92291c`, measured changed-line and changed-branch coverage was 91.71% and 86.43% in the app, 90.10% and 81.41% on the server.
+
+### Navigating during an album resize on 30 December 2026
+
+SM-66. In the exported web app at `d6ee192`, quickly alternating between phone and desktop sizes and pressing an arrow key could return to the blue photo after the gold photo was selected. The mismatch persisted for at least 640 ms. In one trace, after expanding from 320 to 1,440 px, the browser reported a 1,440 px viewport, a 1,440 px scroll area and offset zero before the new page widths took effect. Two pages of 1,440 px should occupy 2,880 px.
+
+The new component test reproduced the incorrect selection and then passed with the size check. It includes a late measurement, a shrinking window, a valid swipe in both directions and fractional widths. All 30 media and privacy tests, targeted lint and TypeScript passed on the Mac. The browser test adds simultaneous resize and keyboard input, horizontal scrolling and exact download order. A single run could also pass on the older export, so the component test covers the actual event sequence deterministically.

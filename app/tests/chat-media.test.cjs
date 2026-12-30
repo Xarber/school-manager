@@ -498,6 +498,49 @@ test("album controls keep unavailable arrows inert and leave the other actions a
     }
 });
 
+test("resizing an album cannot turn the browser's temporary scroll offset into a swipe", async t => {
+    const React = require("react");
+    let resize, scroll;
+    const pages = load("components/AttachmentPages.tsx", new Map(), {
+        react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-native": {
+            StyleSheet: { create: value => value }, Platform: { OS: "web" },
+            View({ onLayout, children }) {
+                if (onLayout) resize = width => onLayout({ nativeEvent: { layout: { width } } });
+                return children;
+            },
+            ScrollView({ onScroll, children }) {
+                scroll = (width, content, x) => onScroll({ nativeEvent: {
+                    layoutMeasurement: { width }, contentSize: { width: content }, contentOffset: { x },
+                } });
+                return children;
+            },
+        },
+        "@/constants/i18n": { t: key => key },
+    }).default;
+    const view = await require("./render.cjs")(t, () => React.useState(1), ([active, change]) =>
+        React.createElement(pages, { active, change, count: 2, full: true }, () => null));
+    await view.act(() => resize(320));
+
+    // Both old pages now fit in the viewport. The browser clamps the
+    // offset to zero before the outer view has measured its new width.
+    await view.act(() => scroll(1440, 1440, 0));
+    assert.equal(view.current[0], 1);
+    await view.act(() => resize(1440));
+    await view.act(() => scroll(1440, 1440, 0));
+    assert.equal(view.current[0], 1);
+    await view.act(() => scroll(1440, 2880, 0));
+    assert.equal(view.current[0], 0);
+
+    // Shrinking can also snap to an old boundary. Keep fractional
+    // layout widths usable with the browser's rounded measurements.
+    await view.act(() => scroll(320, 2880, 1440));
+    assert.equal(view.current[0], 0);
+    await view.act(() => resize(319.75));
+    await view.act(() => scroll(320, 640, 320));
+    assert.equal(view.current[0], 1);
+});
+
 test("the album counter names photos separately from attachments in both languages", () => {
     const { I18n } = require("i18n-js");
     const i18n = new I18n({ en: require("../locales/en.json"), it: require("../locales/it.json") });

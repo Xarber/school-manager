@@ -60,7 +60,13 @@ export default function AttachmentPages({ count, active, change, full, children 
                     style={full && styles.full} scrollEventThrottle={64}
                     onContentSizeChange={() => scroll.current?.scrollTo({ x: width * active, animated: false })}
                     onMomentumScrollEnd={e => settle(e.nativeEvent.contentOffset.x)}
-                    onScroll={Platform.OS === "web" ? e => settle(e.nativeEvent.contentOffset.x) : undefined}>
+                    onScroll={Platform.OS === "web" ? ({ nativeEvent }) => {
+                        // The browser can clamp the offset to zero before
+                        // the pages catch up with a wider viewport.
+                        const { layoutMeasurement, contentSize, contentOffset } = nativeEvent;
+                        if (Math.abs(layoutMeasurement.width - width) > 1 || contentSize.width < count * width - 1) return;
+                        settle(contentOffset.x);
+                    } : undefined}>
                     {Array.from({ length: count }, (_, index) => (
                         <View key={index} style={{ width, height }} aria-hidden={active !== index}>
                             {index === active && children(width)}

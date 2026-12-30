@@ -2157,6 +2157,18 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     await page.keyboard.press("ArrowLeft");
     await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
     await visiblePhoto(viewer, jerseys.blue);
+    assert.deepEqual(reads, [0, 2]);
+
+    // Navigate before the wider page has been measured, then scroll
+    // back with a trackpad. Never fetch the document between the photos.
+    await page.setViewportSize(desktop);
+    await page.keyboard.press("ArrowRight");
+    await albumPosition(viewer, "Photo 2 of 2", "2 / 2");
+    await visiblePhoto(viewer, jerseys.gold);
+    await page.mouse.move(desktop.width / 2, desktop.height / 2);
+    await page.mouse.wheel(-desktop.width, 0);
+    await albumPosition(viewer, "Photo 1 of 2", "1 / 2");
+    await visiblePhoto(viewer, jerseys.blue);
     await page.setViewportSize(mobile);
     await page.keyboard.press("Escape");
     await viewer.waitFor({ state: "detached" });
@@ -2167,7 +2179,7 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     await save.waitFor();
     const [file, next] = await Promise.all([save.boundingBox(), button(page, media.next).boundingBox()]);
     assert.ok(next.y - file.y < 90, "A document kept the height of the photo beside it");
-    assert.deepEqual(reads, [0, 2]);
+    assert.deepEqual(reads, [0, 2, 2]);
 });
 
 test("a school album stays ordered across a lost receipt and calendar edits", async t => {
