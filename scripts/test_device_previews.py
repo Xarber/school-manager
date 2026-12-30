@@ -18,7 +18,7 @@ from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
 from android_guest import (check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib, open_deleted_subject,
-                           performance_sample, require_disposable, reveal_control)
+                           performance_sample, require_disposable, reveal_control, text_samples)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
@@ -678,6 +678,11 @@ Flags,IntendedVsync,FrameCompleted,
         self.assertIsNone(chat_send(nodes))
         post.set("content-desc", "Invia")
         self.assertIsNone(chat_send(nodes, reply=True))
+
+    def test_text_samples_keep_only_five_numeric_measurements(self):
+        samples = "raw line\n1.75 1.75 1.75 63.0 64.3\n5.0 25.0\n1.0 1.0 1.0 41.0 41.0 extra"
+        self.assertEqual(text_samples(samples), [(1.75, 1.75, 1.75, 63.0, 64.3)])
+        self.assertEqual(text_samples(""), [])
 
     def test_guest_scroll_reverses_for_a_missed_restore_control(self):
         nodes = [ElementTree.Element("node", scrollable="true")]

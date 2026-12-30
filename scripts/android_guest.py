@@ -129,6 +129,12 @@ def lesson_heights(nodes, rectangle):
     return height(title), height(field)
 
 
+def text_samples(output):
+    """Keep only fixed-size probe values, never a line of device logs."""
+    return [tuple(map(float, line.split())) for line in output.splitlines()
+            if re.fullmatch(r"\d{1,3}\.\d+(?: \d{1,3}\.\d+){4}", line)]
+
+
 def check_text_size(shell, read_draft, resume):
     """Exercise a live resize on the disposable guest, before saving anything."""
     setting = ("system", "font_scale")
@@ -333,7 +339,12 @@ def exercise(adb, package, screen, coordinates, rectangle):
     tap("Add a lesson, homework or exam")
     tap("Add lesson")
     enter("Title", "Triangles")
-    check_text_size(shell, read_draft, resume)
+    try:
+        check_text_size(shell, read_draft, resume)
+    finally:
+        samples = adb("logcat", "-d", "-v", "raw", "-s", "SchoolGuestText:I", required=False)
+        print("Font scales (requested, activity, surface) and 16sp in pixels (Android, RN):",
+              text_samples(samples.decode(errors="replace")), flush=True)
     print("The unsaved lesson survived a text size change.", flush=True)
     # Open and dismiss the real modal's time field before saving the lesson.
     tap(re.compile(r"^\d{1,2}:\d\d$"), scroll=True)

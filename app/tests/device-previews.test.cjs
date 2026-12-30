@@ -4,12 +4,22 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { prepare, requireRunner, testManifest, previewBuild } = require("../scripts/ci/prepare-capture");
+const { prepare, requireRunner, testManifest, previewBuild, guestTextMetrics } = require("../scripts/ci/prepare-capture");
 const { archive, expected, waitForDriver } = require("../scripts/ci/device-results");
 const { current } = require("../scripts/ci/screenshots");
 const pkg = require("../package.json");
 const config = require("../app.json");
 const revision = "f".repeat(40);
+
+test("the guest text probe needs the generated Android callback and measures a fixed sample", () => {
+    const anchor = "schoolFontScale = newConfig.fontScale";
+    const probe = guestTextMetrics(anchor);
+    assert.ok(probe.startsWith(anchor));
+    assert.match(probe, /SchoolGuestText/);
+    assert.match(probe, /toPixelFromSP\(16f\)/);
+    assert.throws(() => guestTextMetrics(""));
+    assert.throws(() => guestTextMetrics(anchor + anchor));
+});
 
 test("only manual checks in a hosted testing checkout can replace the entry point", () => {
     const env = {

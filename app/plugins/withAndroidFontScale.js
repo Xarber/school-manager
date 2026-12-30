@@ -10,9 +10,9 @@ function updateManifest(manifest) {
     main.$["android:configChanges"] = changes.join("|");
 }
 
-// A font change can leave both window dimensions untouched. Request a
-// measurement on the React surface after Expo has forwarded the new
-// configuration. Relaying out the decor alone can reuse its child's bounds.
+// The window can keep the same bounds while its scaled text metrics
+// change. Refresh from the activity that owns this surface before asking
+// Fabric to measure it again. The open form stays mounted throughout.
 function activity(source) {
     const insert = (src, tag, anchor, newSrc) => CodeGenerator.mergeContents({
         src, newSrc, tag: "school-text-" + tag, anchor, offset: 1, comment: "//",
@@ -28,7 +28,9 @@ function activity(source) {
     schoolFontScale = newConfig.fontScale
     val root = reactDelegate?.reactRootView ?: return
     root.postOnAnimation {
-      if (root.isAttachedToWindow) root.requestLayout()
+      if (!root.isAttachedToWindow) return@postOnAnimation
+      com.facebook.react.uimanager.DisplayMetricsHolder.initDisplayMetrics(root.context)
+      root.requestLayout()
     }
   }
 `);

@@ -53,6 +53,24 @@ function testManifest(xml) {
     return xml.replace(/<application\b/, '<application android:testOnly="true"');
 }
 
+// Only the disposable guest build reports the size of a fixed 16sp
+// sample. No screen contents, account information or input values.
+function guestTextMetrics(source) {
+    const anchor = "schoolFontScale = newConfig.fontScale";
+    assert.equal(source.split(anchor).length, 2);
+    return source.replace(anchor, `$&
+    val requestedScale = newConfig.fontScale
+    window.decorView.postDelayed({
+      val surface = reactDelegate?.reactRootView
+      val pixels = android.util.TypedValue.applyDimension(
+        android.util.TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics
+      )
+      val react = com.facebook.react.uimanager.PixelUtil.toPixelFromSP(16f)
+      android.util.Log.i("SchoolGuestText", listOf(requestedScale, resources.configuration.fontScale,
+        surface?.resources?.configuration?.fontScale ?: 0f, pixels, react).joinToString(" "))
+    }, 500L)`);
+}
+
 // The Android Gradle plugin must own debuggability. This checkout uses
 // the template's debug key and a test-only package. Keep release bundling,
 // the optimizer and the regular lint checks enabled for the preview.
@@ -75,6 +93,8 @@ if (require.main === module) {
         if (target === "guest") {
             assert.equal(require("../../package.json").main, "expo-router/entry");
             assert.equal(process.env.EXPO_PUBLIC_API_URL, "https://school.invalid");
+            const main = path.join(root, "android/app/src/main/java/com/xarber/schoolmanager/MainActivity.kt");
+            fs.writeFileSync(main, guestTextMetrics(fs.readFileSync(main, "utf8")));
         }
         const filename = path.join(root, "android/app/src/main/AndroidManifest.xml");
         const manifest = testManifest(fs.readFileSync(filename, "utf8"));
@@ -92,4 +112,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { prepare, requireRunner, testManifest, previewBuild };
+module.exports = { prepare, requireRunner, testManifest, previewBuild, guestTextMetrics };

@@ -94,6 +94,8 @@ test("font changes request one new surface measurement without replacing the ope
         assert.match(result, /super\.onCreate\(null\)[^]*schoolFontScale = resources\.configuration\.fontScale/);
         assert.match(result, /super\.onConfigurationChanged\(newConfig\)[^]*newConfig.fontScale == schoolFontScale/);
         assert.match(result, /reactDelegate\?\.reactRootView[^]*postOnAnimation[^]*root\.requestLayout\(\)/);
+        assert.match(result, /DisplayMetricsHolder\.initDisplayMetrics\(root\.context\)\s+root\.requestLayout\(\)/);
+        assert.doesNotMatch(result, /SchoolGuestText/);
         assert.doesNotMatch(result, /\brecreate\(\)/);
     }
     assert.throws(() => activity(source.replace("super.onCreate(null)", "super.onCreate(state)")));
