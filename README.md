@@ -91,7 +91,7 @@ The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entrie
 | Device integration | Calendar export, opt-in reminders, app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |
 | Web and desktop | Installable PWA, responsive navigation, onboarding, offline reading, release history, Tauri shell and independent server management | Installation, native screenshots and signed server discovery on another machine |
 
-Store licenses, TestFlight and publishing to stores need a separate distribution decision. Voice assistants and a Bluetooth mesh remain exploration ideas. Independent hosting uses a separate verified X-Center registration and the same API. See the [server guide](docs/HOSTING.md).
+Store licenses, TestFlight and publishing to stores need a separate distribution decision. Apple Handoff and push activation are on hold. Bluetooth mesh remains an idea. Existing desktop installations can keep using the [server guide](docs/HOSTING.md).
 
 ## Data and privacy
 
