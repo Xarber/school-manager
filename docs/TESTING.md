@@ -1703,3 +1703,9 @@ The [30 December guest checks at fd3a65d](https://github.com/Xarber/school-manag
 ### Archived class and school removal on 30 December 2026
 
 43 Node 24 tests passed across erasure, management, trash, expiry, media and school enrollment, using in-memory service and file fixtures. They include attempts by a teacher or different administrator, a changed name, stale and expired approval, restore conflicts, 17 private replies across pages, family link isolation, retained personal copies, interrupted file storage and retry. TypeScript and targeted lint passed. No live erasure, device test or deployment was performed. Keep the feature gated until the shared server is ready.
+
+### Shared submissions at the 40 percent checkpoint
+
+On 30 December, 35 Node 24 tests in `app/tests/record-hooks.test.cjs` and `app/tests/sync.test.cjs` passed on the changes in `63de60c`. They cover a disconnected lesson, repeat presses, a transient class creation failure, a restart, user and server isolation, cancellation and a missing receipt. TypeScript and targeted lint passed before the final two hook tests and browser test edits. A fresh export is still needed for the browser checks. The [preceding hosted quality run](https://github.com/Xarber/school-manager/actions/runs/52796331139) passed at `e25684a`.
+
+The managed queue uses a separate submission entry per UUID. The original owner and server must still match. Creation uses the existing `/add` operation and mutation ID. A successful response needs a nonempty record ID. Account Overview shows pending work and allows cancellation. Existing edits keep their revision-based flow. Chat and post endpoints are reserved in the transport. Their composers are not connected to the queue yet. Scheduled bookings, selected or priority-only audiences and media require a live connection in this revision.
