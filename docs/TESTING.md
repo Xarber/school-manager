@@ -1526,3 +1526,16 @@ SM-65. In [52713081462](https://github.com/Xarber/school-manager/actions/runs/52
 `scripts/check-android-acceleration.sh` is limited to GitHub-hosted Linux jobs. The [runtime device rule](https://manpages.ubuntu.com/manpages/noble/man7/udev.7.html) names only the runner's numeric UID and the KVM device. It reapplies that UID's read/write ACL on add and change. A [targeted change event](https://manpages.ubuntu.com/manpages/noble/man8/udevadm.8.html), access check and acceleration probe precede each Android launch. No world-writable device, persistent system rule or change to a developer machine is needed.
 
 Bash syntax, all 54 controller tests, five source tests and actionlint 1.7.12 passed. Checks include rejecting a self-hosted runner and macOS, and applying the guard to all five hosted Android launch steps. Actual device access and both picker runs need hosted evidence.
+
+## Priority changes while students book on 30 December 2026
+
+SM-07, SM-21, SM-48 and SM-55. At `f3bdfdb`, 31 focused queue, booking, record access and feed tests passed on loopback. A separate local experiment used the priority-only fixture in `server/db/bookingBurst.test.js`. All 32 simulated students requested distinct seats at the same time. After the first schedule read began, the teacher removed every fourth student from the eligibility list. The harness delayed every schedule read and write. It checked the teacher's final roster and every response.
+
+| Added delay per schedule operation | Schedule reads / writes | Accepted | No access | 95th percentile |
+| --- | --- | --- | --- | --- |
+| 75 ms | 2 / 1 | 24 | 8 | 240 ms |
+| 300 ms | 2 / 1 | 24 | 8 | 926 ms |
+
+Both trials met the 1,500 ms target. The eight withdrawn seats stayed vacant. Each affected request received 404. Accepted students could see their own identifier and anonymous occupancy, with no classmate identifiers, priority list or draw candidates. Counts exclude the teacher's final inspection. These are simulated storage delays. No live class or production student was involved.
+
+The [source workflow](https://github.com/Xarber/school-manager/actions/runs/52712699538) passed on the same revision. The downloaded reports matched their artifact digests. Relative to `b92291c`, measured changed-line and changed-branch coverage was 91.71% and 86.43% in the app, 90.10% and 81.41% on the server.
