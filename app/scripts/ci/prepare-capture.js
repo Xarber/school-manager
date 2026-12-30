@@ -54,7 +54,7 @@ function testManifest(xml) {
 }
 
 // Only the disposable guest build reports the size of a fixed 16sp
-// sample. No screen contents, account information or input values.
+// sample and the focused editor's font. Never read the input value.
 function guestTextMetrics(source) {
     const anchor = "schoolFontScale = newConfig.fontScale";
     assert.equal(source.split(anchor).length, 2);
@@ -66,8 +66,9 @@ function guestTextMetrics(source) {
         android.util.TypedValue.COMPLEX_UNIT_SP, 16f, resources.displayMetrics
       )
       val react = com.facebook.react.uimanager.PixelUtil.toPixelFromSP(16f)
+      val editor = (surface?.findFocus() as? android.widget.EditText)?.textSize
       android.util.Log.i("SchoolGuestText", listOf(requestedScale, resources.configuration.fontScale,
-        surface?.resources?.configuration?.fontScale ?: 0f, pixels, react).joinToString(" "))
+        surface?.resources?.configuration?.fontScale ?: 0f, pixels, react, editor ?: 0f).joinToString(" "))
     }, 500L)`);
 }
 

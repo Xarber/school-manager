@@ -132,7 +132,7 @@ def lesson_heights(nodes, rectangle):
 def text_samples(output):
     """Keep only fixed-size probe values, never a line of device logs."""
     return [tuple(map(float, line.split())) for line in output.splitlines()
-            if re.fullmatch(r"\d{1,3}\.\d+(?: \d{1,3}\.\d+){4}", line)]
+            if re.fullmatch(r"\d{1,3}\.\d+(?: \d{1,3}\.\d+){5}", line)]
 
 
 def check_text_size(shell, read_draft, resume):
@@ -343,7 +343,7 @@ def exercise(adb, package, screen, coordinates, rectangle):
         check_text_size(shell, read_draft, resume)
     finally:
         samples = adb("logcat", "-d", "-v", "raw", "-s", "SchoolGuestText:I", required=False)
-        print("Font scales (requested, activity, surface) and 16sp in pixels (Android, RN):",
+        print("Font scales (requested, activity, surface), 16sp in pixels (Android, RN), editor px (0 if unfocused):",
               text_samples(samples.decode(errors="replace")), flush=True)
     print("The unsaved lesson survived a text size change.", flush=True)
     # Open and dismiss the real modal's time field before saving the lesson.

@@ -679,9 +679,9 @@ Flags,IntendedVsync,FrameCompleted,
         post.set("content-desc", "Invia")
         self.assertIsNone(chat_send(nodes, reply=True))
 
-    def test_text_samples_keep_only_five_numeric_measurements(self):
-        samples = "raw line\n1.75 1.75 1.75 63.0 64.3\n5.0 25.0\n1.0 1.0 1.0 41.0 41.0 extra"
-        self.assertEqual(text_samples(samples), [(1.75, 1.75, 1.75, 63.0, 64.3)])
+    def test_text_samples_keep_only_six_numeric_measurements(self):
+        samples = "raw line\n1.75 1.75 1.75 63.0 64.3 64.0\n5.0 25.0\n1.0 1.0 1.0 41.0 41.0 0.0 extra"
+        self.assertEqual(text_samples(samples), [(1.75, 1.75, 1.75, 63.0, 64.3, 64.0)])
         self.assertEqual(text_samples(""), [])
 
     def test_guest_scroll_reverses_for_a_missed_restore_control(self):

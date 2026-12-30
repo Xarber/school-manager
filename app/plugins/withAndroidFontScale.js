@@ -10,9 +10,9 @@ function updateManifest(manifest) {
     main.$["android:configChanges"] = changes.join("|");
 }
 
-// The window can keep the same bounds while its scaled text metrics
-// change. Refresh from the activity that owns this surface before asking
-// Fabric to measure it again. The open form stays mounted throughout.
+// In RN 0.88 a change in text metrics alone can leave a clean Fabric
+// root with the old line heights. Measure the contents at the available
+// height before the parent applies its normal bounds in the same frame.
 function activity(source) {
     const insert = (src, tag, anchor, newSrc) => CodeGenerator.mergeContents({
         src, newSrc, tag: "school-text-" + tag, anchor, offset: 1, comment: "//",
@@ -27,9 +27,13 @@ function activity(source) {
     if (newConfig.fontScale == schoolFontScale) return
     schoolFontScale = newConfig.fontScale
     val root = reactDelegate?.reactRootView ?: return
+    com.facebook.react.uimanager.DisplayMetricsHolder.initDisplayMetrics(root.context)
     root.postOnAnimation {
-      if (!root.isAttachedToWindow) return@postOnAnimation
-      com.facebook.react.uimanager.DisplayMetricsHolder.initDisplayMetrics(root.context)
+      if (!root.isAttachedToWindow || root.width == 0 || root.height == 0) return@postOnAnimation
+      val width = android.view.View.MeasureSpec.makeMeasureSpec(root.width, android.view.View.MeasureSpec.EXACTLY)
+      val height = android.view.View.MeasureSpec.makeMeasureSpec(root.height, android.view.View.MeasureSpec.AT_MOST)
+      root.forceLayout()
+      root.measure(width, height)
       root.requestLayout()
     }
   }

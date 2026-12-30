@@ -17,6 +17,8 @@ test("the guest text probe needs the generated Android callback and measures a f
     assert.ok(probe.startsWith(anchor));
     assert.match(probe, /SchoolGuestText/);
     assert.match(probe, /toPixelFromSP\(16f\)/);
+    assert.match(probe, /findFocus\(\) as\? android\.widget\.EditText\)\?\.textSize/);
+    assert.doesNotMatch(probe, /\.(?:text|getText)\b/);
     assert.throws(() => guestTextMetrics(""));
     assert.throws(() => guestTextMetrics(anchor + anchor));
 });
