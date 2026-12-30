@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const React = require("react");
 const load = require("./load.cjs");
@@ -34,7 +35,7 @@ test("Handoff requires an explicit team and preserves the existing signing ident
 });
 
 test("only full site packaging can publish the association and rejects an HTML fallback", async t => {
-    const dir = fs.mkdtempSync(path.join(__dirname, "../node_modules/school-handoff-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "school-handoff-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const root = path.join(dir, "web");
     fs.mkdirSync(path.join(root, "_expo"), { recursive: true });
