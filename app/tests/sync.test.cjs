@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
+const { randomUUID } = require("node:crypto");
 const load = require("./load.cjs");
 
 const account = { origin: "https://school.test", userid: "student", xcenter: true, active: true, token: "secret" };
@@ -12,6 +13,61 @@ const fixture = () => {
     const key = api.cacheKeyFor("class:123", account);
     return { api, storage, key };
 };
+
+test("offline submissions use independent retry identities and wait for a positive server receipt", async () => {
+    const { api, storage } = fixture();
+    const body = { classid: "group", title: "Angles", token: "secret" };
+    const lesson = "/api/classes/lessons";
+    const first = randomUUID();
+    await api.queueSubmission(account, lesson, body, first);
+    await api.queueSubmission(account, lesson, body, first);
+    await assert.rejects(api.queueSubmission(account, lesson, { ...body, title: "Other" }, first));
+    const second = randomUUID();
+    await api.queueSubmission(account, lesson, body, second);
+    assert.ok(!JSON.stringify([...storage]).includes("secret"));
+    const restarted = load("data/outbox.ts", storage);
+    const pending = () => restarted.pendingChanges(account);
+    assert.equal((await pending()).length, 2);
+    assert.equal((await restarted.pendingChanges(peer)).length, 0);
+    assert.equal((await restarted.pendingChanges({ ...account, origin: "https://other.test" })).length, 0);
+    await restarted.flush(account, { current: async () => peer, send: assert.fail });
+    for (const status of [0, 429, 502, 200]) {
+        await restarted.flush(account, { current: live, send: async () => ({ status }) });
+        assert.equal((await pending()).length, 2);
+    }
+    await restarted.cancelSubmission(account, first);
+    await assert.rejects(restarted.cancelSubmission(account, first));
+    const receipts = [];
+    await restarted.flush(account, { current: live, send: async change => {
+        assert.equal(restarted.submissionPath(change), lesson + "/add");
+        receipts.push(change.id);
+        return { status: 201, accepted: true };
+    } });
+    assert.deepEqual(receipts, [second]);
+    assert.equal((await pending()).length, 0);
+});
+
+test("outbound posts cannot replay a privileged endpoint, attachment or restricted assignment", async () => {
+    const { api } = fixture();
+    const chat = { kind: "classFeed", target: "group", text: "Question" };
+    for (const route of ["/api/management/action", "/api/chat/remove", "/api/classes/delete", "/api/invitation/add"]) {
+        await assert.rejects(api.queueSubmission(account, route, chat, randomUUID()));
+    }
+    for (const data of [{ booking: {} }, { audience: ["student"] }, { priorityOnly: true }]) {
+        await assert.rejects(api.queueSubmission(account, path + "/lessons", { classid: "group", ...data }, randomUUID()));
+    }
+    await assert.rejects(api.queueSubmission(account, "/api/chat/send", { ...chat, files: [{}] }, randomUUID()));
+    const id = randomUUID();
+    await api.queueSubmission(account, "/api/chat/send", chat, id);
+    await api.flush(account, { current: live, send: async change => {
+        assert.equal(api.submissionPath(change), "/api/chat/send");
+        return { status: 403 };
+    } });
+    assert.equal((await api.pendingChanges(account))[0].issue, "access");
+    await api.flush(account, { current: live, send: assert.fail });
+    await assert.rejects(api.resolveChange(account, id, {}, false));
+    await api.cancelSubmission(account, id);
+});
 
 test("a draft survives a restart and never contains authentication credentials", async () => {
     const { api, key, storage } = fixture();

@@ -1,5 +1,5 @@
 import { activeTheme, type Preference, type SavedTheme, type ThemeGrant } from "@/constants/appearance";
-import { cacheKeyFor, enqueue, ownerScope, pendingChanges, type Fields, overlayDraft, serializeChanges, updatePayload } from "./outbox";
+import { cacheKeyFor, canSubmit, enqueue, ownerScope, pendingChanges, queueSubmission, type Fields, overlayDraft, serializeChanges, updatePayload } from "./outbox";
 import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
 import { readLinkedRecord } from "./recordReads";
 import { randomUUID } from "expo-crypto";
@@ -783,13 +783,14 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
     const version = accountVersion();
     const pending = useRef(false);
     const submission = useRef<{ key: string; id: string } | null>(null);
+    const [queued, setQueued] = useState(false);
     const [data, setData] = useState<any>(defaultData);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const network = useNetworkContext();
 
     const update = async (operation: "create" | "delete", input: object) => {
-        if (pending.current || version !== accountVersion()) return null;
+        if (pending.current || queued || version !== accountVersion()) return null;
         pending.current = true;
         setLoading(true);
         setError(null);
@@ -805,17 +806,30 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
                 return id;
             }
             const account = await readAccount(DataManager.accountData.app);
-            if (version !== accountVersion() || !account.token || !network.serverPath || account.origin !== network.serverPath) {
+            if (version !== accountVersion() || !account.token || !account.origin ||
+                (network.serverPath && account.origin !== network.serverPath)) {
                 throw new Error(i18n.t("components.saveFailed"));
             }
-            // Keep a retry in this editor only. A lost response must not
-            // duplicate a class or exam, even after a session renewal.
+            // A lost response uses the exact same ID on the next attempt.
+            // Queue only shared creations which can safely be retried.
             if (account.xcenter && operation === "create") {
                 const key = JSON.stringify([ownerScope(account), dbkey, payload]);
                 if (submission.current?.key !== key) submission.current = { key, id: randomUUID() };
                 payload._mutation = submission.current.id;
             }
-            const result = await post(network.serverPath + dbkey + DataManager.db[operation], account.token, payload);
+            const deliver = async () => {
+                if (!network.serverPath) throw new TypeError("Offline");
+                return post(network.serverPath + dbkey + DataManager.db[operation], account.token, payload);
+            };
+            const result = await deliver().catch(async cause => {
+                const temporary = cause instanceof TypeError || [408, 429, 502, 503, 504].includes(cause?.status);
+                if (!temporary || operation !== "create" || !account.xcenter || !submission.current ||
+                    !canSubmit(dbkey, payload) || version !== accountVersion()) throw cause;
+                await queueSubmission(account, dbkey, payload, submission.current.id);
+                if (version === accountVersion()) setQueued(true);
+                return null;
+            });
+            if (!result) return null;
             if (version !== accountVersion()) return null;
             submission.current = null;
             setData(operation === "delete" ? defaultData : result.data);
@@ -832,7 +846,7 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
         }
     };
 
-    return { data, loading, error, create: (input: object) => update("create", input), remove: () => update("delete", { _id: data._id }) };
+    return { data, loading, error, queued, create: (input: object) => update("create", input), remove: () => update("delete", { _id: data._id }) };
 }
 
 export async function prepareOfflineData({ keys }: {

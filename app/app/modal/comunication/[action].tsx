@@ -8,6 +8,7 @@ import { useRoster } from "@/data/useRegister";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
 import { Choice } from "@/components/OptionList";
 import DateField from "@/components/DateField";
+import QueuedWork, { useCanQueue } from "@/components/QueuedWork";
 
 const t = (key: string) => i18n.t("modal.comunication.create." + key);
 type Reply = "none" | "accept" | "message";
@@ -22,7 +23,9 @@ function WriteNotice({ classid, name }: { classid: string; name: string }) {
     const saving = useRef(false);
     const store = DataManager.comunicationData;
     const post = useDBitem(store.db, store.default);
-    const valid = title.trim() && content.trim() && serverReachable;
+    const canQueue = useCanQueue();
+    const valid = title.trim() && content.trim() && (serverReachable || canQueue);
+    if (post.queued) return <QueuedWork />;
 
     const save = async () => {
         if (saving.current || !valid) return;
@@ -55,7 +58,7 @@ function WriteNotice({ classid, name }: { classid: string; name: string }) {
                 <Choice value={response} change={setResponse} title={t("reply")} icon="chatbubble-outline"
                     options={(["none", "accept", "message"] as const).map(value => ({ value, title: t(value) }))} />
             </Section>
-            {!serverReachable && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+            {!serverReachable && <Note alert={!canQueue}>{i18n.t(canQueue ? "accountSync.queueHint" : "commonActions.unavailable")}</Note>}
             {!!post.error && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
             <Action label={t("confirm")} icon="send-outline" disabled={!valid} primary busy={post.loading} onPress={save} />
         </>

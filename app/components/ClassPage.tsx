@@ -8,6 +8,7 @@ import { Disclosure, OptionLine, useOptionPage } from "./OptionList";
 import { Action, Note, Page, Section } from "./SchoolControls";
 import PriorityRoster from "./PriorityRoster";
 import { useAccountData } from "@/data/AccountDataContext";
+import { useCanQueue } from "./QueuedWork";
 import { ClassData, DataManager, useAppDataSync } from "@/data/datamanager";
 import { localClassId } from "@/data/localClass";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
@@ -68,6 +69,7 @@ type Access = { group: ClassData; local: boolean; teacher: boolean };
 
 function Subjects({ group, local, teacher }: Access) {
     const { serverReachable } = useNetworkContext();
+    const canQueue = useCanQueue();
     const ids = recordIds(group.subjects);
     const subjects = useLinkedRecords(DataManager.subjectData, "subjectid", ids);
     const teachers = new Map(rosterMembers(group.teachers).map(person => [person._id, memberLabel(person)]));
@@ -80,8 +82,8 @@ function Subjects({ group, local, teacher }: Access) {
         <Section title={local ? undefined : group.name} icon="school-outline">
             {subjects.loaders}
             {teacher && <Action label={i18n.t("agenda.addSubject")} primary icon="add-circle-outline"
-                disabled={!local && !serverReachable} onPress={() => edit()} />}
-            {teacher && !local && !serverReachable && <Note>{i18n.t("commonActions.unavailable")}</Note>}
+                disabled={!local && !serverReachable && !canQueue} onPress={() => edit()} />}
+            {teacher && !local && !serverReachable && !canQueue && <Note>{i18n.t("commonActions.unavailable")}</Note>}
             {page.field}
             {page.rows.map(subject => {
                 const names = !local && recordIds(subject.teacher).map(id => teachers.get(id)).filter(Boolean).join(", ");

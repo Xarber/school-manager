@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
+import { useCanQueue } from "./QueuedWork";
 import { useUserData } from "@/data/UserDataContext";
 import { useSchoolRole } from "@/data/useSchoolRole";
 import { DataManager, prepareOfflineData } from "@/data/datamanager";
@@ -39,6 +40,7 @@ export default function ClassDirectory({ directory, full = false }: {
     const user = useUserData();
     const { data: account } = useAccountData();
     const { serverReachable } = useNetworkContext();
+    const canQueue = useCanQueue();
     const [search, setSearch] = useState("");
     const [error, setError] = useState(false);
     const { loaders, records, missing, loading, reload } = directory;
@@ -85,7 +87,7 @@ export default function ClassDirectory({ directory, full = false }: {
                     <Row>
                         <Action label={t("joinClass")} primary icon="enter-outline" disabled={!serverReachable}
                             onPress={() => router.push("/modal/invitation/enter")} />
-                        {teacher && <Action label={t("newClass")} icon="add-outline" disabled={!serverReachable}
+                        {teacher && <Action label={t("newClass")} icon="add-outline" disabled={!serverReachable && !canQueue}
                             onPress={() => router.push("/profile/class/create")} />}
                     </Row>
                     {teacher && <DeletedItems />}

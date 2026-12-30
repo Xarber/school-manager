@@ -1671,6 +1671,11 @@
         "copyFailed": "Select the text to copy it manually."
     },
     "accountSync": {
+        "waiting": "Waiting to send",
+        "queueHint": "Save on this device and send when you reconnect.",
+        "queued": "Saved on this device. It will be sent when you reconnect. Review pending changes in Account Overview.",
+        "cancelSend": "Cancel delivery",
+        "cancelWarning": "Remove this item from this device’s queue? Anything already received by the server will stay there.",
         "clear": "Clear cached class data",
         "clearDetail": "Remove downloaded class copies from this device. Your drafts, offline class, preferences and other accounts stay here.",
         "cleared": "Class cache cleared",

@@ -11,6 +11,7 @@ import { recordIds } from "@/data/linkedRecords";
 import { memberLabel, parseScore } from "@/data/register";
 import { refreshData } from "@/data/sync";
 import { useUserData } from "@/data/UserDataContext";
+import QueuedWork, { useCanQueue } from "@/components/QueuedWork";
 
 type Subject = SubjectData & { _revision?: number };
 type Props = { group: ClassData; self: string; initial?: Subject; save: (item: Subject) => Promise<unknown> };
@@ -28,7 +29,9 @@ function SubjectForm({ group, self, initial, save }: Props) {
     const assigned = teachers.filter(teacher => selected.includes(teacher._id)).map(teacher => teacher._id);
     const maxgrade = parseScore(maximum);
     const valid = maxgrade !== null && maxgrade > 0 && maxgrade <= 10000;
-    const allowed = local || (!!assigned.length && (!!initial || serverReachable));
+    const canQueue = useCanQueue();
+    const allowed = local || (!!assigned.length && (!!initial || serverReachable || canQueue));
+    if (subject.queued) return <QueuedWork />;
     const choose = (id: string) => setSelected(current => current.includes(id)
         ? current.filter(teacher => teacher !== id) : [...current, id]);
 
@@ -75,7 +78,8 @@ function SubjectForm({ group, self, initial, save }: Props) {
                 </Section>
             )}
             {failed && <Note alert>{i18n.t("commonActions.saveFailed")}</Note>}
-            {!initial && !local && serverReachable === false && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+            {!initial && !local && serverReachable === false &&
+                <Note alert={!canQueue}>{i18n.t(canQueue ? "accountSync.queueHint" : "commonActions.unavailable")}</Note>}
             <Action label={i18n.t(initial ? "commonActions.save" : "modal.subject.create.confirm")} primary busy={busy}
                 onPress={submit} disabled={!allowed || !name.trim() || !valid} icon="checkmark-outline" />
             {initial && <DeleteRecord classid={group._id} kind="subjects" name={initial.name} record={initial} disabled={busy} />}

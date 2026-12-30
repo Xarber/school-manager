@@ -11,6 +11,7 @@ export type Change = {
     body: Fields;
     revision: number;
     changedAt: number;
+    submission?: true;
     issue?: "conflict" | "access" | "invalid";
 };
 
@@ -24,7 +25,7 @@ export function enabledFor(change: Change, settings: SyncSettings) {
     return change.body.category === "planner" && settings.planner === true;
 }
 
-type Result = { status: number; revision?: number; data?: Fields };
+type Result = { status: number; revision?: number; data?: Fields; accepted?: boolean };
 const changes = new Set<() => void>();
 const queuePrefix = "schoolmanager.changes.v2:";
 const sendQueue = storageQueue("replay");
@@ -61,6 +62,66 @@ const editable = new Set([
     "/api/account", "/api/classes", "/api/classes/subjects", "/api/classes/lessons",
     "/api/classes/homework", "/api/classes/comunications", "/api/personal",
 ]);
+
+// Unlike edits, these do not yet have a revision or a server record ID.
+// Only endpoints with a stable, actor-scoped retry key belong here.
+const creations = new Set([
+    "/api/classes", "/api/classes/subjects", "/api/classes/lessons",
+    "/api/classes/homework", "/api/classes/comunications",
+]);
+const messagePath = "/api/chat/send";
+const publicationPath = "/api/chat/publish";
+
+export function canSubmit(path: string, body: Fields) {
+    if (creations.has(path)) {
+        if (body.priorityOnly || body.isScheduled || body.booking || body.material || body.files) return false;
+        if (body.audience !== undefined && (!Array.isArray(body.audience) || body.audience.length)) return false;
+        return path === "/api/classes" || (typeof body.classid === "string" && !!body.classid);
+    }
+    if (path !== messagePath && path !== publicationPath) return false;
+    if (!["class", "direct", "classFeed", "school"].includes(String(body.kind)) ||
+        typeof body.target !== "string" || !body.target || typeof body.text !== "string" ||
+        body.media || body.files || body.attachments || body.descriptions) return false;
+    if (path === messagePath) return !!body.text.trim() && !body.event && !body.type;
+    return body.kind === "school" && (body.type === "event" || body.type === "announcement");
+}
+
+export function submissionPath(change: Change) {
+    if (!change.submission || !canSubmit(change.path, change.body)) throw new Error("Invalid submission.");
+    return creations.has(change.path) ? change.path + "/add" : change.path;
+}
+
+function submissionKey(account: StoredAccount, id: string) {
+    return cacheKeyFor("schoolmanager.submission:" + id, account);
+}
+
+export function queueSubmission(account: StoredAccount, path: string, body: Fields, id: string) {
+    if (!canSubmit(path, body) || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+        return Promise.reject(new Error("This action requires a connection."));
+    }
+    const key = submissionKey(account, id);
+    const payload = JSON.parse(JSON.stringify(body, stripSecrets));
+    return mutate(account, items => {
+        const previous = items.find(item => item.id === id);
+        if (previous) {
+            if (previous.key !== key || previous.path !== path || JSON.stringify(previous.body) !== JSON.stringify(payload)) {
+                throw new Error("This submission changed.");
+            }
+            return;
+        }
+        items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true });
+    });
+}
+
+// Order cancellation with respect to delivery, including across web tabs.
+// Never report a cancellation when the service already acknowledged it.
+export function cancelSubmission(account: StoredAccount, id: string) {
+    return sendQueue(() => mutate(account, items => {
+        const index = items.findIndex(item => item.submission && item.id === id);
+        if (index < 0) throw new Error("This submission is no longer pending.");
+        items.splice(index, 1);
+    }));
+}
 
 // A preference draft must not freeze the verified profile or roster.
 // Keep relation arrays, provider data and credentials out of updates.
@@ -179,7 +240,7 @@ export function resolveChange(account: StoredAccount, id: string, remote: Fields
     return mutate(account, async items => {
         const index = items.findIndex(item => item.id === id);
         const current = items[index];
-        if (!current) throw new Error("This edit has changed. Review it again.");
+        if (!current || current.submission) throw new Error("This edit has changed. Review it again.");
         if (!keepLocal) {
             if (Number.isSafeInteger(remote._revision)) await AsyncStorage.setItem(current.key, JSON.stringify(remote, stripSecrets));
             else await AsyncStorage.removeItem(current.key);
@@ -207,10 +268,13 @@ async function replay(account: StoredAccount, options: SyncOptions) {
     };
     for (const edit of await pendingChanges(account)) {
         if (options.settings && !enabledFor(edit, options.settings)) continue;
-        if (edit.issue || !editable.has(edit.path) || !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
+        if (edit.issue || !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
+        if (edit.submission) {
+            if (edit.key !== submissionKey(account, edit.id) || !canSubmit(edit.path, edit.body)) continue;
+        } else if (!editable.has(edit.path)) continue;
         if (!await stillCurrent()) return;
         const result = await options.send(edit, account.token);
-        if (!await stillCurrent() || [401, 408, 429].includes(result.status) || result.status >= 500) return;
+        if (!await stillCurrent() || [0, 401, 408, 429].includes(result.status) || result.status >= 500) return;
 
         // Sync can be paused on another device after reading the switches.
         // Keep private drafts intact if the service declines the upload.
@@ -220,7 +284,12 @@ async function replay(account: StoredAccount, options: SyncOptions) {
             const index = items.findIndex(item => item.key === edit.key);
             const current = items[index];
             if (!current) return;
-            if (result.status >= 200 && result.status < 300 && Number.isSafeInteger(result.revision)) {
+            if (edit.submission && result.status >= 200 && result.status < 300) {
+                if (result.accepted && current.id === edit.id) {
+                    items.splice(index, 1);
+                    applied = true;
+                }
+            } else if (result.status >= 200 && result.status < 300 && Number.isSafeInteger(result.revision)) {
                 if (current.id !== edit.id) {
                     // A newer change landed while the upload was in flight.
                     current.revision = Number(result.revision);

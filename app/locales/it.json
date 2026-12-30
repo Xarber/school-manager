@@ -1671,6 +1671,11 @@
         "copyFailed": "Seleziona il testo per copiarlo manualmente."
     },
     "accountSync": {
+        "waiting": "In attesa di invio",
+        "queueHint": "Salva sul dispositivo e invia al ritorno della connessione.",
+        "queued": "Salvato su questo dispositivo. L’invio avverrà al ritorno della connessione. Controlla le modifiche in sospeso nel riepilogo dell’account.",
+        "cancelSend": "Annulla invio",
+        "cancelWarning": "Rimuovere questa voce dalla coda del dispositivo? I dati già ricevuti dal server resteranno disponibili.",
         "clear": "Svuota la cache delle classi",
         "clearDetail": "Rimuovi da questo dispositivo le copie scaricate delle classi. Bozze, classe offline, preferenze e altri account vengono conservati.",
         "cleared": "Cache delle classi svuotata",

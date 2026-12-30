@@ -6,14 +6,16 @@ import type { Agenda } from "./Agenda";
 import { Disclosure, OptionLine } from "./OptionList";
 import { Action, Note, Section } from "./SchoolControls";
 import { openPlan } from "./PersonalEditor";
+import { useCanQueue } from "./QueuedWork";
 
 const t = (key: string) => i18n.t("agenda." + key);
 
 export default function ClassActions({ agenda }: { agenda: Agenda }) {
     const { serverReachable } = useNetworkContext();
+    const canQueue = useCanQueue();
     const { canEdit, classid, local, subjects, group, loading } = agenda;
     if (!classid || loading || group._id !== classid) return null;
-    const enabled = local || !!serverReachable;
+    const enabled = local || !!serverReachable || canQueue;
     const addSubject = () => router.push({ pathname: "/modal/subject/[action]", params: { action: "create", classid } });
     const addLesson = (mode: "lesson" | "exam" | "scheduled") => router.push({
         pathname: "/modal/lesson/[action]", params: { action: "create", classid, mode },
@@ -43,7 +45,7 @@ export default function ClassActions({ agenda }: { agenda: Agenda }) {
                         onPress={() => router.push({ pathname: "/modal/homework/[action]", params: { action: "create", classid } })} />
                     <OptionLine title={t("addExam")} icon="school-outline" disabled={!enabled} onPress={() => addLesson("exam")} />
                     {!local && <OptionLine title={i18n.t("booking.scheduled")} icon="calendar-outline"
-                        disabled={!enabled} onPress={() => addLesson("scheduled")} />}
+                        disabled={!serverReachable} onPress={() => addLesson("scheduled")} />}
                     <OptionLine title={t("addSubject")} icon="library-outline" disabled={!enabled} onPress={addSubject} />
                     {!enabled && <Note>{i18n.t("commonActions.unavailable")}</Note>}
                 </>}

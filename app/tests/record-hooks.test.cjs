@@ -506,6 +506,45 @@ test("a late shared read keeps a newer receipt but uses the fresh roster", async
     assert.deepEqual(JSON.parse(f.storage.get(key)).teachers, ["current"]);
 });
 
+test("offline shared work returns no invented ID and reconnect sends one durable creation", async t => {
+    const f = school();
+    await f.ready;
+    f.network.serverPath = null;
+    const view = await mount(t, () => f.manager.useDBitem(f.keys.lessonData.db, {}, { classid: "group" }));
+    const fields = { title: "Angles", subjectid: "geometry", audience: [] };
+    assert.equal(await view.act(() => view.current.create(fields)), null);
+    assert.ok(view.current.queued);
+    assert.equal(f.requests.length, 0);
+    const [item] = await f.outbox.pendingChanges(managed);
+    assert.equal(item.path, "/api/classes/lessons");
+    assert.equal(item.body.classid, "group");
+    assert.equal(item.body.title, "Angles");
+    await view.act(() => view.current.create(fields));
+    assert.equal((await f.outbox.pendingChanges(managed)).length, 1);
+    f.network.serverPath = origin;
+    f.respond = () => json({ data: "saved" });
+    await f.sync.syncNow();
+    assert.equal(f.requests.length, 1);
+    assert.match(f.requests[0].path, /\/api\/classes\/lessons\/add$/);
+    assert.equal(f.requests[0].body._mutation, item.id);
+    assert.equal(f.requests[0].body._revision, undefined);
+    assert.equal((await f.outbox.pendingChanges(managed)).length, 0);
+});
+
+test("an interrupted managed creation is retried using the original receipt key", async t => {
+    const f = school();
+    await f.ready;
+    const view = await mount(t, () => f.manager.useDBitem(f.keys.classData.db, {}));
+    f.respond = () => json({ error: "Try later" }, 503);
+    await view.act(() => view.current.create({ name: "Group 6" }));
+    const id = f.requests.at(-1).body._mutation;
+    assert.ok(view.current.queued);
+    f.respond = () => json({ data: "class-id" });
+    await f.sync.syncNow();
+    assert.equal(f.requests.at(-1).body._mutation, id);
+    assert.equal((await f.outbox.pendingChanges(managed)).length, 0);
+});
+
 test("Create retries keep the submission only for the same owner, form and content", async t => {
     const f = school();
     await f.ready;

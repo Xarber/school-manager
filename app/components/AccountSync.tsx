@@ -7,7 +7,7 @@ import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import { Change, enabledFor, Fields, onQueueChange, pendingChanges, resolveChange, SyncState } from "@/data/outbox";
+import { cancelSubmission, Change, enabledFor, Fields, onQueueChange, pendingChanges, resolveChange, SyncState } from "@/data/outbox";
 import { refreshData, syncNow } from "@/data/sync";
 import { messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { Action, ConfirmAction, Note, Row, Section } from "./SchoolControls";
@@ -64,6 +64,7 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
     const finish = async (keepLocal: boolean) => {
         setBusy(true);
         try {
+            if (change.submission) return await cancelSubmission(account, change.id);
             await resolveChange(account, change.id, remote || {}, keepLocal);
             if (keepLocal) await syncNow(false);
             refreshData(change.key);
@@ -77,10 +78,13 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
     return (
         <View style={{ gap: 8 }}>
             <Note strong>{change.issue ? t(change.issue) : disabled ? t("paused") : new Date(change.changedAt).toLocaleString()}</Note>
-            <Note>{t("mine")}</Note>
-            <Note>{details(change.body)}</Note>
+            <Note>{t(change.submission ? "waiting" : "mine")}</Note>
+            <Note>{change.submission && typeof change.body.text === "string" ? change.body.text : details(change.body)}</Note>
             {!!error && <Note alert>{error}</Note>}
-            {change.issue === "conflict" && !remote && (
+            {change.submission && (
+                <ConfirmAction label={t("cancelSend")} prompt={t("cancelWarning")} danger disabled={busy} onPress={() => finish(false)} />
+            )}
+            {!change.submission && change.issue === "conflict" && !remote && (
                 <Action label={t("review")} icon="git-compare-outline" busy={busy} disabled={disabled} onPress={review} />
             )}
             {remote && (
@@ -91,7 +95,7 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
                     <ConfirmAction label={t("remoteChoice")} prompt={t("replace")} disabled={busy} onPress={() => finish(false)} />
                 </>
             )}
-            {change.issue && !remote && (
+            {!change.submission && change.issue && !remote && (
                 <ConfirmAction label={t("discard")} prompt={t("discardWarning")} danger disabled={busy} onPress={() => finish(false)} />
             )}
         </View>
@@ -146,7 +150,7 @@ function AccountTools({ settings }: { settings?: SyncState }) {
                 </Row>
                 {!!message && <Note alert>{message}</Note>}
                 {pending.map(item => (
-                    <ChangeReview key={item.id} change={item} disabled={!settings || !enabledFor(item, settings.data)} />
+                    <ChangeReview key={item.id} change={item} disabled={!item.submission && (!settings || !enabledFor(item, settings.data))} />
                 ))}
             </Section>
             {sessions?.map(session => (

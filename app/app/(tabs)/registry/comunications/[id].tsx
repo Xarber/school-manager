@@ -7,6 +7,7 @@ import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/componen
 import { Choice, OptionLine } from "@/components/OptionList";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
+import { useCanQueue } from "@/components/QueuedWork";
 import type { ComunicationData, ComunicationResponse } from "@/data/datamanager";
 import { useClassmateData } from "@/data/ClassmateDataContext";
 import { useClassData } from "@/data/ClassContext";
@@ -87,11 +88,12 @@ function Board({ entries, refresh }: { entries: ComunicationData[]; refresh: () 
     const [query, setQuery] = useState("");
     const { classid, teacher, name } = useRoster();
     const { serverReachable } = useNetworkContext();
+    const canQueue = useCanQueue();
     const visible = searchNotices(entries, query);
     return (
         <Section title={name} icon="megaphone-outline">
             <Row>
-                {teacher && <Action label={t("create.title")} primary icon="add-circle-outline" disabled={!serverReachable}
+                {teacher && <Action label={t("create.title")} primary icon="add-circle-outline" disabled={!serverReachable && !canQueue}
                     onPress={() => router.push({ pathname: "/modal/comunication/[action]", params: { action: "create", classid } })} />}
                 <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
             </Row>

@@ -8,7 +8,7 @@ import { readAccount, type StoredAccount, watchAccount } from "@/utils/accountSt
 import { restoreServer } from "./serverProfiles";
 import { dbpaths } from "./db";
 import { devMode } from "./devMode";
-import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, SyncState } from "./outbox";
+import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, submissionPath, SyncState } from "./outbox";
 
 const taskName = "db-sync-task";
 const prefix = devMode ? "@app:dev" : "@app";
@@ -73,12 +73,20 @@ export async function sendChange(edit: Change, token: string) {
     if (edit.path === "/api/account" && body.settings && typeof body.settings === "object" && "theme" in body.settings) {
         body = { ...body, settings: { ...body.settings, theme: activeTheme(body.settings.theme) } };
     }
-    const response = await apiFetch(dbpaths.use + edit.path + "/update", {
+    const route = edit.submission ? submissionPath(edit) : edit.path + "/update";
+    const message = route.startsWith("/api/chat/");
+    const response = await apiFetch(dbpaths.use + route, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ ...body, _revision: edit.revision, _mutation: edit.id }),
+        body: JSON.stringify(message ? { ...body, id: edit.id } : {
+            ...body, ...(!edit.submission && { _revision: edit.revision }), _mutation: edit.id,
+        }),
     });
     const result = await response.json().catch(() => ({}));
+    if (edit.submission) {
+        const id = message ? result?.message?.id : result?.data;
+        return { status: response.status, accepted: result?.success === true && typeof id === "string" && !!id };
+    }
     return { status: response.status, revision: result.revision, data: result.data };
 }
 

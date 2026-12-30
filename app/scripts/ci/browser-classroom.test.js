@@ -200,7 +200,7 @@ test("teacher approval unlocks class creation in the same session and keeps exis
     await button(applicant, /^Group 4/).waitFor();
 });
 
-test("retrying a class after losing its response opens the saved class once", async t => {
+test("a class with a lost response survives reload and syncs once with the same ID", async t => {
     const env = await lab(t, directory);
     const { teacher, classid } = env.group;
     const staff = await signIn(env, teacher);
@@ -210,7 +210,7 @@ test("retrying a class after losing its response opens the saved class once", as
 
     await loseReceipt(staff, env.api + "/api/classes/add", async () => {
         await button(staff, "Create").click();
-        await text(staff, commonActions.saveFailed).waitFor();
+        await text(staff, accountSync.queued).waitFor();
     });
 
     const classes = async () => (await teacher.request("account/get")).data.classes;
@@ -218,7 +218,11 @@ test("retrying a class after losing its response opens the saved class once", as
     assert.equal(saved.length, 2);
     const original = saved.find(id => id !== classid);
     assert.ok(original);
-    await button(staff, "Create").click();
+    const receipt = staff.waitForResponse(response => response.url() === env.api + "/api/classes/add" &&
+        response.request().method() === "POST");
+    await staff.goto(env.site + "/profile");
+    assert.equal((await (await receipt).json()).data, original);
+    await button(staff, /^Group 6/).click();
     await staff.getByRole("heading", { name: "Group 6", exact: true }).waitFor();
     assert.deepEqual(await classes(), saved);
     assert.equal(new URL(staff.url()).pathname, "/profile/class/" + original);

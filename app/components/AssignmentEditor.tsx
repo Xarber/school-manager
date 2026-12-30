@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
+import QueuedWork, { useCanQueue } from "./QueuedWork";
 import { useClassData } from "@/data/ClassContext";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import { assignmentText, draftDate, TaskDraft } from "@/data/searchActions";
@@ -60,11 +61,14 @@ export function AssignmentForm({ homework, classid, subject, mode, setMode, pref
     const priority = usePriorityRoster(classid, showPriority);
     const requiresPriority = priorityOnly && !priority.query.data?.students.length;
     const connected = local || network.serverReachable === true;
+    const canQueue = useCanQueue() && !scheduled && recipient === "everyone";
     const validWindow = !scheduled || !slots.dates.length || validCampaign(campaign, slots.dates);
-    const valid = connected && (teacher || local) && title.trim() && subjectid && description.length <= 8000
+    const valid = (connected || canQueue) && (teacher || local) && title.trim() && subjectid && description.length <= 8000
         && (!showPriority || (!requiresPriority && !priority.changed && !priority.busy && !priority.query.loading))
         && (recipient !== "selected" || selected.length > 0) && validWindow && (!scheduled || slots.valid);
     const prefix = homework ? "modal.homework.create." : "modal.lesson.create.";
+
+    if (record.queued) return <QueuedWork />;
 
     const submit = async () => {
         if (!valid || submitting.current) return;
@@ -144,7 +148,7 @@ export function AssignmentForm({ homework, classid, subject, mode, setMode, pref
                     {!validWindow && <Note alert>{t("badWindow")}</Note>}
                 </Section>
             )}
-            {!connected && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
+            {!connected && <Note alert={!canQueue}>{i18n.t(canQueue ? "accountSync.queueHint" : "commonActions.unavailable")}</Note>}
             {!!record.error && <Note alert>{priorityOnly ? t("checkPriority") : i18n.t("commonActions.saveFailed")}</Note>}
             <Action label={i18n.t(prefix + "confirm")} primary icon="checkmark-outline"
                 onPress={submit} disabled={!valid} busy={record.loading} />
