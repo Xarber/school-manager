@@ -17,14 +17,14 @@ from standalone_launch import android_home, android_overview, retained_package
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import (check_text_size, elapsed_ms, frame_summary, match_node, memory_mib, open_deleted_subject,
+from android_guest import (check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib, open_deleted_subject,
                            performance_sample, require_disposable, reveal_control)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
                              app_container, create_emulator, failed_preview, installed_app, launch_preview, screen,
-                             validate_runner, wake_emulator)
+                             rectangle, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -890,21 +890,47 @@ class GuestTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 require_disposable(device, flags)
 
+    def test_guest_requires_the_unsaved_text_and_its_label_in_the_same_frame(self):
+        label = ElementTree.Element("node", {"text": "Title", "class": "android.widget.TextView",
+                                             "bounds": "[84,466][996,520]"})
+        field = ElementTree.Element("node", {"text": "Triangles", "class": "android.widget.EditText",
+                                             "content-desc": "Title", "bounds": "[84,535][996,661]"})
+        self.assertEqual(lesson_heights([field, label], rectangle), (54, 126))
+        field.set("bounds", "[84,600][996,726]")
+        self.assertEqual(lesson_heights([label, field], rectangle), (54, 126))
+        self.assertIsNone(lesson_heights([field], rectangle))
+        field.set("hint", "Triangles")
+        field.set("text", "")
+        self.assertIsNone(lesson_heights([label, field], rectangle))
+
     def test_guest_text_resize_requires_a_redraw_and_restores_the_original_setting(self):
         shell = Mock(return_value="1.0")
-        draft = Mock(side_effect=["normal", "normal", "large", "normal"])
-        check_text_size(shell, draft)
-        self.assertEqual(draft.call_count, 4)
+        normal, large = (54, 126), (87, 148)
+        draft = Mock(side_effect=[normal, normal, large, large, normal])
+        resume = Mock()
+        check_text_size(shell, draft, resume)
+        resume.assert_not_called()
+        self.assertEqual(draft.call_count, 5)
         shell.assert_any_call("settings", "put", "system", "font_scale", "1.75")
         shell.assert_called_with("settings", "put", "system", "font_scale", "1.0")
 
-        with self.assertRaisesRegex(RuntimeError, "did not adapt"):
-            check_text_size(shell, lambda: "unchanged")
-        shell.assert_called_with("settings", "put", "system", "font_scale", "1.0")
+        for unchanged in [normal, (87, 126), (54, 148), (50, 121)]:
+            with self.subTest(unchanged=unchanged), self.assertRaisesRegex(RuntimeError, "did not adapt"):
+                check_text_size(shell, Mock(side_effect=[normal] + [unchanged] * 6 + [large]), resume)
+            resume.assert_called_once_with()
+            resume.reset_mock()
+            shell.assert_called_with("settings", "put", "system", "font_scale", "1.0")
+
+        with self.assertRaisesRegex(RuntimeError, "return to the original"):
+            check_text_size(shell, Mock(side_effect=[normal] + [large] * 7), resume)
+        shell = Mock(return_value="1.75")
+        check_text_size(shell, Mock(side_effect=[large, normal, large]), resume)
+        shell.assert_any_call("settings", "put", "system", "font_scale", "1.0")
+        shell.assert_called_with("settings", "put", "system", "font_scale", "1.75")
 
         shell = Mock(return_value="null")
         with self.assertRaisesRegex(RuntimeError, "missing title"):
-            check_text_size(shell, Mock(side_effect=["normal", RuntimeError("missing title")]))
+            check_text_size(shell, Mock(side_effect=[normal, RuntimeError("missing title")]), resume)
         shell.assert_called_with("settings", "delete", "system", "font_scale")
 
     def test_type_in_the_enabled_editor_not_the_label_or_a_hidden_field(self):

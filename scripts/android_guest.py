@@ -114,28 +114,56 @@ def require_disposable(properties, package_dump):
         raise RuntimeError("Expected a test-only optimized build on a fresh emulator")
 
 
-def check_text_size(shell, read_draft):
+def lesson_heights(nodes, rectangle):
+    """Measure the label and the typed title in the same frame, independent of scrolling."""
+    field = match_node(nodes, "Triangles", field=True)
+    title = next((node for node in nodes if node.get("class") == "android.widget.TextView"
+                  and node.get("text") == "Title"), None)
+    if field is None or field.get("text") != "Triangles" or title is None:
+        return None
+
+    def height(node):
+        _, top, _, bottom = rectangle(node)
+        return bottom - top
+
+    return height(title), height(field)
+
+
+def check_text_size(shell, read_draft, resume):
     """Exercise a live resize on the disposable guest, before saving anything."""
     setting = ("system", "font_scale")
     previous = shell("settings", "get", *setting)
     if previous != "null" and not re.fullmatch(r"\d+(?:\.\d+)?", previous):
         raise RuntimeError("Unknown emulator font scale")
-    target = "1.75" if previous == "null" or float(previous) < 1.5 else "1.0"
+    enlarge = previous == "null" or float(previous) < 1.5
+    target = "1.75" if enlarge else "1.0"
     original = read_draft()
     try:
         shell("settings", "put", *setting, target)
-        # A settings write can return before the activity has redrawn.
-        for _ in range(4):
-            if read_draft() != original:
+        # A settings write can finish before Android updates the activity.
+        # A different scroll position alone does not demonstrate larger text.
+        for _ in range(6):
+            current = read_draft()
+            small, large = (original, current) if enlarge else (current, original)
+            if small[0] < large[0] and small[1] < large[1]:
                 break
         else:
-            raise RuntimeError("The editor did not adapt to the new text size")
+            setting_value = shell("settings", "get", *setting)
+            print(f"Font scale {setting_value}. Label and input heights (px) {original} → {current}", flush=True)
+            # Distinguish an update deferred until resume from a missing
+            # resize. Returning from Home must not hide a foreground failure.
+            resume()
+            raise RuntimeError(f"The editor did not adapt in place. Heights after resume (px) {read_draft()}")
     finally:
         if previous == "null":
             shell("settings", "delete", *setting)
         else:
             shell("settings", "put", *setting, previous)
-    read_draft()
+    for _ in range(6):
+        if read_draft() == original:
+            print(f"Lesson label and input heights (px) {original} → {current} → {original}", flush=True)
+            return
+    raise RuntimeError("The lesson did not return to the original text size")
 
 
 def open_deleted_subject(locate, visible, press):
@@ -178,7 +206,7 @@ def reveal_control(nodes, width, height, attempt):
     return ("input", "swipe", x, start, x, end, "540")
 
 
-def exercise(adb, package, screen, coordinates):
+def exercise(adb, package, screen, coordinates, rectangle):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
 
@@ -217,6 +245,20 @@ def exercise(adb, package, screen, coordinates):
 
     def tap(label, **options):
         shell("input", "tap", *coordinates(node_for(label, **options)))
+
+    def read_draft():
+        for _ in range(6):
+            nodes = [node for node in screen(adb) if node.get("package") == package]
+            sizes = lesson_heights(nodes, rectangle)
+            if sizes:
+                return sizes
+            time.sleep(0.35)
+        raise RuntimeError("Missing the unsaved title or its label in the lesson editor")
+
+    def resume():
+        shell("input", "keyevent", "KEYCODE_HOME")
+        time.sleep(1)
+        shell("am", "start", "-W", "-n", package + "/.MainActivity")
 
     def enter(label, value):
         if not value.isascii() or not value.isalnum():
@@ -291,7 +333,7 @@ def exercise(adb, package, screen, coordinates):
     tap("Add a lesson, homework or exam")
     tap("Add lesson")
     enter("Title", "Triangles")
-    check_text_size(shell, lambda: node_for("Triangles", field=True, scroll=True).get("bounds"))
+    check_text_size(shell, read_draft, resume)
     print("The unsaved lesson survived a text size change.", flush=True)
     # Open and dismiss the real modal's time field before saving the lesson.
     tap(re.compile(r"^\d{1,2}:\d\d$"), scroll=True)

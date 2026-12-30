@@ -495,7 +495,7 @@ def android(device, package, guest=False, *, launch_check=None):
             adb("install", "-t", package, timeout=180)
             if guest:
                 from android_guest import exercise
-                exercise(adb, PACKAGE, screen, coordinates)
+                exercise(adb, PACKAGE, screen, coordinates, rectangle)
                 return
             adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
             collect(device, read)
