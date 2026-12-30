@@ -302,9 +302,14 @@ test("device jobs cannot trigger automatically, receive release secrets or publi
     for (const family of ["iphone", "ipad"]) assert.ok(preview.includes("safari_pwa.py " + family));
     const emulators = steps.filter(block => block.includes("device_previews.py android"));
     assert.equal(emulators.length, 4);
-    for (const step of emulators) {
-        assert.match(step, /sudo setfacl -m "u:\$USER:rw" \/dev\/kvm\s+"\$ANDROID_HOME\/emulator\/emulator" -accel-check\s+python3/);
+    for (const step of [...emulators, starts[0]]) {
+        assert.match(step, /bash \.\.\/scripts\/check-android-acceleration\.sh\s+python3/);
     }
+    const acceleration = fs.readFileSync(path.resolve(__dirname, "../../scripts/check-android-acceleration.sh"), "utf8");
+    assert.ok(acceleration.includes('runner=$(id -u)'));
+    assert.ok(acceleration.includes('KERNEL=="kvm", RUN+="/usr/bin/setfacl -m u:%s:rw /dev/kvm"'));
+    assert.match(acceleration, /--sysname-match=kvm --settle[\s\S]*"\$ANDROID_HOME\/emulator\/emulator" -accel-check/);
+    assert.doesNotMatch(acceleration, /chmod|MODE=|0666/);
     assert.match(preview, /Select the isolated app entry point\s+if: \$\{\{ !startsWith\(matrix.target, 'pwa'\) }}/);
     for (const device of ["iphone", "ipad", "androidPhone", "androidTablet", "desktop"]) {
         assert.ok(preview.includes("runner.temp }}/" + device + ".zip"));

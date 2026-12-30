@@ -1527,6 +1527,8 @@ SM-65. In [52713081462](https://github.com/Xarber/school-manager/actions/runs/52
 
 Bash syntax, all 54 controller tests, five source tests and actionlint 1.7.12 passed. Checks include rejecting a self-hosted runner and macOS, and applying the guard to all five hosted Android launch steps. Actual device access and both picker runs need hosted evidence.
 
+The [first full app check](https://github.com/Xarber/school-manager/actions/runs/52716438021/job/163151163202) rejected the workflow because `device-previews.test.cjs` still required the inline command. The existing assertion now checks all five launch paths, the user-specific ACL, the device filter, the acceleration check and the absence of broader device permissions. Removed a duplicate Python wiring test and retained the environment guards. All 26 app preview and packaging tests and 53 controller tests passed locally after the change.
+
 ## Priority changes while students book on 30 December 2026
 
 SM-07, SM-21, SM-48 and SM-55. At `f3bdfdb`, 31 focused queue, booking, record access and feed tests passed on loopback. A separate local experiment used the priority-only fixture in `server/db/bookingBurst.test.js`. All 32 simulated students requested distinct seats at the same time. After the first schedule read began, the teacher removed every fourth student from the eligibility list. The harness delayed every schedule read and write. It checked the teacher's final roster and every response.
