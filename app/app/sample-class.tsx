@@ -50,12 +50,12 @@ function Classroom({ reset }: { reset: () => void }) {
     const menu = (
         <View style={[styles.menu, wide && styles.rail]}>
             <Section title={t("explore")} icon="compass-outline">
-                {sampleFeatures.map(feature => {
-                    if (wide) return <Action key={feature} label={label(feature)} icon={icons[feature]}
-                        selected={page === feature} onPress={() => open(feature)} />;
-                    return feature !== "agenda" && <OptionLine key={feature} title={label(feature)}
-                        icon={icons[feature]} onPress={() => open(feature)} />;
-                })}
+                <View>
+                    {sampleFeatures.map(feature => (wide || feature !== "agenda") && (
+                        <OptionLine key={feature} title={label(feature)} icon={icons[feature]}
+                            selected={wide ? page === feature : undefined} onPress={() => open(feature)} />
+                    ))}
+                </View>
             </Section>
             <ConfirmAction label={t("reset")} prompt={t("resetPrompt")} icon="refresh-outline" plain onPress={reset} />
         </View>
@@ -124,6 +124,6 @@ const styles = StyleSheet.create({
     subtitle: { fontSize: 21, fontWeight: "600" },
     columns: { gap: 18, marginTop: 6 },
     menu: { gap: 8 },
-    rail: { width: "31%" },
+    rail: { width: "28%", maxWidth: 276 },
     panel: { minWidth: 0, gap: 12 },
 });
