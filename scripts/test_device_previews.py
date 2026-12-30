@@ -819,6 +819,43 @@ class GuestTests(unittest.TestCase):
         self.assertEqual(boot, ["xcrun", "simctl", "bootstatus", "same-device", "-b"])
         self.assertEqual(first, second)
 
+    def test_simulator_accessibility_timeout_before_the_first_case(self):
+        error = ("Testing failed:\n\tSchoolPreviewTests-Runner (6606) encountered an error "
+                 "(The test runner failed to initialize for UI testing. "
+                 "(Underlying Error: Timed out waiting for AX loaded notification))\n\n** TEST FAILED **")
+        passed = "Test Case '-[SchoolPreviewTests.IconUITests testConfirmAppearance]' passed.\n** TEST SUCCEEDED **"
+        failed = Mock(returncode=65, stdout=error)
+        responses = [failed, Mock(returncode=0), Mock(returncode=0, stdout=passed)]
+        with patch.dict("os.environ", {"RUNNER_TEMP": "/runner"}), \
+                patch("simulator_ui.subprocess.run", side_effect=responses) as invoke:
+            simulator_test("phone", "IconUITests", "testConfirmAppearance")
+        first, boot, second = [call.args[0] for call in invoke.call_args_list]
+        self.assertEqual(boot, ["xcrun", "simctl", "bootstatus", "phone", "-b"])
+        self.assertEqual(first, second)
+
+        # A second setup failure, a missing case or a failed assertion must stay visible.
+        started = "Test Case '-[SchoolPreviewTests.IconUITests testConfirmAppearance]' started.\n"
+        for output, attempts in [
+                (error, 3), (started + error, 1), ("Test Suite 'IconUITests' started\n" + error, 1),
+                ("Testing started\n" + error, 1), ("XCTAssertTrue failed\n" + error, 1),
+                ("School Manager crashed\n" + error, 1), ("Executed 1 test\n" + error, 1),
+                ("error: build failed\n" + error, 1), (error + "\n" + error, 1),
+                (error.replace("notification))", "notification))\n\tAnother failure"), 1),
+                (error.replace("AX loaded", "an unrelated"), 1),
+                (error.replace("SchoolPreviewTests-Runner", "Other-Runner"), 1)]:
+            with self.subTest(message=output), patch.dict("os.environ", {"RUNNER_TEMP": "/runner"}):
+                with patch("simulator_ui.subprocess.run", return_value=Mock(returncode=65, stdout=output)) as run:
+                    with self.assertRaisesRegex(RuntimeError, "did not confirm"):
+                        simulator_test("phone", "IconUITests", "testConfirmAppearance")
+                    self.assertEqual(run.call_count, attempts)
+
+        for result in ("** TEST SUCCEEDED **", passed.replace("testConfirmAppearance", "testOther")):
+            responses = [failed, Mock(returncode=0), Mock(returncode=0, stdout=result)]
+            with patch.dict("os.environ", {"RUNNER_TEMP": "/runner"}), \
+                    patch("simulator_ui.subprocess.run", side_effect=responses):
+                with self.assertRaisesRegex(RuntimeError, "did not confirm"):
+                    simulator_test("phone", "IconUITests", "testConfirmAppearance")
+
     def test_simulator_discovery_never_repeats_a_started_test_or_hides_a_failure(self):
         error = "xcodebuild: error: Unable to find a device matching the provided destination specifier:"
         for output, attempts in [(error, 3), ("Test Case 'testInstallFromSafari' started.\n" + error, 1),

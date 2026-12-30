@@ -41,19 +41,42 @@ def exercise(uid, suite, case):
     run_test(uid, command, case, timeout=1100)
 
 
+def startup_failure(result):
+    """Only recover setup failures before XCTest starts using the app."""
+    output = result.stdout
+    if not result.returncode:
+        return None
+    if re.search(r"Test (?:Suite|Case)|Testing started|XCTAssert|Executed \d+ tests?|crashed", output, re.I):
+        return None
+    missing = "xcodebuild: error: Unable to find a device matching the provided destination specifier"
+    if missing in output and not re.search(r"\*\* TEST", output, re.I):
+        return "Destination unavailable"
+
+    # A slow Simulator can open the app but fail to start the accessibility
+    # service. Require the exact preview runner and its sole failure reason.
+    if result.returncode != 65 or output.count("Testing failed:") != 1:
+        return None
+    before, _, reason = output.partition("Testing failed:")
+    if re.search(r"\*\* TEST|\berror:", before, re.I):
+        return None
+    if re.fullmatch(r"SchoolPreviewTests-Runner \(\d+\) encountered an error "
+                    r"\(The test runner failed to initialize for UI testing\. "
+                    r"\(Underlying Error: Timed out waiting for AX loaded notification\)\)"
+                    r"\s+\*\* TEST FAILED \*\*", reason.strip()):
+        return "Accessibility service timed out"
+    return None
+
+
 def run_test(uid, command, case, *, timeout):
     """Run an explicit suite or the guest app's prebuilt test plan."""
     for attempt in range(2):
         result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1] / "app",
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
-        # Simulator discovery can fail between installation and offline
-        # relaunch. Keep the same data and server state. Never retry a test
-        # whose runner actually started, even if it later lost the device.
-        missing = "xcodebuild: error: Unable to find a device matching the provided destination specifier" in result.stdout
-        started = re.search(r"Test (?:Suite|Case)|Testing started|\*\* TEST", result.stdout, re.IGNORECASE)
-        if not result.returncode or attempt or not missing or started:
+        # Keep the same app, device and server state, including offline runs.
+        problem = startup_failure(result)
+        if attempt or not problem:
             break
-        print("Destination unavailable before testing. Checking the same simulator once.", flush=True)
+        print(f"{problem} before testing. Checking the same simulator once.", flush=True)
         subprocess.run(["xcrun", "simctl", "bootstatus", uid, "-b"], check=True, timeout=180)
     lines = [line for line in result.stdout.splitlines()
              if any(term in line.lower() for term in ("test case", "error:", "testing failed", "executed ", "** test", "safari preview ", "icon preview "))]

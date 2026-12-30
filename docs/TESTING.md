@@ -1658,3 +1658,24 @@ SM-67. In the [Android 15 guest test](https://github.com/Xarber/school-manager/a
 Replaced that extra layout pass with [measured style changes](EXPERIENCE.md). The first resolver test caught a platform mismatch. Metro selected the generic .ts export before the Android .tsx file. Both now use .tsx, and the test checks Android, iOS and web resolution. The 68 focused tests, TypeScript and uncached ESLint passed. Local Expo lint tried to use the restricted Mac cache, so ESLint ran with its cache location on the SSD. In the earlier full run 350 of 351 tests passed. The alternate icon generator tried to write inside the Mac install. Its test passed on the matching SSD install. The live Android regression and clean hosted suite remain required.
 
 At the same revision, the [desktop run](https://github.com/Xarber/school-manager/actions/runs/52745871985) passed both Rust tests and [both Android profiles](https://github.com/Xarber/school-manager/actions/runs/52745872155) completed capture, picker and attachment checks with acceleration. No pixels changed across the 140 compared desktop, browser and Android images. These are comparison results. Regenerate the sets after the shared import changes.
+
+### Live text sizing and class recovery on 30 December 2026
+
+SM-19, SM-23, SM-67 and SM-75. [Clean source checks](https://github.com/Xarber/school-manager/actions/runs/52752230724) on `4e2a504881a8924b4920438f20476d6a2b008d4a` passed both installs, the contracts, type and lint checks, and both dependency audits with zero reported findings. The checked coverage files used the configured baseline `b92291c`.
+
+| Project | Tests passed | Changed lines | Changed branches |
+| --- | ---: | ---: | ---: |
+| app | 352 | 91.85% | 86.64% |
+| server | 130 | 90.10% | 81.41% |
+
+[Android 15 guest](https://github.com/Xarber/school-manager/actions/runs/52752702100). With a half-written lesson open, the system text preference went from 1.0 to 1.75 and back. The label grew from 54 to 87 pixels, the field from 126 to 150 pixels. Both returned to their original size. The typed title survived. The same run exercised first launch, deleting a subject from Registry, restoring it after a cold start, using the time picker, saving and reopening a lesson.
+
+Performance is a separate result. On this software-rendered runner, the four frame medians ranged from 98.61 to 150.66 ms. Android reported 229 of 242 frames late. Peak sampled PSS was 150.12 MiB. UADS-QA-104 remains open.
+
+### Apple accessibility startup on 30 December 2026
+
+SM-63, SM-73 and SM-76. In [the Intel comparison](https://github.com/Xarber/school-manager/actions/runs/52745872184) at `ff718d2f1c3782a4020026b1f3ef0fd2145e961e`, Xcode 26.6 (17F113) used iOS 26.5. The iPhone 17 and iPad A16 each saved 28 images. JPEG readback and cleanup passed for 260,546 and 163,976 bytes. The two devices decoded the video frame and advanced the audio and video playheads by 128 and 128 ms, then 163 and 113 ms. Neither result proves audible playback.
+
+Both UI runners then failed to initialize with “Timed out waiting for AX loaded notification”. The two isolated failure screens showed the message field with no text entered. The icon step had not started. No keyboard or icon result is recorded for either device. The underlying reason for the startup delay is unknown.
+
+A failing controller test reproduced the missing recovery. The new [bounded startup check](RELEASES.md) passed four focused tests, the complete 57-test device suite and five source checks. Replaying both diagnostic texts with simulated exit statuses rejected 14 conflicting messages, all unexpected statuses and both missing pass receipts. Only a sole startup failure before testing can retry. A second failure stays visible. Hosted Apple checks already running at `4e2a504` use the previous controller.
