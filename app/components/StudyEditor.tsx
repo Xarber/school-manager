@@ -13,6 +13,7 @@ import { useAccountData } from "@/data/AccountDataContext";
 import { usePersonal } from "@/data/PersonalContext";
 import { deviceOnly, newEntry } from "@/data/personal";
 import { highlights, Level, levels, studyPrompt, StudyTool, worksheet } from "@/data/study";
+import { appendPassage, type ReviewNote } from "@/data/reviewNotes";
 import { useStudyModel } from "@/utils/useStudyModel";
 
 type Tool = Exclude<StudyTool, "keywords">;
@@ -146,13 +147,47 @@ function StudyResult({ result, update, source, working, setWorking }: {
     );
 }
 
-export default function StudyEditor({ source }: { source: Source }) {
+function ClassNotes({ related, notes, change, busy }: {
+    related: ReviewNote[]; notes: string; change: (text: string) => void; busy: boolean;
+}) {
+    const count = related.filter(item => notes.includes(item.passage)).length;
+    return (
+        <Disclosure title={t("classNotes")} icon="library-outline"
+            detail={count ? i18n.t("study.inNotes", { count }) : t("chooseNote")}>
+            {related.map(item => {
+                const included = notes.includes(item.passage);
+                const next = appendPassage(notes, item);
+                return (
+                    <View key={item.key} style={{ gap: 6 }}>
+                        <Note strong>{item.title}</Note>
+                        <Note>{[t("kind." + item.kind), item.date?.slice(0, 10),
+                            item.linked && t("linked")].filter(Boolean).join(" · ")}</Note>
+                        <Note>{item.passage}</Note>
+                        {included ? <Note strong>{t("included")}</Note> : next === notes ? (
+                            <Note alert>{t("noteLimit")}</Note>
+                        ) : (
+                            <Action label={i18n.t("study.addNote", { title: item.title })} icon="add-circle-outline"
+                                disabled={busy} onPress={() => change(next)} />
+                        )}
+                    </View>
+                );
+            })}
+        </Disclosure>
+    );
+}
+
+export default function StudyEditor({ source, related }: { source: Source; related?: ReviewNote[] }) {
     const { locale } = useLanguage();
     const language = locale === "it" ? "it" : "en";
     const [title, setTitle] = useState(source.title.slice(0, 120));
-    const [notes, setNotes] = useState(source.notes.slice(0, 20000));
+    const [notes, setNotes] = useState(() => {
+        const draft = source.notes.slice(0, 20_000);
+        // Only a teacher's explicit assessment link starts in the draft.
+        // Text matches need a choice before becoming study material.
+        return related?.[0]?.linked ? appendPassage(draft, related[0]) : draft;
+    });
     const [level, setLevel] = useState<Level>("guided");
-    const [tool, setTool] = useState<Tool>(source.notes.trim() ? "summary" : "exercise");
+    const [tool, setTool] = useState<Tool>(notes.trim() ? "summary" : "exercise");
     const [useModel, setUseModel] = useState(false);
     const [result, setResult] = useState<Result>();
     const [working, setWorking] = useState<string>();
@@ -180,6 +215,7 @@ export default function StudyEditor({ source }: { source: Source }) {
                 <Field label={t("topic")} value={title} onChangeText={setTitle} editable={!model.busy} maxLength={120} />
                 <Field label={t("source")} value={notes} placeholder={t("sourceHint")} multiline
                     style={{ maxHeight: 250 }} editable={!model.busy} maxLength={20000} onChangeText={setNotes} />
+                {!!related?.length && <ClassNotes related={related} notes={notes} change={setNotes} busy={model.busy} />}
                 {ready && <OptionLine title={t("engine")} icon="hardware-chip-outline" checked={useModel}
                     disabled={model.busy} onPress={() => setUseModel(!useModel)} />}
                 <Choice value={activity} title={t("tool")} icon="book-outline" disabled={model.busy} change={setTool}

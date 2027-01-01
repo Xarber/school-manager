@@ -1735,3 +1735,7 @@ SM-82, UADS-SEC-043 and UADS-DATA-012. The managed server, exam eligibility and 
 ### School calendar retry on 1 January 2027
 
 SM-82, UADS-DATA-012 and UADS-SEC-043. All 40 isolated school, class, media and erasure tests passed, including concurrent submissions, two calendar clients, feed consistency, archived items and role changes. The first fixture used the display term for withdrawing school publishing rights. The existing member API correctly rejected it. The fixture now uses the established remove action. All 73 selected app checks passed, including service errors, prior receipts and queue conflict handling. Type checks and focused lint passed. The browser case now disconnects during calendar editing and checks the published feed on reconnect. Exported browser and device tests remain pending.
+
+### Review material for a grade, 1 January 2027
+
+SM-86. The study, agenda, register and managed hook suites passed 29 checks on the Mac. They cover separate classes with identical subjects, missing scales, a mismatched assessment reference, restricted or personal records, explicit links, repeated passages, long text and preservation of existing edits. App TypeScript and targeted lint passed. The classroom browser scenario follows a grade into the editor and checks the linked source. Its run is still pending.

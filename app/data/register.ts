@@ -58,6 +58,8 @@ export type Grade = Result & {
     _id: string;
     _revision: number;
     subject: string;
+    class?: string;
+    archived?: boolean;
     description: string;
     gradeTitle?: string;
     user: string;

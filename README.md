@@ -72,6 +72,7 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
 | Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class), choose **School feed** and reply to a post about the concert. Only you can see your reply. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
+| Study after a test | In **Search → Your study journal → Topics to revisit**, select a grade and **Open study tools**. Expand **Related class notes** to add a passage to your draft. |
 
 See the [guide to booking, offline use and recovery](docs/EXPERIENCE.md). For practice questions, search for a subject or open a shared PDF with selectable text. [Study tools](docs/STUDY.md) can create printable exercises without an AI model.
 
@@ -87,7 +88,7 @@ The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entrie
 | Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
 | Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
 | Conversations | Shared feeds, friend import and direct messages | Real friend consent and delivery between devices |
-| Search and study | Local search and suggestions, study journal, grade-based review topics, document summaries, progressive exercises and PDF export | Compatible on-device models, printing and sharing |
+| Search and study | Local search and suggestions, study journal, grade review with related class notes, document summaries, progressive exercises and PDF export | Compatible on-device models, printing and sharing |
 | Device integration | Calendar export, opt-in reminders, app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |
 | Web and desktop | Installable PWA, responsive navigation, onboarding, offline reading, release history, Tauri shell and independent server management | Installation, native screenshots and signed server discovery on another machine |
 

@@ -88,8 +88,8 @@ export function suggestedTerms(text: string) {
 export function reviewTopics(grades: Grade[]) {
     const groups = new Map<string, Grade[]>();
     for (const row of grades) {
-        if (!row.title || !row.subject || !gradeStats([row]).count) continue;
-        const key = row.subject + ":" + normalizeText(row.title);
+        if (row.archived || !row.title || !row.subject || !gradeStats([row]).count) continue;
+        const key = [row.class, row.subject, normalizeText(row.title)].join(":");
         const list = groups.get(key) || [];
         list.push(row);
         groups.set(key, list);

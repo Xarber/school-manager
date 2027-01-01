@@ -6,6 +6,7 @@ import StudyEditor from "@/components/StudyEditor";
 import { useUserData } from "@/data/UserDataContext";
 import { useSearch } from "@/data/useSearch";
 import { useLibraryResults } from "@/data/useLibraryResults";
+import { reviewNotes } from "@/data/reviewNotes";
 import type { Source } from "@/data/search";
 import i18n from "@/constants/i18n";
 
@@ -40,17 +41,20 @@ function RecordPage({ id, active }: { id: string; active: string }) {
     }
     if (!source) return <Note alert>{t("missing")}</Note>;
     const open = original(source, active);
+    const related = source.kind === "grade" ? reviewNotes(source, index.rows) : undefined;
     return (
         <>
             <Section title={source.title} icon="document-text-outline">
                 <Note>{[t("kind." + source.kind), source.group, source.subject, source.date?.slice(0, 10)].filter(Boolean).join(" · ")}</Note>
+                {!!source.captured && <Note>{i18n.t("study.cached", { date: new Date(source.captured).toLocaleString(i18n.locale) })}</Note>}
                 {!!source.notes && <Note>{source.notes}</Note>}
                 {open && <Action label={t("sourceRecord")} icon="open-outline" onPress={open} />}
             </Section>
             {source.kind !== "attendance" && (
                 <Section>
-                    <Disclosure keepDraft title={t("open")} icon="school-outline">
-                        <StudyEditor key={source.key} source={source} />
+                    <Disclosure keepDraft title={t("open")} icon="school-outline"
+                        detail={related?.length ? t("classNotes") + " · " + related.length : undefined}>
+                        <StudyEditor key={source.key} source={source} related={related} />
                     </Disclosure>
                 </Section>
             )}

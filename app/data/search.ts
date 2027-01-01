@@ -20,6 +20,8 @@ export type Source = {
     subject?: string;
     date?: string;
     personal?: boolean;
+    assessment?: string;
+    captured?: number;
 };
 
 type Reference = string | { _id: string };
@@ -72,11 +74,12 @@ export async function readIndex(prefix: string, account: StoredAccount, user: Us
         const [group] = await load<ClassData>("classData", [classid]);
         if (!group || (!local && !references(group.students, group.teachers).includes(member))) continue;
         names.set(classid, group.name);
-        const add = (kind: Group, id: string, title: string, notes: string, subjectid?: string, date?: string) => {
+        const add = (kind: Group, id: string, title: string, notes: string, subjectid?: string, date?: string,
+            report?: Pick<Source, "assessment" | "captured">) => {
             if (typeof title !== "string" || !title.trim()) return;
             rows.push({
                 key: kind + "-" + id, kind, id, title, notes: typeof notes === "string" ? notes : "",
-                classid, group: group.name, subjectid, subject: subjectid && courses.get(subjectid), date,
+                classid, group: group.name, subjectid, subject: subjectid && courses.get(subjectid), date, ...report,
             });
         };
         add("class", classid, group.name, Array.isArray(group.notes) ? group.notes.join("\n") : "");
@@ -93,10 +96,12 @@ export async function readIndex(prefix: string, account: StoredAccount, user: Us
         }
         const linked = (field: "homework" | "lessons" | "material") =>
             references(group[field], ...subjects.map(subject => subject[field]));
-        for (const row of await load<LessonData>("lessonData", linked("lessons"))) {
+        for (const row of await load<LessonData & RecordValue>("lessonData", linked("lessons"))) {
+            if (row.subjectid && owners.has(row._id) && row.subjectid !== owners.get(row._id)) continue;
             add(row.isExam ? "exam" : "lesson", row._id, row.title, row.description, owners.get(row._id), row.date + "T" + row.time);
         }
-        for (const row of await load<HomeworkData>("homeworkData", linked("homework"))) {
+        for (const row of await load<HomeworkData & RecordValue>("homeworkData", linked("homework"))) {
+            if (row.subjectid && owners.has(row._id) && row.subjectid !== owners.get(row._id)) continue;
             add("homework", row._id, row.title, row.description, owners.get(row._id), row.dueDate);
         }
         for (const row of await load<ComunicationData>("comunicationData", references(group.comunications))) {
@@ -109,10 +114,12 @@ export async function readIndex(prefix: string, account: StoredAccount, user: Us
         const report = async (kind: string) => parse(await AsyncStorage.getItem(key("register:" + classid + ":" + kind)));
         const grades = await report("grades");
         if (Array.isArray(grades?.rows)) {
+            const captured = Number.isFinite(grades.captured) ? grades.captured : undefined;
             for (const row of grades.rows as Grade[]) {
-                if (row?.user === member && subjects.some(subject => subject._id === row.subject)) {
-                    add("grade", row._id, row.title, row.description, row.subject, row.addedAt);
-                }
+                if (row?.user !== member || !row._id || row.archived || (row.class && row.class !== classid) ||
+                    !subjects.some(subject => subject._id === row.subject)) continue;
+                const assessment = row.exam ? "exam-" + row.exam : row.homework ? "homework-" + row.homework : undefined;
+                add("grade", row._id, row.title, row.description, row.subject, row.addedAt, { assessment, captured });
             }
         }
         const attendance = await report("attendance");

@@ -71,6 +71,37 @@ test("teachers can recover a subject and class without refetching deleted record
     assert.equal(await button(student, "Add subject").count(), 0);
 });
 
+test("the study journal suggests ordinary work in the student's own subject without replacing their draft", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid, subjectid } = env.group;
+    const lesson = { classid, subjectid, date: "2027-01-19", time: "09:00" };
+    const { data: examid } = await teacher.request("classes/lessons/add", {
+        ...lesson, isExam: true, title: "Oral test", description: "Explain the horizon.",
+    });
+    await teacher.request("classes/lessons/add", {
+        ...lesson, title: "Perspective in drawing", description: "Parallel lines meet at the vanishing point.",
+    });
+    await teacher.request("classes/grades/add", {
+        classid, subjectid, userid: alice.member, examid, grade: 4, title: "Perspective", description: "Review line work.",
+    });
+    const student = await signIn(env, alice, mobile);
+    await student.goto(env.site + "/ai/history");
+    await button(student, study.review).click();
+    await button(student, /^Perspective .*40/).click();
+    await button(student, new RegExp("^" + study.open)).click();
+    const notes = field(student, study.source);
+    assert.match(await notes.inputValue(), /Review line work\.\n\nOral test\nExplain the horizon\./);
+    await notes.fill("My diagram");
+    await button(student, new RegExp("^" + study.classNotes)).click();
+    const add = button(student, study.addNote.replace("%{title}", "Perspective in drawing"));
+    await add.click();
+    await add.waitFor({ state: "hidden" });
+    assert.equal(await notes.inputValue(), "My diagram\n\nPerspective in drawing\nParallel lines meet at the vanishing point.");
+    await button(student, study.generate).click();
+    await field(student, study.summary).waitFor();
+    await accessibility(student, "Related classroom notes");
+});
+
 test("offline attendance requires review if a colleague has already filled a cell", async t => {
     const env = await lab(t, directory);
     const { teacher, classid, alice } = env.group;
