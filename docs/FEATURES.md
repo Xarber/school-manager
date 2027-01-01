@@ -142,6 +142,39 @@ Find a subject or an assignment. Open a shared PDF with selectable text to study
 
 </details>
 
+<details>
+<summary><strong>Class posts and replies</strong></summary>
+
+**Profile → Messages → your class → Posts**
+
+Choose **Reply** under a post. Start with a picture or type a message first. The whole class can read the reply. For a private reply to a teacher, use **Notices** in the active class. While disconnected, check **Waiting to send** before leaving the account.
+
+<img src="screenshots/class-posts.png" width="820" alt="A class post and a reply that quotes its parent" />
+
+</details>
+
+<details>
+<summary><strong>Adding a passage to your study notes</strong></summary>
+
+**Search → Your study journal → Topics to revisit**
+
+Open a result and choose **Open study tools**. Write down what you remember, then expand **Related class notes**. Choose a passage to add it below your own text. Check the combined notes before making a worksheet.
+
+<img src="screenshots/study-notes.png" width="285" alt="A related passage from an art lesson below the study notes editor" />
+
+</details>
+
+<details>
+<summary><strong>Reviewing an archived class</strong></summary>
+
+**Profile → Administration → Classes**
+
+App administrators can archive a class from this list. While it’s archived, you can still restore it. **Review permanent removal** shows the related records and files you would lose. Once deletion starts, nobody can restore that entry. Choose **Cancel** to keep it.
+
+<img src="screenshots/archive-confirmation.png" width="285" alt="Administrator reviewing a fictional archived class before removal" />
+
+</details>
+
 ### Italian previews
 
 [Bacheca](../app/assets/images/tour-feed-webMobile-light-it.png) · [Messaggi](../app/assets/images/tour-chat-webMobile-light-it.png) · [Agenda](../app/assets/images/tour-agenda-webMobile-light-it.png) · [Calendario](../app/assets/images/tour-calendar-webMobile-light-it.png) · [Interrogazioni](../app/assets/images/tour-booking-webMobile-light-it.png) · [Voti](../app/assets/images/tour-grades-webMobile-light-it.png) · [Esercizi](../app/assets/images/tour-study-webMobile-light-it.png)

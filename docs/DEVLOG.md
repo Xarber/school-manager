@@ -36,3 +36,43 @@ Giving the [web album its full height](https://github.com/Xarber/school-manager/
 An empty planner is useful on your first day of school. It leaves very little to explore during a two-minute visit. The [guest class](https://github.com/Xarber/school-manager/commit/c17ced009a61d822b53256360a61d9ac4a4d9e23) starts with the same fictional week used in the screenshots. You can edit it, try a chat or post a reply to the school feed. Close it and the class starts over. The [Offline Class](../README.md#plan-a-week-without-an-account) is where you can keep your own work.
 
 [Try the demo](https://schoolmanager--development.expo.app/sample-class) · [Browse the other screens](FEATURES.md#visual-guide) · [See the open work](ACTIVE_TASKS.md)
+
+## A draft that survived larger type
+
+*1 January 2027*
+
+On Android, turning up the system text size used to restart the screen. A lesson you were still writing could disappear. The first fix kept the draft, which seemed promising until the label and text box came back exactly the same height.
+
+The [next test](TESTING.md#live-text-sizing-and-class-recovery-on-30-december-2026) measured both. The label went from 54 to 87 pixels, the field from 126 to 150. When the setting went back to normal, both returned to their original size. The unfinished title stayed put.
+
+## Two students, one seat
+
+*1 January 2027*
+
+A student opens the booking sheet on the bus. There’s one seat left. The connection drops just as they tap it. Another student, still online, takes that seat.
+
+The first version of the offline planner had a simple rule. Save your changes on the phone and send them later. That works for a homework draft. Applied to a booking, it could give two people a reason to show up for the same seat.
+
+The exam screen now keeps a **request** on the phone. On reconnect the server checks the timetable, the booking window, who can attend and how much room is left. If someone got there first, the earlier booking stands. You can dismiss the failed request, see the updated numbers and choose another day.
+
+<img src="screenshots/booking-request.png" width="285" alt="An oral exam request waiting for a connection, with no confirmed seat" />
+
+A message can also be waiting to go out. You can still change your mind. In the [class chat test](../app/scripts/ci/browser-app.test.js), the first message has an attachment. The student cancels it while offline. After reconnecting, only the replacement reaches the teacher.
+
+<img src="screenshots/chat-outbox.png" width="285" alt="A pending class message and its file in the offline delivery list" />
+
+*Both examples use fictional classes in the test browser.*
+
+## Browser examples
+
+The seven browser examples below use fictional records from the isolated [browser lab](TESTING.md#guide-images-from-the-browser-lab). They were captured on 1 January 2027 from the [web export](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` in Chrome 159 on macOS, at the viewport sizes shown. The phone views show mobile web.
+
+| Screen | Viewport |
+| --- | --- |
+| [Class 4B on desktop](screenshots/classroom-desktop.png) | 1366 × 830 |
+| [Class 4B in Italian](screenshots/classroom-phone.png) | 320 × 568 |
+| [A class reply](screenshots/class-posts.png) | 1366 × 830 |
+| [An offline attachment](screenshots/chat-outbox.png) | 390 × 844 |
+| [Notes for a study session](screenshots/study-notes.png) | 390 × 844 |
+| [Review before permanent removal](screenshots/archive-confirmation.png) | 390 × 844 |
+| [An unconfirmed seat](screenshots/booking-request.png) | 390 × 844 |

@@ -1848,3 +1848,20 @@ SM-88. On 1 January 2027 the unchanged simulation from `f2b1454` exercised 96 fu
 | 128 | 300 ms | School | 132.445 s | 23.250 s | 599 ms |
 
 Use `observe` in [the load harness](../server/scripts/feed-load.test.js) with 150 homework checks per run. For each row set `i` from 1 through 16, initialize `randomSource(7601 + 131 * i)` and skip the first `90 + i` values before passing the generator to the client. The per-reader overlap and membership checks remained active.
+
+### Class replies and offline delivery on 1 January 2027
+
+SM-72, SM-80–82, SM-86 and SM-89–90. [Web run 53088660651](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` passed all 87 browser tests. In that run the initial JavaScript was 1,246,207 gzip bytes. LCP was 784 ms, INP 72 ms and CLS 0.0030. The offline installation used 18 requests. These are lab measurements.
+
+- The two class members kept distinct chat and post drafts. A reply referenced its parent. After teacher moderation the original text was hidden and private notices were still separate.
+- A missed connection kept two ordered photos with the linked class post. The server accepted a reply once or returned 409 if the parent had since been removed. Chat stayed empty. Two browser tabs sent two different messages after an offline reload and produced two deliveries.
+- An offline time request yielded to a student who had already booked the last seat. The study guide added a related lesson to existing notes, preserving the student's text. Removal required an archive, the name and a final confirmation. Only disposable classes were removed.
+- In the [Android run](https://github.com/Xarber/school-manager/actions/runs/53088660812) both phone and tablet passed attachment reads, picker cancellation, retry, confirmation, rotation, resume, launcher changes and keyboard checks. Audio and video advanced on both. Both Android sets, both web sets and [desktop](https://github.com/Xarber/school-manager/actions/runs/53088660765) matched the previous 140 images pixel for pixel.
+
+On macOS, Chrome 159.0.8154.113 and Playwright Core 1.66.1 passed the seven [guide scenarios](DEVLOG.md#browser-examples) using the same web artifact and a disposable service. Repeated the attachment check with a mouse and simulated touch, for class and school posts, before and after typing, at widths of 320, 359, 360, 390, 736 (landscape) and 1366 px. All 48 attempts opened one tray with the first press, kept the draft and fit within the page. These checks reproduce the lost first click on the earlier export.
+
+In light and dark modes the five signed-in guide workflows passed the accessibility checks. A separate inspection of 106 visible text samples per theme found a lowest contrast ratio of 5.44 in light mode and 6.56 in dark mode. This comparison used computed foreground and ancestor backgrounds. It excluded icons, images, translucent layers, disabled controls and occluded content. The flagged name comparisons were labeled icon actions. This does not establish full accessibility or screen-reader support.
+
+### Room for translated desktop tabs
+
+SM-70 and SM-93. At 1060 × 500 on the same export, doubling just the text in the sidebar clipped 10 pixels from **Calendario**. The English **Appearance** label reached past its row. The new browser case failed with `Calendario was cut off`. A temporary style comparison in Chrome tested a fixed expansion and a bounded flexible column. The latter kept the original 232 px width at normal size and let all seven labels fit up to double size. It passed the isolated check in both languages. `435fa01` implements the bounded column and the regression test. TypeScript, focused lint, and seven locale and release checks passed. Check the built version separately.

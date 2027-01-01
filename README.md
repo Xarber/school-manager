@@ -28,7 +28,11 @@ On Android you can install the web app from your browser. If a browser blocks th
 
 ## Try School Manager
 
-[Browse seven screens with sample data](docs/FEATURES.md#visual-guide) to see the school feed, messages, agenda, calendar, oral exams, grades and study tools.
+[![Class 4B on desktop with Monday’s physics lesson and two homework assignments](docs/screenshots/classroom-desktop.png)](https://schoolmanager--development.expo.app/sample-class)
+
+*The sample class in a desktop browser. [See it on a phone in Italian](docs/screenshots/classroom-phone.png) or [see how a booking works offline](docs/DEVLOG.md#two-students-one-seat).*
+
+[Explore the feature guide](docs/FEATURES.md#visual-guide) for messages, grades, study tools and class posts. The [browser examples](docs/DEVLOG.md#browser-examples) show what changes when you join a class.
 
 [Development queue](docs/ACTIVE_TASKS.md) · [Project guide](docs/INDEX.md)
 
