@@ -98,7 +98,9 @@ export default function MainTabs() {
 const styles = StyleSheet.create({
     active: { flex: 1 },
     inactive: { display: "none" },
-    sidebar: { width: 232, padding: 12, borderRightWidth: 1 },
+    // Text-only zoom can enlarge Calendario without changing the viewport.
+    // Leave room for the label while keeping the main column usable.
+    sidebar: { minWidth: 232, maxWidth: 272, padding: 12, borderRightWidth: 1 },
     logo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 16 },
     appearance: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, borderRadius: 12 },
     // Expo sizes a standalone rail against the entire window. In this layout

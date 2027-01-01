@@ -144,7 +144,7 @@ Leaving or deleting a selected class returns the profile to the first remaining 
 
 ### Browser navigation and selection
 
-Above 1060 × 500 effective pixels the web client places the five destinations in a 232 px sidebar. Smaller windows use the bottom bar. The same router retains the active tab and its stack. Web tabs outside the foreground are hidden from keyboard and accessibility navigation. Links from the agenda, planner, search and class details use [Expo Router's anchor option](https://docs.expo.dev/router/basics/navigation/) to retain the destination list on first entry. This matters when opening a nested lesson before visiting Registry.
+At 1060 × 500 effective pixels or larger, the web client places the five destinations in a sidebar. It starts at 232 px and grows with the labels up to 272 px for browsers that enlarge text independently of the window. Smaller windows use the bottom bar. The same router retains the active tab and its stack. Web tabs outside the foreground are hidden from keyboard and accessibility navigation. Links from the agenda, planner, search and class details use [Expo Router's anchor option](https://docs.expo.dev/router/basics/navigation/) to retain the destination list on first entry. This matters when opening a nested lesson before visiting Registry.
 
 Empty days are direct calendar links. The first empty class reserves the main action for adding a subject. Later actions are under **Add a lesson, homework or exam**. The student's exam confirmation appears at the selected time, so it remains close to the chosen date even in a long list. On the web the shared selection rows expose both checked and expanded states. A selected palette and a message's timestamp have accessible names.
 

@@ -176,6 +176,46 @@ test("web tabs stay inside their column and keep the active route on resize", as
     assert.ok(await violet.evaluate(control => document.activeElement === control));
 });
 
+test("desktop navigation leaves room for enlarged English and Italian labels", async t => {
+    const { browser, site } = await lab(t, directory);
+    for (const [locale, strings] of [["it-IT", require("../../locales/it.json")], ["en-GB", en]]) {
+        const page = await openPage(browser, { width: 1060, height: 500 }, { locale });
+        await page.goto(site + "/home");
+        const side = page.getByTestId("web-sidebar");
+        const appearance = button(side, strings.searchActions.appearance);
+        await appearance.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+
+        // Simulate text-only enlargement. Page zoom also changes the viewport,
+        // which would switch to the bottom bar and miss a truncated tab.
+        const labels = [
+            "School Manager",
+            ...Object.values(strings.root.tabs).map(tab => tab.label),
+            strings.profile.settings.general.appearance.title,
+        ];
+        for (const name of labels) {
+            await text(side, name).evaluate(node => {
+                node.style.fontSize = parseFloat(getComputedStyle(node).fontSize) * 2 + "px";
+            });
+        }
+        for (const name of labels) {
+            const fits = await text(side, name).evaluate(node => {
+                const row = node.closest('[role="tab"], [role="button"]');
+                const bounds = row.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                const label = range.getBoundingClientRect();
+                return node.scrollWidth <= node.clientWidth + 1 && label.left >= bounds.left - 1
+                    && label.right <= bounds.right + 1 && label.top >= 0 && label.bottom <= innerHeight;
+            });
+            assert.ok(fits, name + " was cut off");
+        }
+        await appearance.press("Enter");
+        await page.waitForURL(site + "/profile/settings/appearance");
+        await page.close();
+    }
+});
+
 test("try a class before onboarding without sending work or seeding the offline class", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);
