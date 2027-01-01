@@ -2100,3 +2100,37 @@ Returning directly from Recents preserved the provisional date. The first check 
 SM-20, SM-102 and SM-105. [Android](https://github.com/Xarber/school-manager/actions/runs/53112650866) passed offline installation and reopening. In [the Apple run](https://github.com/Xarber/school-manager/actions/runs/53112651024), iPhone installed the site, confirmed the offline files and reopened the agenda both after normal backgrounding and after force quit with the server stopped. iPad completed installation and confirmed the offline files. The first offline check failed. The saved screen showed the complete Offline Class agenda with Add subject and Try a sample class, while XCTest exposed one window, two web views and no buttons. There is no evidence for the second iPad reopen in that run.
 
 The controller now refocuses the same installation once only when the foreground window contains web views but has no buttons. It never restarts the server or reinstalls the app. It still requires Add subject and an absent tour on both opens. The new source regression failed before the change, then all 22 controller checks passed. The system toolchain could parse the Swift file but could not find a simulator SDK. With the SSD Xcode selected explicitly, the Swift file passed parsing and type checking against XCTest for the iOS simulator.
+
+#### Guest work and timing on Android 16
+
+SM-51, SM-69, SM-79 and UADS-QA-104. Build 312 on the same isolated Pixel 7 emulator as above. In the 4B demo, completed a homework, added Watercolour and a Brushwork lesson, entered Physics grades of 7.5, 8 and 9 and checked the 8.17 average. A target of 8.5 showed 9.5 for one more grade or 9 and 9 for two. Moved Waves and sound to a Thursday 10 am timetable slot. The calendar retained that selection. Checked a practice sheet, sent an isolated chat message and opened Spring concert. Closing and reopening reset the sample and left the pre-existing guest homework and lesson intact.
+
+A first automated tap below the system bar returned to the launcher. Reopening kept the sample in place. Subsequent actions scrolled the button fully into view before tapping. Returning to the original day before checking its homework fixed a test assumption about the selected day. From the launcher, **Plan a session** saved Symmetry in the study journal and **Personal homework** opened an empty editor. Saving Angles returned to its list. Neither reopened an old draft. The emulator was stopped after measurement.
+
+Measured Android frame statistics at default animation and text scales, with 226 first and then an in-place update to 312. The memory column is the highest sampled value. The median columns summarize per-run medians. The p95 column takes the slowest run.
+
+| Build and activity | Runs | Frames | Late | Completion | Submit | Worst p95 | Memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 226 Settings | 6 | 388 | 13 | 16.97 ms | 2.04 ms | 20.85 ms | 125.98 MiB |
+| 226 tab changes | 12 | 407 | 12 | 16.98 ms | 1.63 ms | 33.72 ms | 130.66 MiB |
+| 226 cold starts | 3 | 134 | 15 | 34.77 ms | 17.85 ms | 54.63 ms | 150.32 MiB |
+| 312 Settings | 6 | 412 | 13 | 16.97 ms | 2.19 ms | 20.14 ms | 127.08 MiB |
+| 312 tab changes | 12 | 408 | 14 | 16.94 ms | 1.42 ms | 19.67 ms | 134.22 MiB |
+| 312 cold starts | 3 | 109 | 11 | 18.31 ms | 1.70 ms | 92.40 ms | 150.64 MiB |
+
+The three initial activity displays took 355, 423 and 400 ms on 226 and 445, 365 and 384 ms on 312. These measure Android initial display. They cannot establish time to usable content. The new tab sample missed 14 of 408 frames and the 16.94 ms median exceeded 16.7 ms. Keep the frame gate failed. The slowest cold-start tail also grew. Check physical GPU timing and process peak memory independently.
+
+For a separate navigation check, the emulator stamped the tap and the first screenshot bytes using device uptime. A second series included a full temporary screenshot write. Both added a 10 ms timing allowance. Compared changed pixels in the top content area with the settled destination and checked the selected tab. These are upper bounds for seeing the destination in the sampled region. A file write can delay the reading considerably.
+
+| Build and sampling method | Median | Slowest | Lowest match | Within 250 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 226 first bytes | 140 ms | 170 ms | 100.00% | 12/12 |
+| 226 file | 150 ms | 400 ms | 100.00% | 9/12 |
+| 312 first bytes | 140 ms | 160 ms | 100.00% | 12/12 |
+| 312 file | 150 ms | 170 ms | 100.00% | 12/12 |
+
+### Email enrollment and membership badges
+
+SM-05, SM-43, SM-106. Server `186befa`, app `044dd0d`, 1 January 2027. In isolated databases, 23 tests across `schools`, `expiry` and `erasure` passed. The first transfer implementation let a stale request identifier through and returned 404 when an address had been reserved without a roster entry. Both regression cases now pass. The tests cover old office clients, case folding, incorrect and reused proofs, parallel enrollment, independent approval, denial, expiry, self-review, school boundaries, interrupted writes, stale reviewer decisions and fresh verification after transfer. A disabled owner, school archival, suspension, a second scan or scanning your own badge all fail. An ordinary student can check another student's membership without receiving the email or access.
+
+The published client login and class handoff test passed against the new API in isolated Chrome. All 23 school, badge-reader and release unit tests passed. TypeScript and focused lint checks passed. Rendered English and Italian messages at 320, 390 and 1100 px in Chrome, including a 100-character school name. The six cases showed a single code, stayed within the viewport and loaded no external resource. Checked the Italian phone layout visually. No live mail, administrator handover or school erasure was attempted. The new browser flows, deployment, physical cameras and actual email clients need separate evidence.

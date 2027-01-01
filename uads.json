@@ -1749,17 +1749,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/52216894466",
         "https://github.com/Xarber/school-manager/actions/runs/52428646913",
         "https://github.com/Xarber/school-manager/actions/runs/52432892423",
-        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119",
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
       ],
       "proof": {
-        "revision": "033503b71df74da17cbc01da654ec12f8358fce8",
-        "measuredAt": "2026-12-29T07:54:38Z",
-        "platform": "Android 16 ARM emulator with host graphics",
-        "method": "Installed the audited universal test APK over 155, measured 12 tab transitions per series and reopened the same lesson on three cold starts.",
-        "scope": "After compilation 5 of 386 frames missed their deadlines. Median of transition medians 17.05 ms, median to swap 4.07 ms. First display 1263, 884, 1381 ms. Physical GPU performance and peak memory are unverified.",
-        "run": 52469235119
+        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
+        "run": 53112651265,
+        "platform": "Android 16 ARM emulator with Apple M4 host graphics",
+        "measuredAt": "2027-01-01T09:20:04.000Z",
+        "scope": "14 of 408 navigation frames missed their deadlines. The median of medians was 16.94 ms. All 12 destination captures fit 250 ms. Activity display took 445, 365 and 384 ms.",
+        "method": "Compare approved testing APKs 226 and 312 on one guest installation using frame statistics, screenshots, memory samples, launcher actions and cold restarts."
       },
-      "reason": "Both software and accelerated emulator samples exceeded the 16.7 ms completion target. Check the final candidate and physical hardware separately."
+      "reason": "The Android 16 emulator still exceeded 16.7 ms per frame. Check physical graphics timing and peak memory independently."
     },
     {
       "id": "UADS-QA-105",
