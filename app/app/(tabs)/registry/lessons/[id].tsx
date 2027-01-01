@@ -16,10 +16,13 @@ function LessonDetails({ id }: { id: string }) {
     const lesson: LessonData | undefined = useLessonData().lessonMap[id];
     const item = agenda.items.find(entry => entry.id === id && !entry.personal);
     const teacher = useClassmateData().findMember(lesson?.teacher);
+    // A loaded exam has its own timetable and connection status. Missing
+    // items elsewhere in the class shouldn't look like a failed booking.
+    const showSchedule = lesson?.isExam && lesson.scheduled && !!item;
 
     return (
         <Page title={i18n.t(lesson?.isExam ? "registry.lessons.exam" : "planner.lesson")} refresh={agenda}>
-            <AgendaStatus agenda={agenda} />
+            {!showSchedule && <AgendaStatus agenda={agenda} />}
             {lesson && item ? (
                 <>
                     <Section title={lesson.title} icon={lesson.isExam ? "school-outline" : "easel-outline"}>
@@ -32,7 +35,7 @@ function LessonDetails({ id }: { id: string }) {
                         {!!lesson.description && <Note>{lesson.description}</Note>}
                         <EditClasswork key={item.id} item={item} record={lesson} />
                     </Section>
-                    {lesson.isExam && lesson.scheduled && (
+                    {showSchedule && (
                         <ExamSchedule key={lesson._id} lesson={lesson} subjectid={item.subjectid} />
                     )}
                 </>

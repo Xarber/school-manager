@@ -54,7 +54,7 @@ For class-wide changes, open **Manage bookings → Manage seats**. Teachers can 
 
 **Copy booking list** previews the exam title, dates and counts. Only select **Include student names** when the destination is private. The choice resets when you leave this action.
 
-The register has a **Scheduled oral exams** filter. Students can select **Filters → Activity → My bookings** to see just their own reservations, including earlier appointments. On Home an eligible student can open a subject with a free future slot. If the first date is past or full, the agenda looks ahead for an available time. Only confirmation creates a reservation. The class list never exposes which students have priority. Teachers see each date in the calendar and one row per exam in the register. A release of a seat or a priority change can affect what others see after their next refresh.
+The register has a **Scheduled oral exams** filter. Students can select **Filters → Activity → My bookings** to see just their own reservations, including earlier appointments. On Home an eligible student can open a subject with a free future slot. If the first date is past or full, the agenda looks ahead for an available time. Only confirmation creates a reservation. The class list never exposes which students have priority. Teachers see each date in the calendar and one row per exam in the register. A release of a seat or a priority change can affect what others see after their next refresh. When a saved exam opens offline its own timetable shows the connection state. A pending request stays separate from a confirmed seat until the server answers. The main agenda still reports missing class items.
 
 ## Assistant actions
 
@@ -234,7 +234,7 @@ The existing school conversation, permissions, retry keys and draft isolation al
 
 ### Removing an archived school or class
 
-In Administration, first archive the school or class. You can still restore it at this point. Choose **Review permanent removal** to check what will be lost. Type its exact name and choose **Delete permanently**. Cancelling the final question goes back to the review. Cancelling the review clears the name and brings back **Restore**.
+In **Profile → Administration**, first archive the school or class. You can still restore it at this point. Choose **Review permanent removal** to check what will be lost. Type its exact name and choose **Delete permanently**. Cancelling the final question goes back to the review. Cancelling the review clears the name and brings back **Restore**.
 
 **Confirming starts an irreversible removal.** Leaving the screen stops further requests. A batch that is already running can finish. Reopen the directory and select **Continue deletion** if work remains. Classroom and school records are separate from personal copies, backups and the original migration source. See [the removal procedure](API.md#permanent-removal-of-an-archived-entry).
 

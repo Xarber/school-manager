@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { useSchoolRole } from "@/data/useSchoolRole";
+import { useUserData } from "@/data/UserDataContext";
 import { Action, Field, Note, Page, QueryStatus, Section } from "@/components/SchoolControls";
 import HostControls from "@/components/HostControls";
 import Administration from "@/components/Administration";
@@ -48,5 +49,7 @@ function Access() {
 }
 
 export default function AccountAccess() {
-    return <Page title={t("access")} managed><Access /></Page>;
+    const { data } = useUserData();
+    const admin = data.userInfo?.role === "admin";
+    return <Page title={t(admin ? "adminTitle" : "access")} managed><Access /></Page>;
 }

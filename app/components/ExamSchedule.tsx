@@ -311,8 +311,10 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
                         )}
                     </>
                 )}
-                <Action label={i18n.t("commonActions.refresh")} disabled={disabled} icon="refresh-outline"
-                    onPress={() => { clear(); refresh(); priority.reload(); }} />
+                {!offline && (!queued || queued.issue) && (
+                    <Action label={i18n.t("commonActions.refresh")} disabled={disabled} icon="refresh-outline"
+                        onPress={() => { clear(); refresh(); priority.reload(); }} />
+                )}
             </Section>
             {teacher && schedule && schedule.dates.length > 0 && (
                 <Section title={b("details")} icon="people-outline">

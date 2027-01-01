@@ -95,6 +95,7 @@ test("the study journal suggests ordinary work in the student's own subject with
     await button(student, new RegExp("^" + study.classNotes)).click();
     const add = button(student, study.addNote.replace("%{title}", "Perspective in drawing"));
     await add.waitFor();
+    await add.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
     await saveExample(student, "study-notes");
     await add.click();
     await add.waitFor({ state: "hidden" });
@@ -333,6 +334,7 @@ test("permanent removal needs an archived class, its name and a final confirmati
     const erase = management.erase;
     await button(office, /^Family, access/).click();
     await button(office, management.adminTitle).click();
+    await office.getByRole("heading", { name: management.adminTitle, exact: true }).first().waitFor();
     await button(office, management.classes).click();
     await button(office, management.archive).waitFor();
     assert.equal(await button(office, erase.review).count(), 0);
@@ -827,6 +829,8 @@ test("offline seat requests stay provisional and respect the last seat on reconn
     await slot.click();
     await button(page, examSchedule.request).click();
     await text(page, examSchedule.pending).waitFor();
+    assert.equal(await text(page, agenda.incomplete).count(), 0);
+    assert.equal(await button(page, commonActions.refresh).count(), 0);
     await saveExample(page, "booking-request");
     assert.ok(!(await page.locator("body").innerText()).includes(examSchedule.booked));
     await bob.request("classes/scheduled/update", { lessonid, day });
