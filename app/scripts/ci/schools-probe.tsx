@@ -48,8 +48,8 @@ function Directory({ done }: { done: () => void }) {
         return () => { active = false; clearTimeout(timer); };
     }, [theme.type]);
 
-    const submit = () => {
-        if (saved && email.toLowerCase() === "alex@campus.example") {
+    const submit = (submitted: string) => {
+        if (saved && submitted.toLowerCase() === "alex@campus.example") {
             Keyboard.dismiss();
             done();
         }

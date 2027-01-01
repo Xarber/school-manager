@@ -63,25 +63,29 @@ type AddressProps = {
     error?: string;
     missing?: string;
     onChange: (email: string) => void;
-    send: () => void;
+    send: (address: string) => void;
 };
 
 // This field never looks up partial addresses. The user submits the full
 // address once, either with the keyboard or with the visible action.
 function SchoolAddressField({ title, email, domain, busy, error, missing, onChange, send }: AddressProps & { title: string }) {
     const theme = useTheme();
+    // Let the native editor own the caret. A render during quick typing
+    // must not push an earlier value back into the middle of the address.
+    const [initialAddress] = useState(email);
     const [touched, setTouched] = useState(false);
     const valid = schoolAddress(email, domain);
     const invalid = touched && !!email.trim() && !valid;
     return (
         <Section icon="mail-outline" title={title}>
-            <Field testID="school-address" label={t("address")} value={email} onChangeText={value => {
+            <Field testID="school-address" label={t("address")} defaultValue={initialAddress} onChangeText={value => {
                 setTouched(false);
                 onChange(value);
             }}
                 onBlur={() => setTouched(true)} placeholder={t("addressExample")}
-                editable={!busy} maxLength={254} returnKeyType="send" onSubmitEditing={() => {
-                    if (valid && !missing && !busy) send();
+                editable={!busy} maxLength={254} returnKeyType="send" onSubmitEditing={({ nativeEvent }) => {
+                    // Return and the last character can arrive in one batch.
+                    if (schoolAddress(nativeEvent.text, domain) && !missing && !busy) send(nativeEvent.text);
                     else setTouched(true);
                 }}
                 keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
@@ -100,7 +104,7 @@ function SchoolAddressField({ title, email, domain, busy, error, missing, onChan
                     <Note>{domain ? i18n.t("school.explain", { domain }) : t("discover")}</Note>
                     {(invalid || !!error) && <Note alert>{error || t("invalidAddress")}</Note>}
                     <Action label={t("send")} icon="paper-plane-outline" primary busy={busy}
-                        onPress={send} disabled={!valid} />
+                        onPress={() => send(email)} disabled={!valid} />
                 </>
             )}
         </Section>

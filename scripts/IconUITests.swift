@@ -64,8 +64,14 @@ final class IconUITests: XCTestCase {
         email.tap()
         if !keyboard.waitForExistence(timeout: 8) && email.isHittable { email.tap() }
         XCTAssertTrue(keyboard.waitForExistence(timeout: 15))
-        email.typeText("alex@campus.example\n")
-        XCTAssertTrue(app.staticTexts["Schools checked"].waitForExistence(timeout: 20))
+        let address = "alex@campus.example"
+        email.typeText(address)
+        let entered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", address), object: email)
+        XCTAssertEqual(XCTWaiter.wait(for: [entered], timeout: 8), .completed, "The email field reordered the address")
+        XCTAssertTrue(app.buttons["Invia codice di verifica"].isEnabled)
+        email.typeText("\n")
+        XCTAssertTrue(app.staticTexts["Schools checked"].waitForExistence(timeout: 20),
+                      "The complete address did not reach the warning after Return")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "@campus.example")).firstMatch.exists)
         let school = app.buttons["Evergreen Academy, Verona · school.example"].firstMatch
         XCTAssertTrue(school.waitForExistence(timeout: 10))

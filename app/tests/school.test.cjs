@@ -2,6 +2,26 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const load = require("./load.cjs");
 
+test("Return submits the complete native address before the last keystroke has rendered", () => {
+    const { SchoolEntry } = load("components/SchoolDirectory.tsx", new Map(), {
+        react: { useState: initial => [initial, () => {}] },
+        "react/jsx-runtime": require("react/jsx-runtime"),
+        "react-native": { StyleSheet: { create: styles => styles } },
+        "react-native-reanimated": {}, "@expo/vector-icons": {}, "@/components/Typography": {},
+        "@/constants/useThemes": { useTheme: () => ({}) }, "@/constants/i18n": { t: key => key },
+        "@/data/school": load("data/school.ts"), "./SchoolControls": { Field: "input", Section: "section" },
+        "./Reveal": {},
+    });
+    const submissions = [];
+    const form = SchoolEntry({ email: "alex@campus.exampl", send: value => submissions.push(value) });
+    const [field] = form.type(form.props).props.children;
+    assert.equal(field.props.value, undefined);
+    assert.equal(field.props.defaultValue, "alex@campus.exampl");
+    field.props.onSubmitEditing({ nativeEvent: { text: "invalid" } });
+    field.props.onSubmitEditing({ nativeEvent: { text: "alex@campus.example" } });
+    assert.deepEqual(submissions, ["alex@campus.example"]);
+});
+
 test("finding a school accepts a complete email without a preselected institution", () => {
     const { schoolAddress } = load("data/school.ts");
     assert.ok(schoolAddress(" Student+lab@Campus.School.Example "));

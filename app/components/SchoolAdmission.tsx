@@ -55,14 +55,15 @@ export function SchoolAdmission({ school, onJoined, navigation }: {
     const [schoolId, setSchoolId] = useState(school?.id);
     const [missing, setMissing] = useState("");
     const address = email.trim().toLowerCase();
-    const validAddress = schoolAddress(address, school?.domain);
 
-    const send = () => run(async () => {
-        if (!validAddress || missing) return;
+    const send = (input: string) => run(async () => {
+        const submitted = input.trim().toLowerCase();
+        if (!schoolAddress(submitted, school?.domain) || missing) return;
+        setEmail(input);
         Keyboard.dismiss();
         // Resolve only on submission. Keep the mailbox out of URLs, logs
         // and suggestions while the student is still typing.
-        const result = await request<Discovery>("schools/email", { schoolId, email: address });
+        const result = await request<Discovery>("schools/email", { schoolId, email: submitted });
         if ("missing" in result) {
             setMissing(result.domain);
             return;
@@ -82,8 +83,8 @@ export function SchoolAdmission({ school, onJoined, navigation }: {
         if (cause.status === 429) return t("limited");
     });
 
-    const verify = () => run(async () => {
-        if (!schoolId) return;
+    const verify = (code: string) => run(async () => {
+        if (!schoolId || !/^\d{6}$/.test(code)) return;
         const body = { schoolId, email: address };
         const finish = (result: Enrollment) => {
             setOtp("");
@@ -93,7 +94,7 @@ export function SchoolAdmission({ school, onJoined, navigation }: {
         };
         if (!recover) {
             try {
-                finish(await request<Enrollment>("schools/enroll", { ...body, otp }));
+                finish(await request<Enrollment>("schools/enroll", { ...body, otp: code }));
                 return;
             } catch (cause) {
                 if (cause instanceof ApiError && cause.status > 0 && cause.status < 500 && cause.status !== 429) throw cause;
@@ -139,14 +140,14 @@ export function SchoolAdmission({ school, onJoined, navigation }: {
             ) : (
                 <Reveal key="email" duration={150} style={styles.form}>
                     <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setRecover(false); setOtp(value.replace(/\D/g, "")); }}
-                        returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
+                        returnKeyType="done" onSubmitEditing={({ nativeEvent }) => { void verify(nativeEvent.text); }}
                         keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
                     <Note>{t("reviewNotice")}</Note>
-                    <Action label={t(recover ? "resume" : "check")} icon="checkmark-circle-outline" primary onPress={verify}
+                    <Action label={t(recover ? "resume" : "check")} icon="checkmark-circle-outline" primary onPress={() => verify(otp)}
                         busy={busy} disabled={otp.length !== 6} />
                 </Reveal>
             )}
-            <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
+            <Action label={t("resend")} icon="refresh-outline" onPress={() => send(address)} disabled={busy} />
             <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
                 clear(); setRecover(false); setReview(false); setOtp(""); setSchoolId(school?.id); setStep("address");
             }} />
