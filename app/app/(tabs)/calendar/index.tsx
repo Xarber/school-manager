@@ -16,10 +16,15 @@ import { addDays, dayKey, onDay } from "@/utils/schoolDates";
 import { useClock } from "@/utils/useClock";
 
 const t = (key: string) => i18n.t("agenda." + key);
-function Month({ initial }: { initial?: string }) {
+
+type MonthProps = {
+    initial?: string;
+    now: number;
+    agenda: ReturnType<typeof useAgenda>;
+};
+
+function Month({ initial, now, agenda }: MonthProps) {
     const { width, fontScale } = useWindowDimensions();
-    const now = useClock();
-    const agenda = useAgenda("all", now);
     const [day, select] = useState(() => {
         const requested = initial && onDay(new Date(2000, 0, 1, 12), initial);
         return requested || addDays(new Date(now), 1);
@@ -67,6 +72,10 @@ function Month({ initial }: { initial?: string }) {
 }
 
 export default function CalendarScreen() {
-    const { day } = useLocalSearchParams<{ day?: string }>();
-    return <Month key={day} initial={day} />;
+    const { day, visit } = useLocalSearchParams<{ day?: string; visit?: string }>();
+    // Reset the visible month and its details together. Keep the existing
+    // record subscriptions when a shortcut returns to this tab.
+    const now = useClock();
+    const agenda = useAgenda("all", now);
+    return <Month key={[day, visit].join(":")} initial={day} now={now} agenda={agenda} />;
 }

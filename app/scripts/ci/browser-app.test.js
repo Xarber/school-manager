@@ -466,6 +466,43 @@ test("the public page opens a keyboard accessible tour and returns to the guest 
     await accessibility(page, "Settings");
 });
 
+test("a repeat Home shortcut selects today but a tab switch keeps the chosen date", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    await page.goto(site);
+    await page.getByRole("button", { name: /Open web app/ }).first().click();
+    await button(page, en.introduction.skip).click();
+    const shortcut = page.getByRole("button", { name: new RegExp("^" + en.agenda.today + " .*" + en.agenda.viewDay + "$") });
+    const grid = page.getByRole("grid");
+    const chosen = grid.locator('td[aria-selected="true"] time');
+    const today = grid.locator('td[aria-selected="true"] button[aria-current="date"] time');
+    await shortcut.click();
+    const date = await today.getAttribute("datetime");
+    assert.equal(new URL(page.url()).searchParams.get("day"), date);
+
+    await button(page, en.monthGrid.next).click();
+    const next = grid.locator('time[datetime$="-15"]');
+    const other = await next.getAttribute("datetime");
+    await next.click();
+    assert.notEqual(date, other);
+    assert.equal(await chosen.getAttribute("datetime"), other);
+    await tab(page, "Home");
+    await shortcut.waitFor();
+    await tab(page, "Calendar");
+    assert.equal(await chosen.getAttribute("datetime"), other);
+
+    await button(page, en.monthGrid.previous).click();
+    await tab(page, "Home");
+    await shortcut.press("Enter");
+    assert.equal(await today.getAttribute("datetime", { timeout: 5000 }), date);
+
+    // Also reset the displayed month if there was no new selection.
+    await button(page, en.monthGrid.next).click();
+    await tab(page, "Home");
+    await shortcut.click();
+    assert.equal(await today.getAttribute("datetime", { timeout: 5000 }), date);
+});
+
 test("the tour keeps image proportions, keyboard scrolling and navigation on small screens", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, { width: 320, height: 480 });

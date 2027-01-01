@@ -39,6 +39,7 @@ test("Home opens the exact calendar day and private entry at both text sizes wit
     const agenda = { group: { schedule: [] }, items: [item], subjects: [] };
     const view = await mount(t, () => null, () => React.createElement(AgendaDay, { day, agenda }));
     const buttons = () => Array.from(document.querySelectorAll("button"));
+    let visit;
     for (const fontScale of [1, 1.75]) {
         device.fontScale = fontScale;
         await view.render();
@@ -49,6 +50,8 @@ test("Home opens the exact calendar day and private entry at both text sizes wit
         await view.act(() => { heading.click(); entry.click(); });
         assert.equal(actions.at(-2).pathname, "/calendar");
         assert.equal(actions.at(-2).params.day, "2027-01-01");
+        assert.notEqual(actions.at(-2).params.visit, visit);
+        visit = actions.at(-2).params.visit;
         assert.equal(actions.at(-1).id, "fixture");
     }
 

@@ -169,6 +169,13 @@ final class GuestUITests: XCTestCase {
         tap(app, "Previous month")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         tap(app, "Home")
+        // The Calendar tab stays mounted. Opening the same shortcut again
+        // should discard the other month's selection, even on a warm tab.
+        reveal(open, in: app, name: "Today's agenda", aboveTabs: true)
+        open.tap()
+        XCTAssertTrue(app.buttons["Next month"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(today.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        tap(app, "Home")
     }
 
     // A simulator can go straight to suspended between two samples.

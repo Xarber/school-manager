@@ -336,7 +336,12 @@ def exercise(adb, package, screen, coordinates, rectangle):
     tap("Previous month")
     node_for(first, scroll=True)
     tap("Home")
-    print("Agenda shortcut, month paging and date selection passed.", flush=True)
+    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
+    node_for("Next month")
+    if node_for(today["content-desc"], scroll=True).get("selected") != "true":
+        raise RuntimeError("The repeated shortcut kept the other month's selection")
+    tap("Home")
+    print("Agenda shortcut, month paging, date selection and return to today passed.", flush=True)
     tap("Add subject")
     enter("Subject Name", "Geometry")
     tap("Create", scroll=True)

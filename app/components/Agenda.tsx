@@ -143,6 +143,10 @@ export function PeriodList({ entries, preview }: { entries: ReturnType<typeof pe
     );
 }
 
+// A tab can outlive Home. Only an explicit tap should reset its selection,
+// including when the same heading was used on the previous visit.
+let calendarVisit = 0;
+
 export function AgendaDay({ agenda, day, tomorrow, preview }: {
     agenda: DayAgenda; day: Date; tomorrow?: boolean; preview?: boolean;
 }) {
@@ -154,7 +158,7 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     const title = tomorrow ? i18n.t("home.tomorrow.title") : t("today");
     const icon = tomorrow ? "calendar-outline" : "sunny-outline";
     const compact = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
-    const openDay = () => router.push({ pathname: "/calendar", params: { day: date } });
+    const openDay = () => router.push({ pathname: "/calendar", params: { day: date, visit: String(++calendarVisit) } });
     const dateLabel = formatDay(day);
     const action = t("viewDay");
     const detail = compact ? (outstanding.length ? action : t("clear")) : undefined;

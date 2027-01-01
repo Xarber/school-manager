@@ -84,7 +84,7 @@ Use **+** for photos, video, documents or a voice message. Record for up to two 
 
 **Home → Add subject**
 
-Tap the class name on Home to switch classes. **My planner** opens your private work. Tap **Today** or **Tomorrow** to open that date in Calendar. If more than six activities are waiting, **Open in Calendar** below the list takes you to the full day too.
+Tap the class name on Home to switch classes. **My planner** opens your private work. Tap **Today** or **Tomorrow** to open that date in Calendar. Tap the heading again to return to the same date after browsing a different month. Switching tabs normally keeps your selection. If more than six activities are waiting, **Open in Calendar** below the list takes you to the full day too.
 
 In the offline class, add your own subject and a lesson. In a shared class, teachers assign work. Open Registry → My planner to keep a personal deadline separate. Open a lesson and choose Edit to remove it. Restore it from Deleted items in your class.
 
