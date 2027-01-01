@@ -44,6 +44,12 @@ The web adapter for AsyncStorage 2.2 uses localStorage. [Storage events](https:/
 
 A change ID identifies a particular unsent draft. The local `_pendingId` is excluded from personal upload bodies and shared write projections. Recording the queue precedes updating the downloaded copy. An interrupted cache write can be recovered from the queue. A successful response with only a revision uses the submitted editable fields and the existing shared context. Fresh server responses remain authoritative for membership and account roles.
 
+### An older tab is still open
+
+The update prompt reloads one window at a time. An older window can still deliver edits to existing records. It must leave the creation of a new class, subject, lesson, homework assignment or notice to a client that knows how to submit it. Reopen or refresh the updated app while online to send pending work.
+
+Both versions use the same per-account queue and storage locks. Cached edits end in the server and owner suffix. New submissions use the full queue key followed by `:submission:` and their retry UUID. This keeps them out of the older client's edit selection. On read, a preview entry with the previous format is normalized only when both the owner and UUID match. The next ordinary queue write persists that form. Review flags and files stay in place.
+
 ## Interrupted class creation
 
 The class and classwork editors give each submission a retry ID. Ordinary classes, subjects, lessons, homework and notices retain this ID and their fields on the device after a connection loss. Wait for the saved confirmation before closing the editor. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment or sending duplicate class announcements. A successful replay refreshes the directory once for the batch. Restricted assignments and schedule creation still require connectivity. The separate offline class stays local.

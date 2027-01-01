@@ -193,3 +193,9 @@ The managed file switch is independent of legacy hosting. Chat and library parse
 ### Delayed grade and attendance writes
 
 Only the author’s confirmed outgoing fields are kept until acknowledgment or cancellation. The app rejects unexpected fields such as a copied roster. Local drafts can be sensitive and require the same device protection as cached student records. The server independently checks class membership, teaching rights, student eligibility and the expected grading scale. Corrections can only name the original student and subject. A stale change receives a conflict. The service keeps an opaque marker for the last accepted edit and excludes it from both register responses and personal report copies. Older clients clear this marker on subsequent writes. Queueing never applies to withdrawal, invitations, identity checks, changes to access rights or permanent removal.
+
+### Two app versions sharing a browser
+
+Tabs on the same origin can overlap a deployment. The older writer selects edits by route and the stored key's owner suffix. Sharing that suffix with an unsent class could direct its fields to an existing-record handler and mark the draft invalid. [Separate key formats](SYNC.md#an-older-tab-is-still-open) prevent this. The new reader validates the full account, server and retry ID before submission. The API still checks role, membership and assignment eligibility. A storage key never grants access.
+
+The tests cover the original selection rule, an edited class beside five unsent creations, foreign account and origin keys, and an album from the previous preview. A review flag already written by a different version stays visible. Never clear a rejected request or retry it automatically just because the key format changed.

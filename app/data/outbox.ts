@@ -150,7 +150,9 @@ export function submissionPath(change: Change) {
 }
 
 function submissionKey(account: StoredAccount, id: string) {
-    return cacheKeyFor("schoolmanager.submission:" + id, account);
+    // Older tabs replay every matching cache key as an edit. A new
+    // record belongs to the same queue, but has no cache entry yet.
+    return queueKey(account) + ":submission:" + id;
 }
 
 export async function queueSubmission(account: StoredAccount, path: string, body: Fields, id: string, files?: LocalMedia[]) {
@@ -264,6 +266,17 @@ export async function pendingChanges(account: StoredAccount): Promise<Change[]> 
     if (!key) return [];
     const items = JSON.parse((await AsyncStorage.getItem(key)) ?? "[]");
     if (!Array.isArray(items)) throw new Error("Cannot read pending changes.");
+
+    // The first preview used the cache suffix even for new submissions.
+    // Upgrade only an exact owner and ID match. The next queue transaction
+    // saves this form without changing the retry ID or attachment ledger.
+    for (const item of items) {
+        if (item?.submission === true && typeof item.key === "string" &&
+            item.key.startsWith("schoolmanager.submission:") && validIdentity(item.id) &&
+            item.key === cacheKeyFor("schoolmanager.submission:" + item.id, account)) {
+            item.key = submissionKey(account, item.id);
+        }
+    }
     return items;
 }
 
@@ -351,11 +364,12 @@ async function replay(account: StoredAccount, options: SyncOptions) {
     };
     for (const edit of await pendingChanges(account)) {
         if (options.settings && !enabledFor(edit, options.settings)) continue;
-        if (edit.issue || !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
+        if (edit.issue || typeof edit.key !== "string") continue;
         if (edit.submission) {
             if (!validIdentity(edit.id) || edit.key !== submissionKey(account, edit.id) ||
                 !canSubmit(edit.path, edit.body, edit.attachments)) continue;
-        } else if (edit.attachments || !editable.has(edit.path)) continue;
+        } else if (edit.attachments || !editable.has(edit.path) ||
+            !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
         if (!await stillCurrent()) return;
         const result = await options.send(edit, account.token, queueKey(account));
         if (!await stillCurrent() || [0, 401, 408, 429].includes(result.status) || result.status >= 500) return;

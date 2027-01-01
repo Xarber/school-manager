@@ -47,6 +47,60 @@ test("offline submissions use independent retry identities and wait for a positi
     assert.equal((await pending()).length, 0);
 });
 
+test("a tab that only understands cached edits skips new class submissions", async () => {
+    const { api, storage, key } = fixture();
+    const paths = [path, ...["subjects", "lessons", "homework", "comunications"].map(item => path + "/" + item)];
+    for (const route of paths) {
+        await api.queueSubmission(account, route, { classid: "group", title: "Angles" }, randomUUID());
+    }
+    await api.enqueue(account, key, path, { name: "Group B" }, 3);
+
+    // This is the selection rule in the previous web export. Check the
+    // stored records, before the new client has a chance to interpret them.
+    const stored = JSON.parse(storage.get(api.queueKey(account)));
+    const oldEdits = stored.filter(change => paths.includes(change.path) &&
+        change.key.endsWith(":owner:" + api.ownerScope(account)));
+    assert.deepEqual(oldEdits.map(change => change.key), [key]);
+
+    const restarted = load("data/outbox.ts", storage);
+    const routes = [];
+    await restarted.flush(account, { current: live, send: async change => {
+        routes.push(change.submission ? restarted.submissionPath(change) : change.path + "/update");
+        return { status: 200, accepted: true, revision: 4 };
+    } });
+    assert.deepEqual(routes, [...paths.map(item => item + "/add"), path + "/update"]);
+    assert.equal((await restarted.pendingChanges(account)).length, 0);
+});
+
+test("preview submissions keep their identity on upgrade and cannot move between owners", async () => {
+    const { api, storage } = fixture();
+    const id = randomUUID();
+    const key = api.queueKey(account);
+    const body = { name: "Group C" };
+    const previous = owner => ({
+        key: api.cacheKeyFor("schoolmanager.submission:" + id, owner),
+        id, submission: true, path, body, revision: 0, changedAt: 123,
+    });
+    for (const other of [peer, { ...account, origin: "https://other.test" }]) {
+        storage.set(key, JSON.stringify([previous(other)]));
+        await api.flush(account, { current: live, send: assert.fail });
+        assert.deepEqual(JSON.parse(storage.get(key)), [previous(other)]);
+    }
+
+    storage.set(key, JSON.stringify([previous(account)]));
+    await api.queueSubmission(account, path, body, id);
+    const [saved] = JSON.parse(storage.get(key));
+    assert.equal(saved.key.endsWith(":owner:" + api.ownerScope(account)), false);
+    assert.deepEqual({ ...saved, key: previous(account).key }, previous(account));
+    const delivered = [];
+    await api.flush(account, { current: live, send: async change => {
+        delivered.push(change.id);
+        return { status: 201, accepted: true };
+    } });
+    assert.deepEqual(delivered, [id]);
+    assert.equal((await api.pendingChanges(account)).length, 0);
+});
+
 test("outbound posts cannot replay a privileged endpoint, attachment or restricted assignment", async () => {
     const { api } = fixture();
     const chat = { kind: "classFeed", target: "group", text: "Question" };

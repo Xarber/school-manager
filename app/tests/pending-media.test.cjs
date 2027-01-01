@@ -92,6 +92,35 @@ test("a class album survives a lost receipt and a restart without saving tempora
     assert.equal((await afterRestart.pendingChanges(managed)).length, 0);
 });
 
+test("upgrading a preview does not move or discard an unsent album", async () => {
+    const { app, disk } = browser();
+    await app.ready;
+    const owner = app.outbox.queueKey(managed);
+    const id = randomUUID();
+    const files = images();
+    await app.outbox.queueSubmission(managed, path, body, id, files);
+    const [queued] = JSON.parse(app.storage.get(owner));
+    const previous = app.outbox.cacheKeyFor("schoolmanager.submission:" + id, managed);
+    app.storage.set(owner, JSON.stringify([{ ...queued, key: previous }]));
+
+    const restored = app.read("data/outbox.ts");
+    const [pending] = await restored.pendingChanges(managed);
+    assert.equal(pending.key, queued.key);
+    assert.equal(JSON.parse(app.storage.get(owner))[0].key, previous);
+    await restored.queueSubmission(managed, path, body, id, files);
+    assert.deepEqual(JSON.parse(app.storage.get(owner)), [queued]);
+    assert.equal(disk.size, 1);
+    app.respond = async request => {
+        assert.equal(JSON.parse(request.body.get("post")).id, id);
+        assert.deepEqual(request.body.getAll("file").map(file => file.name), ["A.jpg", "B.jpg"]);
+        return json({ message: { id: "received" } });
+    };
+    await restored.flush(managed, { current: async () => managed, send: app.sync.sendChange });
+    assert.equal(app.requests.length, 1);
+    assert.equal(disk.size, 0);
+    assert.equal((await restored.pendingChanges(managed)).length, 0);
+});
+
 test("school forms replay one file with its own receipt after a restart", async () => {
     const { app, disk } = browser();
     await app.ready;
