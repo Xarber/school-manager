@@ -70,6 +70,12 @@ The Expo plugin `app/plugins/withSchoolAssistants.js` adds the Swift source and 
 
 ## Calendar and reminders
 
+The app and the website share the month in `app/components/useMonthMarks.ts`. `calendarDays` takes the calendar's sorted activities, searches for the first Monday and the end of the last Sunday, and groups just those weeks. Keep the extra days on either side of the month. They are selectable. Labels include the date and activity types or the booking status. Assignment titles stay in the day view. The platform supplies selection state separately.
+
+On a phone, use either arrow, swipe across the dates or adjust the month heading with a screen reader. When large text needs more room, scrolling moves across the week and the arrows still change month. The week starts on Monday in both languages. The native grid uses [scalable text](https://reactnative.dev/docs/0.88/text), [press controls](https://reactnative.dev/docs/0.88/pressable) and a [horizontal gesture](https://reactnative.dev/docs/0.88/panresponder). It replaces the fixed-size day labels in `react-native-calendars` 1.1314.0.
+
+In the browser use the arrow keys to move, Home or End to jump within a week, and Page Up or Page Down to move a month. Hold Shift with Page Up or Page Down to move a year. Enter and Space choose the focused date. Month arrows on the exam screen show the first date in the new month that has a session, when available. Moving through dates never makes a reservation.
+
 In Calendar select a day and expand **Add to device calendar** or **Download calendar event**. The displayed time uses the student's actual booking. An unbooked scheduled exam is skipped. A matching period supplies the end time, a study session can use its recorded duration, and other events show a suggested 30-minute duration. The device editor receives the title and dates. The browser exports one private iCalendar event. These are one-time copies. Recheck a changed booking before sharing or relying on a copy. Notes, student names and class membership are never added as separate fields.
 
 The Expo 58 system form in `expo-calendar/legacy` avoids enumerating calendars. The installed iOS module checks permissions for the editor on iOS 16, so that target requests access only after the user selects an event. Android and iOS 17+ open the editor directly. If a form cannot open, the .ics option still works. Android may return without a save confirmation. The UI only confirms an explicit save.

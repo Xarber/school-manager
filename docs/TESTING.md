@@ -2222,3 +2222,14 @@ The SSD copy matched build 321 before updating 23 inputs. All 158 pods matched. 
 - [Browser](https://github.com/Xarber/school-manager/actions/runs/53139688073) passed 93/93. Chromium on loopback measured 932 ms LCP, 24 ms INP, 0.003 CLS and 1,250,291 bytes of initial compressed JavaScript. [Android Chrome](https://github.com/Xarber/school-manager/actions/runs/53139688035) opened the installed window online and offline from its launcher. [Safari on iPhone and iPad simulators](https://github.com/Xarber/school-manager/actions/runs/53139688121) installed the app and opened the offline agenda after backgrounding and after force quit with the server stopped.
 
 The [local device IPA](#local-device-build-334) is a separate compilation. The hosted artifacts expire and are for testing. Physical devices, production signing, a real school mailbox and cross-account transfer remain separate checks.
+
+### Visible calendar weeks
+
+1 January 2027, SM-113 and SM-114. Compared the month code from `956ee29` with the shared date model. Node 24, Europe/Rome, Italian full dates, 14,400 synthetic lessons, homework and exams across 3,600 consecutive dates, four per day. March 2026 has six visible weeks. Two warm-ups, then eleven timed calls per implementation on the same Mac.
+
+| Month preparation | Activity date reads | Formatted dates | Median |
+| --- | ---: | ---: | ---: |
+| Build 334 | 18,000 | 3,600 | 9.658 ms |
+| Visible weeks | 195 | 42 | 0.175 ms |
+
+All 42 dates matched on label, dot order and color. The benchmark measures date preparation only. Mobile drawing and interaction have separate budgets. `app/tests/month-grid.test.cjs` counts reads with 14,400 entries outside the window and three inside, including the first and last instants of the displayed weeks. The mounted test in `app/tests/activities.test.cjs` covers the two arrows, adjustable heading, gesture direction, large text, changing language, local selection and reuse of the formatted month. The 52 focused client checks passed. Device testing follows in the development jobs.

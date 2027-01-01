@@ -1,6 +1,5 @@
 import { getLocales } from 'expo-localization';
 import { I18n } from 'i18n-js';
-import { LocaleConfig } from 'react-native-calendars';
 
 import en from '@/locales/en.json';
 import it from '@/locales/it.json';
@@ -23,8 +22,6 @@ let currentLocale = systemLocale;
 export const setLocale = (locale: string) => {
   currentLocale = locale;
   i18n.locale = locale;
-  LocaleConfig.locales[locale] = i18n.t("components.calendar.localeconfig");
-  LocaleConfig.defaultLocale = locale;
 };
 
 export const getLocale = () => currentLocale;

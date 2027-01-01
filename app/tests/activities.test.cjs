@@ -45,37 +45,105 @@ test("calendar files round-trip instants and fold UTF-8 titles without adding fi
     assert.throws(() => calendarFile({ ...item, end: item.start }, "a".repeat(64)));
 });
 
-test("the native calendar renders both month controls immediately and keeps local day selection", async t => {
+test("native month controls keep the localized date, voice actions, swipes and selection in sync", async t => {
     const React = require("react");
     const mount = require("./render.cjs");
-    const theme = { type: "light", link: "#135bb6" };
+    const calendar = load("data/monthGrid.ts", undefined, {
+        "@/utils/schoolDates": dates, "@/data/agenda": load("data/agenda.ts", undefined, { "@/utils/schoolDates": dates }),
+    });
+    let theme = { type: "light", link: "#135bb6" };
+    let locale = "en";
+    let size = 1;
+    let cursor = new Date(2030, 2, 31, 8, 30);
+    let calendarId = 0;
+    let drawn = 0;
+    let swipe, adjust, layout;
+    const offsets = [];
     const changes = [];
-    const { default: MonthGrid } = load("components/MonthGrid.tsx", undefined, {
-        "react/jsx-runtime": require("react/jsx-runtime"),
-        "react-native-calendars": {
-            Calendar: ({ renderArrow, onDayPress, onMonthChange }) =>
-                React.createElement("button", { onClick: () => {
-                    onMonthChange({ dateString: "2030-04-01" });
-                    onDayPress({ dateString: "2030-04-03" });
-                } }, renderArrow("left"), renderArrow("right")),
-        },
-        "@expo/vector-icons": { Ionicons: ({ name, color }) => React.createElement("span", { title: color }, name) },
+    const items = [{ date: new Date(2030, 3, 4), kind: "homework", title: "Not for the whole class" }];
+    const modules = {
+        react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+        "@/constants/i18n": { t: key => key.split(".").reduce((o, name) => o[name], require("../locales/" + locale + ".json")) },
+        "@/constants/LanguageContext": { useLanguage: () => ({ locale }) },
+        "@/constants/useThemes": { useTheme: () => theme },
         "@/utils/schoolDates": dates,
-        "./useMonthMarks": { useMonthMarks: () => ({ theme, locale: "en" }) },
+        "@/data/monthGrid": { ...calendar, calendarDays: (...args) => { drawn++; return calendar.calendarDays(...args); } },
+        "@expo/vector-icons": { Ionicons: ({ name, color }) => React.createElement("span", { title: color }, name) },
+        "react-native": {
+            PanResponder: { create: actions => { swipe = actions; return { panHandlers: {} }; } },
+            StyleSheet: { create: obj => obj }, useWindowDimensions: () => ({ fontScale: size }),
+            ScrollView: ({ children, ref }) => {
+                React.useImperativeHandle(ref, () => ({ scrollTo: options => offsets.push(options) }));
+                return children;
+            },
+            Text: ({ onAccessibilityAction, children }) => {
+                if (onAccessibilityAction) adjust = actionName => onAccessibilityAction({ nativeEvent: { actionName } });
+                return children;
+            },
+            View: ({ children, onLayout }) => {
+                if (onLayout) layout = width => onLayout({ nativeEvent: { layout: { width } } });
+                return React.createElement("div", null, children);
+            },
+            Pressable: ({ children, onPress, accessibilityLabel, accessibilityState }) => React.createElement("button",
+                { onClick: onPress, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected }, children),
+        },
+    };
+    const { default: MonthGrid } = load("components/MonthGrid.tsx", undefined, {
+        ...modules, "./useMonthMarks": load("components/useMonthMarks.ts", undefined, modules),
     });
     const view = await mount(t, () => null, () => React.createElement(MonthGrid, {
-        day: new Date(2030, 2, 31, 8, 30),
-        select: day => changes.push(dates.dayKey(day)),
+        day: cursor, items, calendarId,
+        select: day => { cursor = day; changes.push(dates.dayKey(day)); },
         changeMonth: month => changes.push(month),
     }));
+    const button = name => document.querySelector('button[aria-label="' + name + '"]');
+    const chosen = () => document.querySelector('[aria-pressed="true"]');
     for (const link of ["#135bb6", "#acc6e5"]) {
-        theme.link = link;
+        theme = { ...theme, link };
         await view.render();
         const icons = Array.from(document.querySelectorAll("span"), element => [element.textContent, element.title]);
         assert.deepEqual(icons, [["chevron-back", link], ["chevron-forward", link]]);
     }
-    await view.act(() => document.querySelector("button").click());
+    assert.equal(drawn, 1);
+    assert.equal(chosen().textContent, "31");
+    await view.act(() => button("Next month").click());
+    await view.act(() => button("Wednesday, April 3, 2030").click());
+    await view.render();
     assert.deepEqual(changes, ["2030-04", "2030-04-03"]);
+    assert.equal(dates.timeKey(cursor), "08:30");
+    assert.equal(chosen().textContent, "3");
+    assert.equal(drawn, 2);
+    assert.equal(button("Thursday, April 4, 2030, Homework").textContent, "4");
+    assert.doesNotMatch(document.body.innerHTML, /Not for the whole class|You have no entries/);
+
+    await view.act(() => adjust("decrement"));
+    assert.equal(changes.at(-1), "2030-03");
+    const capture = (dx, dy, numberActiveTouches) => swipe.onMoveShouldSetPanResponderCapture(null, { dx, dy, numberActiveTouches });
+    assert.equal(capture(23, 100, 1), false);
+    assert.equal(capture(23, 0, 2), false);
+    assert.equal(capture(23, 0, 1), true);
+    await view.act(() => swipe.onPanResponderRelease(null, { dx: -37, dy: 2 }));
+    assert.equal(changes.at(-1), "2030-03");
+    await view.act(() => swipe.onPanResponderRelease(null, { dx: -90, dy: 2 }));
+    assert.equal(changes.at(-1), "2030-04");
+    await view.act(() => adjust("increment"));
+    assert.equal(changes.at(-1), "2030-05");
+    await view.act(() => button("Previous month").click());
+    assert.equal(chosen().textContent, "3");
+
+    calendarId++;
+    locale = "it";
+    cursor = new Date(2030, 2, 31, 8, 30);
+    size = 2;
+    await view.render();
+    await view.act(() => layout(280));
+    assert.ok(button("Mese precedente"));
+    assert.ok(button("Mese successivo"));
+    assert.match(document.body.textContent, /Scorri di lato/);
+    assert.ok(offsets.at(-1).x > 0);
+    assert.match(chosen().getAttribute("aria-label"), /^domenica 31 marzo 2030$/);
+    await view.act(() => layout(700));
+    assert.doesNotMatch(document.body.textContent, /Scorri di lato/);
 });
 
 async function calendar(t, OS, Version = 36) {

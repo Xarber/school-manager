@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Activity } from "@/data/agenda";
+import { activitiesOn, type Activity } from "@/data/agenda";
 import { addDays, dayKey } from "@/utils/schoolDates";
 
 export type MonthProps = {
@@ -12,36 +12,47 @@ export type MonthProps = {
 };
 
 type Category = "homework" | "exam" | "lesson" | "personal";
-type Dot = { key: string; color: string; selectedDotColor: string };
-type Mark = { dots?: Dot[]; selected?: boolean; selectedColor?: string; accessibilityLabel?: string };
+export type CalendarDay = {
+    key: string;
+    date: Date;
+    label: string;
+    dots: { key: string; color: string }[];
+};
 
-export function monthMarks({ day, items = [], markers = [] }: Pick<MonthProps, "day" | "items" | "markers">,
-    theme: { type: "light" | "dark"; primary: string }, label: (date: Date, kinds: Category[]) => string) {
-    const marked: Record<string, Mark> = {};
-    const colors = theme.type === "light"
-        ? { exam: "#b22939", homework: "#145aa4", lesson: "#167556", personal: "#6d43b0" }
-        : { exam: "#ff939f", homework: "#9cc9ff", lesson: "#8ce0b8", personal: "#d8baff" };
-    const dates = new Map<string, { date: Date; kinds: Set<Category> }>();
+const colors = {
+    light: { exam: "#b22939", homework: "#145aa4", lesson: "#167556", personal: "#6d43b0" },
+    dark: { exam: "#ff939f", homework: "#9cc9ff", lesson: "#8ce0b8", personal: "#d8baff" },
+};
 
-    // Group repeated work without reading out assignment names on a shared screen.
-    for (const item of items) {
+// Build labels only for the visible weeks. Selecting another day in the
+// same month doesn't change the dots or require formatting the dates again.
+export function calendarDays(month: Date, { items = [], markers = [] }: Pick<MonthProps, "items" | "markers">,
+    appearance: keyof typeof colors, label: (date: Date, kinds: Category[]) => string): CalendarDay[][] {
+    const weeks = calendarWeeks(month);
+    const visible = activitiesOn(items, weeks[0][0], weeks[weeks.length - 1][6]);
+    const categories = new Map<string, Set<Category>>();
+    const bookings = new Map(markers.map(marker => [marker.key, marker]));
+
+    // Announce each category once, without private assignment titles.
+    for (const item of visible) {
         const key = dayKey(item.date);
-        const entry = dates.get(key) || { date: item.date, kinds: new Set<Category>() };
-        entry.kinds.add(item.personal || item.kind === "goal" || item.kind === "session" ? "personal" : item.kind);
-        dates.set(key, entry);
+        const kinds = categories.get(key) ?? new Set<Category>();
+        kinds.add(item.personal || item.kind === "goal" || item.kind === "session" ? "personal" : item.kind);
+        categories.set(key, kinds);
     }
-    for (const [key, { date, kinds }] of dates) {
-        marked[key] = {
-            dots: [...kinds].map(kind => ({ key: kind, color: colors[kind], selectedDotColor: "#fff" })),
-            accessibilityLabel: label(date, [...kinds]),
+    return weeks.map(week => week.map(date => {
+        const key = dayKey(date);
+        const booking = bookings.get(key);
+        if (booking) return {
+            date, key, label: label(date, []) + ", " + booking.label,
+            dots: [{ key, color: booking.color }],
         };
-    }
-    for (const { key, label, color } of markers) {
-        marked[key] = { dots: [{ key, color, selectedDotColor: "#fff" }], accessibilityLabel: label };
-    }
-    const selected = dayKey(day);
-    marked[selected] = { ...marked[selected], selected: true, selectedColor: theme.primary };
-    return marked;
+        const kinds = Array.from(categories.get(key) ?? []);
+        return {
+            date, key, label: label(date, kinds),
+            dots: kinds.map(kind => ({ key: kind, color: colors[appearance][kind] })),
+        };
+    }));
 }
 
 const mondayIndex = (day: Date) => (day.getDay() + 6) % 7;

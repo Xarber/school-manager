@@ -4,8 +4,9 @@ const assert = require("node:assert/strict");
 const load = require("./load.cjs");
 
 const dates = load("utils/schoolDates.ts");
-const { calendarWeeks, calendarMove, shiftMonth, monthMarks } = load("data/monthGrid.ts", new Map(), {
+const { calendarWeeks, calendarMove, shiftMonth, calendarDays } = load("data/monthGrid.ts", new Map(), {
     "@/utils/schoolDates": dates,
+    "@/data/agenda": load("data/agenda.ts", undefined, { "@/utils/schoolDates": dates }),
 });
 const { dayKey } = dates;
 
@@ -37,24 +38,45 @@ test("keyboard and month controls clamp short months, roll over years and never 
     assert.equal(dayKey(day), "2028-02-29");
 });
 
-test("one dot per category, accessible booking status and a selected date without work", () => {
+test("one dot per category, private work and accessible booking status", () => {
     const date = new Date(2026, 2, 30, 8);
     const tomorrow = dates.addDays(date, 1);
-    const theme = { type: "light", primary: "#135bb6" };
     const items = ["lesson", "lesson", "exam", "homework", "goal", "session"].map(kind => ({ date, kind }));
-    const label = (day, kinds) => dayKey(day) + " " + kinds.join(", ");
-    const marks = monthMarks({ day: date, items }, theme, label);
-    assert.equal(marks["2026-03-30"].accessibilityLabel, "2026-03-30 lesson, exam, homework, personal");
-    assert.equal(marks["2026-03-30"].dots.length, 4);
-    assert.ok(marks["2026-03-30"].dots.every(dot => dot.selectedDotColor === "#fff"));
-    assert.equal(marks["2026-03-30"].selectedColor, theme.primary);
+    const label = (day, kinds) => [dayKey(day), ...kinds].join(", ");
+    const marks = calendarDays(date, { items }, "light", label).flat();
+    const march = marks.find(day => day.key === "2026-03-30");
+    assert.equal(march.label, "2026-03-30, lesson, exam, homework, personal");
+    assert.equal(march.dots.length, 4);
+    assert.equal(marks.find(day => day.key === "2026-03-31").dots.length, 0);
 
-    const markers = [{ key: dayKey(tomorrow), label: "31 March, open", color: "#abcdff" }];
-    const dark = monthMarks({ day: tomorrow, markers, items: [{ date, kind: "exam", personal: {} }] },
-        { ...theme, type: "dark" }, label);
-    assert.equal(dark[dayKey(date)].accessibilityLabel, "2026-03-30 personal");
-    assert.equal(dark[dayKey(tomorrow)].accessibilityLabel, markers[0].label);
-    assert.equal(dark[dayKey(tomorrow)].dots[0].color, markers[0].color);
-    assert.ok(dark[dayKey(tomorrow)].selected);
-    assert.equal(monthMarks({ day: date }, theme, label)[dayKey(date)].dots, undefined);
+    const markers = [{ key: dayKey(tomorrow), label: "open", color: "#abcdff" }];
+    const dark = calendarDays(date, { markers, items: [{ date, kind: "exam", personal: {} }] }, "dark", label).flat();
+    const current = dark.find(day => day.key === dayKey(date));
+    assert.equal(current.label, "2026-03-30, personal");
+    assert.notEqual(current.dots[0].color, march.dots[3].color);
+    const open = dark.find(day => day.key === dayKey(tomorrow));
+    assert.equal(open.label, "2026-03-31, open");
+    assert.equal(open.dots[0].color, markers[0].color);
+});
+
+test("a large agenda reads only the displayed weeks, including both ends across the clock change", () => {
+    let reads = 0;
+    function lesson(date) {
+        return { kind: "lesson", get date() { reads++; return date; } };
+    }
+    const items = [
+        ...Array.from({ length: 7200 }, () => lesson(new Date(2026, 1, 22, 23, 59, 59, 999))),
+        lesson(new Date(2026, 1, 23)), lesson(new Date(2026, 2, 29, 23)),
+        lesson(new Date(2026, 3, 5, 23, 59, 59, 999)),
+        ...Array.from({ length: 7200 }, () => lesson(new Date(2026, 3, 6))),
+    ];
+    let formatted = 0;
+    const days = calendarDays(new Date(2026, 2, 30), { items }, "light", date => {
+        formatted++;
+        return dayKey(date);
+    }).flat();
+    assert.equal(formatted, 42);
+    assert.ok(reads < 40, "only the two binary searches and visible rows should access a date");
+    assert.deepEqual(Array.from(days.filter(day => day.dots.length), day => day.key),
+        ["2026-02-23", "2026-03-29", "2026-04-05"]);
 });

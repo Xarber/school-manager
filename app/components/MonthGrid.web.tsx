@@ -1,27 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { KeyboardEvent, TouchEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { KeyboardEvent, TouchEvent, useId, useLayoutEffect, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
-import { calendarMove, calendarWeeks, MonthProps, shiftMonth } from "@/data/monthGrid";
+import { calendarMove, MonthProps } from "@/data/monthGrid";
 import { dayKey } from "@/utils/schoolDates";
-import { useMonthMarks } from "./useMonthMarks";
+import { useMonthMarks, weekdays } from "./useMonthMarks";
 import "./monthGrid.css";
 
 const t = (key: string) => i18n.t("monthGrid." + key);
-const weekdays = [1, 2, 3, 4, 5, 6, 0];
-const localNoon = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12);
 
 function Month(props: MonthProps) {
-    const { day, select, changeMonth } = props;
-    const { theme, locale, format, marked, muted } = useMonthMarks(props);
-    const [cursor, setCursor] = useState(() => localNoon(day));
+    const { select } = props;
+    const { theme, weeks, heading: title, month, cursor, setCursor, page, selected: chosen, today, muted } = useMonthMarks(props);
     const focusDay = useRef(false);
     const active = useRef<HTMLButtonElement>(null);
     const viewport = useRef<HTMLDivElement>(null);
     const touch = useRef<{ x: number; y: number } | null>(null);
     const heading = useId();
     const help = useId();
-    const today = dayKey(new Date());
+    const focusedDay = dayKey(cursor);
     const names = i18n.t("components.calendar.localeconfig.dayNames") as unknown as string[];
     const short = i18n.t("components.calendar.localeconfig.dayNamesShort") as unknown as string[];
 
@@ -51,13 +48,6 @@ function Month(props: MonthProps) {
         setCursor(next);
     }
 
-    function page(by: number) {
-        const next = shiftMonth(cursor, by);
-        if (next.getFullYear() < 1000 || next.getFullYear() > 9999) return;
-        setCursor(next);
-        changeMonth?.(dayKey(next).slice(0, 7));
-    }
-
     function swipe(event: TouchEvent) {
         const start = touch.current;
         touch.current = null;
@@ -76,7 +66,7 @@ function Month(props: MonthProps) {
                     <Ionicons aria-hidden name="chevron-back" color="currentColor" size={20} />
                 </button>
                 <h3 id={heading} aria-live="polite" aria-atomic="true" style={{ color: theme.text }}>
-                    {cursor.toLocaleDateString(locale, { month: "long", year: "numeric" })}
+                    {title}
                 </h3>
                 <button type="button" aria-label={t("next")} onClick={() => page(1)}>
                     <Ionicons aria-hidden name="chevron-forward" color="currentColor" size={20} />
@@ -102,28 +92,26 @@ function Month(props: MonthProps) {
                         </tr>
                     </thead>
                     <tbody>
-                        {calendarWeeks(cursor).map(week => (
-                            <tr key={dayKey(week[0])}>
-                                {week.map(date => {
-                                    const key = dayKey(date);
-                                    const mark = marked[key];
+                        {weeks.map(week => (
+                            <tr key={week[0].key}>
+                                {week.map(({ date, key, label, dots }) => {
                                     const current = key === today;
-                                    const selected = !!mark?.selected;
-                                    const focused = key === dayKey(cursor);
-                                    const normal = date.getMonth() === cursor.getMonth() ? theme.text : muted;
+                                    const selected = key === chosen;
+                                    const focused = key === focusedDay;
+                                    const normal = date.getMonth() === month ? theme.text : muted;
                                     const color = selected ? "#fff" : current ? theme.link : normal;
                                     return (
                                         <td key={key} aria-selected={selected}>
                                             <button type="button" ref={focused ? active : undefined} tabIndex={focused ? 0 : -1}
-                                                aria-label={mark?.accessibilityLabel || format.format(date)}
+                                                aria-label={label}
                                                 aria-current={current ? "date" : undefined}
-                                                style={{ color, backgroundColor: mark?.selectedColor }}
+                                                style={{ color, backgroundColor: selected ? theme.primary : undefined }}
                                                 onKeyDown={event => move(event, date)}
                                                 onClick={() => { setCursor(date); select(date); }}>
                                                 <time dateTime={key}>{date.getDate()}</time>
                                                 <span aria-hidden="true">
-                                                    {mark?.dots?.map(dot => <i key={dot.key}
-                                                        style={{ backgroundColor: selected ? dot.selectedDotColor : dot.color }} />)}
+                                                    {dots.map(dot => <i key={dot.key}
+                                                        style={{ backgroundColor: selected ? "#fff" : dot.color }} />)}
                                                 </span>
                                             </button>
                                         </td>

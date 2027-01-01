@@ -15,6 +15,11 @@ import { Action, Note, Row } from "./SchoolControls";
 
 const t = (key: string) => i18n.t("seatCalendar." + key);
 
+const palette = {
+    light: { full: "#b22939", open: "#167556", mine: "#145aa4" },
+    dark: { full: "#ff939f", open: "#8ce0b8", mine: "#9cc9ff" },
+};
+
 type Audience = { self: string; students?: never } | { self?: never; students: Member[] };
 
 function Seats({ slot, self, labels }: { slot: Slot; self?: string; labels?: Map<string, string> }) {
@@ -65,6 +70,10 @@ export default function ExamCalendar({ dates, now, children, onSelectDay, ...aud
     const fullDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full" }), [locale]);
     const [selected, setSelected] = useState<Date>();
     const [calendarId, reset] = useState(0);
+    const colors = palette[theme.type];
+    const markers = useMemo(() => days.map(item => ({
+        key: item.key, color: colors[item.status], label: i18n.t("seatCalendar." + item.status, { locale }),
+    })), [days, colors, locale]);
     if (!first) return null;
 
     const day = selected || first.date;
@@ -74,14 +83,6 @@ export default function ExamCalendar({ dates, now, children, onSelectDay, ...aud
     const current = days[position]?.key === key ? days[position] : undefined;
     const previous = position < 0 ? days.at(-1) : days[position - 1];
     const next = current ? days[position + 1] : days[position];
-    const colors = theme.type === "light"
-        ? { full: "#b22939", open: "#167556", mine: "#145aa4" }
-        : { full: "#ff939f", open: "#8ce0b8", mine: "#9cc9ff" };
-    const markers = days.map(item => ({
-        key: item.key, color: colors[item.status],
-        label: [fullDate.format(item.date), t(item.status), item === current && t("selected")].filter(Boolean).join(", "),
-    }));
-
     const choose = (value: Date, jump = false) => {
         if (dayKey(value) === key) return;
         onSelectDay?.();

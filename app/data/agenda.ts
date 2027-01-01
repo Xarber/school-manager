@@ -134,8 +134,10 @@ function midnight(day: Date, offset = 0) {
     return new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset).getTime();
 }
 
-export function activitiesOn(items: Activity[], day: Date) {
-    return items.slice(firstAt(items, midnight(day)), firstAt(items, midnight(day, 1)));
+// Both ends are local school days, including the last Sunday on the grid.
+// The agenda and sample class both keep the activities in date order.
+export function activitiesOn(items: Activity[], first: Date, last = first) {
+    return items.slice(firstAt(items, midnight(first)), firstAt(items, midnight(last, 1)));
 }
 
 // The register starts today, followed by earlier work in reverse order.
