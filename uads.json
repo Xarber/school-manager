@@ -37,6 +37,31 @@
       "implementation": "source",
       "source": "app/data/outbox.ts"
     },
+    "sharedDelivery": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/outbox.ts"
+    },
+    "mediaDelivery": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/submissionFiles.ts"
+    },
+    "classPosts": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/ChatRoom.tsx"
+    },
+    "archiveRemoval": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/erasure.js"
+    },
+    "gradeReview": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/data/reviewNotes.ts"
+    },
     "assistantActions": {
       "required": true,
       "implementation": "source",

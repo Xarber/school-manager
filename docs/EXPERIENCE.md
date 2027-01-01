@@ -214,6 +214,12 @@ React Native Web adds a scroll snap wrapper for each page. A full-screen page ta
 
 `useAttachmentPreview` verifies length and digest before creating the temporary copy. Changing pages or leaving the active room aborts its request and releases the copy, including a late file creation. The original photo remains while its inline row is active. The viewer has no persistent album cache.
 
+### Class posts
+
+Select your class in **Messages**. Use **Chat** for the conversation and **Posts** for a class update with replies. Switching tabs keeps the two drafts separate. In your active class, **Notices** opens the register's teacher notices. A reply there goes to the teacher. Replies under Posts are visible to the class.
+
+A post can include a photo or album. The class roster controls access. A teacher can remove a post. Replies refer to their parent by ID, so a teacher removing the parent also removes the quoted text. If a parent disappears before a reply is sent, the service refuses it and the author can review the draft.
+
 ### School feed
 
 **All posts** follows publication time. Choose **Announcements** for official notices or **Events** to plan ahead. Events start with today and the next dates in order. **Past events** starts with the most recent. The date boundary follows your device’s local calendar. These filters appear only when relevant posts are available. Publishing returns to All posts. Removing an event also removes its preview the next time the inbox receives the school calendar.

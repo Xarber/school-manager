@@ -135,6 +135,30 @@
             "title": "Il tuo X-Center ID",
             "description": "Verifica prima il vecchio account per conservare classi e lezioni quando colleghi X-Center ID."
         },
+        "delivery": {
+            "title": "Invio al ritorno della rete",
+            "description": "Il dispositivo conserva lezioni, messaggi, file ed eventi scolastici finché il servizio non ne conferma la consegna."
+        },
+        "reservations": {
+            "title": "Prenotazioni senza rete",
+            "description": "Chiedi un posto dall’orario salvato e controlla la conferma quando torni online."
+        },
+        "registerDelivery": {
+            "title": "Aggiornamenti del registro",
+            "description": "I docenti possono salvare voti e presenze in attesa di invio e controllare le modifiche dei colleghi prima di riprovare."
+        },
+        "removal": {
+            "title": "Classi e scuole archiviate",
+            "description": "Prima di eliminare definitivamente una classe o una scuola archiviata, gli amministratori possono controllare cosa andrà perso."
+        },
+        "relatedNotes": {
+            "title": "Ripassa un argomento",
+            "description": "Parti da un voto e aggiungi agli appunti brani delle lezioni o dei compiti sullo stesso argomento."
+        },
+        "assistants": {
+            "title": "Chiedi all’assistente",
+            "description": "Sui telefoni compatibili puoi aprire la ricerca o il calendario e iniziare una bozza per i compiti personali o lo studio."
+        },
         "webEntry": {
             "title": "Meno download al primo accesso",
             "description": "L’app web salva i progressi della guida, raggruppa i download e ti avvisa quando è pronta per l’uso offline."

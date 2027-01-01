@@ -68,8 +68,11 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |
 | Delete or restore something | In **Registry → Subjects**, choose the trash icon next to a subject. For a class, open its page. For assignments, open the editor. Confirm the named delete action. Teachers can restore from **Deleted items** or **Deleted classes**. Students can leave a class without removing it for everyone. |
 | Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
+| Create a school | As an app administrator, open **Profile → Schools → Create school**. Enter the school’s name and the part of its email addresses after `@`. Add the city if useful. |
 | Read or post a school update | Open **Profile → Schools → School feed** or choose your school in **Messages**. Reply starts a post with an editable @mention. All school members can read it. |
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
+| Post for the whole class | In the class conversation, select **Posts**. Classmates can reply and teachers can moderate. Use **Notices** in the active class for teacher notices and private responses. |
+| Find something I sent offline | Reopen the conversation and expand **Waiting to send**. Check [what the app can save offline](docs/SYNC.md) before clearing any app data. |
 | Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class), choose **School feed** and reply to a post about the concert. Only you can see your reply. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 | Study after a test | In **Search → Your study journal → Topics to revisit**, select a grade and **Open study tools**. Expand **Related class notes** to add a passage to your draft. |
@@ -87,10 +90,10 @@ The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entrie
 | Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Physical security keys, native sign-in and reconciliation of remaining accounts |
 | Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
 | Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
-| Conversations | Shared feeds, friend import and direct messages | Real friend consent and delivery between devices |
+| Conversations | Class posts, school updates, chat, teacher moderation and friend import | Real friend consent and delivery between devices |
 | Search and study | Local search and suggestions, study journal, grade review with related class notes, document summaries, progressive exercises and PDF export | Compatible on-device models, printing and sharing |
-| Device integration | Calendar export, opt-in reminders, app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |
-| Web and desktop | Installable PWA, responsive navigation, onboarding, offline reading, release history, Tauri shell and independent server management | Installation, native screenshots and signed server discovery on another machine |
+| Device integration | Calendar export, opt-in reminders, [assistant actions](docs/EXPERIENCE.md#assistant-actions), app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |
+| Web and desktop | Installable PWA, responsive navigation, onboarding, offline reading, release history, Tauri shell and independent server management | Installation, current screenshots and offline recovery |
 
 Store licenses, TestFlight and publishing to stores need a separate distribution decision. Apple Handoff and push activation are on hold. Bluetooth mesh remains an idea. Existing desktop installations can keep using the [server guide](docs/HOSTING.md).
 

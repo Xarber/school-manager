@@ -135,6 +135,30 @@
             "title": "Your X-Center ID",
             "description": "Verify your old account first to keep your classes and lessons when you link X-Center ID."
         },
+        "delivery": {
+            "title": "Send after reconnecting",
+            "description": "Keep classwork, messages, files and school events on this device until the service confirms delivery."
+        },
+        "reservations": {
+            "title": "Booking without a signal",
+            "description": "Request a seat from a saved timetable and check the confirmed time when you reconnect."
+        },
+        "registerDelivery": {
+            "title": "Register changes",
+            "description": "Teachers can keep grades and attendance pending and review any changes made by colleagues before retrying."
+        },
+        "removal": {
+            "title": "Archived classes and schools",
+            "description": "Administrators can review what will be lost before permanently deleting an archived class or school."
+        },
+        "relatedNotes": {
+            "title": "Revisit a topic",
+            "description": "Start from a grade and add passages from related lessons or assignments to your study notes."
+        },
+        "assistants": {
+            "title": "Ask your assistant",
+            "description": "On supported phones, open Search or Calendar and start a personal homework or study draft."
+        },
         "webEntry": {
             "title": "Fewer downloads at first sign-in",
             "description": "The web app saves your tour progress, groups its downloads and tells you when it’s ready offline."

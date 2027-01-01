@@ -1749,3 +1749,7 @@ SM-85 and UADS-SEC-043. An isolated MongoDB 8.2.1 instance on the external drive
 SM-48, SM-80 and SM-85. The new class feed initially missed both the request queue and the waiting-page rule. Three targeted tests failed before the change. All 34 feed queue, record fetch, burst and chat media checks then passed, as did focused server lint.
 
 In the SDK fixture with a simulated 125 ms storage delay, 40 simultaneous readers made 89 reads for Posts alone. Those were 40 principals, 40 sessions, six roster reads and three pages. Splitting the same group between Posts and Chat added three distinct chat pages for 92 reads. Last completion took 11.075 s and 11.525 s respectively on the virtual clock. These figures describe a simulated burst with empty pages. The fixture did not send traffic to the live service.
+
+### Development release notes and archive controls, 1 January 2027
+
+SM-79 through SM-86. The 1.1 development draft keeps three highlights. Its 30 changes resolve to real commits and have English and Italian text and icons. Release history and release data checks passed against the five existing history entries. The update, release, first-visit and assistant suites passed 23 tests. Type checking and focused lint passed for the archive controls. The isolated administrator browser check now exercises cancelling the final question, leaving review, reopening a blank confirmation and returning to the archive. This is a test of the unpublished app.
