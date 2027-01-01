@@ -6,6 +6,7 @@
 
 | What to check | Expected result |
 | --- | --- |
+| [Sample class 4B](https://schoolmanager--development.expo.app/sample-class) | Without signing in, tick an assignment, add a subject and book a place. Send a practice message, then leave and reopen 4B. The class resets and the message stays on this device during the exercise. |
 | Local work | In a fresh browser profile, skip the tour. Choose **Home → Add subject**, make a lesson and open it from Calendar. Wait for offline setup to finish, disconnect and reopen. The lesson should remain. Reconnect after the check. |
 | Deletion and recovery | In a disposable Offline Class, cancel deletion once. Confirm on the second try. Restore from **Profile → Offline Class → Deleted items**, then check the restored item after reopening. |
 | An already linked account | Use **Continue with X-Center ID**. Open Profile and Account Overview. Check your picture, name, surname and username. Open an existing class and one familiar lesson. Migration is a one-time step for an unlinked account. |
@@ -13,7 +14,7 @@
 | [School feed](https://schoolmanager--development.expo.app/profile/schools) | Choose a verified school. In an isolated school, try Reply and check the editable mention. Publishing is visible to the school. Without membership, use the [feed preview](FEATURES.md#visual-guide). |
 | Android pickers | In the disposable class, open, cancel and reopen each date, time and file picker. Rotate and return from the background. A cancelled choice should leave the old value intact. Confirming should change it once. |
 
-See the [build 155 test results and checksums](#standalone-testing-build-155). [Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
+See the [build 312 test results and checksums](#development-build-312). [Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
 
 ## Source checks
 
@@ -2048,3 +2049,54 @@ The controller accepts the label on the snapshot or its direct launcher task. It
 On the same offline Pixel, after resetting the disposable guest fixture, the test completed all three tour steps, reopened Home, checked the live and saved previews, returned to Home each time, changed one sample assignment and verified reset on exit. Both visits left the empty guest class intact. The Android 16 upgrade fixture was separate.
 
 A separate pass deliberately scrolled the launcher back to the right edge after each switch. Both checks saw the 613 px visible section first and took a second reading of the centered card. All four pixel comparisons and both returns to Add subject passed. The emulator was then shut down.
+
+### Development build 312
+
+School Manager 1.1.0, development, `19012cd96d6c6798a22c0b7ed4e77674881968d1`. [Source checks](https://github.com/Xarber/school-manager/actions/runs/53112342241) passed with 386 app tests, 148 server tests and no findings from either dependency audit. Against `b92291c`, measured changed-line and changed-branch coverage was 92.39% and 87.64% for the app, 90.76% and 82.80% for the server. [Development packages](https://github.com/Xarber/school-manager/actions/runs/53112651265) use the same source revision with OTA disabled. This is a testing build.
+
+#### Local unsigned IPA
+
+SM-61, SM-79, SM-100 and SM-101. The physical-device archive compiled with Xcode 27.1 on the external SSD on 1 January 2027. The installer contains the arm64 iPhoneOS executable for `com.xarber.schoolmanager`, build 312, targeting iOS 16.4 or newer. The archive passed the ZIP integrity check. The app is unsigned and needs signing before installation. Its embedded JavaScript contained the 12 expected translated labels and six service markers. The bundle check found none of the four protected configuration values it looked for.
+
+The local IPA and both downloaded Apple packages each contained all 56 matching Apple images, the four compiled intent identifiers and 16 exact English and Italian shortcut titles and phrases. The checks read the compiled resources, including the localized strings in both languages. These checks cover packaging. Running the actions by voice and running on a physical iPhone remain separate checks.
+
+After verifying the hosted builds and local file, copied only `SchoolManager-1.1.0-testing-312-19012cd96d6c-ios-unsigned-local.ipa` to the existing iCloud Downloads/IPAs folder without replacing any files. The destination matched all 42,862,045 bytes and SHA-256 `20ee4bb500aaea0d4c0766c6f266e3c112e52f985b66f18ca891c67caa11707f`. At 08:43 UTC iCloud reported uploaded, with no error or conflict. Removed both temporary compiler links after verifying their identities and targets. The hosted IPA is a separate compilation.
+
+#### Two open versions, offline submissions and accessibility
+
+SM-51, SM-54, SM-62, SM-82 and SM-94. Downloaded the [hosted website archive](https://github.com/Xarber/school-manager/actions/runs/53112650905) to the SSD. Its SHA-256 was `b7ed16829d16384928ca531e4375393e906c31c804f72493c7b3a855d3f204a4`. The two-tab checks passed in both directions between `033503b` and `19012cd` using real exports and disposable data in Chrome on macOS. With the new class waiting locally, the earlier tab made zero class requests. After the update exactly one class was created. Saved a lesson, homework, notice and subject in four cached editors, reloading offline between saves. Reconnecting produced four successful additions. Both the teacher and member saw one of each.
+
+Repeated the launcher, journal, chat album and school album checks on the downloaded client. All four passed, including returning to the editor, keyboard navigation at both ends, interrupted uploads and event edits. An extra check of Chrome’s accessibility tree first stopped because the stand-alone test had omitted a fixture constant. Loading the two jersey colors from the original test fixed the check. In a conversation with two photos and a document in between, the modal exposed a polite photo count out of two in both directions. Escape returned to the attachment count out of three. Moving past the document did not download it. Focus stayed in the modal while it was open.
+
+Reviewed the items axe left for inspection in both appearances. The inconclusive control names were icon glyphs with action labels. With lettering hidden for a background sample, compared the computed foreground against up to three visible positions per text line. Minimum sampled ratios in light and dark were 6.07 and 6.56 on both launcher forms, 5.86 and 8.32 on the two-photo event, and 19.91 in both full-screen viewers. A separate check of the class and school deletion confirmations and seat calendar found no sampled ratio below 5.25. These results cover the tested text and fixtures. They do not measure screen reader speech, every possible user photo or all contrast combinations.
+
+#### Hosted packages and offline startup
+
+[All four jobs](https://github.com/Xarber/school-manager/actions/runs/53112651265) completed successfully on 1 January. Independently checked each downloaded archive against its Actions digest, then checked the enclosed file against its checksum and inspected the binary. The following hashes are for the enclosed files. A separate copy of the four files and a matching checksum list are on the development SSD.
+
+| Format | Actions artifact | Bytes | File SHA-256 |
+| --- | --- | ---: | --- |
+| Unsigned IPA | 18391836941 | 40,077,074 | `01ab1d9aacb5b6f56c50056634c6f27c58158df25154bf1fbd0f70c1fd27091a` |
+| Simulator app ZIP | 18391118181 | 42,724,233 | `c4f6d9b16b287a19189d8d5c32daf56d9590a7dcac96c442766714ab5b17deb9` |
+| Universal test APK | 18391437796 | 256,348,315 | `a4d54271c7471598f909aa247976ec8ff5db652c1892a366c22a71acaa47e562` |
+| Test AAB | 18391831611 | 190,219,603 | `2e3ef05af5c5eb8e2f707e86df5d6599fdbd09971ea393b3a924797d54d43003` |
+
+Both Android packages contained arm64-v8a, armeabi-v7a, x86 and x86_64, minimum API 24. Both used the same **test** certificate. Its SHA1withRSA warning remains a release limitation. Neither is for a store or an upgrade of a production installation. Both matched all 56 decoded Android gallery images and contained the intended login return, font-size handling and four assistant functions, with the system binding permission on the service. All four files passed the translated label, endpoint and protected value checks described for the local IPA.
+
+The [iPhone simulator](https://github.com/Xarber/school-manager/actions/runs/53112651265/job/164470068405) and [offline Android emulator](https://github.com/Xarber/school-manager/actions/runs/53112651265/job/164470068581) installed the saved packages, exercised the embedded tour including Back, entered the guest agenda, reopened it and checked the sample class without Metro. The Android emulator also checked both live and saved Recents covers. The hosted checks do not install the device IPA or the AAB.
+
+#### Android 16 upgrade and privacy
+
+SM-19, SM-49, SM-67, SM-79 and SM-104. On an isolated offline Pixel 7 emulator (API 36 ARM64, 1080 × 2400, 420 dpi, Apple M4 host graphics), installed the audited APK over 226 without clearing data. Android reported versionCode 312 and the installed base APK matched the downloaded SHA-256. The private homework and a lesson from 226 remained visible. Android registered the assistant service. Its `cmd app_function` returned “No shell command implementation.” Registration and packaging do not demonstrate Gemini invocation.
+
+Opening Recents directly from Home and after leaving the app produced flat covers. Returning restored the same agenda. In a separate homework draft, the title field went from 126 px to 150 px at 175% text and back to 126 px without changing the text or process. The Save button scrolled fully above the system navigation. With an unsaved lesson, the title label and editor heights in pixels tracked 100% (54, 126), 175% (87, 150), 200% (95, 161), 115% (62, 126), 85% (46, 126) and 100% (54, 126). The process, title and editor remained active.
+
+The ordinary flat-card assertion rejected the **live date picker** because Android drew two covered windows with a shadow. Kept the standard assertion intact. For a separate measurement, projected the foreground picker’s native panel bounds into the named launcher card. Compared the same 1,002,762 interior pixels before and after adding a line of notes and changing the provisional day from 1 to 21 January. All 434,367 inset picker pixels were opaque white. The 344,027 pixels outside the shadow were neutral grey within two levels of 102. Both captures had the identical SHA-256 `8e0046604f8733bbefbafe19dce1eede6a1602254b50538f7c6e4a71015c63f2` across the full measured area, including the shadow and edges.
+
+Returning directly from Recents preserved the provisional date. The first check incorrectly expected an unconfirmed dialog to survive Home. The [picker lifecycle](../app/utils/androidDatePicker.ts) cancels it when Android backgrounds the activity. Both saved previews passed the flat-card test. On return the original date, title and notes remained. Reopening and cancelling the picker worked. Other Android versions, physical devices, split view and other manufacturers’ launchers are separate checks.
+
+#### Installed web checks on 1 January 2027
+
+SM-20, SM-102 and SM-105. [Android](https://github.com/Xarber/school-manager/actions/runs/53112650866) passed offline installation and reopening. In [the Apple run](https://github.com/Xarber/school-manager/actions/runs/53112651024), iPhone installed the site, confirmed the offline files and reopened the agenda both after normal backgrounding and after force quit with the server stopped. iPad completed installation and confirmed the offline files. The first offline check failed. The saved screen showed the complete Offline Class agenda with Add subject and Try a sample class, while XCTest exposed one window, two web views and no buttons. There is no evidence for the second iPad reopen in that run.
+
+The controller now refocuses the same installation once only when the foreground window contains web views but has no buttons. It never restarts the server or reinstalls the app. It still requires Add subject and an absent tour on both opens. The new source regression failed before the change, then all 22 controller checks passed. The system toolchain could parse the Swift file but could not find a simulator SDK. With the SSD Xcode selected explicitly, the Swift file passed parsing and type checking against XCTest for the iOS simulator.

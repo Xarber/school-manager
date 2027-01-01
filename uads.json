@@ -741,15 +741,17 @@
         "app/scripts/ci/install-pwa.test.js",
         "https://github.com/Xarber/school-manager/actions/runs/52038069073",
         "https://github.com/Xarber/school-manager/actions/runs/52423337892",
-        "https://github.com/Xarber/school-manager/actions/runs/52431345632"
+        "https://github.com/Xarber/school-manager/actions/runs/52431345632",
+        "https://github.com/Xarber/school-manager/actions/runs/53112650905",
+        "https://github.com/Xarber/school-manager/actions/runs/53112650866"
       ],
       "proof": {
-        "revision": "6ec30db25ca235954fccf4ed71dfaf50ae3f4342",
-        "measuredAt": "2026-12-29T02:35:37Z",
-        "platform": "Chrome 159 on macOS, desktop and mobile layouts against the staged and development URLs, with separate CI browser checks on Linux",
-        "method": "Compared deployed assets with the checked export. Verified sign-in controls, worker installation, cached files, offline navigation and reopening. Checked private exclusions and update recovery with the isolated export.",
-        "scope": "19 worker downloads, 189 cached files, seven English light previews per web layout. Offline subject recovery and both planner shortcuts passed. Updating one tab kept another tab's lesson draft. Linux export passed 74 browser checks and the installed web app check.",
-        "run": 52431345632
+        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
+        "run": 53112650905,
+        "platform": "Chrome 159 on macOS, Linux and Android emulator",
+        "measuredAt": "2027-01-01T09:00:55.000Z",
+        "scope": "Verified hosted navigation, sample subjects, reload, offline scheduling and reset without writes. Apple installed web checks tracked separately.",
+        "method": "Checked staged and live hashes and account returns. Loaded a fresh mobile browser, disconnected, required a service worker response and checked restored behavior."
       }
     },
     {
@@ -812,23 +814,24 @@
     {
       "id": "UADS-UI-037",
       "applicability": "required",
-      "state": "pending",
+      "state": "passed",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
         "https://github.com/Xarber/school-manager/actions/runs/52069469761",
         "https://github.com/Xarber/school-manager/actions/runs/52436543443",
-        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119",
+        "https://github.com/Xarber/school-manager/actions/runs/53112650905",
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
       ],
       "proof": {
-        "revision": "033503b71df74da17cbc01da654ec12f8358fce8",
-        "measuredAt": "2026-12-29T07:54:38Z",
-        "platform": "Web, Android API 35 and iOS Simulator",
-        "method": "Verified all 196 source images. Matched each of 56 Apple and 56 Android images in both hosted formats per platform. Completed the embedded tours and reopened Home offline.",
-        "scope": "Build 226 passed on both standalone platforms and the development web export. Check replacement packages after the planner repair.",
-        "run": 52469235119
-      },
-      "reason": "The baseline passed on build 226. The final client needs current captures and revalidation of the embedded tours."
+        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
+        "run": 53112651265,
+        "platform": "Web, Android API 35, iPhone Simulator",
+        "measuredAt": "2027-01-01T09:00:55.000Z",
+        "scope": "Build 312 passed both native tours, Back, sample class reset and guest reopen. The hosted web export passed 91 checks. Physical installation remains separate.",
+        "method": "Checked 196 current source captures and all embedded image sets against the downloaded development artifacts. Reopened the saved packages offline."
+      }
     },
     {
       "id": "UADS-OPS-038",
@@ -1577,9 +1580,10 @@
       "applicability": "required",
       "state": "blocked",
       "evidence": [
-        "https://github.com/Xarber/school-manager/actions/runs/52469235119"
+        "https://github.com/Xarber/school-manager/actions/runs/52469235119",
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
       ],
-      "reason": "All four formats passed on development build 226. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
+      "reason": "All four formats passed on development build 312. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
     },
     {
       "id": "UADS-DIST-101",
