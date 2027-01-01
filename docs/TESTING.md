@@ -1943,3 +1943,52 @@ SM-24, SM-63, SM-73, SM-97. In [run 53092095390](https://github.com/Xarber/schoo
 The simulator test now allows a minute and checks both application and system alerts and sheets. If the prompt has no such container, it requires the icon-change text naming School Manager and a single hittable OK button from the same source. This treats the expected prompt as part of the [Apple UI test flow](https://developer.apple.com/documentation/xctest/handling-ui-interruptions). It never taps the launcher action again. The controller still requires the value read back from UIKit. No production prompt or app icon logic changed.
 
 Xcode 27.1 type-checked the probe on the external SDK. The 57 controller tests, five source tests and 23 appearance, account and return tests passed. Repeat the gallery on both simulators.
+
+### Source checks at b5fd28a
+
+SM-16, SM-60 and SM-96. [GitHub Actions 53097855578](https://github.com/Xarber/school-manager/actions/runs/53097855578) on 1 January 2027 completed both locked dependency installs, the integrity checks, 384 app tests and 147 API tests. Neither dependency audit reported a known vulnerability. The downloadable coverage files matched the run, revision and checksums. Recomputing the totals from their records against `b92291c` gave the following results.
+
+| Changed logic | Lines | Branches |
+| --- | --- | --- |
+| App, 128 files | 4,035 of 4,367 (92.39%) | 4,499 of 5,133 (87.64%) |
+| API, 90 files | 3,785 of 4,170 (90.76%) | 2,826 of 3,413 (82.80%) |
+| Sign-out hook, included above | 13 of 13 | 7 of 7 |
+
+The app-wide numbers cover the changed business logic selected in `scripts/coverage.cjs`. They do not measure screen rendering or interactions with device services.
+
+### Sign-out, desktop and Android at b5fd28a
+
+SM-19, SM-42, SM-63, SM-82 and SM-96. On 1 January 2027 the [web export](https://github.com/Xarber/school-manager/actions/runs/53098182866) passed 91 browser cases. Both regressions from `6b9c29d` passed. The warning stayed visible after a failed sign-out in Account Overview and after signing out offline in the account screen. A different student could not see the first student's pending chat. Reopening the original account delivered it once. The class and school archive tests also passed. All writes used disposable records.
+
+The installed web app launched twice in standalone mode. Chromium on loopback measured 772 ms LCP, 88 ms INP, 0.0030 CLS and 1,247,436 bytes of compressed initial JavaScript. These numbers describe the lab, not a student's mobile network. The [desktop job](https://github.com/Xarber/school-manager/actions/runs/53098182876) passed both Rust tests. All 84 desktop, mobile web and desktop web captures were readable in the export and matched the run's image files.
+
+On the Mac, a second isolated Chrome session exercised the same two sign-out paths against the exported files. The test explicitly selected the account language in Settings since a saved preference takes precedence over the browser locale. It checked the single alert, keyboard access, removal of the prior handle and its bounds within each viewport. The extra shared-browser check dismissed the local notice before reopening the account and confirmed exactly one message read by the teacher.
+
+| View | Locale and appearance | Alert size in CSS pixels | Lowest contrast sampled across visible text |
+| --- | --- | --- | --- |
+| Offline, 320 × 568 | Italian, light | 288 × 92 | 16.83 |
+| Offline, 1366 × 768 | English, dark | 708 × 46 | 14.55 |
+| Overview request interrupted, 390 × 844 | Italian, dark | 358 × 92 | 7.77 |
+| Overview request interrupted, 1194 × 690 | English, light | 490 × 46 | 5.41 |
+
+All twelve sampled lines of the warning itself had contrast 21 to 1. Samples compare text colors with the rendered background under the same line. This does not cover every screen or replace a screen reader check.
+
+The [Android 15 phone and tablet](https://github.com/Xarber/school-manager/actions/runs/53098182725) completed picker cancellation, retry, confirmation, rotation, return to foreground and launcher changes. The Italian Send action cleared the open keyboard by 21 and 16 pixels respectively. The school reply retained its mention while typing. The tests read native attachments, converted images and cleared temporary files. Audio and video advanced by 157 and 116 ms on the phone and 165 and 108 ms on the tablet. Both decoded the 128 × 72 frame. Each emulator produced 28 captures. The 56 decoded images matched their earlier versions in dimensions and pixels.
+
+### Language on the first sign-in
+
+SM-98, 1 January 2027. In an Italian Chrome profile the login buttons were Italian but the first account form after sign-in reopened in English. A new account inherited the old MongoDB default. The new appearance regression reproduced `en` in place of `system`, then found that an older client's theme-only save reset an explicit `it` to `en`.
+
+Only the initial preference write for a new X-Center ID user changes. Existing private records win on retry. The legacy schema and sign-in exchange are unchanged. The partial-update path carries the saved language forward under the same owner and revision check. No language is inferred from identity, email or school.
+
+All 31 appearance, migration, account and SDK tests and lint of the four edited files passed. The existing OTP scenario imported an explicit Italian preference and retained it on retry. The original published browser client kept its session and class after the isolated handoff. Using the `b5fd28a` export and the updated service locally, all four sign-out cases above passed again without touching Language first. Five more fresh browser contexts followed one disposable account from an Italian device to an English one, then selected Italian, English and System in turn. Each subsequent view respected the previous choice. No live account preferences changed.
+
+### API rollback rehearsal at 54014c5
+
+The only changed runtime modules in `server/` between `ec17c2a` and `54014c5` were `db/principals.js` and `db/routes/privateAccount.js`. An isolated loopback Express test loaded the two exact versions from Git, with the same test containers and storage helpers. It enrolled one synthetic account on each revision, selected Italian on the updated service, signed back into the previous one, rejected a stale update with HTTP 409, saved a theme there and reopened the new service. Both accounts kept the same user and record IDs, accent, theme and language with exactly two new revisions each. This checked the rollback against disposable records. The live service remained on [the current deployment](OPERATIONS.md#first-sign-in-language-at-54014c5).
+
+### Apple guest checks with the stricter editor test
+
+SM-76, SM-77, SM-92 and SM-95. On 1 January 2027 the [independent Apple run](https://github.com/Xarber/school-manager/actions/runs/53096725370) at `2ddb7ea` used Xcode 26.6. Both prebuilt tests started once and passed. The iPhone 17 finished in 285.679 seconds and the iPad A16 in 242.448 seconds. Both reopened the guest lesson, read the edited title, removed and restored work and found the new homework. This covers the pre-press change in `2f8126c`. Subsequent account changes affected sign-out. The offline guest editor did not change.
+
+The [earlier launch failure](#apple-guest-launch-on-1-january-2027) remains recorded. It happened inside a started test. The controller limits recovery to a recognized failure before a case starts. Controller tests cover this guard, the hosted run covers the successful flow, and neither result identifies the cause of the earlier timeout.

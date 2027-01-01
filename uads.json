@@ -613,11 +613,20 @@
     {
       "id": "UADS-OPS-024",
       "applicability": "conditional",
-      "state": "pending",
+      "state": "passed",
       "evidence": [
         "docs/OPERATIONS.md",
-        "docs/TESTING.md"
-      ]
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/53101006118"
+      ],
+      "proof": {
+        "revision": "54014c50aae412ff692681192bf9b8f6c52c853d",
+        "run": 53101006118,
+        "scope": "API 1.0.0 only. Earlier and new accounts preserved IDs and choices across the isolated rollback and reactivation. The testing site has separate verification.",
+        "method": "Compare the pinned revision and health, test issuer cancellation and the linked session, then exercise both exact account module versions on disposable records.",
+        "platform": "Shared API, macOS loopback and development browser",
+        "measuredAt": "2027-01-01T06:39:26.000Z"
+      }
     },
     {
       "id": "UADS-DIST-025",
@@ -891,15 +900,16 @@
         "docs/TESTING.md",
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
         "https://github.com/Xarber/school-manager/actions/runs/52432537151",
-        "https://github.com/Xarber/school-manager/actions/runs/52438883063"
+        "https://github.com/Xarber/school-manager/actions/runs/52438883063",
+        "https://github.com/Xarber/school-manager/actions/runs/53097855578"
       ],
       "proof": {
-        "revision": "c02e3aa8b8b285fef5b536c836bcf616e62a18ba",
-        "measuredAt": "2026-12-29T03:13:01Z",
-        "platform": "Hosted Linux, Node 24, Python 3.12",
-        "method": "Source checks and changed business logic budgets",
-        "scope": "Compared with b92291c, changed testable logic reached 91.71% lines and 86.43% branches in the app, 90.10% and 81.43% in the API. Verified both coverage archive digests. Native frame times remain over budget under UADS-QA-104.",
-        "run": 52438883063
+        "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
+        "measuredAt": "2027-01-01T06:04:02.879Z",
+        "platform": "Hosted Linux, Node 24",
+        "run": 53097855578,
+        "method": "Run the source integrity, app and server jobs and review coverage receipts.",
+        "scope": "Both dependency audits reported zero vulnerabilities. Tests covered 92.39% of changed lines and 87.64% of branches in the app, 90.76% and 82.8% in the API. Native frame timing remains separate under UADS-QA-104."
       }
     },
     {
@@ -1669,15 +1679,16 @@
         "docs/TESTING.md",
         "scripts/coverage.cjs",
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
-        "https://github.com/Xarber/school-manager/actions/runs/52211948298"
+        "https://github.com/Xarber/school-manager/actions/runs/52211948298",
+        "https://github.com/Xarber/school-manager/actions/runs/53097855578"
       ],
       "proof": {
-        "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
-        "measuredAt": "2026-12-28T02:48:45.113Z",
+        "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
+        "measuredAt": "2027-01-01T06:04:02.879Z",
         "platform": "Hosted Linux, Node 24",
-        "method": "Check both coverage report digests and changed code against the configured base",
-        "scope": "314 client tests, 91.65% changed lines and 86.30% changed branches. 121 API tests, 89.90% changed lines and 81.30% changed branches. Recomputed both reports from their file-level counts.",
-        "run": 52211948298
+        "run": 53097855578,
+        "method": "Validate both coverage digests, revision and base. Recompute covered lines and branches from each record.",
+        "scope": "384 app tests and 147 API tests passed. Compared with b92291c, the tests covered 92.39% of changed lines and 87.64% of branches in the app, 90.76% and 82.8% in the API."
       }
     },
     {
