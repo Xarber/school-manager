@@ -13,7 +13,8 @@ test('only expired ephemeral data is swept across pages, preserving records and 
     await create(service, 'principals', owner, { ready: true });
     await create(service, 'classes', 'guest', { expiresAt: now });
     await create(service, 'school-memberships', 'guest', { expiresAt: now });
-    for (const bucket of ['login-transactions', 'school-verifications', 'school-challenges', 'school-mail-limits',
+    for (const bucket of ['login-transactions', 'school-verifications', 'school-badges',
+    'school-transfers', 'school-challenges', 'school-mail-limits',
         'family-invites', sessions]) {
         const key = bucket === sessions ? 'expiry' : bucket === 'school-mail-limits' ? 'reset' : 'expiresAt';
         for (let i = 0; i < 7; i++) await create(service, bucket, 'old-' + i, { [key]: now - i });
@@ -22,7 +23,8 @@ test('only expired ephemeral data is swept across pages, preserving records and 
     }
     for (let i = 0; i < 15; i++) await sweep(service.records, now);
     assert.ok(service.store.has('classes/guest') && service.store.has('school-memberships/guest'));
-    assert.equal(service.store.size, 15);
+    assert.equal(service.store.size, 19);
+    assert.ok(service.store.has('school-transfers/live') && service.store.has('school-transfers/unrecognized'));
     assert.ok(![...service.store.keys()].some(id => id.includes('/old-')));
     assert.ok(service.store.has(sessions + '/live'));
 });

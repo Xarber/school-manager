@@ -112,6 +112,9 @@ test('school removal resumes after file storage fails without removing other mem
     await create(service, 'school-memberships', 'elsewhere', { schoolId: 'other' });
     await create(service, 'school-challenges', 'challenge', { schoolId: id });
     await create(service, 'school-verifications', 'badge', { school: id });
+    await create(service, 'school-badges', 'personal', { school: id });
+    await create(service, 'school-transfers', 'move', { schoolId: id });
+    await create(service, 'school-transfers', 'other', { schoolId: 'other' });
     await create(service, 'school-people-' + id, 'person', {});
     await create(service, 'events-' + id, 'event', { title: 'Event' });
     await publish(service, 'school-chat-' + id, 'album', {
@@ -131,7 +134,9 @@ test('school removal resumes after file storage fails without removing other mem
     assert.equal(service.files.bytes.size, 0);
     assert.deepEqual(await directory('schools'), []);
     assert.ok(service.store.has('school-memberships/elsewhere'));
+    assert.ok(service.store.has('school-transfers/other'));
     for (const key of ['school-memberships/student', 'school-challenges/challenge', 'school-verifications/badge',
+        'school-badges/personal', 'school-transfers/move',
         'school-people-' + id + '/person', 'events-' + id + '/event', 'school-chat-' + id + '/album']) {
         assert.ok(!service.store.has(key), key);
     }

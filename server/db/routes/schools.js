@@ -3,12 +3,14 @@ const crypto = require('node:crypto');
 const { domainToASCII } = require('node:url');
 const QRCode = require('qrcode');
 const { z } = require('zod');
-const { hash, seal, unseal } = require('../xcenter');
+const { hash, seal } = require('../xcenter');
 const { codeDigest } = require('../mail');
 const { readPrivate } = require('../privateData');
 const { limit } = require('../middleware/limits');
 const { eventFields, calendarEntry, visibleEvents } = require('../schoolEvents');
 const { removeWithMedia } = require('../chatMedia');
+const { schoolMail } = require('../schoolMail');
+const { people, finishEnrollment, transfers, decideTransfer } = require('../schoolEnrollment');
 const { memberName } = require('../principals');
 const { administrator, isAdministrator, schoolAccess, schoolById, schoolStaff } = require('../schoolAccess');
 const { endpoint, text, requireValue, create, all, get, amend, replace, ensure } = require('../records');
@@ -16,7 +18,6 @@ const { endpoint, text, requireValue, create, all, get, amend, replace, ensure }
 const router = express.Router();
 const perPerson = req => req.provider.principal.id;
 const challengeKey = (req, school) => hash(perPerson(req) + ':' + school.id);
-const people = school => 'school-people-' + school.id;
 
 function normalizeDomain(input) {
     if (typeof input !== 'string' || /[\s/@:#%?\\]/.test(input.trim())) return '';
@@ -54,7 +55,7 @@ router.get('/', endpoint(async req => {
         return {
             id, name: data.name, domain: data.domain, city: data.city,
             joined: Boolean(member && !member.data.disabled), staff: schoolStaff(req, data, member),
-            suspended: member?.data.disabled === true,
+            suspended: member?.data.disabled === true && !member.data.released,
             canPublish: Boolean(member && !member.data.disabled && data.administrators.includes(perPerson(req))),
         };
     }));
@@ -80,7 +81,7 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
     const { service } = req.provider;
     const email = address(req, school);
     const member = await readPrivate(service, people(school), perPerson(req));
-    requireValue(!member?.data.disabled, 403, 'Contact the school office.');
+    requireValue(!member?.data.disabled || member.data.released, 403, 'Contact the school office.');
     const id = challengeKey(req, school);
     const previous = await readPrivate(service, 'school-challenges', id);
     const code = crypto.randomInt(100000, 1000000).toString();
@@ -90,19 +91,15 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
     const quota = rate.data.reset <= now ? { sent: 0, reset: now + 3600000 } : rate.data;
     requireValue(quota.sent < 3, 429, 'Wait before requesting another verification email.');
     await replace(service, 'school-mail-limits', rate, { ...quota, sent: quota.sent + 1 });
+    // Capture the current assignment before sending. A transfer invalidates
+    // earlier codes, even when both operations happen in one millisecond.
+    const claim = await readPrivate(service, 'school-memberships', addressId);
     const saved = await replace(service, 'school-challenges', previous || { id, revision: 0 }, {
-        schoolId: school.id, expiresAt: now + 300_000, remaining: 5, addressId, address: seal(email),
+        schoolId: school.id, transferId: claim?.data.transferId || null, expiresAt: now + 300_000, remaining: 5, addressId, address: seal(email),
         digest: codeDigest(id, email, code),
     });
-    const italian = req.getLocale() === 'it';
     try {
-        await req.app.locals.sendMail({
-            to: email,
-            subject: italian ? 'Verifica la tua scuola in School Manager' : 'Verify your school in School Manager',
-            text: italian
-                ? 'Il codice per ' + school.data.name + ' è ' + code + '. Scade tra 5 minuti. Non condividerlo.'
-                : 'Your code for ' + school.data.name + ' is ' + code + '. It expires in 5 minutes. Do not share it.',
-        });
+        await req.app.locals.sendMail(schoolMail(email, school.data.name, code, req.getLocale()));
     } catch (error) {
         await service.records.delete('school-challenges', id, { revision: saved.revision }).catch(() => {});
         throw error;
@@ -110,43 +107,105 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
     return { expiresIn: 300 };
 }));
 
-router.post('/verify-email', limit(12, 300_000, perPerson), endpoint(async req => {
-    const school = await schoolById(req, req.body.schoolId);
+async function verifyEmail(req, school, enrollment) {
     const { service } = req.provider;
     const id = challengeKey(req, school);
     const code = z.string().regex(/^\d{6}$/).parse(req.body.otp);
     const email = address(req, school);
-    const entry = await get(service, 'school-challenges', id);
-    const challenge = entry.data;
-    requireValue(challenge.digest && challenge.remaining > 0 && challenge.expiresAt > Date.now(),
+    const entry = await readPrivate(service, 'school-challenges', id);
+    const challenge = entry?.data;
+    requireValue(challenge?.digest && challenge.remaining > 0 && challenge.expiresAt > Date.now(),
         403, 'Request a new school email code.');
     if (codeDigest(id, email, code) !== challenge.digest) {
         await replace(service, 'school-challenges', entry, { ...challenge, remaining: challenge.remaining - 1 });
         requireValue(false, 403, 'Check the school email and code.');
     }
-    await replace(service, 'school-challenges', entry, {
-        addressId: challenge.addressId, address: challenge.address, verified: true, expiresAt: Date.now() + 600_000,
+    return replace(service, 'school-challenges', entry, {
+        schoolId: school.id, transferId: challenge.transferId || null, addressId: challenge.addressId,
+        address: challenge.address, verified: true, enrollment, expiresAt: Date.now() + 600_000,
     });
+}
+
+const emailAttempts = limit(12, 300_000, perPerson);
+router.post('/enroll', emailAttempts, endpoint(async req => {
+    const school = await schoolById(req, req.body.schoolId);
+    let proof;
+    if (req.body.resume === true) {
+        proof = await readPrivate(req.provider.service, 'school-challenges', challengeKey(req, school));
+        requireValue(proof?.data.enrollment && proof.data.verified && proof.data.expiresAt > Date.now()
+            && proof.data.addressId === hash('institution:' + address(req, school)), 403);
+    } else {
+        proof = await verifyEmail(req, school, true);
+    }
+    return finishEnrollment(req, school, proof);
+}));
+
+router.post('/transfers', limit(20, 60_000, perPerson), endpoint(transfers));
+router.post('/transfer', limit(12, 60_000, perPerson), endpoint(decideTransfer));
+
+// A student presents this opaque, short-lived code in person. It never
+// contains their email or a URL and can never authorize enrollment.
+async function issueCode(service, data) {
+    const code = crypto.randomBytes(18).toString('base64url');
+    const qr = await QRCode.toDataURL(code, { width: 400, margin: 4, errorCorrectionLevel: 'M' });
+    // Older servers only understand office tickets. Separate storage also
+    // prevents replay as an office ticket if that server is rolled back.
+    const bucket = data.kind === 'membership' ? 'school-badges' : 'school-verifications';
+    await create(service, bucket, hash(code), { ...data, expiresAt: Date.now() + 60_000 });
+    return { code, qr, expiresIn: 60 };
+}
+
+router.post('/badge', limit(10, 60_000, perPerson), endpoint(async req => {
+    const { school, member } = await schoolAccess(req, req.body.schoolId);
+    return issueCode(req.provider.service, {
+        kind: 'membership', school: school.id, issuer: perPerson(req), membership: member.revision,
+    });
+}));
+
+router.post('/check-badge', limit(20, 60_000, perPerson), endpoint(async req => {
+    const { service } = req.provider;
+    const code = z.string().regex(/^[A-Za-z0-9_-]{24}$/).parse(req.body.code);
+    const ticket = await readPrivate(service, 'school-badges', hash(code));
+    const data = ticket?.data;
+    requireValue(data?.kind === 'membership' && data.issuer !== perPerson(req)
+        && !data.consumed && data.expiresAt > Date.now(), 403);
+
+    // Check the current school, account and roster again before consuming
+    // the ticket. A concurrent scan must lose the conditional write.
+    const school = await schoolById(req, data.school);
+    const member = await readPrivate(service, people(school), data.issuer);
+    const account = await readPrivate(service, 'principals', data.issuer);
+    requireValue(member && !member.data.disabled && member.revision === data.membership
+        && account && !account.data.disabled && account.data.userInfoId === member.data.member, 403);
+    const { name, surname, username } = await memberName(service, member.data.member);
+    const checkedAt = Date.now();
+    requireValue(data.expiresAt > checkedAt, 403);
+    await replace(service, 'school-badges', ticket, { ...data, consumed: true });
+    return {
+        school: { name: school.data.name, domain: school.data.domain },
+        member: { name, surname, username }, checkedAt,
+    };
+}));
+
+// Old installations finish their original office-code flow. Those
+// challenges and tickets cannot be used for in-person membership checks.
+router.post('/verify-email', emailAttempts, endpoint(async req => {
+    await verifyEmail(req, await schoolById(req, req.body.schoolId), false);
     return { expiresIn: 600 };
 }));
 
 router.post('/verification-code', limit(25, 60_000, perPerson), endpoint(async req => {
     const { school } = await schoolAccess(req, req.body.schoolId, true);
-    const code = crypto.randomBytes(18).toString('base64url');
-    const qr = await QRCode.toDataURL(code, { width: 400, margin: 4, errorCorrectionLevel: 'M' });
-    await create(req.provider.service, 'school-verifications', hash(code), {
-        school: school.id, expiresAt: Date.now() + 60_000, issuer: perPerson(req),
-    });
-    return { code, qr, expiresIn: 60 };
+    return issueCode(req.provider.service, { school: school.id, issuer: perPerson(req) });
 }));
 
 router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
-    const { service, client } = req.provider;
+    const { service } = req.provider;
     const school = await schoolById(req, req.body.schoolId);
     const person = perPerson(req);
     const id = challengeKey(req, school);
     const challenge = await readPrivate(service, 'school-challenges', id);
-    requireValue(challenge?.data.verified && challenge.data.expiresAt > Date.now(), 403, 'Verify your school email first.');
+    requireValue(challenge?.data.verified && !challenge.data.enrollment && challenge.data.expiresAt > Date.now(), 403, 'Verify your school email first.');
     const { addressId, address: sealedAddress } = challenge.data;
     const code = z.string().regex(/^[A-Za-z0-9_-]{24}$/).parse(req.body.code);
     // Each verification email seals the address with a fresh nonce. Tie a
@@ -154,7 +213,7 @@ router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
     // verification, even for the same address, cannot reuse the badge.
     const receipt = hash(JSON.stringify([id, addressId, sealedAddress]));
     const verification = await readPrivate(service, 'school-verifications', hash(code));
-    requireValue(verification && verification.data.school === school.id && verification.data.expiresAt > Date.now()
+    requireValue(verification && !verification.data.kind && verification.data.school === school.id && verification.data.expiresAt > Date.now()
         && (!verification.data.consumed || verification.data.receipt === receipt),
     403, 'Request a new QR code from your school.');
     const issuer = await get(service, 'principals', verification.data.issuer);
@@ -168,34 +227,13 @@ router.post('/join', limit(15, 60_000, perPerson), endpoint(async req => {
     if (!verification.data.consumed) {
         await replace(service, 'school-verifications', verification, { ...verification.data, consumed: true, receipt });
     }
-    const claim = await ensure(service, 'school-memberships', addressId, () => ({
-        principal: person, schoolId: school.id, verifiedAt: Date.now(),
-    }));
-    requireValue(claim.data.principal === person && claim.data.schoolId === school.id,
-        409, 'This institutional address is already registered.');
-    // Publish membership last. A failed private write must never unlock
-    // the feed. A lost write receipt can be recovered without overwriting
-    // unrelated fields in the student's own container.
-    const prior = await readPrivate(client, 'schools', school.id);
-    const verifiedAt = previous?.data.verifiedAt ?? claim.data.verifiedAt ?? Date.now();
-    const email = unseal(sealedAddress);
-    if (prior?.data.email !== email || prior.data.verifiedAt !== verifiedAt || prior.data.name !== school.data.name) {
-        await replace(client, 'schools', prior || { id: school.id, revision: 0 }, {
-            ...prior?.data, schoolId: school.id, name: school.data.name, email, verifiedAt,
-        });
-    }
-    const member = await ensure(service, people(school), person, () => ({
-        member: req.user.userinfo_id, addressId, verifiedAt, disabled: false,
-    }));
-    requireValue(member.data.addressId === addressId && !member.data.disabled, 409);
-    await service.records.delete('school-challenges', id, { revision: challenge.revision });
-    return { id: school.id };
+    return finishEnrollment(req, school, challenge);
 }));
 
 router.post('/members', endpoint(async req => {
     const { school } = await schoolAccess(req, req.body.schoolId, true);
     const { service } = req.provider;
-    const members = await all(service, people(school));
+    const members = (await all(service, people(school))).filter(item => !item.data.released);
     return { data: await Promise.all(members.map(async item => ({
         id: item.id, name: await memberName(service, item.data.member), disabled: item.data.disabled,
         administrator: school.data.administrators.includes(item.id), revision: item.revision,
@@ -206,7 +244,7 @@ router.post('/member', endpoint(async req => {
     const { school } = await schoolAccess(req, req.body.schoolId, true);
     const { service } = req.provider;
     const member = await get(service, people(school), req.body.id);
-    requireValue(member.id !== perPerson(req) && member.revision === req.body.revision, 409);
+    requireValue(!member.data.released && member.id !== perPerson(req) && member.revision === req.body.revision, 409);
     const action = z.enum(['appoint', 'remove', 'disable', 'enable']).parse(req.body.action);
     if (action === 'appoint' || action === 'remove') {
         administrator(req);

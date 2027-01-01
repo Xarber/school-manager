@@ -26,7 +26,7 @@ async function enrollment(t) {
     return { ...api, admin, student, schoolId, verify, qr, email };
 }
 
-test('institutional challenge and one-minute QR are both required and cannot be shared', async t => {
+test('legacy enrollment keeps the email and one-minute office code separate', async t => {
     const { add, student, schoolId, verify, qr, email, service } = await enrollment(t);
     const peer = await add('other');
     await student.request('schools/email', { schoolId, email: 'user@school.example.other' }, 400);
@@ -323,4 +323,264 @@ test('a fresh email challenge and an expired badge cannot resume a previous admi
     await student.request('schools/join', { schoolId, code: second.code }, 403);
     await student.request('schools/events', { schoolId }, 403);
     await student.request('schools/join', { schoolId, code: (await qr()).code });
+});
+
+async function codeFor(api, actor, address = api.email) {
+    await actor.request('schools/email', { schoolId: api.schoolId, email: address });
+    return api.mailbox.at(-1).text.match(/\b\d{6}\b/)[0];
+}
+
+async function enroll(api, actor, address = api.email, status = 200) {
+    const otp = await codeFor(api, actor, address);
+    return actor.request('schools/enroll', { schoolId: api.schoolId, email: address, otp }, status);
+}
+
+test('one verified mailbox joins immediately and a student can prove membership to another student', async t => {
+    const api = await enrollment(t);
+    const { schoolId, student, email, service } = api;
+    const visitor = await api.add('visitor');
+    const login = { schoolId, email, otp: await codeFor(api, student) };
+    const mail = api.mailbox.at(-1);
+    assert.ok(mail.html.includes(login.otp) && mail.text.includes(login.otp));
+    assert.match(mail.html, /Example School/);
+    assert.doesNotMatch(mail.html, /<img|<script|https?:/i);
+    await visitor.request('schools/enroll', login, 403);
+    await student.request('schools/enroll', { ...login, otp: '000000' }, 403);
+    assert.equal((await student.request('schools/enroll', login)).joined, true);
+    await student.request('schools/enroll', login, 403);
+    assert.equal((await get(student.client, 'schools', schoolId)).data.email, email);
+    await student.request('schools/events', { schoolId });
+    await visitor.request('schools/badge', { schoolId }, 403);
+    const ticket = await student.request('schools/badge', { schoolId });
+    assert.ok(!service.store.has('school-verifications/' + hash(ticket.code)));
+    assert.equal(ticket.expiresIn, 60);
+    assert.match(ticket.qr, /^data:image\/png;base64,/);
+    const check = { code: ticket.code };
+    await student.request('schools/check-badge', check, 403);
+    const proof = await visitor.request('schools/check-badge', check);
+    assert.equal(proof.school.name, 'Example School');
+    assert.equal(proof.member.username, 'student');
+    assert.deepEqual(Object.keys(proof.member).sort(), ['name', 'surname', 'username']);
+    assert.ok(!JSON.stringify(proof).includes(email));
+    await visitor.request('schools/check-badge', check, 403);
+    await visitor.request('schools/events', { schoolId }, 403);
+    assert.ok(!JSON.stringify([...service.store]).includes(email));
+});
+
+test('the in-person badge cannot grant access, cross purposes, survive suspension or be scanned twice', async t => {
+    const api = await enrollment(t);
+    const { student, schoolId, service, admin, verify, qr } = api;
+    const visitor = await api.add('guest');
+    await enroll(api, student);
+    const badge = () => student.request('schools/badge', { schoolId });
+    const check = code => visitor.request('schools/check-badge', { code }, 0);
+    const first = await badge();
+    const results = await Promise.all([check(first.code), check(first.code)]);
+    assert.equal(results.filter(value => value.status === 200).length, 1);
+    const expired = await badge();
+    await amend(service, 'school-badges', hash(expired.code), data => ({ ...data, expiresAt: 1 }));
+    assert.equal((await check(expired.code)).status, 403);
+    assert.equal((await check((await qr()).code)).status, 403);
+    await verify(visitor, 'visitor@school.example');
+    const pass = await badge();
+    await visitor.request('schools/join', { schoolId, code: pass.code }, 403);
+    const [member] = (await admin.request('schools/members', { schoolId })).data;
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'disable' });
+    assert.equal((await check(pass.code)).status, 403);
+    await student.request('schools/badge', { schoolId }, 403);
+    await visitor.request('schools/events', { schoolId }, 403);
+});
+
+test('a verified address stays with its owner until an administrator approves a specific account', async t => {
+    const api = await enrollment(t);
+    const { schoolId, service, admin, student, email } = api;
+    const next = await api.add('next');
+    await enroll(api, student);
+    const before = await student.request('schools/badge', { schoolId });
+    const result = await enroll(api, next, email.toUpperCase());
+    assert.equal(result.review, true);
+    assert.equal(result.joined, false);
+    await next.request('schools/events', { schoolId }, 403);
+    await student.request('schools/events', { schoolId });
+    await next.request('schools/transfers', { schoolId }, 403);
+    const [review] = (await admin.request('schools/transfers', { schoolId })).data;
+    assert.equal(review.from.username, 'student');
+    assert.equal(review.to.username, 'next');
+    const decision = { schoolId, requestId: review.requestId, id: review.id, revision: review.revision, approve: true };
+    await next.request('schools/transfer', decision, 403);
+    await admin.request('schools/transfer', { ...decision, revision: review.revision + 1 }, 409);
+    await admin.request('schools/transfer', { ...decision, requestId: randomUUID() }, 409);
+    await admin.request('schools/transfer', decision);
+    await admin.request('schools/transfer', decision, 409);
+    await admin.request('schools/check-badge', { code: before.code }, 403);
+    await student.request('schools/events', { schoolId }, 403);
+    await next.request('schools/events', { schoolId }, 403);
+    await next.request('schools/enroll', { schoolId, email, otp: '000000' }, 403);
+    assert.equal((await enroll(api, next)).joined, true);
+    await next.request('schools/events', { schoolId });
+    assert.equal((await get(service, 'school-memberships', hash('institution:' + email))).data.principal, next.id);
+    assert.deepEqual((await admin.request('schools/members', { schoolId })).data.map(x => x.id), [next.id]);
+    assert.ok(!JSON.stringify([...service.store]).includes(email));
+});
+
+test('verification email escapes school names and keeps the code available in plain text', () => {
+    const { schoolMail } = require('./schoolMail');
+    for (const locale of ['it', 'en']) {
+        const message = schoolMail('a@school.example', '<b>Art & Maths</b>', '000910', locale);
+        assert.ok(message.html.includes('lang="' + locale + '"'));
+        assert.ok(message.html.includes('&lt;b&gt;Art &amp; Maths&lt;/b&gt;'));
+        assert.ok(message.html.includes('000910') && message.text.includes('000910'));
+        assert.match(message.text, locale === 'it' ? /5 minuti/ : /5 minutes/);
+    }
+});
+
+test('email admission resumes the verified transaction without accepting another address or a reused code', async t => {
+    const api = await enrollment(t);
+    const { schoolId, student, email, service } = api;
+    const otp = await codeFor(api, student);
+    const save = student.client.records.put;
+    student.client.records.put = async (...args) => {
+        await save(...args);
+        throw Object.assign(new Error('Receipt lost'), { status: 429 });
+    };
+    await student.request('schools/enroll', { schoolId, email, otp }, 429);
+    student.client.records.put = save;
+    const prior = await get(student.client, 'schools', schoolId);
+    await student.request('schools/events', { schoolId }, 403);
+    await student.request('schools/enroll', { schoolId, email, otp }, 403);
+    await student.request('schools/enroll', { schoolId, email: 'wrong@school.example', resume: true }, 403);
+    await student.request('schools/enroll', { schoolId, email, resume: true });
+    assert.equal((await get(student.client, 'schools', schoolId)).revision, prior.revision);
+    await student.request('schools/enroll', { schoolId, email, resume: true }, 403);
+    assert.equal((await get(service, 'school-memberships', hash('institution:' + email))).data.principal, student.id);
+    await enroll(api, student, 'different@school.example', 409);
+    assert.ok(!service.store.has('school-memberships/' + hash('institution:different@school.example')));
+});
+
+test('denial, school boundaries, expiry and self-dealing cannot reassign an email', async t => {
+    const api = await enrollment(t);
+    const { schoolId, admin, student, service } = api;
+    const next = await api.add('other');
+    await enroll(api, student);
+    await enroll(api, next);
+    const [item] = (await admin.request('schools/transfers', { schoolId })).data;
+    const decision = { requestId: item.requestId, id: item.id, revision: item.revision, schoolId, approve: true };
+    const second = await admin.request('schools/create', { domain: 'other.example', name: 'Other' });
+    await admin.request('schools/transfer', { ...decision, schoolId: second.id }, 409);
+    assert.deepEqual((await admin.request('schools/transfers', { schoolId: second.id })).data, []);
+    await amend(service, 'principals', next.id, data => ({ ...data, role: 'admin' }));
+    assert.deepEqual((await next.request('schools/transfers', { schoolId })).data, []);
+    await next.request('schools/transfer', decision, 403);
+    await admin.request('schools/transfer', { ...decision, approve: false });
+    await admin.request('schools/transfer', decision, 409);
+    assert.deepEqual((await admin.request('schools/transfers', { schoolId })).data, []);
+    await enroll(api, next, api.email, 409);
+    await student.request('schools/events', { schoolId });
+    await next.request('schools/events', { schoolId }, 403);
+    const later = await api.add('later');
+    const peer = await api.add('peer');
+    await enroll(api, later, 'later@school.example');
+    await enroll(api, peer, 'later@school.example');
+    const [expired] = (await admin.request('schools/transfers', { schoolId })).data;
+    const old = await amend(service, 'school-transfers', expired.id, data => ({ ...data, expiresAt: 1 }));
+    await admin.request('schools/transfer', { ...decision, requestId: expired.requestId, id: old.id, revision: old.revision }, 409);
+    assert.deepEqual((await admin.request('schools/transfers', { schoolId })).data, []);
+});
+
+test('an interrupted approval is resumable and neither the office nor the former holder can undo it by accident', async t => {
+    const api = await enrollment(t);
+    const { schoolId, admin, student, service, email } = api;
+    const next = await api.add('another');
+    await enroll(api, student);
+    await enroll(api, next);
+    const list = async () => (await admin.request('schools/transfers', { schoolId })).data;
+    const action = item => ({ schoolId, requestId: item.requestId, id: item.id, revision: item.revision, approve: true });
+    const [first] = await list();
+    const [member] = (await admin.request('schools/members', { schoolId })).data;
+    const role = { schoolId, id: member.id, revision: member.revision };
+    await admin.request('schools/member', { ...role, action: 'appoint' });
+    await admin.request('schools/transfer', action(first), 409);
+    await admin.request('schools/member', { ...role, action: 'remove' });
+    const otp = await codeFor(api, next);
+    const save = service.records.put;
+    service.records.put = async (...args) => {
+        if (args[0] === 'school-memberships') throw Object.assign(new Error('Interrupted'), { status: 429 });
+        return save(...args);
+    };
+    await admin.request('schools/transfer', action(first), 429);
+    service.records.put = save;
+    const [locked] = await list();
+    assert.equal(locked.approved, true);
+    await admin.request('schools/transfer', { ...action(locked), approve: false }, 409);
+    const former = await get(service, 'school-people-' + schoolId, student.id);
+    await admin.request('schools/member', { ...role, revision: former.revision, action: 'enable' }, 409);
+    await student.request('schools/events', { schoolId }, 403);
+    await next.request('schools/events', { schoolId }, 403);
+    await admin.request('schools/transfer', action(locked));
+    await next.request('schools/enroll', { schoolId, email, otp }, 403);
+    await next.request('schools/events', { schoolId }, 403);
+    assert.deepEqual(await list(), []);
+});
+
+test('concurrent proofs of one mailbox produce only one active membership', async t => {
+    const api = await enrollment(t);
+    const { student, schoolId } = api;
+    const other = await api.add('concurrent');
+    const enrolled = await Promise.all([enroll(api, student), enroll(api, other)]);
+    assert.equal(enrolled.filter(result => result.joined).length, 1);
+    assert.equal(enrolled.filter(result => result.review).length, 1);
+    const results = await Promise.all([student, other].map(actor => actor.request('schools/events', { schoolId }, 0)));
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 403]);
+});
+
+test('a verified but unfinished claim can transfer once, even after losing the final write receipt', async t => {
+    const api = await enrollment(t);
+    const { schoolId, admin, student, service, email } = api;
+    const next = await api.add('transfer');
+    const save = student.client.records.put;
+    student.client.records.put = async () => { throw Object.assign(new Error('Unavailable'), { status: 429 }); };
+    await enroll(api, student, email, 429);
+    student.client.records.put = save;
+    assert.equal((await admin.request('schools/members', { schoolId })).data.length, 0);
+    assert.equal((await enroll(api, next)).review, true);
+    const list = async () => (await admin.request('schools/transfers', { schoolId })).data;
+    const decide = ({ id, requestId, revision }, status) =>
+        admin.request('schools/transfer', { schoolId, id, requestId, revision, approve: true }, status);
+    const remove = service.records.delete;
+    service.records.delete = async (...args) => {
+        if (args[0] === 'school-transfers') throw Object.assign(new Error('Storage busy'), { status: 429 });
+        return remove(...args);
+    };
+    await decide((await list())[0], 429);
+    service.records.delete = remove;
+    const assigned = await get(service, 'school-memberships', hash('institution:' + email));
+    assert.equal(assigned.data.principal, next.id);
+    await decide((await list())[0], 200);
+    assert.equal((await get(service, 'school-memberships', assigned.id)).revision, assigned.revision);
+    await student.request('schools/events', { schoolId }, 403);
+    await next.request('schools/events', { schoolId }, 403);
+    assert.equal((await enroll(api, next)).joined, true);
+    await next.request('schools/events', { schoolId });
+    assert.deepEqual((await admin.request('schools/members', { schoolId })).data.map(x => x.id), [next.id]);
+});
+
+test('a disabled account, an archived school or a suspended then restored member invalidates an issued badge', async t => {
+    const api = await enrollment(t);
+    const { schoolId, service, student, admin } = api;
+    await enroll(api, student);
+    const visitor = await api.add('visitor');
+    const { code } = await student.request('schools/badge', { schoolId });
+    await amend(service, 'principals', student.id, data => ({ ...data, disabled: true }));
+    await visitor.request('schools/check-badge', { code }, 403);
+    await amend(service, 'principals', student.id, data => ({ ...data, disabled: false }));
+    await amend(service, 'schools', schoolId, data => ({ ...data, archived: true }));
+    await visitor.request('schools/check-badge', { code }, 404);
+    await amend(service, 'schools', schoolId, data => ({ ...data, archived: false }));
+    for (const action of ['disable', 'enable']) {
+        const [member] = (await admin.request('schools/members', { schoolId })).data;
+        await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action });
+    }
+    await visitor.request('schools/check-badge', { code }, 403);
+    const fresh = await student.request('schools/badge', { schoolId });
+    await visitor.request('schools/check-badge', { code: fresh.code });
 });

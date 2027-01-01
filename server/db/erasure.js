@@ -20,6 +20,8 @@ function sources(kind, id) {
         scoped('school-chat-', 'post'), scoped('events-', 'post'),
         scoped('documents-', 'resource'), scoped('school-people-'),
         { bucket: 'school-verifications', belongs: data => data.school === id },
+        { bucket: 'school-badges', belongs: data => data.school === id },
+        { bucket: 'school-transfers', belongs: data => data.schoolId === id },
         { bucket: 'school-memberships', belongs: data => data.schoolId === id },
         { bucket: 'school-challenges', belongs: data => data.schoolId === id },
     ];
