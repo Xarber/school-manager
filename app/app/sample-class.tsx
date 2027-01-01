@@ -3,7 +3,7 @@ import { ComponentRef, useCallback, useReducer, useRef, useState } from "react";
 import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
 import { Text, useWindowDimensions } from "@/components/Typography";
 import { router, useFocusEffect } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import i18n from "@/constants/i18n";
 import { useTheme } from "@/constants/useThemes";
 import { changeSample, sampleClass, sampleStudent } from "@/data/sampleClass";
@@ -64,9 +64,7 @@ function Classroom({ reset }: { reset: () => void }) {
 
     return (
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-            style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24,
-                paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
+            contentContainerStyle={styles.content}>
             <View style={[styles.frame, { maxWidth: wide ? 1040 : 680 }]}>
                 <View style={styles.header}>
                     <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>{t("title")}</Text>
@@ -113,12 +111,20 @@ function Classroom({ reset }: { reset: () => void }) {
 }
 
 export default function SampleClassPage() {
+    const theme = useTheme();
     const [session, restart] = useState(0);
-    // Reset the local editors and unsent drafts with the fixture records.
-    return <Classroom key={session} reset={() => restart(current => current + 1)} />;
+
+    // Keep the system bars outside the scrollable area, even partway
+    // through a long exam or chat. Reset only the sample and its drafts.
+    return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+            <Classroom key={session} reset={() => restart(current => current + 1)} />
+        </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({
+    content: { paddingTop: 12, paddingBottom: 24, paddingHorizontal: 16 },
     frame: { width: "100%", alignSelf: "center", gap: 12 },
     header: { flexDirection: "row", alignItems: "center", gap: 10 },
     heading: { flex: 1, fontSize: 28, fontWeight: "700", letterSpacing: -0.5 },

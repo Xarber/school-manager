@@ -365,6 +365,33 @@ test("the Italian guest class opens offline on a phone and drops demo work on re
     await button(page, it.sampleClass.try).waitFor();
 });
 
+test("the sample booking scrolls between the system bars on a small phone", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, { width: 360, height: 640 }, { isMobile: true, hasTouch: true });
+    const session = await page.context().newCDPSession(page);
+    const insets = { top: 36, bottom: 48 };
+    await session.send("Emulation.setSafeAreaInsetsOverride", { insets });
+    await page.goto(site + "/sample-class");
+    await button(page, en.samples.booking).click();
+    await page.locator('time[datetime="2027-04-15"]').click();
+    await page.getByRole("radio").tap();
+    const confirmTime = button(page, /^Confirm .*2027/);
+    await confirmTime.scrollIntoViewIfNeeded();
+
+    // Padding at the ends of the list alone still lets a visible button
+    // slide under the navigation bar partway through a scroll.
+    const viewport = await confirmTime.evaluate(node => {
+        for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowY !== "auto" || parent.scrollHeight <= parent.clientHeight) continue;
+            const { top, bottom } = parent.getBoundingClientRect();
+            return { top, bottom: innerHeight - bottom, scrolled: parent.scrollTop > 0 };
+        }
+    });
+    assert.deepEqual(viewport, { ...insets, scrolled: true });
+    await confirmTime.tap();
+    await page.getByText(/^Your booking .*15.*2027/).waitFor();
+});
+
 test("the public page opens a keyboard accessible tour and returns to the guest workspace", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);
