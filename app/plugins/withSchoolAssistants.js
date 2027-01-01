@@ -61,14 +61,19 @@ function installApple(directory) {
     }
 }
 
-// Use Expo's pinned KSP version, as expo-image and expo-updates do.
-// Keep the processor out of the shipped application.
+// The app's buildscript resolves its own plugins before the ordinary
+// dependency repositories are available. Follow expo-updates here.
 function gradle(source) {
-    if (source.includes("// School Manager AppFunctions")) return source;
+    const header = "// School Manager AppFunctions\nbuildscript {";
+    const repositories = [header, "    repositories {", "        mavenCentral()", "    }"].join("\n");
+
+    // An incremental prebuild may still have the original block.
+    if (source.includes(header)) {
+        return source.replace(header + "\n    dependencies {", repositories + "\n    dependencies {");
+    }
     if (!source.includes('apply plugin: "com.android.application"')) throw new Error("Unexpected Android template");
     return [
-        "// School Manager AppFunctions",
-        "buildscript {",
+        repositories,
         "    dependencies {",
         '        classpath "com.google.devtools.ksp:symbol-processing-gradle-plugin:${rootProject.kspVersion}"',
         "    }",

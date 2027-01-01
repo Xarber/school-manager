@@ -55,6 +55,18 @@ test("Expo links each shortcut and its English and Italian phrases once", () => 
     }
 });
 
+test("fresh and existing Android projects resolve the KSP build plugin", () => {
+    const app = template("android/app/build.gradle");
+    const generated = plugin.gradle(app);
+    const header = generated.slice(0, generated.indexOf(app));
+    const repositories = /    repositories \{\n        mavenCentral\(\)\n    \}\n/;
+    assert.match(header, repositories);
+    assert.ok(header.indexOf("mavenCentral()") < header.indexOf("classpath"));
+    assert.ok(header.includes("rootProject.kspVersion"));
+    assert.equal(plugin.gradle(generated.replace(repositories, "")), generated);
+    assert.equal(plugin.gradle(generated), generated);
+});
+
 test("the Android assistant service is protected and exposes only immutable launcher destinations", () => {
     const service = { $: { "android:name": "system.ExistingService" } };
     const app = { $: { "android:name": ".MainApplication" }, service: [service] };
@@ -66,8 +78,6 @@ test("the Android assistant service is protected and exposes only immutable laun
     assert.equal(app.service[1].$["android:permission"], "android.permission.BIND_APP_FUNCTION_SERVICE");
     assert.equal(app.property.length, 1);
     const gradle = plugin.gradle(template("android/app/build.gradle"));
-    assert.equal(gradle, plugin.gradle(gradle));
-    assert.ok(gradle.includes("rootProject.kspVersion"));
     assert.ok(gradle.includes("appfunctions-compiler:1.0.0"));
     assert.throws(() => plugin.gradle("unsupported"));
     app.property[0].$["android:resource"] = "@xml/other";

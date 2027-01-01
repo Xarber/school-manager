@@ -1763,3 +1763,9 @@ Inspect the images before adding any to the [development notes](DEVLOG.md). Reco
 ### Shared API and client compatibility, 1 January 2027
 
 At `7bf740a`, [source CI](https://github.com/Xarber/school-manager/actions/runs/53077818711) passed 373 client and 145 API tests with clean dependency audits. Against `b92291c`, measured changed-line and changed-branch coverage was 92.35% and 87.50% on the client and 90.71% and 82.73% on the server. Both reports were checked against the workflow artifact hashes and revision. The earlier account view and the managed account view now use the same roster read. The focused set covered archiving, restoring, import and membership changes. See [production checks and recovery](OPERATIONS.md#shared-classroom-api-at-7bf740a). The signed-in browser retained the prior web build during this check. Published native binaries and physical security keys were outside this test.
+
+### Android plugin resolution
+
+On 1 January 2027, [Android captures](https://github.com/Xarber/school-manager/actions/runs/53079572615) and [guest recovery](https://github.com/Xarber/school-manager/actions/runs/53079572417) at `26c3bc1` failed while resolving the classpath for KSP 2.2.10-2.0.2. Gradle reported that the app buildscript defined no repositories. The configuration added in `241da01` now follows the installed expo-updates 58.0.25 buildscript and declares Maven Central for plugin resolution.
+
+The regression failed on the old generator. All four assistant checks passed with the correction against Expo's actual Android template, including a second prebuild and upgrading an existing generated block. Focused lint passed. No plugin versions or runtime dependencies changed. Verify compilation and the generated assistant metadata separately.
