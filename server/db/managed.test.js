@@ -266,6 +266,74 @@ test('retry-safe grading preserves scale, withdrawal propagates and attendance e
     assert.equal((await bob.request('classes/attendance/get', { classid })).data[0].status, 'excused');
 });
 
+test('delayed grades keep the confirmed scale, student and revision across retries', async t => {
+    const { classroom, service } = await fixture(t);
+    const { teacher, alice, bob, classid, subjectid } = await classroom();
+    const path = 'classes/grades/submit';
+    const input = { classid, subjectid, userid: alice.member, title: 'Geometry', grade: 9, expectedMaximum: 10,
+        type: 'written', description: 'Good work', _mutation: randomUUID() };
+    await teacher.request(path, { ...input, _mutation: undefined }, 400);
+    await teacher.request(path, { ...input, expectedMaximum: 100 }, 409);
+    await teacher.request(path, { ...input, _revision: 0 }, 400);
+    await alice.request(path, input, 403);
+    const receipts = await Promise.all([teacher.request(path, input), teacher.request(path, input)]);
+    assert.ok(receipts.every(result => result.receipt === input._mutation));
+    const results = async () => (await alice.request('classes/grades/get', { classid })).data;
+    const rows = await results();
+    assert.equal(rows.length, 1);
+    const edit = { ...input, gradeid: rows[0]._id, grade: 8, _revision: 1, _mutation: randomUUID() };
+    await teacher.request(path, { ...edit, userid: bob.member }, 409);
+    await teacher.request(path, { ...edit, subjectid: 'other' }, 409);
+    await teacher.request(path, { ...edit, expectedMaximum: 5 }, 409);
+    assert.equal((await teacher.request(path, edit)).receipt, edit._mutation);
+    assert.equal((await teacher.request(path, edit)).receipt, edit._mutation);
+    await teacher.request(path, { ...edit, grade: 7 }, 409);
+    const [current] = await results();
+    assert.equal(current.grade, 8);
+    assert.equal(current._revision, 2);
+    assert.equal(current.retryKey, undefined);
+    assert.equal((await get(alice.client, 'grades', current._id)).data.retryKey, undefined);
+    await teacher.request('classes/grades/update', { classid, gradeid: current._id, grade: 7, _revision: 2 });
+    await teacher.request(path, edit, 409);
+    await amend(service, 'classes', classid, group => ({ ...group, students: [bob.member] }));
+    await teacher.request(path, { ...edit, _revision: 3 }, 403);
+    await teacher.request(path, input, 403);
+});
+
+test('offline attendance never overwrites unseen marks and rechecks the whole group on delivery', async t => {
+    const { classroom, service } = await fixture(t);
+    const { teacher, alice, bob, classid } = await classroom();
+    const path = 'classes/attendance/submit';
+    const visit = async () => (await teacher.request('classes/attendance/get', { classid, date })).data;
+    const first = { classid, date, _revision: 0, marks: { [alice.member]: 'late' }, _mutation: randomUUID() };
+    await teacher.request(path, { ...first, marks: {} }, 400);
+    await teacher.request(path, { ...first, emptyOnly: true }, 400);
+    await teacher.request(path, { ...first, _revision: undefined }, 400);
+    await alice.request(path, first, 403);
+    assert.equal((await teacher.request(path, first)).receipt, first._mutation);
+    assert.equal((await teacher.request(path, first)).receipt, first._mutation);
+    const second = { classid, date, emptyOnly: true, marks: { [bob.member]: 'absent' }, _mutation: randomUUID() };
+    await teacher.request(path, { ...second, marks: { ...second.marks, [alice.member]: 'present' } }, 409);
+    assert.deepEqual((await visit()).marks, first.marks);
+    await teacher.request(path, { ...first, marks: second.marks }, 409);
+    assert.equal((await teacher.request(path, second)).receipt, second._mutation);
+    assert.equal((await teacher.request(path, second)).receipt, second._mutation);
+    const both = await visit();
+    assert.deepEqual(both.marks, { ...first.marks, ...second.marks });
+    assert.equal(both._revision, 2);
+    assert.equal(both.retryKey, undefined);
+    await teacher.request(path, first, 409);
+    const change = { ...first, marks: { [alice.member]: 'excused' }, _revision: 2, _mutation: randomUUID() };
+    await teacher.request(path, change);
+    const report = (await alice.request('classes/attendance/get', { classid })).data;
+    assert.equal(report[0].status, 'excused');
+    assert.ok(!JSON.stringify(report).includes(bob.member));
+    await amend(service, 'classes', classid, group => ({ ...group, students: [alice.member] }));
+    await teacher.request(path, second, 403);
+    await amend(service, 'classes', classid, group => ({ ...group, archived: true }));
+    await teacher.request(path, change, 403);
+});
+
 test('one teacher can teach several groups, subject teams must come from the current class', async t => {
     const { classroom, add } = await fixture(t);
     const { teacher, alice, classid, subjectid } = await classroom();

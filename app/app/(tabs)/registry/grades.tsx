@@ -4,10 +4,12 @@ import { OptionLine } from "@/components/OptionList";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
 import GradeGoal from "@/components/GradeGoal";
 import GradeEditor from "@/components/GradeEditor";
+import { PendingRequest } from "@/components/QueuedWork";
 import { CachedReport } from "@/components/GradeSummary";
-import { ResultLine } from "@/components/Results";
+import { formatMark, ResultLine } from "@/components/Results";
 import SubjectChoices from "@/components/SubjectChoices";
-import { Grade, Member, memberLabel } from "@/data/register";
+import { gradeSubmission, Grade, Member, memberLabel } from "@/data/register";
+import { usePendingList } from "@/data/usePendingChanges";
 import type { SubjectData } from "@/data/datamanager";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import { useOwnRegister, useRoster } from "@/data/useRegister";
@@ -42,6 +44,8 @@ function Grades({ classid, teacher, students }: { classid: string; teacher: bool
     const query = teacher ? other : own;
     const subject = subjectMap[filter];
     const visible = filter ? rows.filter(item => item.subject === filter) : rows;
+    const pending = usePendingList(item => teacher && item.path === gradeSubmission && item.body.classid === classid &&
+        item.body.userid === selection && (!filter || item.body.subjectid === filter), other.reload);
 
     if (teacher && !student) return <StudentList students={students} select={setSelection} />;
     if (teacher && student && editing && subject) return (
@@ -62,13 +66,22 @@ function Grades({ classid, teacher, students }: { classid: string; teacher: bool
                     {!!filter && <Action label={t("all")} icon="close-circle-outline" onPress={() => setFilter("")} />}
                 </Row>
                 <SubjectChoices selected={filter ? [filter] : []} choose={setFilter} classid={teacher ? classid : undefined} />
-                <QueryStatus query={query} />
+                {teacher && other.temporary ? <Note>{t("offlineGrades")}</Note> : <QueryStatus query={query} />}
                 {own.cached && <CachedReport captured={own.captured} />}
                 {teacher && (subject ? (
-                    <Action label={t("new")} primary disabled={!!query.error || query.loading}
+                    <Action label={t("new")} primary disabled={!!query.error && !other.temporary || query.loading || !pending.ready}
                         icon="add-circle-outline" onPress={() => setEditing("new")} />
                 ) : <Note>{t("chooseSubject")}</Note>)}
             </Section>
+            {teacher && pending.failed && <Note alert>{i18n.t("accountSync.saveFailed")}</Note>}
+            {pending.items.map(item => (
+                <Section key={item.id} icon="cloud-upload-outline" title={String(item.body.title)}>
+                    <PendingRequest item={item} conflict={t("conflict")}
+                        description={[subjectMap[String(item.body.subjectid)]?.name,
+                            formatMark(Number(item.body.grade)) + " / " + formatMark(Number(item.body.expectedMaximum)),
+                            item.body.description].filter(Boolean).join(" · ")} />
+                </Section>
+            ))}
             {!teacher && subject && !query.error && !query.loading && (
                 <GradeGoal key={filter} grades={visible} maximum={subject.maxgrade} />
             )}
@@ -80,7 +93,8 @@ function Grades({ classid, teacher, students }: { classid: string; teacher: bool
                     {!!grade.description && <Note>{grade.description}</Note>}
                     {teacher && !!subjectMap[grade.subject] && (
                         <View style={{ alignSelf: "flex-start" }}>
-                            <Action icon="create-outline" label={t("edit")} onPress={() => {
+                            <Action icon="create-outline" label={t("edit")}
+                                disabled={!pending.ready || pending.items.some(item => item.body.gradeid === grade._id)} onPress={() => {
                                 setFilter(grade.subject);
                                 setEditing(grade);
                             }} />

@@ -211,3 +211,9 @@ The managed server offers removal only with `MANAGED_ERASURE=true`. The current 
 3. POST `management/erase/continue` with the target and current revision. Each request processes at most 12 dependent records. A successful response gives `complete` and, while incomplete, the next revision. Refresh the directory after lost receipts or interrupted batches. Only an administrator can continue a locked entry. Cleanup runs in the foreground.
 
 Private user copies, saved exports, infrastructure backups and the original Mongo source are outside this operation. An anonymous empty roster and a minimal administrative audit remain under the retired key so old invitations or migration retries cannot restore it. A retired school's domain stays reserved.
+
+### Teacher submissions
+
+The development app posts confirmed changes to `classes/grades/submit` and `classes/attendance/submit`. Both require a teacher, current membership and a UUID in `_mutation`. On success they return that UUID in `receipt`. Keep the older add, update and delete routes for installed clients.
+
+A grade must have the confirmed `expectedMaximum`. An edit must also match the student, subject and original `_revision`. A linked assignment is checked against the recipient's current audience. Attendance takes only changed `marks` and the day's `_revision`. A disconnected editor without a prior read submits `emptyOnly: true` without a revision. The API checks every affected cell, then writes against the current revision. Any occupied cell or conflicting concurrent write rejects the whole submission. No partial register updates.

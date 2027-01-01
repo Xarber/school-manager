@@ -71,6 +71,33 @@ test("teachers can recover a subject and class without refetching deleted record
     assert.equal(await button(student, "Add subject").count(), 0);
 });
 
+test("offline attendance requires review if a colleague has already filled a cell", async t => {
+    const env = await lab(t, directory);
+    const { teacher, classid, alice } = env.group;
+    const staff = await signIn(env, teacher);
+    await tab(staff, "Registry");
+    await button(staff, register.attendance).click();
+    await button(staff, register.present).first().waitFor();
+    await staff.context().setOffline(true);
+    await text(staff, register.blankMarks).waitFor();
+    await button(staff, register.present).first().click();
+    await button(staff, register.late).last().click();
+    await confirm(staff, "Save changes (2)", register.marksPrompt);
+    await text(staff, accountSync.waiting).waitFor();
+    const date = await staff.evaluate(() => {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    });
+    const marks = { [alice.member]: "excused" };
+    await teacher.request("classes/attendance/update", { classid, date, marks, _revision: 0 });
+    await staff.context().setOffline(false);
+    await text(staff, register.conflict).waitFor();
+    assert.deepEqual((await teacher.request("classes/attendance/get", { classid, date })).data.marks, marks);
+    await confirm(staff, accountSync.cancelSend, accountSync.cancelWarning);
+    await button(staff, register.excused).first().waitFor();
+    assert.equal(await button(staff, register.excused).first().getAttribute("aria-pressed"), "true");
+});
+
 test("grades and attendance are private until the student approves a specific family member", async t => {
     const env = await lab(t, directory);
     const { teacher, alice, bob } = env.group;
@@ -86,8 +113,14 @@ test("grades and attendance are private until the student approves a specific fa
     await grade.fill("11");
     assert.ok(await button(staff, "Publish grade").isDisabled());
     await grade.fill("8");
+    await staff.context().setOffline(true);
+    await text(staff, accountSync.queueHint).waitFor();
     await confirm(staff, "Publish grade", register.publishPrompt);
+    await text(staff, accountSync.waiting).waitFor();
+    assert.deepEqual((await alice.request("classes/grades/get", { classid: env.group.classid })).data, []);
+    await staff.context().setOffline(false);
     await text(staff, "Drawing · 8 / 10").waitFor();
+    await text(staff, accountSync.waiting).waitFor({ state: "hidden" });
     await back(staff);
     await button(staff, register.attendance).click();
     await button(staff, register.present).first().click();

@@ -3,6 +3,7 @@ import { randomUUID } from "expo-crypto";
 import { storageQueue, watchOtherTabs } from "./storageTransactions";
 import { describeFiles, PendingFile, reclaimFiles, stageFiles, validFiles, validIdentity } from "./submissionFiles";
 import { acceptsResource, libraryPaths, materialLink } from "./libraryDelivery";
+import { attendanceSubmission, gradeSubmission, validAttendance, validGrade } from "./register";
 import type { LocalMedia } from "./chatMedia";
 import type { StoredAccount } from "@/utils/accountStorage";
 
@@ -86,6 +87,8 @@ export function canSubmit(path: string, body: Fields, attachments?: PendingFile[
     if (!body || (attachments !== undefined && !validFiles(attachments))) return false;
     if (libraryPaths.has(path)) return acceptsResource(path, body, attachments);
     if (attachments && path !== publicationPath) return false;
+    if (path === attendanceSubmission) return validAttendance(body);
+    if (path === gradeSubmission) return validGrade(body);
     if (path === bookingPath) {
         return typeof body.lessonid === "string" && !!body.lessonid &&
             Number.isSafeInteger(body.lessonRevision) && Number(body.lessonRevision) > 0 &&
@@ -152,6 +155,11 @@ export async function queueSubmission(account: StoredAccount, path: string, body
             const field = path === replyPath ? "comunicationid" : path === bookingPath ? "lessonid" : undefined;
             if (field && items.some(item => item.path === path && item.body[field] === body[field])) {
                 throw new Error("A request is already waiting.");
+            }
+            if (path === attendanceSubmission || path === gradeSubmission) {
+                const match = path === attendanceSubmission ? "date" : "gradeid";
+                if (body[match] && items.some(item => item.path === path && item.body.classid === body.classid &&
+                    item.body[match] === body[match])) throw new Error("A register change is already waiting.");
             }
             if (attachments && files) await stageFiles(queueKey(account), id, files);
             items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true, attachments });

@@ -6,6 +6,46 @@ export type Attendance = { date: string; status: Mark };
 export type DayRegister = { date: string; marks: Record<string, Mark>; _revision: number };
 
 export const gradeTypes = ["oral", "written", "other"] as const;
+export const gradeSubmission = "/api/classes/grades/submit";
+export const attendanceSubmission = "/api/classes/attendance/submit";
+
+type Fields = Record<string, unknown>;
+const identifier = (value: unknown) => typeof value === "string" && /^[0-9a-f]{24}$/.test(value);
+
+// Keep only the selected cells. A pending submission must never contain a
+// copy of the class list, other results or the names displayed by the editor.
+export function validAttendance(body: Fields) {
+    const { date, marks, _revision, emptyOnly } = body;
+    if (!identifier(body.classid) || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date ||
+        !marks || typeof marks !== "object" || Array.isArray(marks)) return false;
+    const entries = Object.entries(marks);
+    if (!entries.length || entries.some(([id, value]) => !identifier(id) || !attendanceOptions.includes(value))) return false;
+    if (emptyOnly === true ? _revision !== undefined : emptyOnly !== undefined ||
+        !Number.isSafeInteger(_revision) || Number(_revision) < 0) return false;
+    return Object.keys(body).every(key => ["classid", "date", "marks", "_revision", "emptyOnly"].includes(key));
+}
+
+export function validGrade(body: Fields) {
+    const { title, description, grade, expectedMaximum, type, gradeid, homeworkid, examid } = body;
+    if (![body.classid, body.userid, body.subjectid].every(identifier) ||
+        typeof title !== "string" || !title.trim() || title.length > 50 ||
+        typeof description !== "string" || description.length > 300 ||
+        !gradeTypes.some(key => key === type) || typeof grade !== "number" || !Number.isFinite(grade) ||
+        typeof expectedMaximum !== "number" || !Number.isFinite(expectedMaximum) || expectedMaximum <= 0 ||
+        grade < 0 || grade > expectedMaximum) return false;
+    const allowed = ["classid", "userid", "subjectid", "title", "description", "grade", "expectedMaximum", "type"];
+    if (gradeid !== undefined) {
+        if (!identifier(gradeid) || !Number.isSafeInteger(body._revision) || Number(body._revision) <= 0) return false;
+        allowed.push("gradeid", "_revision");
+    } else if (homeworkid !== undefined || examid !== undefined) {
+        const key = homeworkid !== undefined ? "homeworkid" : "examid";
+        if (!identifier(body[key])) return false;
+        allowed.push(key);
+    }
+    return Object.keys(body).every(key => allowed.includes(key));
+}
+
 export type Result = {
     title: string;
     type: typeof gradeTypes[number];

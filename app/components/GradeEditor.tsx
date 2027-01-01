@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
-import { randomUUID } from "expo-crypto";
+import { useState } from "react";
 import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolControls";
 import { formatMark } from "./Results";
 import i18n from "@/constants/i18n";
-import { Grade, gradeTypes, parseScore } from "@/data/register";
+import { gradeSubmission, Grade, gradeTypes, parseScore } from "@/data/register";
+import { useRegisterDelivery } from "@/data/useRegisterDelivery";
+import { useNetworkContext } from "@/constants/NetworkContext";
 import { LessonData, HomeworkData, SubjectData } from "@/data/datamanager";
 import { recordIds } from "@/data/linkedRecords";
 import { useLessonData } from "@/data/LessonMapContext";
@@ -66,22 +67,19 @@ export default function GradeEditor({ classid, userid, subject, grade, cancel, s
     const [value, setValue] = useState(grade ? String(grade.grade) : "");
     const [type, setType] = useState<Grade["type"]>(grade?.type ?? "written");
     const [work, setWork] = useState<Work>();
-    const retry = useRef({ payload: "", id: "" });
+    const deliver = useRegisterDelivery(gradeSubmission);
+    const { serverReachable } = useNetworkContext();
     const maximum = grade?.maximum || subject.maxgrade;
     const score = parseScore(value);
     const valid = score !== null && score <= maximum;
 
     const save = () => run(async () => {
         if (!valid || !title.trim()) return;
-        const fields = { classid, userid, subjectid: subject._id, grade: score, type,
-            title: title.trim(), description: description.trim(), ...(work && { [work.kind]: work.id }) };
-        if (grade) {
-            await request("classes/grades/update", { ...fields, gradeid: grade._id, _revision: grade._revision });
-        } else {
-            const payload = JSON.stringify(fields);
-            if (retry.current.payload !== payload) retry.current = { payload, id: randomUUID() };
-            await request("classes/grades/add", { ...fields, _mutation: retry.current.id });
-        }
+        await deliver({
+            classid, userid, subjectid: subject._id, grade: score, type, expectedMaximum: maximum,
+            title: title.trim(), description: description.trim(), ...(work && { [work.kind]: work.id }),
+            ...(grade && { gradeid: grade._id, _revision: grade._revision }),
+        });
         saved();
     }, cause => cause.status === 409 ? t("conflict") : undefined);
     const withdraw = () => run(async () => {
@@ -104,6 +102,7 @@ export default function GradeEditor({ classid, userid, subject, grade, cancel, s
             {!!value && !valid && <Note alert>{i18n.t("register.invalid", { max: formatMark(maximum) })}</Note>}
             <Field label={t("description")} multiline value={description} onChangeText={setDescription}
                 maxLength={300} editable={!busy} />
+            {serverReachable === false && <Note>{i18n.t("accountSync.queueHint")}</Note>}
             {!!error && <Note alert>{error}</Note>}
             <Row>
                 <Action label={i18n.t("commonActions.cancel")} disabled={busy} onPress={cancel} />
@@ -111,7 +110,7 @@ export default function GradeEditor({ classid, userid, subject, grade, cancel, s
                     disabled={!title.trim() || !valid} busy={busy} onPress={save} />
             </Row>
             {grade && <ConfirmAction label={t("withdraw")} icon="trash-outline" danger prompt={t("withdrawPrompt")}
-                onPress={withdraw} disabled={busy} />}
+                onPress={withdraw} disabled={busy || serverReachable === false} />}
         </Section>
     );
 }

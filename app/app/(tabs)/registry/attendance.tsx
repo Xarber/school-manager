@@ -4,8 +4,11 @@ import { Action, ConfirmAction, Field, Note, Page, QueryStatus, Row, Section } f
 import DateField from "@/components/DateField";
 import { AttendanceLine } from "@/components/Results";
 import { CachedReport } from "@/components/GradeSummary";
+import { PendingRequest } from "@/components/QueuedWork";
 import { useOwnRegister, useRoster } from "@/data/useRegister";
-import { attendanceOptions, DayRegister, Mark, Member, memberLabel } from "@/data/register";
+import { attendanceOptions, attendanceSubmission, DayRegister, Mark, Member, memberLabel } from "@/data/register";
+import { useRegisterDelivery } from "@/data/useRegisterDelivery";
+import { usePendingList } from "@/data/usePendingChanges";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { dayKey } from "@/utils/schoolDates";
 import i18n from "@/constants/i18n";
@@ -29,23 +32,30 @@ function Register({ classid, students }: { classid: string; students: Member[] }
     const [day, setDay] = useState(() => new Date());
     const [search, setSearch] = useState("");
     const [changes, setChanges] = useState<Record<string, Mark>>({});
-    const [revision, setRevision] = useState<number>();
+    const [revision, setRevision] = useState<number | null>();
     const [saved, setSaved] = useState(false);
     const date = dayKey(day);
     const query = useSchoolQuery<{ data: DayRegister }>("classes/attendance/get", { classid, date });
-    const { run, request, error, busy, clear } = useSchoolAction();
+    const { run, error, busy, clear } = useSchoolAction();
+    const deliver = useRegisterDelivery(attendanceSubmission);
+    const deliveries = usePendingList(item => item.path === attendanceSubmission &&
+        item.body.classid === classid && item.body.date === date, query.reload);
+    const [queued] = deliveries.items;
     const sheet = query.data?.data;
     const pending = Object.keys(changes).length;
-    const conflict = pending > 0 && !!sheet && revision !== sheet._revision;
+    const conflict = pending > 0 && !!sheet && (revision === null ?
+        Object.keys(changes).some(id => !!sheet.marks[id]) : revision !== sheet._revision);
+    const editing = deliveries.ready && !queued && (!!sheet || query.temporary);
+    const unobserved = pending ? revision === null : !sheet;
     const visible = students.filter(person => memberLabel(person).toLowerCase().includes(search.trim().toLowerCase()));
 
     const update = (id: string, value: Mark) => {
-        if (!sheet || conflict) return;
+        if (!editing || conflict) return;
         setSaved(false);
-        setRevision(sheet._revision);
+        if (!pending) setRevision(sheet?._revision ?? null);
         setChanges(previous => {
             const next = { ...previous };
-            if (value === sheet.marks[id] || value === previous[id]) delete next[id];
+            if (value === sheet?.marks[id] || value === previous[id]) delete next[id];
             else next[id] = value;
             return next;
         });
@@ -57,9 +67,11 @@ function Register({ classid, students }: { classid: string; students: Member[] }
         query.reload();
     };
     const submit = () => run(async () => {
-        if (!sheet || conflict || !pending) return;
-        await request("classes/attendance/update", { classid, date, marks: changes, _revision: revision });
-        setSaved(true);
+        if (!editing || conflict || !pending || revision === undefined) return;
+        const result = await deliver({
+            classid, date, marks: changes, ...(revision === null ? { emptyOnly: true } : { _revision: revision }),
+        });
+        setSaved(result === "published");
         reset();
     }, cause => cause.status === 409 ? t("conflict") : undefined);
 
@@ -68,22 +80,34 @@ function Register({ classid, students }: { classid: string; students: Member[] }
             <Section title={t("attendance")} icon="calendar-outline">
                 {pending > 0 ? <Note strong>{day.toLocaleDateString(i18n.locale, { dateStyle: "long" })}</Note>
                     : <DateField mode="date" value={day} onChange={value => { setDay(value); setSaved(false); clear(); }} />}
-                {students.length > 8 && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
-                <Note>{t("markInfo")}</Note>
-                <QueryStatus query={query} />
+                {editing && students.length > 8 && <Field label={i18n.t("commonActions.search")} value={search} onChangeText={setSearch} />}
+                {editing && <Note>{t(unobserved ? "blankMarks" : "markInfo")}</Note>}
+                {query.temporary ? !queued && <Note>{i18n.t("accountSync.queueHint")}</Note> : <QueryStatus query={query} />}
+                {deliveries.failed && <Note alert>{i18n.t("accountSync.saveFailed")}</Note>}
+                {queued && (
+                    <PendingRequest item={queued} conflict={t("conflict")}
+                        description={Object.entries(queued.body.marks as Record<string, Mark> ?? {}).map(([id, status]) => {
+                            const student = students.find(item => item._id === id);
+                            return [student && memberLabel(student), t(status)].filter(Boolean).join(" · ");
+                        }).join("\n")} />
+                )}
                 {!!error && <Note alert>{error}</Note>}
                 {conflict && <Note alert>{t("conflict")}</Note>}
                 {saved && <Note strong>{i18n.t("commonActions.saved")}</Note>}
-                {!visible.length && <Note>{students.length ? i18n.t("commonActions.noResults") : t("noStudents")}</Note>}
+                {editing && !visible.length && <Note>{students.length ? i18n.t("commonActions.noResults") : t("noStudents")}</Note>}
             </Section>
-            {sheet && visible.map(person => {
-                const mark = changes[person._id] || sheet.marks[person._id];
+            {editing && visible.map(person => {
+                const mark = changes[person._id] || sheet?.marks[person._id];
+                // A form started online may finish offline against its known
+                // revision, but must not overwrite a newly hidden cell.
+                const locked = !sheet && !unobserved && !changes[person._id] ||
+                    unobserved && !!sheet?.marks[person._id];
                 return (
                     <Section key={person._id} title={memberLabel(person)} icon="person-outline">
-                        {!mark && <Note>{t("unmarked")}</Note>}
+                        {!mark && sheet && <Note>{t("unmarked")}</Note>}
                         <Row>
                             {attendanceOptions.map(value => (
-                                <Action key={value} label={t(value)} selected={mark === value} disabled={busy || conflict}
+                                <Action key={value} label={t(value)} selected={mark === value} disabled={busy || conflict || locked}
                                     icon={mark === value ? "checkmark-circle" : "ellipse-outline"}
                                     onPress={() => update(person._id, value)} />
                             ))}
@@ -94,7 +118,7 @@ function Register({ classid, students }: { classid: string; students: Member[] }
             {pending > 0 && (
                 <View style={{ gap: 12 }}>
                     <ConfirmAction label={i18n.t("register.saveMarks", { count: pending })} prompt={t("marksPrompt")}
-                        primary busy={busy} disabled={conflict || !sheet || query.loading} icon="checkmark-outline" onPress={submit} />
+                        primary busy={busy} disabled={conflict || !editing || query.loading} icon="checkmark-outline" onPress={submit} />
                     <ConfirmAction label={t("discard")} prompt={t("discardPrompt")} disabled={busy} onPress={reset} />
                 </View>
             )}

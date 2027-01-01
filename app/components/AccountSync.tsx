@@ -9,6 +9,8 @@ import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
 import { bookingPath, cancelSubmission, Change, enabledFor, Fields, replyPath, resolveChange, SyncState } from "@/data/outbox";
 import { usePendingChanges } from "@/data/usePendingChanges";
+import { attendanceSubmission, gradeSubmission } from "@/data/register";
+import { formatMark } from "./Results";
 import { DeliveryDetails } from "./PendingDeliveries";
 import { refreshData, syncNow } from "@/data/sync";
 import { messageFor, useSchoolApi } from "@/utils/useSchoolApi";
@@ -40,6 +42,15 @@ function details(data: Fields) {
 }
 
 function description(change: Change) {
+    if (change.path === attendanceSubmission) {
+        const count = Object.keys(change.body.marks as Fields ?? {}).length;
+        const day = new Date(change.body.date + "T12:00:00").toLocaleDateString(i18n.locale, { dateStyle: "long" });
+        return [i18n.t("register.attendance"), day, i18n.t("register.markCount", { count })].join(" · ");
+    }
+    if (change.path === gradeSubmission) {
+        const { grade, expectedMaximum, title, description } = change.body;
+        return [title, formatMark(Number(grade)) + " / " + formatMark(Number(expectedMaximum)), description].filter(Boolean).join(" · ");
+    }
     if (change.attachments) return [details(change.body), ...change.attachments.map(item => item.name)].join(" · ");
     if (change.path === bookingPath) {
         const { day, previousDay } = change.body;

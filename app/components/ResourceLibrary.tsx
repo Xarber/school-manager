@@ -8,7 +8,7 @@ import { DataManager, type SubjectData } from "@/data/datamanager";
 import { useSubjectData } from "@/data/SubjectMapContext";
 import type { LocalMedia } from "@/data/chatMedia";
 import { documentBody, editMaterial, libraryPaths, materialLink, resourceFile, resourceLink } from "@/data/libraryDelivery";
-import { usePendingChanges } from "@/data/usePendingChanges";
+import { usePendingList } from "@/data/usePendingChanges";
 import { readAccount } from "@/utils/accountStorage";
 import { apiFetch } from "@/utils/apiFetch";
 import { ApiError, useOfflineDelivery } from "@/utils/useSchoolApi";
@@ -198,16 +198,8 @@ export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ..
     const [filter, setFilter] = useState("");
     const { run, busy, error, request } = useSchoolAction();
     const school = scope.schoolId;
-    const queue = usePendingChanges();
-    const pending = queue?.changes.filter(item => item.submission && libraryPaths.has(item.path) &&
-        (school ? item.body.schoolId === school : item.body.classid === scope.classid)) ?? [];
-    const previous = useRef(0);
-    const { reload } = first;
-    useEffect(() => {
-        if (!queue || queue.failed) return;
-        if (previous.current > pending.length) reload();
-        previous.current = pending.length;
-    }, [queue, pending.length, reload]);
+    const { items: pending } = usePendingList(item => libraryPaths.has(item.path) &&
+        (school ? item.body.schoolId === school : item.body.classid === scope.classid), first.reload);
     const rest = pages && pages.first === first.data ? pages.rest : undefined;
     const cursor = selected ? undefined : rest ? rest.nextCursor : first.data?.nextCursor;
     const items = [...(first.data?.resources ?? []), ...(rest?.resources ?? [])];

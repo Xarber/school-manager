@@ -237,6 +237,56 @@ test("legacy security can only read and manage its own keys and sessions on the 
     assert.equal(f.requests.length, 6);
 });
 
+test("a teacher's confirmed register changes wait for a matching receipt and stop on revocation", async t => {
+    const f = school();
+    await f.ready;
+    const { useRegisterDelivery } = f.read("data/useRegisterDelivery.ts");
+    const { attendanceSubmission, gradeSubmission } = f.read("data/register.ts");
+    const { usePendingList } = f.read("data/usePendingChanges.ts");
+    const classid = "a".repeat(24);
+    const subjectid = "b".repeat(24);
+    const userid = "c".repeat(24);
+    const result = { classid, userid, subjectid, grade: 8, expectedMaximum: 10, type: "oral", title: "Light", description: "" };
+    const mark = { classid, date: "2027-01-19", marks: { [userid]: "late" }, emptyOnly: true };
+    let refreshed = 0;
+    const view = await mount(t, () => ({
+        grade: useRegisterDelivery(gradeSubmission), attendance: useRegisterDelivery(attendanceSubmission),
+        pending: usePendingList(item => item.body.classid === classid, () => refreshed++),
+    }));
+    const pending = () => view.current.pending.items;
+    f.respond = () => json({}, 403);
+    await assert.rejects(view.current.grade(result), error => error.status === 403);
+    assert.equal(pending().length, 0);
+    f.respond = () => json({ receipt: "someone-else" });
+    assert.equal(await view.act(() => view.current.grade(result)), "pending");
+    assert.equal(pending()[0].id, f.requests.at(-1).body._mutation);
+    assert.equal(pending()[0].body.expectedMaximum, 10);
+    f.network.serverPath = null;
+    await view.render();
+    assert.equal(await view.act(() => view.current.attendance(mark)), "pending");
+    assert.equal(pending().length, 2);
+    const restored = f.read("data/outbox.ts");
+    const { randomUUID } = require("node:crypto");
+    await assert.rejects(restored.queueSubmission(managed, attendanceSubmission, mark, randomUUID()));
+    assert.equal((await restored.pendingChanges({ ...managed, userid: "other" })).length, 0);
+    assert.equal((await restored.pendingChanges(managed)).length, 2);
+    f.network.serverPath = origin;
+    await view.render();
+    f.respond = ({ body, path }) => path === gradeSubmission ? json({ receipt: body._mutation }) : json({}, 403);
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal(pending().length, 1);
+    assert.equal(pending()[0].issue, "access");
+    assert.equal(refreshed, 1);
+    const count = f.requests.length;
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal(f.requests.length, count);
+    await view.act(() => f.outbox.cancelSubmission(managed, pending()[0].id));
+    assert.equal(refreshed, 2);
+    f.respond = ({ body }) => json({ receipt: body._mutation });
+    assert.equal(await view.act(() => view.current.attendance(mark)), "published");
+    assert.equal(pending().length, 0);
+});
+
 test("pending notice replies stay private, reject a second answer and wait for their own receipt", async t => {
     const f = school();
     await f.ready;
