@@ -123,7 +123,8 @@ test('only signed school and class requests queue, with session checks after adm
     assert.deepEqual(lookups, []);
     assert.equal((await read('class')).status, 401);
     assert.deepEqual(lookups, ['principals', 'sessions-student']);
+    assert.equal((await read('classFeed')).status, 401);
     assert.equal((await read('direct')).status, 401);
     assert.equal((await read('class', signed(60), 'publish')).status, 401);
-    assert.deepEqual(entered, ['student', 'student']);
+    assert.deepEqual(entered, ['student', 'student', 'student']);
 });

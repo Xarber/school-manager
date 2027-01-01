@@ -51,7 +51,7 @@ async function simulateFeed(latency) {
         fetch: (url, options) => load(url, options, 'service'),
     });
 
-    async function read(index, events = true, delay = 0) {
+    async function read(index, events = true, delay = 0, kind = 'school') {
         const response = new EventEmitter();
         try {
             if (delay) await wait(delay);
@@ -61,6 +61,12 @@ async function simulateFeed(latency) {
                 if (!await enter(user, response)) throw Object.assign(new Error('Busy'), { status: 503 });
                 await Promise.all([records.get('principals', user), records.get('sessions-' + user, 'session')]);
                 await wait(latency); // Separate issuer status check.
+                if (kind === 'class' || kind === 'classFeed') {
+                    const group = 'b'.repeat(24);
+                    await records.get('classes', group);
+                    await records.list((kind === 'class' ? 'class-chat-' : 'class-posts-') + group);
+                    return time - start;
+                }
                 await records.get('schools', school);
                 await records.get('school-people-' + school, user);
                 await records.list('school-chat-' + school);

@@ -25,7 +25,7 @@ function sharedRead(path, options) {
     if (!headers?.Authorization?.startsWith('Bearer ') || Object.keys(headers).length !== 1) return false;
     if (Object.keys(options).some(key => !['method', 'headers', 'signal', 'credentials', 'redirect'].includes(key))) return false;
     return /^(schools\/[a-f0-9]{64}|classes\/[a-f0-9]{24})$/.test(path) ||
-        /^((school-chat|events)-[a-f0-9]{64}|class-chat-[a-f0-9]{24})(\?cursor=[^&#]*)?$/.test(path);
+        /^((school-chat|events)-[a-f0-9]{64}|class-(chat|posts)-[a-f0-9]{24})(\?cursor=[^&#]*)?$/.test(path);
 }
 
 function retryDelay(header, attempt, now) {

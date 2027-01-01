@@ -37,6 +37,21 @@ test('40 simultaneous opens keep every session and membership read within the ap
     }
 });
 
+test('opening class posts and chat shares waiting pages without mixing the two timelines', async () => {
+    const { read, drain, calls } = await simulateFeed(125);
+    const group = Array.from({ length: 40 }, (_, i) => read(i, false, 0, i % 2 ? 'class' : 'classFeed'));
+    const results = Promise.all(group);
+    await drain(60_000);
+    assert.ok(Math.max(...await results) < 25_000);
+    for (const path of ['/principals/', '/sessions-']) {
+        assert.equal(calls.filter(item => item.url.includes(path)).length, 40);
+    }
+    for (const path of ['/class-chat-', '/class-posts-']) {
+        const pages = calls.filter(item => item.url.includes(path)).length;
+        assert.ok(pages > 0 && pages < 20);
+    }
+});
+
 test('looking up homework stays responsive while a class opens the feed', async t => {
     // Both use the same provider allowance. These times cover only the
     // individual storage calls, not the full homework screen or network.

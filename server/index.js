@@ -181,7 +181,7 @@ function createApp({ authenticate = auth, hosting = configuredServer(), identity
     // Include the two session lookups in the timeline's read budget.
     const enterFeed = createFeedQueue();
     app.post('/api/chat/messages', (req, res, next) => {
-        if (req.body?.kind === 'school' || req.body?.kind === 'class') res.locals.enterFeed = enterFeed;
+        if (['school', 'class', 'classFeed'].includes(req.body?.kind)) res.locals.enterFeed = enterFeed;
         withMessageBudget(next);
     });
     app.use(authenticate);

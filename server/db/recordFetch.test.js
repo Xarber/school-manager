@@ -119,8 +119,11 @@ test('a concurrent class reads one copy per waiting group through the service SD
 test('share exact service pages only, preserving distinct cursors, headers and private reads', async () => {
     const { send, calls } = provider([]);
     const together = (url, options = read, scope = 'service') => [send(url, options, scope), send(url, options, scope)];
-    const urls = [feed, feed + '?cursor=one', feed + '?cursor=two', root + 'classes/' + group, root + 'class-chat-' + group];
+    const posts = root + 'class-posts-' + group;
+    const urls = [feed, feed + '?cursor=one', feed + '?cursor=two', root + 'classes/' + group,
+        root + 'class-chat-' + group, posts, posts + '?cursor=one'];
     const others = [
+        posts + '/single', posts + '?mode=history',
         root + 'school-people-' + school + '/student', root + 'sessions/' + group, root + 'invites/' + group,
         root + 'direct-chat-' + school, feed + '/message', feed + '?other=yes', root + 'schools', root + 'classes/' + school,
     ];

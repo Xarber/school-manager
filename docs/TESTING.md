@@ -1743,3 +1743,9 @@ SM-86. The study, agenda, register and managed hook suites passed 29 checks on t
 ### Classes shared with the previous app, 1 January 2027
 
 SM-85 and UADS-SEC-043. An isolated MongoDB 8.2.1 instance on the external drive reproduced a stale bookmark after a teacher lost access. The old account response still named the class even though the lesson endpoint denied access. The corrected lookup passed that test and the full migration, trash, erasure, managed classroom and school suites (54 checks). Targeted lint passed. Both clients hide archived classes, restoration preserves bookmarks, and an import retry leaves the retired ID unavailable. The mixed-class case checks the offline selection, duplicate IDs, temporary provider errors and a maximum of four simultaneous roster lookups per request. No real accounts or classes were changed in these tests.
+
+### Opening class posts together, 1 January 2027
+
+SM-48, SM-80 and SM-85. The new class feed initially missed both the request queue and the waiting-page rule. Three targeted tests failed before the change. All 34 feed queue, record fetch, burst and chat media checks then passed, as did focused server lint.
+
+In the SDK fixture with a simulated 125 ms storage delay, 40 simultaneous readers made 89 reads for Posts alone. Those were 40 principals, 40 sessions, six roster reads and three pages. Splitting the same group between Posts and Chat added three distinct chat pages for 92 reads. Last completion took 11.075 s and 11.525 s respectively on the virtual clock. These figures describe a simulated burst with empty pages. The fixture did not send traffic to the live service.
