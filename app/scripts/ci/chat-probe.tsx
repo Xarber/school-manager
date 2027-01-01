@@ -6,7 +6,7 @@ import { FlatList, Keyboard, PixelRatio, Platform, ScrollView, StyleSheet, Text,
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { SurfaceTheme } from "@/constants/ThemeContext";
 import { ChatHeader, ClassTabs, type ClassSection } from "@/components/ChatIdentity";
-import { NoticeList } from "@/components/ClassNotices";
+import { NoticeAnswer, NoticeBoard, NoticeList } from "@/components/ClassNotices";
 import type { ComunicationData } from "@/data/datamanager";
 import useInspectionCapture from "./useInspectionCapture";
 import ChatComposer from "@/components/ChatComposer";
@@ -69,6 +69,30 @@ function ClassProbe({ open, done }: { open: boolean; done: () => void }) {
     );
 }
 
+// Use the real board and field without mounting the account or submission
+// hooks. A tall keyboard can leave just 70 points below the class tabs.
+function AnswerProbe({ open, done }: { open: boolean; done: () => void }) {
+    const [answer, write] = useState("");
+    const ready = open && answer === "2406";
+    return (
+        <>
+            <Text>{ready ? "Answer ready" : open ? "Answer open" : "Answer probe"}</Text>
+            <ClassTabs active="notices" change={tab => {
+                if (ready && tab === "posts") {
+                    Keyboard.dismiss();
+                    done();
+                }
+            }} />
+            <View style={{ height: open ? 70 : 300 }}>
+                <NoticeBoard>
+                    <View style={{ height: 96 }} />
+                    <NoticeAnswer value={answer} change={write} compact={open} />
+                </NoticeBoard>
+            </View>
+        </>
+    );
+}
+
 function SchoolProbe({ open, done }: { open: boolean; done: () => void }) {
     const list = useRef<FlatList<ChatMessage>>(null);
     const [{ posts, feedTime }] = useState(() => samples(key => i18n.t("samples." + key)));
@@ -97,7 +121,7 @@ function SchoolProbe({ open, done }: { open: boolean; done: () => void }) {
 export default function ChatProbe({ children }: PropsWithChildren) {
     const [value, setValue] = useState("");
     const [keyboardTop, setKeyboardTop] = useState<number>();
-    const [step, setStep] = useState<"message" | "school" | "class" | "done">("message");
+    const [step, setStep] = useState<"message" | "school" | "class" | "answer" | "done">("message");
     const done = step === "done";
 
     useEffect(() => {
@@ -121,8 +145,10 @@ export default function ChatProbe({ children }: PropsWithChildren) {
                         {Platform.OS === "android" && keyboardTop !== undefined && (
                             <Text>{`Keyboard edge ${keyboardTop}`}</Text>
                         )}
-                        {step === "class" ? (
-                            <ClassProbe open={keyboardTop !== undefined} done={() => setStep("done")} />
+                        {step === "answer" ? (
+                            <AnswerProbe open={keyboardTop !== undefined} done={() => setStep("done")} />
+                        ) : step === "class" ? (
+                            <ClassProbe open={keyboardTop !== undefined} done={() => setStep("answer")} />
                         ) : step === "school" ? (
                             <SchoolProbe open={keyboardTop !== undefined} done={() => {
                                 Keyboard.dismiss();

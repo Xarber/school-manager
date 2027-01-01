@@ -24,7 +24,7 @@ from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, ch
                          require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
                              app_container, create_emulator, failed_preview, installed_app, launch_preview, screen,
-                             post_editor, rectangle, school_heights, school_images, validate_runner, wake_emulator)
+                             post_editor, private_answer, rectangle, school_heights, school_images, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -771,6 +771,24 @@ Flags,IntendedVsync,FrameCompleted,
         editor.set("bounds", "[30,100][890,230]")
         with self.assertRaisesRegex(RuntimeError, "below the timeline"):
             post_editor([app, editor])
+
+    def test_private_answer_must_fit_the_short_board_and_clear_the_keyboard(self):
+        board = ElementTree.Element("node", package=PACKAGE, bounds="[0,320][1080,530]", **{"resource-id": "notice-board"})
+        field = ElementTree.Element("node", package=PACKAGE, bounds="[32,374][1048,530]", focused="true",
+                                    **{"resource-id": "notice-answer"})
+        edge = ElementTree.Element("node", package=PACKAGE, text="Keyboard edge 1210")
+        self.assertTrue(private_answer([board, field, edge]))
+        self.assertFalse(private_answer([board, field]))
+        field.set("focused", "false")
+        self.assertFalse(private_answer([board, field, edge]))
+        field.set("focused", "true")
+        field.set("bounds", "[32,488][1048,530]")
+        with self.assertRaisesRegex(RuntimeError, "Clipped answer"):
+            private_answer([board, field, edge])
+        field.set("bounds", "[32,374][1048,530]")
+        edge.set("text", "Keyboard edge 515")
+        with self.assertRaisesRegex(RuntimeError, "Clipped answer"):
+            private_answer([board, field, edge])
 
     def test_chat_send_must_clear_the_keyboard_on_the_active_app(self):
         state = ElementTree.Element("node", package=PACKAGE, text="Draft ready")

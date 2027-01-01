@@ -80,6 +80,24 @@ final class IconUITests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "3721")
         post.tap()
 
+        XCTAssertTrue(app.staticTexts["Answer probe"].waitForExistence(timeout: 15))
+        let answer = app.descendants(matching: .any)["notice-answer"].firstMatch
+        let board = app.descendants(matching: .any)["notice-board"].firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 10) && answer.isHittable)
+        answer.tap()
+        if !keyboard.waitForExistence(timeout: 8) && answer.isHittable { answer.tap() }
+        XCTAssertTrue(app.staticTexts["Answer open"].waitForExistence(timeout: 15))
+        answer.typeText("2406")
+        XCTAssertTrue(app.staticTexts["Answer ready"].waitForExistence(timeout: 10))
+        XCTAssertTrue(keyboard.exists && answer.isHittable && board.exists)
+        XCTAssertEqual(board.frame.height, 70, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(answer.frame.height, 50)
+        XCTAssertGreaterThanOrEqual(answer.frame.minY, board.frame.minY - 1)
+        XCTAssertLessThanOrEqual(answer.frame.maxY, board.frame.maxY + 1)
+        XCTAssertLessThanOrEqual(board.frame.maxY, keyboard.frame.minY)
+        print("Private draft inside the short board, height", answer.frame.height)
+        app.buttons["Post"].firstMatch.tap()
+
         XCTAssertTrue(app.staticTexts["Schools ready"].waitForExistence(timeout: 20))
         let email = app.descendants(matching: .any)["school-address"].firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 10) && email.isHittable)

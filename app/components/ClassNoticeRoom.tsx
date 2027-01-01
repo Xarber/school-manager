@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useRef, useState } from "react";
-import { BackHandler, ScrollView, type ScrollViewInstance, StyleSheet } from "react-native";
+import { useCallback, useState } from "react";
+import { BackHandler } from "react-native";
 import { useFocusEffect } from "expo-router";
 import i18n from "@/constants/i18n";
 import type { Conversation } from "@/data/chat";
@@ -9,10 +9,9 @@ import { DataManager, type ClassData } from "@/data/datamanager";
 import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
 import { refreshData } from "@/data/sync";
 import { useClassRoles } from "@/data/useRegister";
-import { revealEditor } from "@/utils/revealEditor";
 import { ChatHeader, ClassTabs, type ClassSection } from "./ChatIdentity";
-import ChatViewport, { keyboardDismissMode } from "./ChatViewport";
-import { NoticeList, type NoticeDrafts } from "./ClassNotices";
+import ChatViewport from "./ChatViewport";
+import { NoticeBoard, NoticeList, type NoticeDrafts } from "./ClassNotices";
 import Loading from "./Loading";
 import { Note } from "./SchoolControls";
 
@@ -34,7 +33,6 @@ export default function ClassNoticeRoom({ conversation, group, back, backLabel, 
     const allowed = roles.classid === conversation.target && (roles.teacher || roles.student);
     const ids = allowed ? recordIds(current.comunications) : [];
     const feed = useLinkedRecords(DataManager.comunicationData, "comunicationid", ids);
-    const board = useRef<ScrollViewInstance>(null);
     const [compact, setCompact] = useState(false);
     const [expanded, expand] = useState<string>();
     const opened = expanded && ids.includes(expanded) ? expanded : undefined;
@@ -58,9 +56,7 @@ export default function ClassNoticeRoom({ conversation, group, back, backLabel, 
             )}
             <ClassTabs active="notices" change={change} />
             {feed.loaders}
-            <ScrollView ref={board} onLayout={() => revealEditor(board.current)}
-                keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
-                contentContainerStyle={styles.board}>
+            <NoticeBoard>
                 {!allowed ? <Note alert>{i18n.t("chat.unavailable")}</Note> : feed.loading && !feed.records.length ? <Loading /> : (
                     <>
                         {!feed.loading && !!feed.missing.length && <Note alert>{i18n.t("components.unloaded.comunication.description")}</Note>}
@@ -68,11 +64,7 @@ export default function ClassNoticeRoom({ conversation, group, back, backLabel, 
                             expanded={opened} expand={expand} drafts={drafts} compact={compact} />
                     </>
                 )}
-            </ScrollView>
+            </NoticeBoard>
         </ChatViewport>
     );
 }
-
-const styles = StyleSheet.create({
-    board: { width: "100%", maxWidth: 680, alignSelf: "center", gap: 12, padding: 16, paddingBottom: 36 },
-});

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
-import { View } from "react-native";
+import { type PropsWithChildren, useRef, useState } from "react";
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
@@ -12,7 +12,9 @@ import { Member, memberLabel } from "@/data/register";
 import { replyPath } from "@/data/outbox";
 import { usePendingSubmission } from "@/data/usePendingChanges";
 import { useConfirmedDelivery } from "@/data/useConfirmedDelivery";
+import { revealEditor } from "@/utils/revealEditor";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { keyboardDismissMode } from "./ChatViewport";
 import { DeleteRecord } from "./ClassTrash";
 import { Action, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 import { Choice, OptionLine } from "./OptionList";
@@ -44,6 +46,31 @@ export function useNoticeDrafts() {
     return { read: (key: string) => drafts.get(key) ?? "", write };
 }
 export type NoticeDrafts = ReturnType<typeof useNoticeDrafts>;
+
+export function NoticeBoard({ children }: PropsWithChildren) {
+    const board = useRef<ScrollViewInstance>(null);
+    return (
+        <ScrollView ref={board} testID="notice-board" onLayout={() => revealEditor(board.current)}
+            keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
+            contentContainerStyle={styles.board}>
+            {children}
+        </ScrollView>
+    );
+}
+
+type AnswerProps = {
+    value: string;
+    change: (text: string) => void;
+    compact?: boolean;
+    busy?: boolean;
+};
+
+export function NoticeAnswer({ value, change, compact, busy }: AnswerProps) {
+    return (
+        <Field testID="notice-answer" multiline value={value} editable={!busy} label={t("reply.message")}
+            onChangeText={change} maxLength={300} style={compact && styles.compactAnswer} />
+    );
+}
 
 function details(post: ComunicationData) {
     const date = noticeDate(post);
@@ -121,8 +148,7 @@ function Replies({ notice, refresh, reader, drafts, compact }: NoticeProps) {
             {student && !teacher && !replies.length && (
                 <>
                     {writing ? (
-                        <Field multiline value={message} editable={!busy} label={t("reply.message")}
-                            onChangeText={setMessage} maxLength={300} style={compact && { minHeight: 52, height: 52 }} />
+                        <NoticeAnswer value={message} change={setMessage} compact={compact} busy={busy} />
                     ) : (
                         <Choice value={choice} disabled={busy} change={setChoice} title={t("reply.choose")} options={[
                             { value: "accept", title: t("reply.accept") },
@@ -224,3 +250,8 @@ export function NoticeList({ entries, reader, refresh, expanded, expand, drafts,
 
     return expand ? controls : <Section title={name} icon="megaphone-outline">{controls}</Section>;
 }
+
+const styles = StyleSheet.create({
+    board: { width: "100%", maxWidth: 680, alignSelf: "center", gap: 12, padding: 16, paddingBottom: 36 },
+    compactAnswer: { minHeight: 52, height: 52 },
+});

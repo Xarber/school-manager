@@ -389,6 +389,25 @@ def chat_send(nodes, *, reply=False, classroom=False):
     return coordinates(send)
 
 
+def private_answer(nodes):
+    """Measure the focused reply, its scroll view and the keyboard together."""
+    app = [node for node in nodes if node.get("package") == PACKAGE]
+    controls = {node.get("resource-id"): node for node in app}
+    field, board = controls.get("notice-answer"), controls.get("notice-board")
+    labels = (node.get("content-desc") or node.get("text", "") for node in app)
+    keyboard = next((int(edge[1]) for label in labels if (edge := re.fullmatch(r"Keyboard edge (\d+)", label))), None)
+    if not keyboard or field is None or board is None or field.get("focused") != "true":
+        return False
+    _, top, _, bottom = rectangle(board)
+    _, start, _, end = rectangle(field)
+    # UI Automator clips bounds to the parent. Allow two pixels of rounding
+    # when converting the 52 dp field and 70 dp board to physical pixels.
+    if start < top - 1 or end > bottom + 1 or bottom > keyboard or end - start + 2 < (bottom - top) * 52 / 70:
+        raise RuntimeError(f"Clipped answer {start}–{end}, board {top}–{bottom}, keyboard {keyboard}")
+    print(f"Private draft inside the short board, height {end - start} of {bottom - top} px", flush=True)
+    return True
+
+
 def school_heights(nodes):
     labels = {}
     for node in nodes:
@@ -492,6 +511,13 @@ def picker_checks(adb):
     element("Class ready")
     tap("Pubblica")
     print("Both editors opened at the bottom. Class draft survived the notice.", flush=True)
+    element("Answer probe")
+    tap("notice-answer")
+    element("Answer open")
+    adb("shell", "input", "text", "2406")
+    element("Answer ready")
+    wait_for(lambda: private_answer(screen(adb)), "Missing focused private reply or keyboard", 25)
+    tap("Post")
     school_checks(adb, element)
     element("Ready")
     print("School email accepted Return and the verified school opened in dark mode.", flush=True)
