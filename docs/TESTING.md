@@ -1753,3 +1753,9 @@ In the SDK fixture with a simulated 125 ms storage delay, 40 simultaneous reader
 ### Development release notes and archive controls, 1 January 2027
 
 SM-79 through SM-86. The 1.1 development draft keeps three highlights. Its 30 changes resolve to real commits and have English and Italian text and icons. Release history and release data checks passed against the five existing history entries. The update, release, first-visit and assistant suites passed 23 tests. Type checking and focused lint passed for the archive controls. The isolated administrator browser check now exercises cancelling the final question, leaving review, reopening a blank confirmation and returning to the archive. This is a test of the unpublished app.
+
+### Guide images from the browser lab
+
+To capture the guide examples, set `SCHOOL_GUIDE_CAPTURE` to an absolute, empty, writable directory outside the checkout for one `npm run test:web` in `app`. Use the same `SCHOOL_EXPORT` and browser configuration as the ordinary browser suite. The optional helper only runs at seven named checkpoints on `https://school.test`. It waits for fonts, checks viewport width and writes a new PNG at CSS resolution. It refuses to overwrite an existing file. Normal test runs save no images.
+
+Inspect the images before adding any to the [development notes](DEVLOG.md). Record the export revision, date, viewport, fixture and browser there. The examples demonstrate individual interactions. The onboarding gallery has its own manifest and separate native capture requirements.

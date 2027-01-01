@@ -6,7 +6,7 @@ const { createHash, randomBytes } = require("node:crypto");
 const { once } = require("node:events");
 const { PDFDocument } = require("pdf-lib");
 const { lab } = require("./browser-lab");
-const { accessibility } = require("./browser-quality");
+const { accessibility, saveExample } = require("./browser-quality");
 const { directory, mobile, openPage, signIn, assign, readyWorker, button, field, text, chatRow,
     confirm, clickAfterReturn, tab, loseReceipt } = require("./browser-helpers");
 const { calendarExport, passkeys, profile, trash, register, management, planner, booking, agenda, examSchedule, examTools, accountSync, library, study, family, commonActions, welcome } = require("../../locales/en.json");
@@ -94,6 +94,8 @@ test("the study journal suggests ordinary work in the student's own subject with
     await notes.fill("My diagram");
     await button(student, new RegExp("^" + study.classNotes)).click();
     const add = button(student, study.addNote.replace("%{title}", "Perspective in drawing"));
+    await add.waitFor();
+    await saveExample(student, "study-notes");
     await add.click();
     await add.waitFor({ state: "hidden" });
     assert.equal(await notes.inputValue(), "My diagram\n\nPerspective in drawing\nParallel lines meet at the vanishing point.");
@@ -344,6 +346,7 @@ test("permanent removal needs an archived class, its name and a final confirmati
     assert.equal(await button(office, management.restore).count(), 0);
     await button(office, erase.confirm).click();
     await text(office, erase.prompt).waitFor();
+    await saveExample(office, "archive-confirmation");
     const cancel = button(office, commonActions.cancel);
     assert.equal(await cancel.count(), 1);
     await cancel.click();
@@ -816,6 +819,7 @@ test("offline seat requests stay provisional and respect the last seat on reconn
     await slot.click();
     await button(page, examSchedule.request).click();
     await text(page, examSchedule.pending).waitFor();
+    await saveExample(page, "booking-request");
     assert.ok(!(await page.locator("body").innerText()).includes(examSchedule.booked));
     await bob.request("classes/scheduled/update", { lessonid, day });
     await page.context().setOffline(false);

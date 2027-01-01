@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { readFile } = require("node:fs/promises");
 const { lab } = require("./browser-lab");
-const { accessibility, fieldContrast, layout, measure } = require("./browser-quality");
+const { accessibility, fieldContrast, layout, measure, saveExample } = require("./browser-quality");
 const en = require("../../locales/en.json");
 const { directory, desktop, mobile, openPage, button, text, field, chatRow, readyWorker, signIn, assign, confirm, tab, loseReceipt } = require("./browser-helpers");
 const draft = require("../../data/releaseDraft.json");
@@ -193,6 +193,7 @@ test("try a class before onboarding without sending work or seeding the offline 
     const box = page.getByRole("checkbox", { name: /Exercises 8 to 12/ });
     await box.waitFor();
     await accessibility(page, "Guest class");
+    await saveExample(page, "classroom-desktop");
     await box.press("Space");
     await text(page, "Homework done · 1 of 2").waitFor();
     const add = page.getByRole("button", { name: /^Add to 4B/ });
@@ -310,6 +311,7 @@ test("the Italian guest class opens offline on a phone and drops demo work on re
     const first = page.getByRole("checkbox").first();
     await first.check();
     await accessibility(page, "Italian guest class on a small phone");
+    await saveExample(page, "classroom-phone");
     await button(page, it.samples.chat).click();
     await page.getByTestId("chat-draft").fill("Domanda di prova");
     await button(page, it.commonActions.send).click();
@@ -1081,6 +1083,7 @@ test("classmates can reply in Posts without mixing chat drafts or private notice
     await button(classmate, post.post).click();
     await text(classmate, answer).waitFor();
     await accessibility(classmate, "Class posts with a reply");
+    await saveExample(classmate, "class-posts");
     await layout(student, "Class posts on mobile");
 
     const { classid } = env.group;
@@ -2282,6 +2285,7 @@ test("offline class chat shows the queued copy, cancels an attachment and delive
     await text(page, "Not ready to share").waitFor();
     await page.getByText(/^Notes\.txt · /).waitFor();
     await accessibility(page, "Pending attachment");
+    await saveExample(page, "chat-outbox");
     await confirm(page, accountSync.cancelSend, accountSync.cancelWarning);
     await pending.waitFor({ state: "hidden" });
     assert.equal((await messages()).length, 0);

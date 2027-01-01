@@ -7,6 +7,19 @@ const path = require("node:path");
 const { gzipSync } = require("node:zlib");
 const { web } = require("../../../config/performance-budgets.json");
 
+// Optional guide images use the same interactions as the regression tests.
+// Only write new files from a disposable browser lab, never a live account.
+async function saveExample(page, name) {
+    const directory = process.env.SCHOOL_GUIDE_CAPTURE;
+    if (!directory) return;
+    assert.ok(path.isAbsolute(directory) && fs.statSync(directory).isDirectory());
+    assert.match(name, /^[a-z]+(?:-[a-z]+)*$/);
+    assert.equal(new URL(page.url()).origin, "https://school.test");
+    await layout(page, name);
+    const image = await page.screenshot({ animations: "disabled", scale: "css" });
+    fs.writeFileSync(path.join(directory, name + ".png"), image, { flag: "wx" });
+}
+
 async function layout(page, name) {
     await page.evaluate(() => document.fonts.ready);
     const { width, viewport } = await page.evaluate(() => ({
@@ -100,4 +113,4 @@ async function measure(page, directory) {
     };
 }
 
-module.exports = { accessibility, fieldContrast, layout, measure };
+module.exports = { accessibility, fieldContrast, layout, measure, saveExample };
