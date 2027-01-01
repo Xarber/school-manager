@@ -1825,3 +1825,26 @@ At `264b2a49e5605a2475609fcb90b6cbe48917ae6a`, [both Android 15 devices](https:/
 SM-91. The [guest workflow at 264b2a4](https://github.com/Xarber/school-manager/actions/runs/53085549269/job/164384987456) reached the test and failed at line 184 after 96.181 seconds. XCTest reported an invalid activation point on **Create** while polling for hittability. This happened before the bin checks. The output did not identify which of three creation forms was active or prove the keyboard caused the failure.
 
 All three fields and the title editor are single-line React Native 0.88.2 inputs without a submit handler. Return ends editing. The iOS test now presses Return, checks that the keyboard has gone, reads back the full field, verifies the enabled button, logs the form and taps once. This follows Apple's [tap](https://developer.apple.com/documentation/xcuiautomation/xcuielement/tap()) behavior for offscreen controls instead of requiring a valid [hit point](https://developer.apple.com/documentation/xcuiautomation/xcuielement/ishittable) before scrolling. The saved item must still appear. The same test covers deletion, the empty bin, restoration alongside newer homework, a subsequent edit and three cold starts. Swift type checking against the installed iOS Simulator SDK on the SSD and all 57 controller and five source checks passed locally. The simulator workflow is the behavioral check.
+
+### Restoring work below the fold on iPad
+
+SM-92. In the [same guest run](https://github.com/Xarber/school-manager/actions/runs/53085549269/job/164384987456) iPad A16 reached **Restore** after 207.668 seconds. The failure on line 184 matched the iPhone's **Create** failure. Both queries asked XCTest to compute a hit point. No text entry was involved on the iPad at that point. Both diagnostic images showed the Home Screen after teardown, so the exact button position is unknown.
+
+The action helper waits for an enabled button and logs its frame in the isolated guest test. It leaves ordinary scrolling to XCTest. For a destructive action and its confirmation, it scrolls past the bottom tabs if needed and finds the replacement button after the warning appears. Each button is pressed once. The empty bin and the restored lesson alongside the newer homework are independent assertions. The combined test compiled in the local Swift type check. All 57 device controller and five source checks passed. The iPad and iPhone runs check the real UI separately.
+
+The [separate media preview on iOS 26.5](https://github.com/Xarber/school-manager/actions/runs/53085051240) at `264b2a4` passed. The iPhone 17 launch and retry both timed out but the app supplied a fresh 28-image manifest and completed all subsequent checks. The iPad A16 also supplied 28 captures. The devices converted 260,597 and 164,074 bytes of JPEG data and cleaned up. Both decoded the 128 × 72 video frame. The audio and video playheads advanced by 165 and 114 ms on iPhone, 135 and 114 ms on iPad. Sending, the Italian reply field, keyboard clearance and alternate icon readback passed on both. The new composer needs another set of captures.
+
+### Additional classroom load trials
+
+SM-88. On 1 January 2027 the unchanged simulation from `f2b1454` exercised 96 further five-minute runs with the production feed scheduler at `ec17c2a`. These used the SDK fixture and a virtual clock. No live school or X-Center service received the load. All 10,432 simulated readers got a page and all 14,400 homework reads completed. A busy room can still take over two minutes to show the last reader a first page. The 25-second bound applies to each request, including the time it waits for storage, rather than the whole sequence of retries.
+
+| Readers | Simulated storage delay | Feed | Last first page | Longest successful read | Worst homework p95 |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 76 | 125 ms | Posts | 110.269 s | 20.225 s | 399 ms |
+| 96 | 250 ms | Mixed | 127.745 s | 23.250 s | 549 ms |
+| 104 | 250 ms | Chat | 127.700 s | 22.572 s | 549 ms |
+| 120 | 275 ms | School | 134.058 s | 23.250 s | 574 ms |
+| 128 | 300 ms | Mixed | 128.008 s | 23.270 s | 599 ms |
+| 128 | 300 ms | School | 132.445 s | 23.250 s | 599 ms |
+
+Use `observe` in [the load harness](../server/scripts/feed-load.test.js) with 150 homework checks per run. For each row set `i` from 1 through 16, initialize `randomSource(7601 + 131 * i)` and skip the first `90 + i` values before passing the generator to the client. The per-reader overlap and membership checks remained active.

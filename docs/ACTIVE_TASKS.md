@@ -97,6 +97,7 @@ Scope: user-requested README roadmap, X-Center ID replacement and UADS.
 | SM-89 | Keep the attachment button under the first tap in empty class replies | Implemented | 1 January. SM-80 and SM-82. Reproduced at 264b2a4 and corrected in 5488c45. Single-press, two-tab reconnect and offline photo replies with and without moderation are in browser-app.test.js. Check them against the next export. |
 | SM-90 | Clarify offline and administrator views in the illustrated walkthrough | Implemented | 1 January. SM-74 and SM-79–82. 5488c45 and 414d3ac reduce duplicate chat and booking messages, keep offline cancellation available, correct the administrator title and scroll the walkthrough to the selected passage. Review new browser images after source checks. |
 | SM-91 | Finish editing before the iPhone guest saves a form | Implemented | 1 January. SM-77. [The failing press and correction](TESTING.md#keeping-create-within-reach-on-iphone) are isolated to GuestUITests.swift. The new helper finishes a single-line edit, checks the value and enabled state and taps once. Verify the complete lifecycle on both simulator sizes. |
+| SM-92 | Avoid asking iOS for a hidden Restore button’s activation point | Implemented | 1 January. SM-77 and SM-91. The [iPad Restore failure](TESTING.md#restoring-work-below-the-fold-on-ipad) and the iPhone Create failure shared a hit-point query before scrolling. The correction waits for enabled actions, checks the tab overlap and confirms the real outcome. Type checking and controller checks passed. Exercise both simulator sizes on this test revision. |
 
 **30 December, 15:05 UTC.** SM-78–86 extend the queue. Complete the new feature work before refreshing screenshots, packages and the development site. Use the existing managed service, message composer, permission checks, grade journal and offline queue. Keep old clients on their existing routes. No new local builds while the external development drive is disconnected. Earlier hosted previews remain diagnostic evidence. The active feature list excludes verification and delivery work, tracked separately here.
 
@@ -1016,3 +1017,7 @@ SM-89 and SM-90 came from testing the illustrated workflows before import. See [
 ### 1 January 2027 · iOS guest action
 
 §8. SM-91 is a test-only adjustment. No additional application changes are waiting on source validation. After the new source checks, dispatch only the affected guest test and current platform capture sets, preserving completed Android guest evidence. Keep release and package jobs separate until SM-60 has current images.
+
+### 1 January 2027 · Guest checks for actions below the fold
+
+§8. SM-92 affects only the hosted iOS guest check. The new capture jobs at `f2b1454` still cover the same application. Preserve those results. After source validation, run the corrected guest workflow separately on an available Apple runner and confirm the record lifecycle on both screens. Keep the final development package gate closed until the current gallery is reviewed.

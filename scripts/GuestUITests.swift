@@ -141,18 +141,15 @@ final class GuestUITests: XCTestCase {
 
     @MainActor
     private func confirm(_ app: XCUIApplication, _ label: String, message: String) {
-        tap(app, label)
+        // The confirmation replaces the original action with a new row.
+        // Find it again after the warning appears, even on a large iPad.
+        let initial = app.buttons[label].firstMatch
+        reveal(initial, in: app, name: label, aboveTabs: true)
+        initial.tap()
         let warning = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", message)).firstMatch
         XCTAssertTrue(warning.waitForExistence(timeout: 10), "Missing confirmation for " + label)
         let button = app.buttons[label].firstMatch
-        reveal(button, in: app, name: label)
-        // A partially visible button can be hittable when the centre is
-        // behind the phone's floating tabs. Bring the whole row into view.
-        let home = app.buttons["Home"].firstMatch
-        if home.exists && home.isHittable && home.frame.minY > app.frame.midY && button.frame.maxY > home.frame.minY {
-            app.swipeUp()
-            XCTAssertTrue(button.isEnabled && button.isHittable, "Confirmation out of reach: " + label)
-        }
+        reveal(button, in: app, name: "Confirm " + label, aboveTabs: true)
         button.tap()
         _ = warning.waitForNonExistence(timeout: 10)
         XCTAssertFalse(warning.exists, "The confirmation stayed open after tapping " + label)
@@ -166,7 +163,7 @@ final class GuestUITests: XCTestCase {
     }
 
     @MainActor
-    private func reveal(_ control: XCUIElement, in app: XCUIApplication, name: String) {
+    private func reveal(_ control: XCUIElement, in app: XCUIApplication, name: String, aboveTabs: Bool = false) {
         guard control.waitForExistence(timeout: 30) else {
             // This process runs only with a fresh guest profile. Record
             // visible buttons to distinguish a changed label from a lost screen.
@@ -175,13 +172,24 @@ final class GuestUITests: XCTestCase {
             return
         }
 
-        // Let the disclosure finish opening before deciding to scroll.
-        // Scrolling immediately can move a newly visible action away.
-        for _ in 0..<3 {
-            if control.wait(for: \.isHittable, toEqual: true, timeout: 2) { break }
-            app.swipeUp()
+        XCTAssertTrue(control.wait(for: \.isEnabled, toEqual: true, timeout: 10), "Disabled action: " + name)
+
+        // Computing isHittable can fail the test before an offscreen row
+        // can scroll. Let tap() reveal it, except for floating bottom tabs
+        // that cover part of an otherwise visible confirmation.
+        if aboveTabs {
+            let home = app.buttons["Home"].firstMatch
+            let screen = app.frame
+            let tabs = home.exists ? home.frame : .zero
+            if tabs.minY > screen.midY && tabs.intersects(screen) {
+                for _ in 0..<3 {
+                    let row = control.frame
+                    if row.isEmpty || row.maxY <= tabs.minY { break }
+                    app.swipeUp()
+                }
+            }
         }
-        XCTAssertTrue(control.isEnabled && control.isHittable, "Unavailable action: \(name)")
+        print("Guest action \(name) at \(control.frame)")
     }
 
     @MainActor
@@ -225,11 +233,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, expected, "\(form) changed the title on blur")
 
         let button = app.buttons[action].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "\(form) is missing \(action)")
-        XCTAssertTrue(button.wait(for: \.isEnabled, toEqual: true, timeout: 10), "\(form) disabled \(action)")
-        // tap() can scroll an offscreen control into view. The following
-        // screen must still show the saved record after this single press.
-        print("Guest form \(form), tapping \(action) at \(button.frame)")
+        reveal(button, in: app, name: form + " → " + action)
         button.tap()
     }
 }
