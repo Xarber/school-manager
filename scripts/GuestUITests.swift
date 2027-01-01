@@ -17,11 +17,9 @@ final class GuestUITests: XCTestCase {
 
         tap(app, "Continue")
         tap(app, "Skip")
-        enter(app, after: addSubject, field: "Subject Name", text: "Geometry")
-        tap(app, "Create")
+        create(app, after: addSubject, field: "Subject Name", text: "Geometry")
         tap(app, addWork)
-        enter(app, after: "Add lesson", field: "Title", text: topic)
-        tap(app, "Create")
+        create(app, after: "Add lesson", field: "Title", text: topic)
 
         let lesson = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", topic)).firstMatch
         XCTAssertTrue(lesson.waitForExistence(timeout: 20), "The saved lesson should appear in the agenda")
@@ -51,8 +49,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Delete lesson"].firstMatch.exists)
         tap(app, "Home")
         tap(app, addWork)
-        enter(app, after: "Add homework", field: "Title", text: "Angles")
-        tap(app, "Create")
+        create(app, after: "Add homework", field: "Title", text: "Angles")
         let homework = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Angles")).firstMatch
         XCTAssertTrue(homework.waitForExistence(timeout: 20))
         app.terminate()
@@ -96,7 +93,7 @@ final class GuestUITests: XCTestCase {
             _ = editedField.waitForExistence(timeout: 10)
         }
         XCTAssertEqual(title.value as? String, expected, "The complete title must be visible before saving")
-        tap(app, "Save")
+        submit(app, "Save", editing: title, expected: expected, form: "Edit lesson")
         XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 20))
         app.terminate()
         app.launch()
@@ -188,7 +185,7 @@ final class GuestUITests: XCTestCase {
     }
 
     @MainActor
-    private func enter(_ app: XCUIApplication, after action: String, field label: String, text: String) {
+    private func create(_ app: XCUIApplication, after action: String, field label: String, text: String) {
         tap(app, action)
         let field = app.textFields[label].firstMatch
         guard field.waitForExistence(timeout: 30),
@@ -215,6 +212,25 @@ final class GuestUITests: XCTestCase {
             field.typeText(String(letter))
             XCTAssertEqual(field.value as? String, typed)
         }
+        submit(app, "Create", editing: field, expected: text, form: action)
+    }
+
+    @MainActor
+    private func submit(_ app: XCUIApplication, _ action: String, editing field: XCUIElement,
+                        expected: String, form: String) {
+        // Return ends editing in these single-line fields. Don't ask XCTest
+        // for a hit point while the keyboard still covers the end of the form.
+        field.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "\(form) kept the keyboard open")
+        XCTAssertEqual(field.value as? String, expected, "\(form) changed the title on blur")
+
+        let button = app.buttons[action].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "\(form) is missing \(action)")
+        XCTAssertTrue(button.wait(for: \.isEnabled, toEqual: true, timeout: 10), "\(form) disabled \(action)")
+        // tap() can scroll an offscreen control into view. The following
+        // screen must still show the saved record after this single press.
+        print("Guest form \(form), tapping \(action) at \(button.frame)")
+        button.tap()
     }
 }
 #else
