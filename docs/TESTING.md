@@ -1757,9 +1757,9 @@ SM-79 through SM-86. The 1.1 development draft keeps three highlights. Its 30 ch
 
 ### Guide images from the browser lab
 
-To capture the guide examples, set `SCHOOL_GUIDE_CAPTURE` to an absolute, empty, writable directory outside the checkout for one `npm run test:web` in `app`. Use the same `SCHOOL_EXPORT` and browser configuration as the ordinary browser suite. The optional helper only runs at ten named checkpoints on `https://school.test`. It waits for fonts, checks viewport width and writes a new PNG at CSS resolution. It refuses to overwrite an existing file. Normal test runs save no images.
+To capture the guide examples, set `SCHOOL_GUIDE_CAPTURE` to an absolute, empty, writable directory outside the checkout for one `npm run test:web` in `app`. Use the same `SCHOOL_EXPORT` and browser configuration as the ordinary browser suite. The optional helper only runs at twelve named checkpoints on `https://school.test`. It waits for fonts, checks viewport width and writes a new PNG at CSS resolution. It refuses to overwrite an existing file. Normal test runs save no images.
 
-The school admission test captures the empty six-digit field, the badge before generation and the scanner before permission is requested. Keep these calls ahead of code entry and camera access. Use only the isolated mail and school fixtures.
+The school examples include the verified list, the unknown-domain warning, the empty six-digit field, the badge before generation and the scanner before a camera permission request. Keep these calls ahead of code entry and camera access. Use only the isolated mail and school fixtures.
 
 Inspect the images before adding any to the [development notes](DEVLOG.md). Record the export revision, date, viewport, fixture and browser there. The examples demonstrate individual interactions. The onboarding gallery has its own manifest and separate native capture requirements.
 
@@ -2280,3 +2280,48 @@ SM-117 and SM-118. On 1 January 2027 the [second export](https://github.com/Xarb
 The same components and assets in the [build 334 web export](https://github.com/Xarber/school-manager/actions/runs/53139688073) reproduced the race. In the isolated browser lab a mutation observer saw the icon change 11–12 ms after the text in three trials and 48–49 ms after it in three trials with Chrome CPU throttling set to 4×. The sixth trial read the old icon immediately. All six subsequently decoded the intended 512 × 512 artwork.
 
 The regression now waits for the selected theme’s link, checks that the first favicon is the intended one and decodes each image. The test still checks visibility, separate caches, persistence without connectivity and leaving an assigned theme. Three independent runs against the downloaded client passed, along with focused lint. No app behavior changed. The full hosted suite remains a separate gate.
+
+### Native guest and membership checks on 1 January
+
+SM-19, SM-23, SM-113 to SM-116. The [Android guest](https://github.com/Xarber/school-manager/actions/runs/53150649279) at `08de4c4` used Android 15, a Pixel 7 emulator with software graphics and an isolated offline class. Tapping the day on Home opened the right date. Paging the calendar and selecting the 15th worked. The subject, homework and lesson checks included deletion, an offline restart and recovery. The lesson editor kept its draft as the font scale changed to 1.75 and back to 1.0, with the input growing from 42 to 67 px before returning to 42 px.
+
+| Guest screen | Initial display (ms) | Median frame (ms) | Missed deadlines | PSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 3491 | 111.07 | 47/50 | 151.65 |
+| Restored subject | 1749 | 100.13 | 29/35 | 134.87 |
+| Saved lesson | Already open | 86.26 | 96/105 | 147.71 |
+| Reopened lesson | 1998 | 92.37 | 44/52 | 144.66 |
+
+The first launch exceeded the 3,000 ms budget. Both subsequent launches met it. All four samples exceeded 16.7 ms per frame. The highest memory sample stayed below 350 MiB. Keep UADS-QA-104 open. The [separate Android 16 comparison](#pixel-comparison-before-the-calendar-update) uses different graphics and a warmed task.
+
+The [Pixel phone and tablet run](https://github.com/Xarber/school-manager/actions/runs/53153404672) at `71ea664` preserved the school reply mention with the keyboard open, accepted the complete email on Return, opened a verified school from the unknown-domain screen and submitted the ungrouped test code. The preview advances to the picker only after the actual badge field submits all 24 characters. Picker cancellation, retry, date and time confirmation, rotation, foregrounding, icon switching, media playback and attachment cleanup passed on both. The school email label grew from 54 to 87 pixels on the phone and 41 to 67 on the tablet, then returned to its original size. The four light and dark Schools captures kept the verified row and the email instructions or domain warning legible.
+
+The [Apple guest walkthrough](https://github.com/Xarber/school-manager/actions/runs/53150650140) passed on iPhone 17 and iPad (A16) at `08de4c4`. It opened Today from Home, moved between months, selected the 15th and went back. It also checked lesson creation, resuming, deletion, recovery and a saved edit after restarting without repeating the tour. Test case durations were 248.873 and 268.252 seconds respectively. Separately compared the native control properties through the test adapter before and after `71ea664`. The same title, date, detail and action reached the control for empty, highlighted and regular days across iOS and Android, both languages and three text sizes.
+
+The [first Apple preview](https://github.com/Xarber/school-manager/actions/runs/53150649389) at `08de4c4` passed on iPhone 17 and iPad (A16) simulators with iOS 26.5. Its keyboard test submits the same code in six groups separated by spaces. The preview uses a fixed local value and a fictional address. It cannot deliver mail, validate an actual credential or perform a physical camera scan.
+
+### Switching between schools at narrow widths
+
+SM-106, SM-109 and SM-110. On 1 January 2027, Chrome ran a separate multi-school check against the [334 export](https://github.com/Xarber/school-manager/actions/runs/53139688073) in the isolated lab. Start with three fictional schools. Submit a school address with a capitalized domain, change the address without using the first code, then join the other two schools using Return. Reload the directory at 320 × 693 dark, 844 × 390 light and 1260 × 820 dark with reduced motion. In each case only the two verified memberships appeared. Both schools opened from that list. The abandoned challenge gave no access.
+
+The accessibility scan found no violations and left color contrast for manual review. Compared the opaque computed foreground with the most frequent background pixel in each rendered label. In these samples that pixel covered over 60% of the label area. The long name, school domain, instructions and badge action measured at least 6.80:1. The warning measured 9.25:1 light and 12.49:1 dark. The input border against both sides measured at least 4.33:1 light and 8.05:1 dark. These samples cover those elements only.
+
+The first contrast check expected a sixth domain warning and timed out. Three school requests plus two unknown-domain requests had already reached the per-person limit. Repeated from an empty lab and checked the response and accessible message. The two reports returned 200. The sixth submission returned 429 with the retry notice. Kept the five-request limit per 15 minutes intact. Repeated the whole sequence on the [newer export](https://github.com/Xarber/school-manager/actions/runs/53155199095) at `261cead` with identical access and contrast results.
+
+### Paging and scrolling a month on the web
+
+1 January 2027, SM-114, SM-115, SM-117 and SM-118. The [full web export](https://github.com/Xarber/school-manager/actions/runs/53155199095) for `261ceadbb390ae4404a7b84d49c647a69c7d6054` passed 93/93. This includes the corrected theme test, empty and overdue days, calendar keyboard movement, enrollment, transfer approval with a second proof, a fresh badge from one student scanned by another using a synthetic camera and rejection of the used code. The browser only passed the rendered QR image to that synthetic camera. In the manual-entry test the peer submitted the grouped value, saw the confirmation, then pasted the same value without spaces and got the expiry warning.
+
+On loopback the initial compressed scripts measured 1,147,356 bytes, down 102,935 from [334](#development-build-334). LCP was 884 ms, INP 48 ms and CLS 0.003. These are individual lab observations. The [source checks](https://github.com/Xarber/school-manager/actions/runs/53154872668) recorded changed line/branch coverage of 92.45%/87.69% for the app and 91.03%/83.22% for the server against `b92291c`.
+
+In Chrome 159 on the Mac, the same export opened 31 January 2028 at 390 × 844. Sent touch events in both directions. The next month included 29 February. Returning preserved 31 January through a change to 844 × 390. Repeated at 320 × 710 with 200% root text, in Italian with reduced motion and dark appearance, then in English with light appearance. The 448 px week scrolled both ways within 256 px and the month stayed put. The gesture did not select another date.
+
+The automated scan left contrast and accessible names for review. Each of the 42 date buttons had a distinct name including its exact visible number. One button was tabbable and one day selected. The date numerals stayed on one line. The selected control measured 64 × 61.59 CSS px. With the same method as [the school list](#switching-between-schools-at-narrow-widths), selected text measured 6.56:1 in both appearances. The remaining samples for the heading, weekday, ordinary and adjacent dates and scrolling hint measured at least 6.15:1. VoiceOver and TalkBack speech were not assessed by this browser test.
+
+### Sample booking and the bottom navigation bar
+
+SM-74, SM-116 and SM-119. Chrome 159 on macOS passed all 93 checks against the downloaded `261cead` export, with 19 service worker requests for 179 cached files. The [12 examples](DEVLOG.md#browser-examples) matched in size, decoded pixels and SHA-256. A fresh browser also completed a sample homework item, added a practice subject, reloaded offline, booked an exam, entered the ordinary app and used the day controls with zero write requests.
+
+Android 16, Pixel 7 emulator in airplane mode, [build 334](#development-build-334). Checked homework in 4B. The old calendar lacked a button named Next month. Continued by choosing 15 April directly. On selecting the time, the confirm button's center landed under Android Home. The tap backgrounded the app. After foregrounding and scrolling, confirmation moved the booking from 22 to 15 April. The old calendar announced the date twice and included “Selected” in its label, with the selected state false. Checked the matching lesson and exam, chat and school feed. Closing and reopening reset both homework and the booking.
+
+Traced the bar overlap to `c17ced0`. That initial sample class route included the insets in the scrolling content. At 360 × 640, Chrome with 36 px above and 48 px below the safe area returned zero for both gaps after scrolling the selected time into view. A temporary spacing experiment confirmed the next tap could book the time from the inset viewport. The experiment is separate from checking the compiled app.

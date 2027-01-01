@@ -100,3 +100,7 @@ If the school is missing, [the warning](screenshots/school-missing.png) shows ex
 [Joining by email](screenshots/school-check.png) and [showing your badge](screenshots/school-badge.png) use the same test account at Evergreen Academy. [Checking a badge](screenshots/school-scan.png) uses another student’s account outside that school. The pictures stop before anyone types a code or turns on the camera.
 
 Captured on 1 January 2027 at 390 × 844 in Chrome 159 on macOS, with the [isolated school test](TESTING.md#guide-images-from-the-browser-lab) and [web export](https://github.com/Xarber/school-manager/actions/runs/53130459001) at `a8d0ef39a73e4173cf66104e207e58fe93968108`. The accounts, address and school are fictional.
+
+### Rechecking the guide after the calendar change
+
+On 1 January 2027 I replayed the twelve examples in Chrome 159 on macOS with the [new calendar and booking screen](https://github.com/Xarber/school-manager/actions/runs/53155199095) at `261ceadbb390ae4404a7b84d49c647a69c7d6054`. All twelve PNGs matched the files above byte for byte. The calendar shown in the [feature guide](FEATURES.md#visual-guide) comes from the separate onboarding gallery.
