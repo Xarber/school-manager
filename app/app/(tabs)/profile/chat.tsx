@@ -45,7 +45,7 @@ function Chats({ schoolId, classId }: Target) {
     const classIds = recordIds(user.classes);
     const requested = fromDirectory && classId ? classIds.filter(id => id === classId) : classIds;
     const classes = useLinkedRecords(DataManager.classData, "classid", fromDirectory && schoolId ? [] : requested);
-    const schools = useSchoolQuery<SchoolDirectory>("schools", null, !(fromDirectory && classId));
+    const schools = useSchoolQuery<SchoolDirectory>("schools?view=mine", null, !(fromDirectory && classId));
     const friends = useSchoolQuery<{ friends: Friend[] }>("account/xcenter/friends", null, imported);
     const joined = useMemo(() => schools.data?.schools.filter(item => item.joined) ?? [], [schools.data]);
     const rooms = useMemo<InboxEntry[]>(() => [

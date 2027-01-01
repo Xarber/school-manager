@@ -9,7 +9,8 @@ export type School = {
     canPublish: boolean;
 };
 
-export type SchoolDirectory = { schools: School[]; admin: boolean };
+export type SchoolReport = { id: string; revision: number; requestId: string; domain: string };
+export type SchoolDirectory = { schools: School[]; admin: boolean; reports?: SchoolReport[] };
 export type SchoolPanel = "events" | "office" | "documents" | "join" | "badge";
 
 // Keep the last section only while it is still accessible. Office access
@@ -26,9 +27,14 @@ export function schoolPanel(school: School, previous?: SchoolPanel): SchoolPanel
 
 export type SchoolEvent = { id: string; title: string; description: string; location: string; date: string; _revision: number };
 
-export function schoolAddress(address: string, domain: string) {
-    const parts = address.trim().toLowerCase().split("@");
-    return parts.length === 2 && !!parts[0] && !/\s/.test(parts[0]) && parts[1] === domain;
+export function schoolAddress(address: string, domain?: string) {
+    const email = address.trim().toLowerCase();
+    const [local, suffix, extra] = email.split("@");
+    if (email.length > 254 || !local || !suffix || extra !== undefined || /\s/.test(email)) return false;
+    if (local.startsWith(".") || local.endsWith(".") || email.includes("..")) return false;
+    if (domain && suffix !== domain) return false;
+    return suffix.includes(".") && suffix.split(".").every(label =>
+        !!label && label.length <= 63 && !/^-|-$|[/:?#%\\]/.test(label));
 }
 
 export function validSchoolCode(value: string) {

@@ -3,7 +3,8 @@ import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { useUserData } from "@/data/UserDataContext";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
-import { schoolPerson, type SchoolPerson } from "@/data/school";
+import { SchoolList } from "./SchoolDirectory";
+import { schoolPerson, type SchoolDirectory, type SchoolPerson, type SchoolReport } from "@/data/school";
 
 const t = (key: string) => i18n.t("school." + key);
 type Member = {
@@ -14,10 +15,14 @@ type Member = {
     disabled: boolean;
 };
 
-export function CreateSchool({ close, created }: { close: () => void; created: (id: string) => void }) {
+export function CreateSchool({ close, created, suggestedDomain = "" }: {
+    close: () => void;
+    created: (id: string) => void;
+    suggestedDomain?: string;
+}) {
     const [name, setName] = useState("");
     const [city, setCity] = useState("");
-    const [domain, setDomain] = useState("");
+    const [domain, setDomain] = useState(suggestedDomain);
     const { request, run, error, busy } = useSchoolAction();
     const create = () => run(async () => {
         const result = await request<{ id: string }>("schools/create", { name, city, domain: domain.trim() });
@@ -37,6 +42,64 @@ export function CreateSchool({ close, created }: { close: () => void; created: (
                     disabled={!name.trim() || !domain.trim().includes(".") || /[\s/@:]/.test(domain.trim())} />
             </Row>
         </Section>
+    );
+}
+
+type DirectoryProps = {
+    directory: SchoolDirectory;
+    close: () => void;
+    reload: () => void;
+    add: (domain: string) => void;
+    open: (id: string) => void;
+};
+
+export function ManageSchools({ directory, close, reload, add, open }: DirectoryProps) {
+    const [query, setQuery] = useState("");
+    const { request, run, error, busy } = useSchoolAction();
+    const dismiss = ({ id, requestId, revision }: SchoolReport) => run(async () => {
+        await request("schools/dismiss-domain", { id, requestId, revision });
+        reload();
+    }, cause => {
+        if (cause.status === 404 || cause.status === 409) {
+            reload();
+            return t("reportChanged");
+        }
+    });
+    const schools = directory.schools.filter(item =>
+        [item.name, item.city, item.domain].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+    ).sort((a, b) => a.name.localeCompare(b.name));
+
+    return (
+        <>
+            <Section icon="settings-outline" title={t("manage")}>
+                <Row>
+                    <Action label={t("all")} icon="chevron-back" plain onPress={close} />
+                    <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={reload} />
+                </Row>
+                <Action label={t("create")} icon="add-circle-outline" primary onPress={() => add("")} />
+                {!!error && <Note alert>{error}</Note>}
+            </Section>
+            {!!directory.reports?.length && (
+                <Section icon="mail-unread-outline" title={t("domainRequests")}>
+                    <Note>{t("checkDomain")}</Note>
+                    {directory.reports.map(report => (
+                        <Row key={report.requestId}>
+                            <Action label={report.domain} icon="add-outline" disabled={busy}
+                                onPress={() => add(report.domain)} />
+                            <ConfirmAction icon="close-outline" label={t("dismissDomain")} plain
+                                prompt={i18n.t("school.dismissNotice", { domain: report.domain })}
+                                onPress={() => dismiss(report)} disabled={busy} />
+                        </Row>
+                    ))}
+                </Section>
+            )}
+            {!!directory.schools.length && (
+                <Section>
+                    <Field label={t("find")} value={query} onChangeText={setQuery} autoCorrect={false} />
+                    {schools.length ? <SchoolList schools={schools} open={open} /> : <Note>{t("noSchool")}</Note>}
+                </Section>
+            )}
+        </>
     );
 }
 

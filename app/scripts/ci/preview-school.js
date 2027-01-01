@@ -43,8 +43,12 @@ function walkthrough(directory, headless = false) {
             await context.route(env.api + "/api/account/xcenter/start", route => route.abort());
             page.once("close", () => context.close().catch(() => {}));
             const section = role === "student" ? "chat" : "schools";
-            await page.goto(env.site + "/profile/" + section + "?schoolId=" + encodeURIComponent(env.schoolId));
-            await page.getByText("Evergreen Academy", { exact: true }).first().waitFor();
+            const url = new URL("/profile/" + section, env.site);
+            if (role !== "join") url.searchParams.set("schoolId", env.schoolId);
+            if (role === "office") url.searchParams.set("view", "office");
+            await page.goto(url.href);
+            if (role === "join") await page.getByLabel(require("../../locales/en.json").school.address, { exact: true }).waitFor();
+            else await page.getByText("Evergreen Academy", { exact: true }).first().waitFor();
             pages.set(role, page);
             return page;
         } catch (error) {

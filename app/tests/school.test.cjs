@@ -2,6 +2,15 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const load = require("./load.cjs");
 
+test("finding a school accepts a complete email without a preselected institution", () => {
+    const { schoolAddress } = load("data/school.ts");
+    assert.ok(schoolAddress(" Student+lab@Campus.School.Example "));
+    for (const bad of ["student@localhost", "a@@school.example", "a@a..example", "a@-school.example",
+        "student@school.example/route", "a@school.example:888", "student @example.org", "x".repeat(250) + "@school.example"]) {
+        assert.equal(schoolAddress(bad), false, bad);
+    }
+});
+
 test("school addresses match a single institutional domain and the QR never opens a URL", () => {
     const { schoolAddress, validSchoolCode } = load("data/school.ts");
     assert.ok(schoolAddress(" FIRST@School.Example  ", "school.example"));

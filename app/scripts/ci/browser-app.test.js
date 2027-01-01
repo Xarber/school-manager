@@ -1412,11 +1412,52 @@ async function publishPost(page, shortcut = false, route = "send") {
         input.getAttribute("aria-label") === label && input.value === ""), en.schoolPost.placeholder);
 }
 
+test("unknown school domains go to the administrator inbox without the personal address", async t => {
+    const env = await lab(t, directory);
+    const { school } = en;
+    const { id } = await env.admin.request("schools/create", {
+        name: "Evergreen Academy", city: "Sample City", domain: "school.example",
+    });
+    const page = await signIn(env, env.group.alice, mobile);
+    await page.goto(env.site + "/profile/schools?schoolId=" + id);
+    const email = field(page, school.address);
+    await email.waitFor();
+    assert.equal(await text(page, "Evergreen Academy").count(), 0);
+    const domain = "other.example";
+    await email.fill("first@" + domain);
+    assert.equal(env.mailbox.length, 0);
+    await email.press("Enter");
+    await text(page, school.reported.replace("%{domain}", domain)).waitFor();
+    assert.equal(env.mailbox.length, 0);
+    assert.equal(await field(page, school.otp).count(), 0);
+    await accessibility(page, "School domain warning");
+    await saveExample(page, "school-missing");
+    await email.fill("first@school.example");
+    assert.ok(await button(page, school.send).isEnabled());
+
+    const office = await signIn(env, env.admin, mobile);
+    await office.goto(env.site + "/profile/schools");
+    await button(office, school.manage).waitFor();
+    assert.equal(await text(office, "Evergreen Academy").count(), 0);
+    assert.equal(await button(office, domain).count(), 0);
+    await button(office, school.manage).click();
+    await button(office, domain).waitFor();
+    assert.equal(await office.getByText(/first@/).count(), 0);
+    await accessibility(office, "School domain reports");
+    await button(office, domain).click();
+    assert.equal(await field(office, school.domain).inputValue(), domain);
+    await button(office, en.commonActions.cancel).click();
+    await confirm(office, school.dismissDomain, school.dismissNotice.replace("%{domain}", domain));
+    await button(office, domain).waitFor({ state: "hidden" });
+    await button(office, /^Evergreen Academy, /).waitFor();
+});
+
 test("school admission verifies only the school mailbox and lets a peer check a badge without joining", async t => {
     const env = await lab(t, directory);
     const { school, library, commonActions } = en;
     const office = await signIn(env, env.admin);
     await office.goto(env.site + "/profile/schools");
+    await button(office, school.manage).click();
     await button(office, school.create).click();
     await field(office, school.name).fill("Evergreen Academy");
     await field(office, school.city).fill("Sample City");
@@ -1428,8 +1469,12 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     assert.equal(await button(office, school.feed).count(), 0);
     const page = await signIn(env, env.group.alice, mobile);
     await page.goto(env.site + "/profile/schools");
-    await button(page, school.verify).click();
-    await field(page, school.address).fill("first@other.example");
+    await field(page, school.address).waitFor();
+    assert.equal(await text(page, "Evergreen Academy").count(), 0);
+    assert.equal(await button(page, school.manage).count(), 0);
+    await field(page, school.address).fill("first@incomplete");
+    await field(page, school.address).press("Tab");
+    await text(page, school.invalidAddress).waitFor();
     assert.ok(await button(page, school.send).isDisabled());
     assert.equal(await button(page, school.check).count(), 0);
     await field(page, school.address).fill("first@school.example");
@@ -1485,19 +1530,21 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     await button(peer, school.validate).click();
     await text(peer, school.expired).waitFor();
     await button(peer, school.all).click();
-    await button(peer, school.verify).waitFor();
-    assert.equal(await button(peer, school.open).count(), 0);
+    await field(peer, school.address).waitFor();
+    assert.equal(await text(peer, "Evergreen Academy").count(), 0);
 
     await button(page, school.documents).click();
     await accessibility(page, "School documents");
     await page.reload();
-    await button(page, school.open).waitFor();
+    await button(page, /^Evergreen Academy, /).waitFor();
+    await saveExample(page, "school-list");
+    await accessibility(page, "My schools");
 
     await button(office, school.all).click();
-    await button(office, school.open).click();
+    await button(office, /^Evergreen Academy, /).click();
     await confirm(office, school.appoint, school.appointInfo);
     await button(office, school.demote).waitFor();
-    await button(page, school.open).click();
+    await button(page, /^Evergreen Academy, /).click();
     await button(page, school.newEvent).click();
     await field(page, commonActions.title).fill("Science evening");
     await field(page, school.location).fill("Room 2");
@@ -1555,7 +1602,6 @@ test("an email transfer needs an independent administrator and a second proof af
 
     const page = await signIn(env, env.group.bob, mobile);
     await page.goto(env.site + "/profile/schools");
-    await button(page, school.verify).click();
     await field(page, school.address).fill(email);
     await button(page, school.send).click();
     await field(page, school.otp).waitFor();
@@ -1565,7 +1611,7 @@ test("an email transfer needs an independent administrator and a second proof af
     assert.equal(await button(page, school.events).count(), 0);
 
     const office = await signIn(env, env.admin, mobile);
-    await office.goto(env.site + "/profile/schools?schoolId=" + schoolId);
+    await office.goto(env.site + "/profile/schools?view=office&schoolId=" + schoolId);
     await button(office, school.transfers).click();
     await office.getByText(/@first/).waitFor();
     await office.getByText(/@second/).waitFor();

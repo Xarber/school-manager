@@ -19,7 +19,11 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 **Profile → Schools → School feed**
 
-Choose **Join school**, enter the address issued by the school and type the six digits from the email. Choose **Verify and join** or press Return. The code works for five minutes. If the connection breaks after verification, choose **Finish joining** when it returns. If the code expires, request a new one.
+**My schools** lists only your active, verified memberships. Tap a school to open it. To join, enter the address issued by your school and select **Send verification code**. If the domain is missing, check your spelling. School Manager administrators receive only the domain. You can try again after the school is added.
+
+Application administrators can open **Manage schools** to find existing schools or create one. Selecting an unrecognized domain fills it in on the creation form. Confirm the domain with the school before saving. An administrator can also dismiss the suggestion. Repeat reports stay hidden until the original report expires, up to 30 days.
+
+Enter the six digits from the email. Choose **Verify and join** or press Return. The code works for five minutes. If the connection breaks after verification, choose **Finish joining** when it returns. If the code expires, request a new one.
 
 Each school address belongs to a single X-Center ID. Verifying one that is already linked asks the administrator to review a transfer. In **School office → Email transfers**, compare the two accounts and check who should hold the address. Declining keeps the current membership. On approval, the old account loses school access and the new account must request and verify a fresh code. Its owner receives no other person's work or privileges.
 
@@ -221,7 +225,7 @@ Paths in the table are relative to `app/` unless they start with `server/` or `.
 | 20 | Independent school server (closed by the owner) | `components/HostControls.tsx`, `data/serverTrust.ts` and `src-tauri/` support signed challenges, operator controls and a desktop shell. Each host needs its own [verified registration](HOSTING.md). | SM-14 |
 | 21 | Registry → My planner | `components/PersonalEditor.tsx` and `data/personal.ts` keep personal homework and exams scoped to their owner. Only teachers publish class grades. | SM-09 |
 | 22 | Profile → Family access | `app/(tabs)/profile/family.tsx` and `server/db/routes/family.js` require a separate account, an invitation and student approval for each class. Access can be withdrawn. | SM-10 |
-| 23 | Profile → Schools | `components/SchoolAdmission.tsx`, `components/SchoolBadge.tsx`, `components/SchoolOffice.tsx` and `components/SchoolEvents.tsx` handle unique institutional email enrollment, transfers, in-person membership checks, events, documents, forms and staff roles. | SM-05, SM-13, SM-106 |
+| 23 | Profile → Schools | `components/SchoolDirectory.tsx`, `components/SchoolAdmission.tsx`, `components/SchoolBadge.tsx`, `components/SchoolOffice.tsx` and `components/SchoolEvents.tsx` handle unique institutional email enrollment, transfers, in-person membership checks, events, documents, forms and staff roles. | SM-05, SM-13, SM-106 |
 | 24 | Registry → Attendance | `app/(tabs)/registry/attendance.tsx` and `server/db/routes/classes/register.js` separate teacher entry from individual and approved family views. | SM-13 |
 | 25 | Administration | `components/Administration.tsx` and `server/db/routes/management.js` search limited directory data, review requests and feedback, disable accounts and archive or restore classes and schools. Archiving blocks access and can be reversed. [Permanent removal](EXPERIENCE.md#removing-an-archived-school-or-class) needs a separate review and explicit confirmation. | SM-13, SM-23, SM-81 |
 | 26 | Profile → Messages, class conversations and schools | `app/(tabs)/profile/chat.tsx`, `server/db/routes/chat.js` and `server/db/routes/schools.js` use current memberships for the [school timeline](EXPERIENCE.md#school-feed) and separate [class posts](EXPERIENCE.md#class-posts) and chats, plus an explicit X-Center ID friend import for direct messages. | SM-04, SM-80 |

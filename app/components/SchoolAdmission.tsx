@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Keyboard, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import Reveal from "./Reveal";
@@ -8,6 +8,7 @@ import { useTheme } from "@/constants/useThemes";
 import { ApiError } from "@/utils/useSchoolApi";
 import { Action, Field, Note, Section } from "./SchoolControls";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
+import { SchoolAddressField } from "./SchoolDirectory";
 import { School, SchoolDirectory, schoolAddress } from "@/data/school";
 import i18n from "@/constants/i18n";
 
@@ -38,32 +39,56 @@ function AdmissionProgress({ stage }: { stage: Stage }) {
 }
 
 type Enrollment = { joined: true } | { joined: false; review: true };
+type Discovery = { missing: true; domain: string } | { schoolId?: string; joined?: boolean };
 
-export function SchoolAdmission({ school, onJoined }: { school: School; onJoined: () => void }) {
+export function SchoolAdmission({ school, onJoined, children }: {
+    school?: School;
+    onJoined: (id: string) => void;
+    children?: ReactNode;
+}) {
     const { run, request, busy, error, clear } = useSchoolAction();
     const [email, setEmail] = useState("");
     const [otp, setOtp] = useState("");
     const [recover, setRecover] = useState(false);
     const [review, setReview] = useState(false);
     const [step, setStep] = useState<Stage>("address");
-    const schoolId = school.id;
+    const [schoolId, setSchoolId] = useState(school?.id);
+    const [missing, setMissing] = useState("");
     const address = email.trim().toLowerCase();
-    const validAddress = schoolAddress(address, school.domain);
+    const validAddress = schoolAddress(address, school?.domain);
 
     const send = () => run(async () => {
-        await request("schools/email", { schoolId, email: address });
+        if (!validAddress || missing) return;
+        Keyboard.dismiss();
+        // Resolve only on submission. Keep the mailbox out of URLs, logs
+        // and suggestions while the student is still typing.
+        const result = await request<Discovery>("schools/email", { schoolId, email: address });
+        if ("missing" in result) {
+            setMissing(result.domain);
+            return;
+        }
+        const target = result.schoolId ?? schoolId;
+        if (!target) throw new Error("Missing school");
+        if (result.joined) return onJoined(target);
+        setSchoolId(target);
         setOtp("");
         setRecover(false);
         setReview(false);
         setStep("email");
-    }, cause => cause.status === 429 ? t("limited") : undefined);
+    }, cause => {
+        if (cause.status === 400) return t("invalidAddress");
+        if (cause.status === 403) return t("disabled");
+        if (cause.status === 404) return t("unavailable");
+        if (cause.status === 429) return t("limited");
+    });
 
     const verify = () => run(async () => {
+        if (!schoolId) return;
         const body = { schoolId, email: address };
         const finish = (result: Enrollment) => {
             setOtp("");
             setRecover(false);
-            if (result.joined) onJoined();
+            if (result.joined) onJoined(schoolId);
             else setReview(true);
         };
         if (!recover) {
@@ -79,9 +104,9 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
 
         // A lost response can mean the school already has our membership.
         // Resume only the verified request, never replay a one-time code.
-        const current = await request<SchoolDirectory>("schools?schoolId=" + encodeURIComponent(schoolId), null);
+        const current = await request<SchoolDirectory>("schools?view=mine&schoolId=" + encodeURIComponent(schoolId), null);
         if (current.schools.some(item => item.id === schoolId && item.joined && !item.suspended)) {
-            onJoined();
+            onJoined(schoolId);
             return;
         }
         finish(await request<Enrollment>("schools/enroll", { ...body, resume: true }));
@@ -93,42 +118,41 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
         if (cause.status === 429) return t("limited");
     });
 
+    if (step === "address") return (
+        <>
+            <SchoolAddressField email={email} domain={school?.domain} missing={missing}
+                busy={busy} error={error} send={send} onChange={value => {
+                    clear();
+                    setMissing("");
+                    setEmail(value);
+                }} />
+            {children}
+        </>
+    );
+
     return (
         <Section icon="shield-checkmark-outline" title={i18n.t("badge.title")}>
             <AdmissionProgress stage={step} />
-            {step === "address" ? (
-                <Reveal duration={150} style={styles.form}>
-                    <Note>{i18n.t("school.explain", { domain: school.domain })}</Note>
-                    <Field label={t("address")} value={email} onChangeText={value => { clear(); setEmail(value); }}
-                        editable={!busy} maxLength={254} returnKeyType="send" onSubmitEditing={() => { if (validAddress) void send(); }}
-                        keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
-                    <Action label={t("send")} icon="mail-outline" primary busy={busy} onPress={send}
-                        disabled={!validAddress} />
+            <Note strong>{address}</Note>
+            {review ? (
+                <Reveal key="review" duration={150} style={styles.form} accessibilityLiveRegion="polite">
+                    <Note strong>{t("reviewSent")}</Note>
+                    <Note>{t("reviewWait")}</Note>
                 </Reveal>
             ) : (
-                <>
-                    <Note strong>{address}</Note>
-                    {review ? (
-                        <Reveal key="review" duration={150} style={styles.form} accessibilityLiveRegion="polite">
-                            <Note strong>{t("reviewSent")}</Note>
-                            <Note>{t("reviewWait")}</Note>
-                        </Reveal>
-                    ) : (
-                        <Reveal key="email" duration={150} style={styles.form}>
-                            <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setRecover(false); setOtp(value.replace(/\D/g, "")); }}
-                                returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
-                                keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
-                            <Note>{t("reviewNotice")}</Note>
-                            <Action label={t(recover ? "resume" : "check")} icon="checkmark-circle-outline" primary onPress={verify}
-                                busy={busy} disabled={otp.length !== 6} />
-                        </Reveal>
-                    )}
-                    <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
-                    <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
-                        clear(); setRecover(false); setReview(false); setOtp(""); setStep("address");
-                    }} />
-                </>
+                <Reveal key="email" duration={150} style={styles.form}>
+                    <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setRecover(false); setOtp(value.replace(/\D/g, "")); }}
+                        returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
+                        keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
+                    <Note>{t("reviewNotice")}</Note>
+                    <Action label={t(recover ? "resume" : "check")} icon="checkmark-circle-outline" primary onPress={verify}
+                        busy={busy} disabled={otp.length !== 6} />
+                </Reveal>
             )}
+            <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
+            <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
+                clear(); setRecover(false); setReview(false); setOtp(""); setSchoolId(school?.id); setStep("address");
+            }} />
             {!!error && <Note alert>{error}</Note>}
         </Section>
     );

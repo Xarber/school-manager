@@ -2,12 +2,13 @@ import { useCallback, useState } from "react";
 import { AppState } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
-import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
+import { Action, Page, QueryStatus } from "@/components/SchoolControls";
 import SchoolHeader from "@/components/SchoolHeader";
+import { SchoolLinks } from "@/components/SchoolDirectory";
 import { SchoolAdmission } from "@/components/SchoolAdmission";
 import { CheckSchoolBadge, SchoolBadge } from "@/components/SchoolBadge";
 import SchoolEvents from "@/components/SchoolEvents";
-import { CreateSchool, SchoolOffice } from "@/components/SchoolOffice";
+import { CreateSchool, ManageSchools, SchoolOffice } from "@/components/SchoolOffice";
 import ResourceLibrary from "@/components/ResourceLibrary";
 import { School, SchoolDirectory, schoolPanel, SchoolPanel } from "@/data/school";
 import { useSchoolQuery } from "@/utils/useSchoolQuery";
@@ -15,14 +16,21 @@ import { useSchoolQuery } from "@/utils/useSchoolQuery";
 const t = (key: string) => i18n.t("school." + key);
 
 function Directory() {
-    const { schoolId } = useLocalSearchParams<{ schoolId?: string }>();
-    const [query, setQuery] = useState("");
+    const { schoolId, view } = useLocalSearchParams<{ schoolId?: string; view?: string }>();
+    const [managing, setManaging] = useState(view === "office");
     const [selected, setSelected] = useState(schoolId);
-    const schools = useSchoolQuery<SchoolDirectory>(selected ? "schools?schoolId=" + encodeURIComponent(selected) : "schools");
     const [checking, setChecking] = useState(false);
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState<string>();
     const [page, setPage] = useState<SchoolPanel>();
-    const match = schools.data?.schools.find(item => item.id === selected);
+    const path = managing ? "schools?view=office" : "schools?view=mine";
+    const schools = useSchoolQuery<SchoolDirectory>(selected ? path + "&schoolId=" + encodeURIComponent(selected) : path);
+    const admin = schools.data?.admin === true;
+    const match = schools.data?.schools.find(item => item.id === selected &&
+        (item.joined || item.suspended || (managing && admin && item.staff)));
+    // A transfer can invalidate an open screen. Drop back to the full
+    // membership list without rendering a former school's details.
+    if (selected && schools.data && !match) setSelected(undefined);
+
     // The account and server both key this component. Keep just the open
     // school header during a disconnect, never a directory or member list.
     const [last, setLast] = useState<School>();
@@ -31,54 +39,48 @@ function Directory() {
     const school = match ?? (hold && last?.id === selected ? last : undefined);
     const currentHeader = publishing && school?.joined && !school.suspended ? school : undefined;
     if (last !== currentHeader) setLast(currentHeader);
-    const admin = schools.data?.admin === true;
-
     const refresh = schools.reload;
     useFocusEffect(useCallback(() => {
-        if (!selected) return;
         const subscription = AppState.addEventListener("change", status => {
             if (status === "active") refresh();
         });
         return () => subscription.remove();
-    }, [selected, refresh]));
+    }, [refresh]));
 
     if (checking) return <CheckSchoolBadge back={() => setChecking(false)} />;
     if (!schools.data && !school) return (
         <>
             <QueryStatus query={schools} />
-            {selected && schools.error && <Action label={t("all")} icon="chevron-back" onPress={() => setSelected(undefined)} />}
+            {(selected || managing) && schools.error && (
+                <Action label={t("all")} icon="chevron-back" onPress={() => {
+                    setSelected(undefined);
+                    setManaging(false);
+                }} />
+            )}
         </>
     );
-    if (adding && admin) return <CreateSchool close={() => setAdding(false)} created={id => {
-        setAdding(false);
+
+    const open = (id: string) => {
         setSelected(id);
-        setPage("office");
-    }} />;
+        setPage(managing ? "office" : undefined);
+    };
+    if (adding !== undefined && admin) return (
+        <CreateSchool suggestedDomain={adding} close={() => setAdding(undefined)} created={id => {
+            setAdding(undefined);
+            open(id);
+        }} />
+    );
 
     if (!school) {
-        const matches = (schools.data?.schools ?? []).filter(item =>
-            [item.name, item.city, item.domain].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-        ).sort((a, b) => Number(b.joined) - Number(a.joined) || a.name.localeCompare(b.name));
+        if (managing && admin && schools.data) return (
+            <ManageSchools directory={schools.data} close={() => setManaging(false)}
+                reload={refresh} add={setAdding} open={open} />
+        );
         return (
-            <>
-                <Section title={t("title")} icon="school-outline">
-                    <Field label={t("find")} value={query} onChangeText={setQuery} autoCorrect={false} />
-                    <Row>
-                        <Action label={t("checkBadge")} icon="scan-outline" onPress={() => setChecking(true)} />
-                        <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={schools.reload} />
-                        {admin && <Action label={t("create")} icon="add-circle-outline" primary onPress={() => setAdding(true)} />}
-                    </Row>
-                    {!matches.length && <Note>{t("noSchool")}</Note>}
-                </Section>
-                {matches.map(item => (
-                    <Section key={item.id} title={item.name} icon={item.joined ? "checkmark-circle-outline" : "school-outline"}>
-                        <Note>{[item.city, item.domain].filter(Boolean).join(" · ")}</Note>
-                        {item.suspended && <Note alert>{t("disabled")}</Note>}
-                        <Action label={t(item.joined || item.staff || item.suspended ? "open" : "verify")} icon="chevron-forward-outline"
-                            onPress={() => { setPage(undefined); setSelected(item.id); }} />
-                    </Section>
-                ))}
-            </>
+            <SchoolAdmission onJoined={id => { setSelected(id); setPage("events"); refresh(); }}>
+                <SchoolLinks schools={schools.data?.schools ?? []} open={open} checkBadge={() => setChecking(true)}
+                    manage={admin ? () => setManaging(true) : undefined} />
+            </SchoolAdmission>
         );
     }
 
