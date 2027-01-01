@@ -49,7 +49,7 @@ function Month({ initial }: { initial?: string }) {
                 </View>
                 <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
                     <Section title={formatDay(day)} icon="calendar-outline">
-                        <PeriodList day={date} agenda={agenda} />
+                        <PeriodList entries={periods} />
                         {!agenda.loading && !agenda.incomplete && !entries.length && !periods.length && <Note>{t("clear")}</Note>}
                         {entries.map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} />)}
                         <Disclosure title={t("create")} icon="add-circle-outline">

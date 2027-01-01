@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text, useWindowDimensions } from "@/components/Typography";
-import { AgendaDay, AgendaRow, AgendaStatus, formatDay } from "@/components/Agenda";
+import { AgendaDay, AgendaRow, AgendaStatus } from "@/components/Agenda";
 import GradeSummary from "@/components/GradeSummary";
 import { OfflineNotice } from "@/components/PwaInstallPrompt";
 import { openPlan } from "@/components/PersonalEditor";
-import { Action, Page, Row, Section } from "@/components/SchoolControls";
+import { Action, Page, Section } from "@/components/SchoolControls";
 import ClassActions from "@/components/ClassActions";
 import { OptionLine } from "@/components/OptionList";
 import { useTheme } from "@/constants/useThemes";
@@ -26,6 +27,7 @@ export default function HomeScreen() {
     const today = new Date(now);
     const tomorrow = addDays(today, 1);
     const { classid, group, items } = agenda;
+    const name = agenda.local ? i18n.t("profile.class.offlineclass.name") : group.name;
     const highlights = useMemo(() => homeHighlights(items, now), [items, now]);
     const { invitations, inviteCount, exams, overdue, lateCount } = highlights;
     const calendar = useMemo(() => calendarActivities(items), [items]);
@@ -39,17 +41,16 @@ export default function HomeScreen() {
             <AgendaStatus agenda={agenda} />
             {!!classid && (
                 <>
-                    <View style={[styles.heading, wide && styles.wide]}>
-                        <View style={{ flex: 1, gap: 4 }}>
-                            <Text style={{ color: theme.text, fontSize: 15 }}>{formatDay(today)}</Text>
+                    <View style={styles.heading}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={[name, t("switch")].filter(Boolean).join(", ")}
+                            onPress={() => router.push("/profile/class/all", { withAnchor: true })}
+                            style={({ pressed }) => [styles.switcher, pressed && { opacity: 0.6 }]}>
                             <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
-                                {agenda.local ? i18n.t("profile.class.offlineclass.name") : group.name}
+                                {name || t("switch")}
                             </Text>
-                        </View>
-                        <Row>
-                            <Action label={t("switch")} icon="swap-horizontal-outline" onPress={() => router.push("/profile/class/all", { withAnchor: true })} />
-                            <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
-                        </Row>
+                            <Ionicons aria-hidden accessible={false} name="chevron-down-circle" size={23} color={theme.link} />
+                        </Pressable>
+                        <Action label={i18n.t("planner.title")} icon="lock-closed-outline" onPress={() => openPlan()} />
                     </View>
                     <ClassActions agenda={agenda} />
                     <View style={[styles.columns, wide && styles.wide]}>
@@ -100,8 +101,9 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-    title: { fontWeight: "700", fontSize: 30, letterSpacing: -0.8 },
-    heading: { gap: 12, paddingVertical: 6 },
+    title: { flexShrink: 1, fontWeight: "700", fontSize: 28, letterSpacing: -0.7 },
+    heading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    switcher: { flexDirection: "row", alignItems: "center", minHeight: 48, maxWidth: "100%", gap: 8 },
     wide: { flexDirection: "row", alignItems: "flex-start" },
     columns: { gap: 16 },
     column: { minWidth: 0, gap: 16 },

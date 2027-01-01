@@ -1670,6 +1670,7 @@
             },
             "joindate": "Data di iscrizione",
             "classes": "Numero di classi",
+            "guest": "Profilo offline",
             "local": "Il tuo nome su questo dispositivo"
         },
         "more": "Famiglia, accesso e feedback"

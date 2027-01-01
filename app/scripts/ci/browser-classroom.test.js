@@ -1040,7 +1040,12 @@ test("overdue homework appears once on Home and stays in the full calendar day",
     await rows.first().waitFor();
     await page.getByText(new RegExp("^" + agenda.missed + " · ")).first().waitFor();
     assert.equal(await rows.count(), 1);
-    await page.goto(env.site + "/calendar?day=" + day);
+    await accessibility(page, "Agenda with overdue work");
+    const header = page.getByRole("button", { name: new RegExp("^" + agenda.today + ", .*" + agenda.viewDay + "$") });
+    await header.click();
+    await page.waitForURL(url => url.pathname === "/calendar" && url.searchParams.get("day") === day);
+    const selected = page.getByRole("grid").locator('td[aria-selected="true"]');
+    assert.equal(await selected.locator("time").getAttribute("datetime"), day);
     await rows.first().waitFor();
     assert.equal(await rows.count(), 1);
 });

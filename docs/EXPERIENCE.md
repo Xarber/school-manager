@@ -36,6 +36,10 @@ The manifest lives at `app/assets/images/screenshots.json`. The importer writes 
 
 ## Android text size
 
+On narrow screens the Home row places time above the activity name and keeps multi-line titles readable. The class picker is the class name. Both day headings open the matching calendar date. Each activity has a single spoken label without icon characters.
+
+The Android bottom bar shows all labels when there is room, then only the selected label. At less than 270 layout units after text scaling even the active label can be truncated. Here the bar keeps the icons, the title above the page and the full accessibility label on every tab. iOS retains its system tab treatment.
+
 Changing the system text size can recreate the Android activity while a student is typing. The Expo plugin `withAndroidFontScale` adds `fontScale` to the main activity’s existing configuration flags. React Native 0.88.2 forwards the configuration through `ReactHostImpl.onConfigurationChanged` and `ReactSurfaceImpl`. With unchanged window bounds, Fabric can reuse the previous line heights. On a live change, the activity sends one `schoolManagerTextSize` event with [Android’s size conversions](https://developer.android.com/about/versions/14/features#non-linear-font-scaling) and [line measurements](https://developer.android.com/reference/android/graphics/Paint.FontMetricsInt). `Typography.android.tsx` applies those values to mounted labels and editors. The measured sizes already include the preference, so these controls [skip a second scaling pass](https://reactnative.dev/docs/0.88/text#allowfontscaling). The editor keeps its selection and reserves space for the text and padding. Launch, iOS and web use the original React Native sizing. Review the live adjustment when upgrading React Native. The [runtime check](TESTING.md#android-editor-measurements-on-30-december-2026) measures text and verifies draft retention separately. This does not save unfinished forms to disk. Process termination and a system text size change are separate cases.
 
 ## Android picker verification

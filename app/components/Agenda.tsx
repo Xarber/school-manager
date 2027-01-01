@@ -1,7 +1,7 @@
 import Loading from "@/components/Loading";
 import { ReactNode, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/Typography";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text, useWindowDimensions } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTheme } from "@/constants/useThemes";
@@ -17,7 +17,7 @@ import { dayKey, onDay, timeKey } from "@/utils/schoolDates";
 import DateField from "./DateField";
 import { Action, Field, Note, Row, Section } from "./SchoolControls";
 import SubjectChoices from "./SubjectChoices";
-import { Choice, OptionLine } from "./OptionList";
+import { Choice } from "./OptionList";
 import { openPlan } from "./PersonalEditor";
 
 const t = (key: string) => i18n.t("agenda." + key);
@@ -90,23 +90,32 @@ export function AgendaRow({ item, withDay, preview }: { item: Activity; withDay?
             : item.scheduled && i18n.t("calendar.exams.scheduled"),
         item.completed && i18n.t("planner.completed"),
     ].filter(Boolean).join(" · ");
-    const accent = theme.link;
+    const { width, fontScale } = useWindowDimensions();
+    const stacked = width / fontScale < 320 || fontScale > 1.35;
+    const date = withDay ? formatDay(item.date) : undefined;
+    const time = timeKey(item.date);
+    const label = [date, time, item.title, meta, item.description].filter(Boolean).join(", ");
+    const color = theme.link;
+    const clock = <Text style={[styles.clock, { color: stacked ? color : theme.text }]}>{time}</Text>;
+
     return (
         <Pressable disabled={preview} onPress={() => openActivity(item)} accessibilityRole="button"
-            style={({ pressed }) => [styles.activity, { opacity: pressed ? 0.65 : 1 }]}>
+            accessibilityLabel={Platform.OS === "web" ? undefined : label}
+            style={({ pressed }) => [styles.activity, stacked && styles.stacked, pressed && styles.pressed]}>
             <View style={styles.time}>
-                <Ionicons accessible={false} color={accent} name={item.completed ? "checkmark-circle" : icons[item.kind]} size={20} />
-                <Text style={{ color: theme.text, fontSize: 14, fontVariant: ["tabular-nums"] }}>{timeKey(item.date)}</Text>
+                <Ionicons aria-hidden accessible={false} color={color} name={item.completed ? "checkmark-circle" : icons[item.kind]} size={20} />
+                {!stacked && clock}
             </View>
             <View style={{ flex: 1, gap: 4 }}>
-                {withDay && <Text style={{ color: accent, fontSize: 14, fontWeight: "600" }}>{formatDay(item.date)}</Text>}
-                <Text numberOfLines={2} style={[styles.name, { color: theme.text }]}>{item.title}</Text>
+                {date && <Text style={{ color, fontSize: 14, fontWeight: "600" }}>{date}</Text>}
+                {stacked && clock}
+                <Text numberOfLines={stacked ? undefined : 2} style={[styles.name, { color: theme.text }]}>{item.title}</Text>
                 <Text style={{ color: theme.text, fontSize: 14 }}>{meta}</Text>
                 {!!item.description && (
                     <Text style={{ color: theme.text, fontSize: 14 }} numberOfLines={2}>{item.description}</Text>
                 )}
             </View>
-            <Ionicons accessible={false} name="chevron-forward" size={18} color={theme.text} />
+            <Ionicons aria-hidden accessible={false} name="chevron-forward" size={18} color={theme.text} />
         </Pressable>
     );
 }
@@ -118,9 +127,8 @@ export type DayAgenda = Pick<Agenda, "items" | "loading" | "incomplete"> & {
     highlighted?: Activity[];
 };
 
-export function PeriodList({ agenda, day, preview }: { agenda: DayAgenda; day: string; preview?: boolean }) {
+export function PeriodList({ entries, preview }: { entries: ReturnType<typeof periodsOn>; preview?: boolean }) {
     const theme = useTheme();
-    const entries = periodsOn(day, agenda.group.schedule, agenda.subjects);
     if (!entries.length) return null;
     return (
         <View style={{ gap: 6 }}>
@@ -138,6 +146,7 @@ export function PeriodList({ agenda, day, preview }: { agenda: DayAgenda; day: s
 export function AgendaDay({ agenda, day, tomorrow, preview }: {
     agenda: DayAgenda; day: Date; tomorrow?: boolean; preview?: boolean;
 }) {
+    const theme = useTheme();
     const date = dayKey(day);
     const outstanding = activitiesOn(agenda.calendar ?? calendarActivities(agenda.items), day).filter(item => !item.completed);
     const list = outstanding.filter(item => !agenda.highlighted?.includes(item));
@@ -145,25 +154,30 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     const title = tomorrow ? i18n.t("home.tomorrow.title") : t("today");
     const icon = tomorrow ? "calendar-outline" : "sunny-outline";
     const compact = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
-    const empty = compact && !outstanding.length;
     const openDay = () => router.push({ pathname: "/calendar", params: { day: date } });
+    const dateLabel = formatDay(day);
+    const detail = compact && t(outstanding.length ? "viewDay" : "clear");
 
-    if (compact && !preview) {
-        return (
-            <Section>
-                <OptionLine title={title + " · " + formatDay(day)} icon={icon} detail={t(empty ? "clear" : "viewDay")} onPress={openDay} />
-            </Section>
-        );
-    }
     return (
-        <Section title={title} icon={icon}>
-            <Note>{formatDay(day)}</Note>
-            <PeriodList agenda={agenda} day={date} preview={preview} />
+        <Section>
+            <Pressable accessibilityRole="button" disabled={preview} onPress={openDay}
+                accessibilityLabel={[title, dateLabel, compact && !outstanding.length && detail, t("viewDay")].filter(Boolean).join(", ")}
+                style={({ pressed }) => [styles.day, pressed && styles.pressed]}>
+                <Ionicons aria-hidden accessible={false} name={icon} size={22} color={theme.link} />
+                <View style={{ flex: 1, gap: 4 }}>
+                    <View style={styles.dayTitle}>
+                        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
+                        <Text style={{ color: theme.text, fontSize: 15 }}>{dateLabel}</Text>
+                    </View>
+                    {!!detail && <Text style={{ color: theme.text, fontSize: 15 }}>{detail}</Text>}
+                </View>
+                <Ionicons aria-hidden accessible={false} name="chevron-forward" size={18} color={theme.link} />
+            </Pressable>
+            <PeriodList entries={periods} preview={preview} />
             {list.slice(0, 6).map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} preview={preview} />)}
-            {empty && <Note>{t("clear")}</Note>}
-            {!preview && <View style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
+            {list.length > 6 && !preview && (
                 <Action label={t("viewDay")} icon="calendar-outline" onPress={openDay} />
-            </View>}
+            )}
         </Section>
     );
 }
@@ -219,6 +233,12 @@ export function HomeworkCompletion({ item }: { item: Activity }) {
 
 const styles = StyleSheet.create({
     activity: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },
+    day: { flexDirection: "row", minHeight: 48, gap: 10, alignItems: "center" },
+    dayTitle: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, rowGap: 3 },
+    title: { fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
+    clock: { fontSize: 14, fontVariant: ["tabular-nums"] },
+    pressed: { opacity: 0.65 },
+    stacked: { gap: 10 },
     name: { fontWeight: "600", fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
     time: { alignItems: "center", gap: 4 },
     period: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingVertical: 6 },

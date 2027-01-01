@@ -305,6 +305,11 @@ test("native tabs leave the page background to the stack and keep safe insets an
     for (const [width, scale] of [[320, 1], [411, 1.4]]) {
         assert.equal(render("android", width, scale).props.children.props.labelVisibilityMode, "selected");
     }
+    const zoomed = render("android", 411, 1.75).props.children.props;
+    assert.equal(zoomed.labelVisibilityMode, "unlabeled");
+    for (const tab of React.Children.toArray(zoomed.children)) {
+        assert.equal(tab.props.accessibilityLabel, "root.tabs." + tab.props.name + ".label");
+    }
     theme.type = "dark";
     assert.equal(render("android", 800).props.children.props.backgroundColor, theme.opaqueCard);
 });

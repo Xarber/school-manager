@@ -17,6 +17,7 @@ final class GuestUITests: XCTestCase {
 
         tap(app, "Continue")
         tap(app, "Skip")
+        checkCalendar(app)
         create(app, after: addSubject, field: "Subject Name", text: "Geometry")
         tap(app, addWork)
         create(app, after: "Add lesson", field: "Title", text: topic)
@@ -104,6 +105,32 @@ final class GuestUITests: XCTestCase {
         tap(app, "Edit")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.value as? String, expected)
+    }
+
+    // The test starts with an empty guest. Pick the fifteenth because it
+    // cannot occur among the extra days from a neighboring month.
+    @MainActor
+    private func checkCalendar(_ app: XCUIApplication) {
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@",
+            "Today, ", "Open in Calendar")).firstMatch
+        reveal(open, in: app, name: "Today's agenda", aboveTabs: true)
+        open.tap()
+        let today = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Today, ")).firstMatch
+        XCTAssertTrue(app.buttons["Next month"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(today.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        let middle = app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*\\b15\\b.*\\b[0-9]{4}$")).firstMatch
+        reveal(middle, in: app, name: "Middle of this month")
+        let original = middle.label
+        let first = app.buttons[original].firstMatch
+        tap(app, "Next month")
+        XCTAssertTrue(first.waitForNonExistence(timeout: 10))
+        reveal(middle, in: app, name: "Middle of next month")
+        let next = app.buttons[middle.label].firstMatch
+        next.tap()
+        XCTAssertTrue(next.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        tap(app, "Previous month")
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        tap(app, "Home")
     }
 
     // A simulator can go straight to suspended between two samples.

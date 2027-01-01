@@ -300,6 +300,25 @@ def exercise(adb, package, screen, coordinates, rectangle):
     tap("Skip")
     node_for("Add subject")
     note("Home", activity)
+    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
+    node_for("Next month")
+    today = node_for(re.compile(r"^Today, .+\b\d{4}$"), scroll=True)
+    if today.get("selected") != "true":
+        raise RuntimeError("The agenda did not open the selected day")
+    # The fifteenth never appears in the overflow from an adjacent month.
+    middle = re.compile(r"\b15\b.*\b\d{4}$")
+    first = node_for(middle, scroll=True).get("content-desc")
+    tap("Next month")
+    following = node_for(middle, scroll=True).get("content-desc")
+    if not first or not following or first == following:
+        raise RuntimeError("The month control did not change the visible dates")
+    tap(following)
+    if node_for(following).get("selected") != "true":
+        raise RuntimeError("The date selection is missing")
+    tap("Previous month")
+    node_for(first, scroll=True)
+    tap("Home")
+    print("Agenda shortcut, month paging and date selection passed.", flush=True)
     tap("Add subject")
     enter("Subject Name", "Geometry")
     tap("Create", scroll=True)

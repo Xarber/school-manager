@@ -24,7 +24,7 @@ function ProfileSummary() {
                     <Image accessible={false} source={profile.photo} style={{ width: 58, height: 58, borderRadius: 29 }} />
                 ) : <Ionicons accessible={false} name="person-circle-outline" color={theme.link} size={52} />}
                 <View style={{ flex: 1, gap: 4 }}>
-                    <Note strong>{name || i18n.t(account.active ? "profile.data.title" : "profile.data.local")}</Note>
+                    <Note strong>{name || i18n.t(account.active ? "profile.data.title" : "profile.data.guest")}</Note>
                     {!!profile?.username && <Note>@{profile.username.replace(/^@/, "")}</Note>}
                 </View>
             </View>

@@ -82,6 +82,8 @@ Use **+** for photos, video, documents or a voice message. Record for up to two 
 
 **Home → Add subject**
 
+Tap the class name on Home to switch classes. **My planner** opens your private work. Tap **Today** or **Tomorrow** to open that date in Calendar. If more than six activities are waiting, **Open in Calendar** below the list takes you to the full day too.
+
 In the offline class, add your own subject and a lesson. In a shared class, teachers assign work. Open Registry → My planner to keep a personal deadline separate. Open a lesson and choose Edit to remove it. Restore it from Deleted items in your class.
 
 Open Registry → Subjects for the active class. Add, edit and delete subjects here, and recover them from **Deleted items**. A subject still in use keeps its linked work and shows why it cannot be removed. Back returns to Registry. Profile → Classes still opens each class's own subjects, including other classes you teach. Both routes use the same permission checks in `components/ClassPage.tsx`.
@@ -101,6 +103,8 @@ Open Registry → Subjects for the active class. Add, edit and delete subjects h
 **Registry → Schedule**
 
 Enter a subject’s weekly periods. Check Calendar for upcoming work and select a day to see its lessons, homework and exams. You can also add a specific event to your device calendar.
+
+Use the arrows or swipe to see another month. At very large text sizes, scroll sideways through a week and use the arrows to change month. The arrows beside a booking date skip straight to another day with exam times. [Keyboard and screen reader controls](EXPERIENCE.md#calendar-and-reminders)
 
 Open **Add to device calendar** and choose the event. The system editor gets only the title and time. Only iOS reports a confirmed save. If Android returns without a result, or the editor is unavailable, choose **Share calendar file (.ics)** next to the event to send it to a calendar app of your choice. Check your calendar first to avoid adding it twice. Web downloads the file directly. Neither path keeps a link to the original event. Check the recipient before sharing.
 
