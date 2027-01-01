@@ -1468,15 +1468,19 @@
         "https://github.com/Xarber/school-manager/actions/runs/53098182876",
         "https://github.com/Xarber/school-manager/actions/runs/53098182866",
         "https://github.com/Xarber/school-manager/actions/runs/53098182725",
-        "https://github.com/Xarber/school-manager/actions/runs/53103312162"
+        "https://github.com/Xarber/school-manager/actions/runs/53103312162",
+        "https://github.com/Xarber/school-manager/actions/runs/53161971079",
+        "https://github.com/Xarber/school-manager/actions/runs/53161971190",
+        "https://github.com/Xarber/school-manager/actions/runs/53163100010",
+        "https://github.com/Xarber/school-manager/actions/runs/53163904977"
       ],
       "proof": {
-        "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-        "run": 53103312162,
+        "revision": "5c44282689d39eb9fefc1128cc6a601dfe1a2d03",
+        "run": 53163904977,
         "platform": "iPhone, iPad, two Android emulators, desktop shell, desktop web and mobile web",
-        "measuredAt": "2027-01-01T07:37:06.000Z",
-        "scope": "56 simulator images from 72a6056 and 140 images from b5fd28a with matching client inputs. No missing or stale captures. Packaged tours are checked separately.",
-        "method": "Compare the seven archive digests, all PNG contents, source revisions, themes, languages and device classes. Inspect contact sheets and run the release freshness check."
+        "measuredAt": "2027-01-01T17:08:15.000Z",
+        "scope": "196 captures at 5c44282, with 28 per layout in both appearances and languages. 68 changed PNGs. No stale or missing files. Installed tours are checked separately.",
+        "method": "Inspect changes in the seven device sets, import the current manifests and compare all stored PNGs, dimensions, tags and hashes to the original archives."
       }
     },
     {
