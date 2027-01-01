@@ -2554,3 +2554,15 @@ SM-132, 1 January. On the `ab2053e` web export, scrolling a private answer into 
 The four unit cases use injected platform APIs and a DOM fixture, including an editor outside the board. The browser regression checks both edges with hit testing after the keyboard changes, the active class tab, the cursor range and reopening the answer. Actual on-device keyboard behavior needs separate evidence.
 
 The native preview uses the same `NoticeBoard` scroll view and `NoticeAnswer` field. No account data or message delivery service is attached. After the keyboard appears it constrains the board to 70 logical units, the space left in the 125 px case after the tabs and inset. The device controller enters a local draft and checks that the active field is inside the board and above the keyboard. An Android regression rejects clipped accessibility bounds even when the element is still present. This deliberately tight fixture supplements the normal class and school views. It does not simulate sending a real answer or constitute a physical-device rotation check.
+
+### Following an edit on the iPhone
+
+SM-133, testing only. The [Intel Mac preview](https://github.com/Xarber/school-manager/actions/runs/53197509717/job/164736826989) at `83dc85e` produced 28 iPhone tour images and passed the photo, video and voice checks. The keyboard opened. After the controller sent four digits to the message field, line 36 of `scripts/IconUITests.swift` timed out waiting for **Draft ready**. The test stopped before it could exercise the post fields.
+
+The isolated failure screenshot (artifact 18428745631) shows all four digits, the insertion point after the last digit, **Draft ready** and the software keyboard. The time of the label change is unknown. The same run passed on the iPad A16. The earlier guest test entered text one character at a time. We tried this approach in a separate model, then kept the original rapid input after reviewing the screen.
+
+`checkDraft` now allows up to 30 seconds for the label, returning immediately when ready. It requires the complete native field value as well, including the school mention and the draft after reopening Posts. Missing, incomplete or reordered text still fails. Failure output contains field identity, length and two comparison results. No retry or submit can conceal an incorrect value. The existing log filter in `scripts/simulator_ui.py` retains three measurements from the isolated preview. They show the bottom of each Post button, the top of the keyboard and the private field’s height.
+
+Both simulator test files passed Swift type checking for iOS 16.4 on the external drive. All 67 controller tests passed. A separate Swift exercise using synthetic field values and timing passed all 36 cases. It covered four drafts with immediate, delayed and missing confirmations plus absent, truncated, duplicated and reordered text. A separate log check retained all three geometry labels.
+
+Repeat the hosted Apple preview on both sizes and check all five acknowledgements, including the return from a class notice. The retry changes only the simulator controller and these notes.

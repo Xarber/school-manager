@@ -33,7 +33,7 @@ final class IconUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 20),
                       "The keyboard appeared but the app did not report it")
         draft.typeText("2048")
-        XCTAssertTrue(app.staticTexts["Draft ready"].waitForExistence(timeout: 10))
+        checkDraft("2048", in: draft, confirmedBy: app.staticTexts["Draft ready"])
         XCTAssertEqual(draft.label, "Messaggio")
         let send = app.buttons["Invia"].firstMatch
         XCTAssertTrue(keyboard.exists && send.isHittable)
@@ -52,10 +52,11 @@ final class IconUITests: XCTestCase {
         XCTAssertEqual(editor.label, "Che succede?")
         XCTAssertEqual(editor.value as? String, "@music.club ")
         editor.typeText("3402")
-        XCTAssertTrue(app.staticTexts["Reply ready"].waitForExistence(timeout: 10))
+        checkDraft("@music.club 3402", in: editor, confirmedBy: app.staticTexts["Reply ready"])
         XCTAssertEqual(editor.label, "Che succede?")
         XCTAssertTrue(keyboard.exists && post.isHittable)
         XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Post")
+        print("Icon preview school Post bottom and keyboard top", post.frame.maxY, keyboard.frame.minY)
         post.tap()
 
         XCTAssertTrue(app.staticTexts["Class probe"].waitForExistence(timeout: 20))
@@ -65,10 +66,11 @@ final class IconUITests: XCTestCase {
         if !keyboard.waitForExistence(timeout: 8) && editor.isHittable { editor.tap() }
         XCTAssertTrue(keyboard.waitForExistence(timeout: 15))
         editor.typeText("3721")
-        XCTAssertTrue(app.staticTexts["Class ready"].waitForExistence(timeout: 10))
+        checkDraft("3721", in: editor, confirmedBy: app.staticTexts["Class ready"])
         XCTAssertEqual(editor.label, "Scrivi alla classe")
         XCTAssertTrue(post.isHittable && keyboard.exists)
         XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps the class Post button")
+        print("Icon preview class Post bottom and keyboard top", post.frame.maxY, keyboard.frame.minY)
         app.buttons["Avvisi"].firstMatch.tap()
         let notice = app.buttons["Laboratorio"].firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10))
@@ -76,8 +78,7 @@ final class IconUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Notice open"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Domani ci troviamo in laboratorio 2. Portate gli appunti di lunedì."].firstMatch.exists)
         app.buttons["Post"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Class ready"].waitForExistence(timeout: 10))
-        XCTAssertEqual(editor.value as? String, "3721")
+        checkDraft("3721", in: editor, confirmedBy: app.staticTexts["Class ready"])
         post.tap()
 
         XCTAssertTrue(app.staticTexts["Answer probe"].waitForExistence(timeout: 15))
@@ -88,14 +89,14 @@ final class IconUITests: XCTestCase {
         if !keyboard.waitForExistence(timeout: 8) && answer.isHittable { answer.tap() }
         XCTAssertTrue(app.staticTexts["Answer open"].waitForExistence(timeout: 15))
         answer.typeText("2406")
-        XCTAssertTrue(app.staticTexts["Answer ready"].waitForExistence(timeout: 10))
+        checkDraft("2406", in: answer, confirmedBy: app.staticTexts["Answer ready"])
         XCTAssertTrue(keyboard.exists && answer.isHittable && board.exists)
         XCTAssertEqual(board.frame.height, 70, accuracy: 1)
         XCTAssertGreaterThanOrEqual(answer.frame.height, 50)
         XCTAssertGreaterThanOrEqual(answer.frame.minY, board.frame.minY - 1)
         XCTAssertLessThanOrEqual(answer.frame.maxY, board.frame.maxY + 1)
         XCTAssertLessThanOrEqual(board.frame.maxY, keyboard.frame.minY)
-        print("Private draft inside the short board, height", answer.frame.height)
+        print("Icon preview private draft inside the short board, height", answer.frame.height)
         app.buttons["Post"].firstMatch.tap()
 
         XCTAssertTrue(app.staticTexts["Schools ready"].waitForExistence(timeout: 20))
@@ -153,6 +154,21 @@ final class IconUITests: XCTestCase {
         // Absence of an alert says nothing about the result. The host
         // still needs the file written from UIApplication.alternateIconName.
         print("Icon preview saw no icon notice. Checking UIKit readback.")
+    }
+
+    // On a slow simulator the edit can finish before XCTest sees the
+    // updated label. Wait for the app, then check the native value too.
+    // Replaying the edit would hide a dropped or duplicated character.
+    @MainActor
+    private func checkDraft(_ expected: String, in field: XCUIElement, confirmedBy label: XCUIElement,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        let confirmed = label.waitForExistence(timeout: 30)
+        let value = field.value as? String
+        guard confirmed && value == expected else {
+            XCTFail("\(field.identifier) had \(value?.count ?? 0) of \(expected.count) characters. " +
+                    "Text matched \(value == expected). App confirmed \(confirmed).", file: file, line: line)
+            return
+        }
     }
 
     @MainActor
