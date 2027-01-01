@@ -887,8 +887,27 @@ class GuestTests(unittest.TestCase):
         with patch("safari_pwa.validate_runner"), patch.dict("os.environ", {"EXPO_PUBLIC_API_URL": "https://school.invalid"}):
             with patch("safari_pwa.serve", site), patch("safari_pwa.run", simulate), patch("safari_pwa.exercise", exercise):
                 safari("iphone")
-        self.assertEqual(steps, ["start", "bootstatus", "manifest", "testInstallFromSafari",
+        self.assertEqual(steps, ["start", "manifest", "bootstatus", "manifest", "testInstallFromSafari",
                                  "offline", "testReopenWithoutServer", "shutdown"])
+
+    def test_preview_reads_the_manifest_directly_after_boot_and_rejects_an_exited_server(self):
+        with patch("installation_preview.listening", side_effect=[False, True, False]) as port, \
+                patch("installation_preview.subprocess.Popen") as start, \
+                patch("installation_preview.has_manifest", side_effect=[True, False, True]) as read, \
+                patch("device_previews.time.sleep"):
+            server = start.return_value.__enter__.return_value
+            server.poll.return_value = None
+            with serve() as confirm:
+                confirm()
+                confirm()
+                self.assertEqual(read.call_count, 3)
+                self.assertEqual(port.call_count, 2)
+                server.poll.return_value = 1
+                with self.assertRaisesRegex(RuntimeError, "exited"):
+                    confirm()
+                server.poll.return_value = None
+            server.terminate.assert_called_once()
+            self.assertEqual(port.call_count, 3)
 
     def test_simulator_discovery_can_recover_once_without_reinstalling_the_site(self):
         error = "xcodebuild: error: Unable to find a device matching the provided destination specifier:"

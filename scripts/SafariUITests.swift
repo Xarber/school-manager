@@ -106,8 +106,7 @@ final class SafariUITests: XCTestCase {
         try expect(installedButton("Add subject", in: app), "guest agenda", app: app)
         // Give the newly installed window its normal background transition.
         // The controller will stop the server before either cold launch.
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+        try backgroundWebApp(app)
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 15))
     }
@@ -125,8 +124,7 @@ final class SafariUITests: XCTestCase {
             if !agenda.waitForExistence(timeout: 25), app.state == .runningForeground,
                app.webViews.count > 0, app.buttons.count == 0 {
                 print("Safari preview found no controls \(stage). Refocusing the installed window.")
-                XCUIDevice.shared.press(.home)
-                XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+                try backgroundWebApp(app)
                 app = try launchFromHome()
                 agenda = installedButton("Add subject", in: app)
             }
@@ -148,6 +146,24 @@ final class SafariUITests: XCTestCase {
         // appear directly in the window, outside an exposed web view.
         let predicate = NSPredicate(format: "label BEGINSWITH %@", title)
         return app.buttons.matching(predicate).firstMatch
+    }
+
+    @MainActor
+    private func backgroundWebApp(_ app: XCUIApplication) throws {
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        // The installed window may be suspended before XCTest reports the
+        // first transition. Observe both states while SpringBoard settles.
+        let deadline = ProcessInfo.processInfo.systemUptime + 30
+        while ProcessInfo.processInfo.systemUptime < deadline {
+            if app.state == .runningBackgroundSuspended || app.wait(for: .runningBackground, timeout: 1) {
+                if home.wait(for: .runningForeground, timeout: 5) { return }
+            }
+            if app.state == .notRunning { break }
+        }
+        print("Safari preview Home transition app=\(app.state.rawValue) home=\(home.state.rawValue)")
+        XCTFail("Could not confirm the background transition to Home")
+        throw CocoaError(.fileReadUnknown)
     }
 
     @MainActor

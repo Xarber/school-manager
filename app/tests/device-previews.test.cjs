@@ -479,7 +479,7 @@ test("Safari launches the precise manifest icon instead of the adjacent UI test 
     assert.ok(source.includes("try XCTUnwrap(installed.first).tap()"));
     assert.ok(source.includes('web.wait(for: .runningForeground'));
     const [install, reopen] = source.split("func testReopenWithoutServer()");
-    assert.match(install, /"guest agenda"[\s\S]*press\(\.home\)[\s\S]*runningBackground[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
+    assert.match(install, /"guest agenda"[\s\S]*try backgroundWebApp\(app\)[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
     assert.match(reopen, /for stage in \["after backgrounding", "after force quit"\][\s\S]*try launchFromHome\(\)/);
     assert.match(reopen, /try expect\(agenda,[\s\S]*XCTAssertFalse\(installedButton\("Skip",[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
 });
@@ -489,9 +489,18 @@ test("Safari may refresh a buttonless offline window once without reinstalling o
     const check = source.split("func testReopenWithoutServer()")[1].split("try expect(agenda,")[0];
     assert.match(check, /if !agenda\.waitForExistence[\s\S]*app\.state == \.runningForeground/);
     assert.match(check, /app\.webViews\.count > 0, app\.buttons\.count == 0/);
-    assert.match(check, /press\(\.home\)[\s\S]*runningBackground[\s\S]*app = try launchFromHome\(\)[\s\S]*agenda = installedButton\("Add subject", in: app\)/);
+    assert.match(check, /try backgroundWebApp\(app\)[\s\S]*app = try launchFromHome\(\)[\s\S]*agenda = installedButton\("Add subject", in: app\)/);
     assert.equal(check.match(/try launchFromHome\(\)/g)?.length, 2);
     assert.doesNotMatch(check, /terminate\(|\.open\(|\.launch\(|continue\b|return\b/);
+});
+
+test("Safari must reach Home and observe a background state before a cold launch", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "../../scripts/SafariUITests.swift"), "utf8");
+    const transition = source.split("private func backgroundWebApp")[1]?.split("@MainActor")[0] || "";
+    assert.match(transition, /press\(\.home\)[\s\S]*runningBackgroundSuspended[\s\S]*runningBackground/);
+    assert.match(transition, /home\.wait\(for: \.runningForeground/);
+    assert.match(transition, /XCTFail\(/);
+    assert.doesNotMatch(transition, /\.terminate\(|\.launch\(|\.notRunning\s*\{\s*return/);
 });
 
 test("a stalled desktop renderer may restart once and must deliver its own complete set", async () => {

@@ -2162,3 +2162,11 @@ SM-60 and SM-106, 1 January 2027. Imported 28 captures per target, in English an
 | iPad | [53118831487](https://github.com/Xarber/school-manager/actions/runs/53118831487) | 28 | `1370b9f0fe20b2e16a66d449c71526496986aab62cfee9adfdb5dae2d5fd71f3` |
 | Pixel phone | [53118831534](https://github.com/Xarber/school-manager/actions/runs/53118831534) | 0 | `aeea22b0254020e0e0f23c155cda84d4b507ad579921ba156416d8a9db564e89` |
 | Pixel tablet | [53118831534](https://github.com/Xarber/school-manager/actions/runs/53118831534) | 0 | `edf17a780c435b8645854bea012c1f27f44d7d70189df8c556b195acc9521b3c` |
+
+### Cold Safari transitions for build 321
+
+SM-105 and SM-108. In the [Apple installation run](https://github.com/Xarber/school-manager/actions/runs/53123228475), the iPhone host failed to validate the manifest after boot. Safari had not opened. The iPad host served the same export successfully, opened the installed window, confirmed its offline files and reached Add subject. Its Home Screen capture shows the installed icon. The foreground-to-background assertion failed at line 110 before the offline tests. The original log recorded neither the socket error nor the final Web.app state, so the precise causes remain unknown.
+
+The controller now reads the actual manifest before and after boot. A separate one-second TCP check can no longer prevent the HTTP request. It still checks that the original server is alive, validates the same manifest fields and requires shutdown. The Swift controller checks for both background and suspended states while waiting for Home, and reports both process states if that fails. An unexpected exit is a failure. The controller still requires both offline launches, without resetting or reinstalling the site.
+
+Five affected tests failed before implementation. All 61 Python and 23 Node checks passed after the change. The simulator SDK on the SSD parsed and type checked the Swift controller. Two reads of the actual testing export and listener shutdown passed locally. Rerun the Apple job to assess installation and both offline launches. The [Android Chrome check](https://github.com/Xarber/school-manager/actions/runs/53123228776) and [native iPhone simulator](https://github.com/Xarber/school-manager/actions/runs/53123229951/job/164503322678) passed independently.

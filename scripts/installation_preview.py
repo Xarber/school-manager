@@ -19,9 +19,9 @@ def listening():
 
 
 def has_manifest():
-    connection = HTTPConnection("127.0.0.1", PORT, timeout=4)
+    connection = HTTPConnection("127.0.0.1", PORT, timeout=10)
     try:
-        connection.request("GET", "/manifest.webmanifest")
+        connection.request("GET", "/manifest.webmanifest", headers={"Connection": "close"})
         response = connection.getresponse()
         if response.status != 200:
             return False
@@ -41,17 +41,20 @@ def serve(directory="dist"):
     with subprocess.Popen(["node", "scripts/ci/preview.js", directory], cwd=APP,
                           env={**os.environ, "PORT": str(PORT)}) as server:
         try:
-            def ready():
+            def running():
                 code = server.poll()
                 if code is not None:
                     raise RuntimeError(f"Local preview exited before starting ({code})")
-                return listening()
+                return True
 
-            # Start before the simulator begins indexing. Recheck a real
-            # asset after boot so a dead or occupied port cannot pass.
-            wait_for(ready, "No local web preview after 90 seconds", 90)
+            wait_for(lambda: running() and listening(), "No local web preview after 90 seconds", 90)
+
             def confirm():
-                wait_for(lambda: ready() and has_manifest(), "Missing School Manager preview manifest", 45)
+                # The GET checks the connection too. A separate one-second
+                # socket probe can time out during simulator indexing and
+                # prevent the manifest from ever being requested.
+                wait_for(lambda: running() and has_manifest(), "Missing School Manager preview manifest", 90)
+                print("Verified School Manager standalone manifest", flush=True)
 
             yield confirm
             if server.poll() is not None:

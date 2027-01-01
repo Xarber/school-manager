@@ -23,6 +23,8 @@ def check(product):
     booting = False
     try:
         with serve() as confirm:
+            # Check the same file on each side of the expensive cold boot.
+            confirm()
             booting = True
             run("xcrun", "simctl", "bootstatus", uid, "-b", timeout=720)
             confirm()
