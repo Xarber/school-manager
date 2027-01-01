@@ -2442,3 +2442,9 @@ The [web preview](https://github.com/Xarber/school-manager/actions/runs/53175694
 The mounted calendar took its initial selection only from the date. A second request for that date was indistinguishable from an ordinary tab switch. A short sequence number now identifies explicit Home visits. [Local route parameters](https://docs.expo.dev/router/reference/url-parameters/) carry the day and optional visit number. The screen keeps the data subscriptions while resetting the cursor and detail pane together. Existing date-only links still work.
 
 The new heading test failed before the change. All 14 agenda view and activity tests passed afterwards, along with TypeScript and targeted lint. The repeat shortcut is now covered in the browser, iOS and Android guest suites. Run these against the corrected clients before closing SM-125.
+
+### Empty and active post editors
+
+1 January, SM-126. On an empty composer, the 363 browser export rendered an extra disabled Post button at 375 × 720. The new browser case failed as expected before the change. It checks both scopes, whitespace, the attachment menu, keeping the writing width and hiding the action after clearing a draft.
+
+The field and attachment control now stay together as text changes. A short landscape keyboard still gets a single-row layout. A test input using React DOM's keyboard polyfill threw during a simulated key press. Passing the same native key shape as the component accepts fixed the test setup. The browser test still uses a real Tab key. All 45 composer, school and media unit tests, targeted lint and TypeScript passed. Check the corrected export on both screen widths, refresh the feed captures and repeat the native keyboard check.

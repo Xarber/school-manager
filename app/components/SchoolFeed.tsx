@@ -151,7 +151,7 @@ export function SchoolTimeline({
 }
 
 const styles = StyleSheet.create({
-    filters: { paddingHorizontal: 13, paddingTop: 7, gap: 3 },
+    filters: { paddingHorizontal: 10, paddingVertical: 4, gap: 3 },
     period: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4, fontSize: 15, fontWeight: "600" },
     filter: { minHeight: 44, paddingHorizontal: 15, justifyContent: "center", borderRadius: 22 },
     list: { flex: 1, minHeight: 0 },

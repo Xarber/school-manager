@@ -25,6 +25,7 @@ export default function SampleConversation({ channel, state, change, draft, writ
         if (!draft.trim()) return;
         change({ type: "publish", channel, text: draft });
         write("");
+        editor.current?.blur();
     };
     const remove = (item: ChatMessage) => change({ type: "remove", channel, id: item.id });
     const reply = (name: string) => {

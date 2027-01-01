@@ -2005,7 +2005,7 @@
         "expired": "This badge has expired. Generate a new code to continue."
     },
     "schoolPost": {
-        "classPlaceholder": "Share something with your class",
+        "classPlaceholder": "Post to your class",
         "classAudience": "Visible to class members",
         "classReplyHint": "Reply to this post in the class feed.",
         "classConfirm": "Remove this post for everyone in the class?",

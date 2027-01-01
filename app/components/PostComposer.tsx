@@ -8,6 +8,7 @@ import i18n from "@/constants/i18n";
 import { postLimit } from "@/data/schoolPost";
 import { Avatar, draftLabel, useChatColors } from "./ChatIdentity";
 import Loading from "./Loading";
+import Reveal from "./Reveal";
 
 const t = (key: string) => i18n.t("schoolPost." + key);
 
@@ -33,16 +34,17 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     const [focused, setFocused] = useState(false);
     const { height, width, fontScale } = useWindowDimensions();
     const reduced = useReducedMotion();
-    const disabled = busy || readOnly || waiting || (!value.trim() && !attached);
+    const hasContent = Boolean(value.trim() || attached);
+    const expanded = focused || !!value || !!tray || hasContent;
     const compact = width / fontScale < 360;
-    // Pressing Add blurs an empty field before the click reaches the button.
-    // Only move the controls once there's content in the editor.
-    const editing = !!value || !!tray;
-    const expanded = focused || editing;
+    const disabled = busy || readOnly || waiting || !hasContent;
     const remaining = postLimit - value.length;
-    // Measure the feed below the toolbar. On a landscape phone the
-    // keyboard can leave room for just one row, even in a tall window.
+
+    // The list can have less than one line left under a landscape keyboard.
+    // Keep the same input mounted when switching between the two layouts.
     const inline = availableHeight !== undefined && availableHeight < 170 * fontScale;
+    const lineHeight = Math.max(46, 22 * fontScale + 22);
+    const inputHeight = !inline && expanded ? Math.max(lineHeight, Math.min(88 * fontScale, height * .21)) : lineHeight;
     const audienceLabel = t(classPost ? "classAudience" : "audience");
     const audience = (
         <View style={[styles.audience, inline ? styles.side : styles.grow]}>
@@ -50,13 +52,13 @@ export default function PostComposer({ editor, author, availableHeight, value, o
             <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{audienceLabel}</Text>
         </View>
     );
-    const count = remaining < 200 && <Text style={{ color: muted }}>{remaining}</Text>;
-    const inputHeight = expanded ? Math.max(46, Math.min(93 * fontScale, height * .21)) : Math.max(44, 24 * fontScale + 20);
-    const post = (
+    const count = remaining < 200 && <Text style={{ color: muted, fontVariant: ["tabular-nums"] }}>{remaining}</Text>;
+    const post = hasContent && !readOnly && (
         <Pressable accessibilityRole="button" disabled={disabled} accessibilityLabel={t("post")}
             accessibilityState={{ disabled, busy }} onPress={onPost}
             style={({ pressed }) => [styles.submit, {
                 backgroundColor: disabled ? field : theme.primary,
+                opacity: pressed ? .85 : 1,
                 transform: [{ scale: pressed && !reduced ? .97 : 1 }],
             }]}>
             {busy ? <Loading size="small" color={muted} />
@@ -65,54 +67,59 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     );
 
     return (
-        <View style={[styles.container, inline && styles.short, { borderBottomColor: focused ? theme.link : line }]}>
+        <View style={[styles.container, inline && styles.short, { borderBottomColor: line }]}>
             <View style={[styles.row, inline && styles.inline]}>
-                {inline ? audience : (
+                {inline ? audience : !compact && (
                     <View style={styles.leading}>
-                        <Avatar title={author || ""} size={40} />
-                        {editing && tools}
+                        <Avatar title={author || ""} size={42} />
                     </View>
                 )}
-                {inline && tools}
-                <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
-                    {...draftLabel(t(classPost ? "classPlaceholder" : "placeholder"), value)} placeholderTextColor={muted}
-                    accessibilityHint={t("new") + ". " + audienceLabel} editable={!busy && !readOnly}
-                    onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-                    onKeyPress={event => {
-                        if (Platform.OS !== "web") return;
-                        const key = event.nativeEvent as unknown as KeyboardEvent;
-                        if (key.key !== "Enter" || key.isComposing || !(key.metaKey || key.ctrlKey)) return;
-                        event.preventDefault();
-                        if (!disabled) onPost();
-                    }}
-                    style={[styles.input, { color: theme.text, height: inline ? 24 * fontScale + 22 : inputHeight }]} />
-                {!editing && !inline && tools}
+                <View style={[styles.editor, {
+                    backgroundColor: field, borderColor: focused ? theme.link : "transparent",
+                }]}>
+                    <TextInput ref={editor} testID="school-post-draft" multiline maxLength={postLimit} value={value}
+                        {...draftLabel(t(classPost ? "classPlaceholder" : "placeholder"), value)} placeholderTextColor={muted}
+                        accessibilityHint={t("new") + ". " + audienceLabel} editable={!busy && !readOnly}
+                        onChangeText={onChange} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+                        onKeyPress={event => {
+                            if (Platform.OS !== "web") return;
+                            const key = event.nativeEvent as unknown as KeyboardEvent;
+                            if (key.key !== "Enter" || key.isComposing || !(key.metaKey || key.ctrlKey)) return;
+                            event.preventDefault();
+                            if (!disabled) onPost();
+                        }}
+                        style={[styles.input, !tools && styles.end, { color: theme.text, height: inputHeight }]} />
+                    {tools}
+                </View>
                 {inline && count}
-                {(inline || (!editing && !compact)) && post}
+                {inline && post}
             </View>
             {tray}
             {expanded && !inline && (
-                <View style={styles.actions}>
+                <Reveal duration={100} style={[styles.actions, compact && styles.wrap]}>
                     {audience}
                     {count}
-                    {(editing || compact) && post}
-                </View>
+                    {post}
+                </Reveal>
             )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { paddingHorizontal: 15, paddingVertical: 11, borderBottomWidth: 1, gap: 7 },
-    short: { paddingVertical: 5, paddingHorizontal: 10 },
+    container: { paddingHorizontal: 15, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
+    short: { paddingVertical: 3, paddingHorizontal: 10 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
-    leading: { alignItems: "center", gap: 5 },
+    leading: { paddingTop: 3 },
     inline: { alignItems: "center", gap: 7 },
-    audience: { flexDirection: "row", alignItems: "center", gap: 8 },
-    grow: { flex: 1 },
+    editor: { flexDirection: "row", flex: 1, minWidth: 0, alignItems: "flex-start", borderRadius: 23, borderWidth: 1 },
+    input: { flex: 1, minWidth: 0, outlineStyle: "solid", outlineWidth: 0, fontSize: 16, lineHeight: 22,
+        textAlignVertical: "top", paddingLeft: 15, paddingRight: 3, paddingVertical: 12 },
+    end: { paddingRight: 15 },
+    actions: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 3 },
+    wrap: { flexWrap: "wrap" },
+    audience: { flexDirection: "row", alignItems: "center", gap: 7 },
+    grow: { flex: 1, minWidth: 90, minHeight: 32 },
     side: { width: "32%", maxWidth: 155, gap: 5 },
-    input: { flex: 1, minWidth: 0, outlineStyle: "solid", outlineWidth: 0, fontSize: 17, lineHeight: 23,
-        textAlignVertical: "top", paddingHorizontal: 0, paddingVertical: 10 },
-    actions: { flexDirection: "row", alignItems: "center", gap: 7 },
-    submit: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: "center", alignItems: "center" },
+    submit: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: "center", alignItems: "center" },
 });

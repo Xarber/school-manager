@@ -2418,6 +2418,47 @@ test("long links wrap inside individual and grouped messages and school posts", 
     await wrapped("School post");
 });
 
+test("school and class feeds keep Post out of the empty editor", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const page = await signIn(env, env.group.alice, { width: 375, height: 720 }, { hasTouch: true });
+    const { schoolPost: post } = en;
+    for (const isClass of [false, true]) {
+        const path = isClass ? "classId=" + env.group.classid : "schoolId=" + env.schoolId;
+        await page.goto(env.site + "/profile/chat?" + path);
+        if (isClass) await button(page, en.chat.postsTab).click();
+        const editor = field(page, isClass ? post.classPlaceholder : post.placeholder);
+        const audience = text(page, isClass ? post.classAudience : post.audience);
+        const submit = button(page, post.post);
+        const add = button(page, en.media.add);
+        await editor.waitFor();
+        assert.equal(await submit.count(), 0);
+        const initial = await editor.boundingBox();
+        await editor.tap();
+        await audience.waitFor();
+        await editor.fill("   ");
+        assert.equal(await submit.count(), 0);
+        await editor.fill("Field trip photos");
+        await submit.waitFor();
+        const writing = await editor.boundingBox();
+        const publish = await submit.boundingBox();
+        assert.ok(writing.width >= initial.width - 1);
+        assert.ok(publish.y >= writing.y + writing.height);
+        assert.ok(publish.height >= 44 && publish.x + publish.width <= 375);
+        assert.ok(await submit.isEnabled());
+        if (await add.count()) {
+            await add.click();
+            await button(page, en.media.library).waitFor();
+            await add.click();
+            assert.equal(await editor.inputValue(), "Field trip photos");
+        }
+        await editor.fill("");
+        await editor.blur();
+        await audience.waitFor({ state: "hidden" });
+        assert.equal(await submit.count(), 0);
+        await layout(page, isClass ? "New class post" : "New school post");
+    }
+});
+
 test("replying from further down the feed keeps the keyboard in the editor", async t => {
     const env = await lab(t, directory, { sample: true });
     const { schoolId, group: { teacher, alice } } = env;
@@ -2445,6 +2486,13 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     await page.keyboard.type("Thank you");
     assert.equal(await editor.inputValue(), "@" + teacher.subject + " Thank you");
     await page.keyboard.press("Tab");
+    // The attachment control stays to the right of the editor. Its
+    // position and tab order must not change after the first character.
+    const add = button(page, en.media.add);
+    if (await add.count()) {
+        assert.ok(await add.evaluate(control => document.activeElement === control));
+        await page.keyboard.press("Tab");
+    }
     assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
 });
 
