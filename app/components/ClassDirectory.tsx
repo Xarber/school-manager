@@ -57,7 +57,7 @@ export default function ClassDirectory({ directory, full = false }: {
         setError(false);
         if (id === localClassId) {
             try {
-                await prepareOfflineData({ userInfo: DataManager.userInfo.default, keys: DataManager.classData });
+                await prepareOfflineData();
             } catch {
                 setError(true);
                 return;

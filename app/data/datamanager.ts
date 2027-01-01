@@ -4,7 +4,7 @@ import { refreshData, syncNow, watchLiveWork, watchRefresh } from "./sync";
 import { readLinkedRecord } from "./recordReads";
 import { randomUUID } from "expo-crypto";
 import { apiFetch } from "@/utils/apiFetch";
-import { changeLocalClass, createLocalClassItem, isLocalClassKey, localClassId, saveLocalRecord, watchLocalClass } from "@/data/localClass";
+import { createLocalClassItem, isLocalClassKey, localClassId, openLocalClass, saveLocalRecord, watchLocalClass } from "@/data/localClass";
 import { accountVersion, readAccount, StoredAccount, watchAccount, writeAccount } from "@/utils/accountStorage";
 import { useNetworkContext } from '@/constants/NetworkContext';
 import i18n from '@/constants/i18n';
@@ -503,12 +503,9 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
             if (isAccount) return show({ ...defaultValue, ...account });
             key = scopedCacheKey(appkey, dbkey, account);
             cachedKey.current = key;
-            cached = key && !live ? await AsyncStorage.getItem(key) : null;
             // A direct link can open the local class before Profile has mounted.
-            if (!cached && local && key === DataManager.classData.app + ":" + localClassId) {
-                await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
-                cached = await AsyncStorage.getItem(key);
-            }
+            if (key === DataManager.classData.app + ":" + localClassId) cached = await prepareOfflineData();
+            else if (key && !live) cached = await AsyncStorage.getItem(key);
             if (!cached && !account.active && (appkey === DataManager.userData.app || appkey === DataManager.debugData.app)) {
                 const older = await AsyncStorage.getItem(appkey);
                 const candidate = older && JSON.parse(older);
@@ -584,7 +581,7 @@ export function useAppDataSync(dbkey: string | null, appkey: string | null, defa
                 });
             }
             if (!cached && !account.active && appkey === DataManager.userData.app) {
-                await prepareOfflineData({ userInfo: defaultUserInfo, keys: DataManager.classData });
+                await prepareOfflineData();
                 return show({ ...defaultUserData, settings: { ...defaultUserSettings, activeClassId: localClassId } });
             }
             if (live) return show({ ...defaultValue, _loaded: false }, true);
@@ -849,24 +846,13 @@ export function useDBitem(dbkey: string, defaultData: object, body: object = {})
     return { data, loading, error, queued, create: (input: object) => update("create", input), remove: () => update("delete", { _id: data._id }) };
 }
 
-export async function prepareOfflineData({ keys }: {
-    userInfo: UserInfo;
-    keys: { db: string; app: string; default: object; offline: string };
-}) {
-    if (!keys.app) return;
-    const key = keys.app + ":" + keys.offline;
-    await changeLocalClass(async () => {
-        // A second tab may have created its first subject while we waited.
-        if (await AsyncStorage.getItem(key)) return;
-        const initial = keys.app === DataManager.classData.app ? {
-            ...keys.default,
-            _id: localClassId,
-            name: i18n.t("profile.class.offlineclass.name"),
-            notes: [i18n.t("profile.class.offlineclass.description")],
-            teachers: [{ ...defaultUserInfo, _id: localClassId, role: "teacher" }],
-        } : keys.default;
-        await AsyncStorage.setItem(key, JSON.stringify(initial));
-    });
+export function prepareOfflineData() {
+    return openLocalClass(DataManager.classData.app, () => ({
+        ...DataManager.classData.default,
+        name: i18n.t("profile.class.offlineclass.name"),
+        notes: [i18n.t("profile.class.offlineclass.description")],
+        teachers: [{ ...defaultUserInfo, _id: localClassId, role: "teacher" }],
+    }));
 }
 
 const dmappkey = `@app${devMode ? ":dev" : ""}`

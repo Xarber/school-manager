@@ -790,6 +790,40 @@ test("a cold sign-in installs every offline route without a burst of file reques
     t.diagnostic(requests.length + " worker requests for " + paths.length + " cached files");
 });
 
+test("a guest upgrading from 1.0.5 can add a subject to the same offline class", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, mobile);
+    await page.goto(site + "/home");
+    await button(page, en.agenda.addSubject).first().waitFor();
+    await readyWorker(page);
+
+    // The old app selected the class by storage key but left _id empty.
+    const key = "@app:classData:oflclsid";
+    const original = {
+        _id: "", name: "Offline Class", teachers: [{ name: "Alex", surname: "Sample" }],
+        students: [], schedule: [], comunications: [], material: [], files: [],
+        homework: [], lessons: [], subjects: [], notes: ["Bring a sketchbook"], addedAt: "", editedAt: 0,
+    };
+    await page.evaluate(([key, group]) => localStorage.setItem(key, JSON.stringify(group)), [key, original]);
+    await page.context().setOffline(true);
+    await page.reload();
+    const add = button(page, en.agenda.addSubject).first();
+    await add.or(text(page, en.agenda.incomplete)).first().waitFor();
+    assert.ok(await add.isVisible(), "A returning guest must be able to create a subject");
+    const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+    assert.deepEqual(await saved(), { ...original, _id: "oflclsid" });
+    await add.click();
+    await field(page, "Subject Name").fill("Geometry");
+    await button(page, "Create").click();
+    await page.waitForURL(site + "/home");
+    await page.reload();
+    await button(page, en.agenda.addWork).first().waitFor();
+    const group = await saved();
+    assert.equal(group.subjects.length, 1);
+    assert.deepEqual(group.teachers, original.teachers);
+    assert.deepEqual(group.notes, original.notes);
+});
+
 test("a guest can delete a subject from Registry and restore it after an offline reload", async t => {
     const { browser, site, events } = await lab(t, directory);
     const page = await openPage(browser, mobile, { isMobile: true, hasTouch: true });

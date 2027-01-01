@@ -68,7 +68,7 @@ export default function AppEntry() {
             await Promise.allSettled([recordVisit("finished", buildInfo.identity), acknowledgeRelease()]);
             if (!account.data.active && !user.data.settings.activeClassId) {
                 try {
-                    await prepareOfflineData({ userInfo: user.data.userInfo, keys: DataManager.classData });
+                    await prepareOfflineData();
                     await user.save({ ...user.data, settings: { ...user.data.settings, activeClassId: DataManager.classData.offline } });
                 } catch {
                     // A blocked browser store must not trap a visitor in the tour.

@@ -13,6 +13,42 @@ const stores = {
     homeworkData: { app: "homework", default: {} },
 };
 
+test("the 1.0.5 offline class keeps its teacher, work and revision when two screens open it", async () => {
+    const key = "class:oflclsid";
+    const original = {
+        _id: "", name: "Offline Class", teachers: [{ name: "Alex", surname: "Sample" }],
+        subjects: ["oflclsid-art"], notes: ["Bring a sketchbook"], editedAt: 16,
+    };
+    const storage = new Map([[key, JSON.stringify(original)], ["class:shared", JSON.stringify(original)]]);
+    const local = localClass(storage);
+    const open = () => local.openLocalClass("class", () => assert.fail("Existing class replaced"));
+    const [first, second] = await Promise.all([open(), open()]);
+    assert.deepEqual(JSON.parse(first), { ...original, _id: local.localClassId });
+    assert.equal(first, second);
+    assert.equal(storage.get(key), first);
+    assert.equal(storage.get("class:shared"), JSON.stringify(original));
+
+    const subject = await local.createLocalClassItem("subject", { name: "Music" }, stores);
+    assert.deepEqual(JSON.parse(await open()).subjects, [...original.subjects, subject]);
+});
+
+test("opening a new local class never replaces damaged data or a different record", async () => {
+    const key = "class:oflclsid";
+    const storage = new Map();
+    const local = localClass(storage);
+    const open = () => local.openLocalClass("class", () => ({ name: "New", subjects: [], teachers: [] }));
+    assert.equal(JSON.parse(await open())._id, local.localClassId);
+    for (const raw of ["null", "{}", '{"_id":"","name":"Incomplete"}',
+        '{"_id":"shared","name":"Other","subjects":[],"teachers":[]}']) {
+        storage.set(key, raw);
+        assert.equal(await open(), raw);
+        assert.equal(storage.get(key), raw);
+    }
+    storage.set(key, "{");
+    await assert.rejects(open(), { name: "SyntaxError" });
+    assert.equal(storage.get(key), "{");
+});
+
 test("a guest can create a subject, lesson and homework and reopen them from storage", async () => {
     const storage = new Map();
     const local = localClass(storage);

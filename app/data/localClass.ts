@@ -29,6 +29,23 @@ export function watchLocalClass(listener: (key: string) => void) {
 // edit must not bring back a subject removed while the editor was open.
 export const changeLocalClass = storageQueue("class");
 
+// Version 1.0.5 selected the local class by its storage key and left the
+// record's ID blank. Read it under the same lock as subject creation so an
+// upgrade in another tab cannot put an older list of subjects back.
+export function openLocalClass(prefix: string, create: () => object) {
+    const key = prefix + ":" + localClassId;
+    return changeLocalClass(async () => {
+        const saved = await AsyncStorage.getItem(key);
+        const group = saved === null ? create() : JSON.parse(saved);
+        if (saved !== null && (group?._id !== "" || typeof group.name !== "string"
+            || !Array.isArray(group.subjects) || !Array.isArray(group.teachers))) return saved;
+
+        const value = JSON.stringify({ ...group, _id: localClassId });
+        await AsyncStorage.setItem(key, value);
+        return value;
+    });
+}
+
 export async function publishLocalChange(key: string, value: object) {
     await AsyncStorage.setItem(key, JSON.stringify(value));
     for (const listener of listeners) listener(key);

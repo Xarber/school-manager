@@ -10,6 +10,18 @@ The local class and its subjects, lessons and homework always use the local stor
 
 Cache cleanup excludes offline classes, personal records and unfinished edits. Sign-out clears downloaded class copies but leaves account-scoped drafts. Older outboxes without reliable owner binding are stripped of credentials and kept for recovery. They require review before import. AsyncStorage is local application storage, not a vault for credentials. Device security and browser profile isolation still matter. Background task scheduling depends on the operating system.
 
+## Opening an offline class from 1.0.5
+
+The old app stored the offline class under the correct local key but left its
+`_id` empty. Home then treated the class as unavailable. Both a direct class link
+and a normal launch now use `openLocalClass` in `app/data/localClass.ts`.
+It reads the device record under the same lock as subject creation. For a
+recognizable legacy class it fills only the blank identifier with `oflclsid`.
+The teacher, notes, subjects, timetable and edit revision stay intact. The
+operation never visits a shared class or sends local work to an account.
+Missing storage creates a new class. Invalid JSON and unfamiliar records stay
+in place for recovery.
+
 ## Planner and study
 
 The account container holds private records in `personal-planner` and `personal-study`. A record uses a UUID, type, title, notes, class and subject references, UTC instant, completion and removal flags, plus optional duration, progress and target. Only homework, exams and goals are accepted for the planner. Study records are sessions, summaries and exercises. None of these can issue grades. The lists include removal markers so an older device can catch up. A missing response cannot delete local entries.
