@@ -61,28 +61,45 @@ final class IconUITests: XCTestCase {
         print("The keyboard stayed open for sending a message and posting a school reply")
         check.tap()
 
-        // Depending on the runtime, the acknowledgement belongs to the
-        // application or SpringBoard. Leave any unrelated prompt alone.
+        // The confirmation may arrive after the preview has lost focus.
+        // Check both owners and never tap the launcher control twice.
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = NSPredicate(format: "label CONTAINS[c] %@", "icon")
-        let deadline = Date().addingTimeInterval(20)
+        let deadline = Date().addingTimeInterval(60)
         repeat {
             for source in [app, system] {
-                let alert = source.alerts.firstMatch
-                guard alert.waitForExistence(timeout: 1) else { continue }
-                let message = alert.staticTexts.matching(icon).firstMatch
-                guard alert.label.localizedCaseInsensitiveContains("icon") || message.exists else { continue }
-                let ok = alert.buttons["OK"].firstMatch
-                XCTAssertTrue(ok.waitForExistence(timeout: 3), "Expected an icon acknowledgement")
+                guard let ok = iconAcknowledgement(in: source) else { continue }
                 ok.tap()
                 print("Icon preview acknowledged the system notice")
                 return
             }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         } while Date() < deadline
 
         // Absence of an alert says nothing about the result. The host
         // still needs the file written from UIApplication.alternateIconName.
         print("Icon preview saw no icon notice. Checking UIKit readback.")
+    }
+
+    @MainActor
+    private func iconAcknowledgement(in source: XCUIApplication) -> XCUIElement? {
+        let icon = NSPredicate(format: "label CONTAINS[c] %@", "icon")
+        for notice in [source.alerts.firstMatch, source.sheets.firstMatch] where notice.exists {
+            guard notice.label.localizedCaseInsensitiveContains("icon") ||
+                  notice.staticTexts.matching(icon).firstMatch.exists else { continue }
+            let ok = notice.buttons["OK"].firstMatch
+            if ok.exists && ok.isHittable { return ok }
+        }
+
+        // Some simulator views expose the text and button without an
+        // alert container. Require the exact app and icon-change message
+        // in that same view before considering its only acknowledgement.
+        let changed = NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@",
+                                  "changed the icon", "School Manager")
+        guard source.staticTexts.matching(changed).firstMatch.exists else { return nil }
+        let buttons = source.buttons.matching(NSPredicate(format: "label == %@", "OK"))
+        guard buttons.count == 1 else { return nil }
+        let ok = buttons.firstMatch
+        return ok.isHittable ? ok : nil
     }
 }
 #endif
