@@ -12,7 +12,8 @@ const { removeWithMedia } = require('../chatMedia');
 const { schoolMail } = require('../schoolMail');
 const { people, finishEnrollment, transfers, decideTransfer } = require('../schoolEnrollment');
 const { memberName } = require('../principals');
-const { administrator, isAdministrator, schoolAccess, schoolById, schoolStaff } = require('../schoolAccess');
+const { administrator, schoolAccess, schoolById } = require('../schoolAccess');
+const { directory, reportDomain, dismissDomain } = require('../schoolDirectory');
 const { endpoint, text, requireValue, create, all, get, amend, replace, ensure } = require('../records');
 
 const router = express.Router();
@@ -44,23 +45,8 @@ function address(req, school) {
     return email;
 }
 
-router.get('/', endpoint(async req => {
-    const service = req.provider.service;
-    const schools = req.query.schoolId === undefined
-        ? (await all(service, 'schools')).filter(item => !item.data.archived)
-        : [await schoolById(req, req.query.schoolId)];
-    const entries = await Promise.all(schools.map(async school => {
-        const { id, data } = school;
-        const member = await readPrivate(service, people(school), perPerson(req));
-        return {
-            id, name: data.name, domain: data.domain, city: data.city,
-            joined: Boolean(member && !member.data.disabled), staff: schoolStaff(req, data, member),
-            suspended: member?.data.disabled === true && !member.data.released,
-            canPublish: Boolean(member && !member.data.disabled && data.administrators.includes(perPerson(req))),
-        };
-    }));
-    return { schools: entries, admin: isAdministrator(req) };
-}));
+router.get('/', endpoint(directory));
+router.post('/dismiss-domain', limit(20, 60_000, perPerson), endpoint(dismissDomain));
 
 router.post('/create', endpoint(async req => {
     administrator(req);
@@ -77,11 +63,26 @@ router.post('/create', endpoint(async req => {
 // A signed-in X-Center ID email can be personal. A separate challenge
 // proves the institutional address without changing the login identity.
 router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), endpoint(async req => {
-    const school = await schoolById(req, req.body.schoolId);
     const { service } = req.provider;
+    const discover = req.body.schoolId === undefined;
+    let school;
+    if (discover) {
+        const input = z.string().trim().max(254).parse(req.body.email);
+        const domain = normalizeDomain(input.split('@')[1]);
+        requireValue(!/\s/.test(input) && normalizeAddress(input, domain), 400);
+        school = await readPrivate(service, 'schools', hash(domain));
+        if (!school) {
+            await reportDomain(service, domain);
+            return { missing: true, domain };
+        }
+        requireValue(!school.data.archived, 404, 'School unavailable.');
+    } else {
+        school = await schoolById(req, req.body.schoolId);
+    }
     const email = address(req, school);
     const member = await readPrivate(service, people(school), perPerson(req));
     requireValue(!member?.data.disabled || member.data.released, 403, 'Contact the school office.');
+    if (discover && member && !member.data.disabled) return { schoolId: school.id, joined: true };
     const id = challengeKey(req, school);
     const previous = await readPrivate(service, 'school-challenges', id);
     const code = crypto.randomInt(100000, 1000000).toString();
@@ -104,7 +105,7 @@ router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), 
         await service.records.delete('school-challenges', id, { revision: saved.revision }).catch(() => {});
         throw error;
     }
-    return { expiresIn: 300 };
+    return discover ? { schoolId: school.id, expiresIn: 300 } : { expiresIn: 300 };
 }));
 
 async function verifyEmail(req, school, enrollment) {

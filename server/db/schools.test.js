@@ -26,6 +26,71 @@ async function enrollment(t) {
     return { ...api, admin, student, schoolId, verify, qr, email };
 }
 
+test('email discovery uses the exact domain and the private directory requires a live membership', async t => {
+    const { admin, student, email, service, mailbox, schoolId, add } = await enrollment(t);
+    const invalid = await add('invalid');
+    const mine = actor => actor.request('schools?view=mine', null);
+    assert.deepEqual((await mine(student)).schools, []);
+    assert.deepEqual((await mine(admin)).schools, []);
+    assert.equal((await admin.request('schools?view=office', null)).schools[0].id, schoolId);
+    await student.request('schools?view=office', null, 403);
+    assert.deepEqual((await student.request('schools?view=mine&schoolId=' + schoolId, null)).schools, []);
+    for (const address of ['bad', 'two@@school.example', 'first@ school.example', 'first@invalid', '@example.edu']) {
+        await invalid.request('schools/email', { email: address }, 400);
+    }
+    assert.equal(mailbox.length, 0);
+    const sent = await student.request('schools/email', { email: '  FIRST@SCHOOL.EXAMPLE ' });
+    assert.equal(sent.schoolId, schoolId);
+    assert.equal(mailbox[0].to, email);
+    assert.deepEqual((await mine(student)).schools, []);
+    await student.request('schools/enroll', { email, schoolId, otp: mailbox[0].text.match(/\b\d{6}\b/)[0] });
+    const original = service.records.list;
+    service.records.list = (bucket, ...args) => {
+        assert.notEqual(bucket, 'schools', 'Members should not scan the full school directory');
+        return original(bucket, ...args);
+    };
+    const result = await mine(student);
+    assert.deepEqual(result.schools.map(row => row.id), [schoolId]);
+    assert.equal(result.schools[0].joined, true);
+    assert.equal((await student.request('schools/email', { email })).joined, true);
+    assert.equal(mailbox.length, 1);
+    const member = (await admin.request('schools/members', { schoolId })).data[0];
+    await admin.request('schools/member', { schoolId, id: member.id, revision: member.revision, action: 'disable' });
+    assert.deepEqual((await mine(student)).schools, []);
+    await student.request('schools/email', { email }, 403);
+});
+
+test('unknown domains are reported once to app administrators without identifying the sender', async t => {
+    const { admin, add, student, mailbox, service } = await enrollment(t);
+    const peer = await add('other');
+    const domain = 'north.school.example';
+    const report = actor => actor.request('schools/email', { email: actor.subject + '@' + domain.toUpperCase() });
+    const office = () => admin.request('schools?view=office', null);
+    for (const result of await Promise.all([report(student), report(peer)])) {
+        assert.deepEqual(result, { status: 200, success: true, missing: true, domain });
+    }
+    assert.equal(mailbox.length, 0);
+    const { reports } = await office();
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].domain, domain);
+    assert.equal((await admin.request('schools?view=mine', null)).reports, undefined);
+    const saved = await get(service, 'school-domain-reports', hash(domain));
+    assert.deepEqual(Object.keys(saved.data).sort(), ['domain', 'expiresAt', 'reportedAt', 'requestId']);
+    assert.equal(saved.data.expiresAt - saved.data.reportedAt, 30 * 86400_000);
+    await student.request('schools/dismiss-domain', reports[0], 403);
+    await admin.request('schools/dismiss-domain', { ...reports[0], requestId: randomUUID() }, 409);
+    await admin.request('schools/dismiss-domain', reports[0]);
+    await report(peer);
+    assert.deepEqual((await office()).reports, []);
+    await student.request('schools/email', { email: 'student@another.example' });
+    const [request] = (await office()).reports;
+    assert.equal(request.domain, 'another.example');
+    const created = await admin.request('schools/create', { domain: request.domain, name: 'Another School' });
+    assert.deepEqual((await office()).reports, []);
+    assert.equal((await student.request('schools/email', { email: 'student@another.example' })).schoolId, created.id);
+    assert.equal(mailbox.length, 1);
+});
+
 test('legacy enrollment keeps the email and one-minute office code separate', async t => {
     const { add, student, schoolId, verify, qr, email, service } = await enrollment(t);
     const peer = await add('other');
