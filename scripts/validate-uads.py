@@ -98,6 +98,9 @@ def validate(manifest, registry, schema):
         check(set(entry["platforms"]).issubset(targets), key + " has an unknown exception platform")
         approved = date.fromisoformat(entry["approvedOn"])
         check(approved <= now.date(), key + " has a future approval")
+        if "releaseVersion" in entry:
+            check(entry["releaseVersion"] == read("app/package.json")["version"],
+                  key + " requires review for this release")
         if "expiresOn" in entry:
             deadline = date.fromisoformat(entry["expiresOn"])
             check(approved <= deadline and deadline >= now.date(), key + " has an invalid or expired exception")

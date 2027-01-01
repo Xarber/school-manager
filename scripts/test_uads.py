@@ -78,7 +78,11 @@ class Contract(unittest.TestCase):
             "reason": "demonstrate validation", "risks": "isolated test", "mitigations": "memory only",
             "approvedBy": "fixture", "approvedOn": "2020-01-01", "review": "test end",
         }
-        self.data["exceptions"] = [example]
+        self.data["exceptions"].append(example)
+        self.assertEqual(self.errors(), [])
+        example["releaseVersion"] = "0.0.0"
+        self.assertIn(example["id"] + " requires review for this release", self.errors())
+        example["releaseVersion"] = read("app/package.json")["version"]
         self.assertEqual(self.errors(), [])
         example["expiresOn"] = "2021-01-02"
         self.assertTrue(self.errors())

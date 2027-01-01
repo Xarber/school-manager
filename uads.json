@@ -1617,15 +1617,16 @@
     {
       "id": "UADS-REL-106",
       "applicability": "required",
-      "state": "blocked",
+      "state": "pending",
       "evidence": [
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
         "https://github.com/Xarber/school-manager/actions/runs/53112651265",
         "https://github.com/Xarber/school-manager/actions/runs/53139688021",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/53171365006"
+        "https://github.com/Xarber/school-manager/actions/runs/53171365006",
+        "https://github.com/Xarber/school-manager/actions/runs/53212921592"
       ],
-      "reason": "All four formats passed on development build 359. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
+      "reason": "All four test packages passed on build 390. The existing managed Android certificate was checked. Inspect production packages, their signature and delivery separately."
     },
     {
       "id": "UADS-DIST-101",
@@ -1782,8 +1783,8 @@
     },
     {
       "id": "UADS-QA-104",
-      "applicability": "required",
-      "state": "failed",
+      "applicability": "approved-exception",
+      "state": "waived",
       "evidence": [
         "scripts/android_guest.py",
         "config/performance-budgets.json",
@@ -1796,17 +1797,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
         "https://github.com/Xarber/school-manager/actions/runs/53112651265",
         "https://github.com/Xarber/school-manager/actions/runs/53139688021",
-        "https://github.com/Xarber/school-manager/actions/runs/53171365006"
+        "https://github.com/Xarber/school-manager/actions/runs/53171365006",
+        "https://github.com/Xarber/school-manager/actions/runs/53212921592"
       ],
       "proof": {
-        "revision": "f2c1aa26f456748be322329ce301a0dee3509a83",
-        "run": 53171365006,
+        "revision": "f156d9150a9c7f956e7766b394e2cd815cb0a33d",
+        "run": 53212921592,
         "platform": "Android 16 ARM emulator with Apple M4 host graphics",
-        "measuredAt": "2027-01-01T18:00:43.000Z",
-        "scope": "Build 359 missed 14 of 384 tab deadlines. The median of medians was 16.955 ms, Settings swipes 16.995 ms and Android Settings 17.000 ms.",
-        "method": "Compare approved testing APKs 334 and 359 on the same offline Pixel. Measure 12 tab switches and six swipes per settings list. Separate submission and completion."
+        "measuredAt": "2027-01-01T23:42:45Z",
+        "scope": "Build 390 missed 7 of 376 tab frame deadlines. Median of medians 17.075 ms, app settings 17.080 ms and Android Settings 17.040 ms. Cold start 508 ms, all sampled navigation below 250 ms, largest sampled PSS 146.57 MiB.",
+        "method": "Measure 12 tab changes and six swipes per settings list on the same Android 16 emulator as build 359. Check a cold start, PSS and 12 separate navigation destinations."
       },
-      "reason": "The Android 16 emulator still exceeded 16.7 ms per frame. Check physical graphics timing and peak memory independently."
+      "reason": "Android frame completion missed 16.7 ms. Only the emulator timing result is waived for 1.1.0. The budget and hardware follow-up remain in place."
     },
     {
       "id": "UADS-QA-105",
@@ -1943,5 +1945,18 @@
       }
     }
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "id": "UADS-QA-104",
+      "scope": "School Manager 1.1.0 Android emulator frame completion timing only",
+      "platforms": ["android"],
+      "releaseVersion": "1.1.0",
+      "reason": "The Android 16 emulator exceeded the 16.7 ms target in both the app and Android Settings.",
+      "risks": "Some interactions may miss a frame. Physical GPU performance is still unknown.",
+      "mitigations": "Keep the original budget and measurements, compare with system settings and retest on physical hardware when available. All other release checks apply.",
+      "approvedBy": "Project owner, explicit release decision on 1 January 2027 at 23:46 UTC",
+      "approvedOn": "2027-01-01",
+      "review": "Retest when an Android device is available. Resolve before any later version, or earlier if performance regresses."
+    }
+  ]
 }

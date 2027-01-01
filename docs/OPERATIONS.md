@@ -267,3 +267,13 @@ On 1 January 2027 the [development client](https://schoolmanager--development.ex
 [Staging](https://schoolmanager--smtest53171365618r1.expo.app/) passed before changing the development alias at 17:28 UTC. The previous page remained visible through 17:33:25. The 17:33:38 check identified the new index with SHA-256 `686e40f85a33c16ff4b3ef4e05425c3efcfade2cd58c086a44aa1f5a72be18a1`. The manifest, worker, three scripts, four offline packs and account return checks passed. A fresh browser repeated the offline walkthrough. The direct Schools link served the same index at 17:34. API connection, liveness, readiness and cancellation through X-Center ID passed on [the existing API](#shared-classroom-email-at-e26bac2). The issuer check created no session and removed its temporary request. No error or fatal events appeared in the application log query through 17:34 UTC.
 
 To undo this switch, first verify that the development alias still identifies `smtest53171365618r1`. Move only that alias to [the previous export](#development-website-at-956ee29) at `smtest53139688073r1`. Its staged index matched the active site immediately before the change. Verify the served files, return route and offline guest again. Leave school data, the API, production website and OTA channels alone.
+
+## Development website at f156d91
+
+On 1 January 2027 the [staged site](https://schoolmanager--smtest53212921940r1.expo.app/) and [development alias](https://schoolmanager--development.expo.app/) passed the [web build 393 checks](TESTING.md#web-build-393). The alias moved at 23:15 UTC and returned the intended revision by 23:21. The service stayed on `e26bac2`. A signed-out X-Center ID return reached School Manager. This check made no account changes.
+
+For a development rollback, first confirm the alias still reports `smtest53212921940r1`. Restore only that alias to [the previous export](#development-website-at-f2c1aa2), then recheck the entry page, worker, scripts and account return.
+
+## Production before 1.1.0
+
+At 23:46 UTC on 1 January 2027 the website, [rollback copy](https://schoolmanager--smxreturn03.expo.app/) and saved 1.0.5 export agreed on the index, three scripts, manifests, worker and account callback. The index SHA-256 was `bdbaf4d6382d3213fd88e118c20375a8f57d3390af6a09757abf2909f5e66b75`. Beta and master both pointed at `b92291cd00814a66b72300e543b7cf3c21d8d6ca`. Expo confirmed that each mobile channel selects a single matching branch, with iOS and Android on runtime 1.0.5. Retain the old website and these updates for their original runtime. Keep existing accounts and the shared API in place. Never downgrade saved data as part of a website rollback.

@@ -2610,3 +2610,51 @@ The [Android guest](https://github.com/Xarber/school-manager/actions/runs/531923
 Source `83dc85e3d4c076c940176b9027e10be911318eb0`. The Apple preview used `224c8eb9bdf0953ee98a97ae1596c995cd9cd1ed`. The [older iPad run](https://github.com/Xarber/school-manager/actions/runs/53189452259) timed out before it produced the final iPad manifest. We excluded it. GitHub could not assign a Mac to the [first Apple capture request](https://github.com/Xarber/school-manager/actions/runs/53192486106) or the [retry](https://github.com/Xarber/school-manager/actions/runs/53195663569). On the [Intel Mac](#following-an-edit-on-the-iphone) the iPhone test missed the draft confirmation. The repeated preview required both the exact field and the label. Only the successful preview archives listed above supplied device images. These are emulators and simulators. Physical keyboards, assistive technologies and real account delivery on a phone still require separate testing.
 
 The seven tour archives supplied 28 captures per device category in both languages and both themes. Of the 196 checked files, the 56 chat and feed images changed. The 140 browser, desktop and Android captures came from `83dc85e`. Only the Apple test controller and notes changed before the final two sets at `224c8eb`. The app and assets were identical between those revisions. Each imported file matched its archive entry, hash, dimensions and source, with zero stale or pending entries. The standalone review gallery included 247 unique captures, 30 on the Posts page. The offline checks exercised keyboard controls, layout and PNG downloads without requests to a remote server.
+
+### Development build 390
+
+2027-01-01 UTC. Testing 1.1.0 at `f156d9150a9c7f956e7766b394e2cd815cb0a33d`. The [four native jobs](https://github.com/Xarber/school-manager/actions/runs/53212921592) used the same application revision and the reviewed tour. The downloaded archives matched GitHub’s integrity records. The checksums below refer to the extracted packages.
+
+| Package | Artifact | Bytes | File SHA-256 |
+| --- | --- | ---: | --- |
+| Simulator app | [18431572383](https://github.com/Xarber/school-manager/actions/runs/53212921592/artifacts/18431572383) | 42,486,943 | `a99bbaf2cb419108029da2377592b0c991852c05a33f975b81dc5e4c5f842bf2` |
+| Unsigned device IPA | [18431767194](https://github.com/Xarber/school-manager/actions/runs/53212921592/artifacts/18431767194) | 39,840,187 | `1b5c9acf1c9523b83672d3abe0bb0d61979b5c6f363c008d4db1c98b9b707ab1` |
+| Android universal APK | [18432605782](https://github.com/Xarber/school-manager/actions/runs/53212921592/artifacts/18432605782) | 255,929,019 | `e475527a734b97383a8b35eeb12ec0e8044897e240397460bf5f25008cb3bb22` |
+| Android App Bundle | [18432500640](https://github.com/Xarber/school-manager/actions/runs/53212921592/artifacts/18432500640) | 190,033,703 | `65ea2f4a6c11723b8545cdaa74d23393c82a5d4ecbe04c956053d1b2d6fc3b07` |
+
+The hosted iPhone Simulator launched the embedded app and the Android emulator reopened the guest class. The local inspectors verified the device and simulator formats, arm64, Android’s four architectures and the test signature on both Android files. A separate comparison decoded all 56 Android images. Both Apple archives contained the matching Apple captures. The Android test key is unsuitable for a release. The iPhone IPA needs signing before installation.
+
+### Local device build 390
+
+The local iPhone and iPad build used the same revision, version and build number on the external SSD. The 158 locked CocoaPods entries matched. The device IPA contains the standalone JavaScript, the current 56 Apple screenshots and both languages. It is unsigned and needs signing for installation. The local archive and hosted archive have separate hashes.
+
+iCloud Drive confirmed upload at 2027-01-01T23:08:51.000Z UTC with no reported conflict. The file in **Downloads → IPAs** contains 42,625,156 bytes. Its SHA-256 is `711c877d3d8606d188b2481778126c7be333c419e0c79f94bcf8de19bfccdb90`. The previous IPA remains available. Cloud status records the local provider’s acknowledgement and does not establish a download on another device.
+
+### Web build 393
+
+[Testing web run 53212921940](https://github.com/Xarber/school-manager/actions/runs/53212921940) passed 101 browser cases at `f156d91` on 1 January. Largest Contentful Paint took 712 ms. Layout shift was 0.0031 or less and interaction latency was 48 ms. The initial compressed JavaScript was 1,157,611 bytes. The offline shell used 19 requests for 179 files.
+
+Eleven additional cases exercised the delivered website locally with isolated accounts. These covered old account linking, grade review, school email, badges and transfer. Two upgrade cases and two rollback cases kept work and drafts. The staged site and [development site](OPERATIONS.md#development-website-at-f156d91) displayed build 393 in Settings. A fresh 390 × 844 phone browser opened the sample, quoted a post, switched into class Notices and back, and kept class, school and chat drafts separate. The editor ended at 831 px. The isolated sample could change homework, grades and bookings while offline, then reset, without a write to the real service.
+
+[Android installation](https://github.com/Xarber/school-manager/actions/runs/53212921624) passed from Chrome, including offline launch. [Apple installation](https://github.com/Xarber/school-manager/actions/runs/53212921634) passed on iPad. On iPhone the Safari Start Page remained on screen after initial setup, exposing three web views. The driver previously retried only when there were none. SM-138 allows a single retry from Safari's own Start Page, keeping the assertion on the real landing page and the full installation sequence.
+
+### Pixel after the posting update
+
+On 1 January at 23:42 UTC the Android 16 ARM emulator on Apple M4 host graphics upgraded the isolated test install from 359 to 390. A cold start took 508 ms. Twelve destination checks reached the right tab in 169–222 ms. The highest sampled PSS across tab and app settings trials was 146.57 MiB. The budget is 350 MiB. This sampling does not measure continuous peaks.
+
+| Frame completion | Median of trial medians | Missed Android deadlines |
+| --- | ---: | ---: |
+| 359, twelve tab changes | 16.955 ms | 14 of 384 |
+| 390, twelve tab changes | 17.075 ms | 7 of 376 |
+| 390, six Settings swipes | 17.080 ms | 15 of 382 |
+| Android Settings, six swipes | 17.040 ms | 10 of 334 |
+
+The 16.7 ms target was missed. The project owner approved this emulator timing exception for 1.1.0 at 23:46 UTC. Only this measurement is waived. Recheck on Android hardware when available. Hardware smoothness and battery use remain unknown. Both the failed measurement and the original budget are retained.
+
+### Production transition from 1.0.5
+
+The previous production export wrote an empty ID under the local class key. Replaying a first visit in an isolated browser produced a missing-work error on the new Home screen. The regression case failed before `f9719a1`. Eight focused tests cover the previous class, concurrent readers and creation. No real records were modified.
+
+The existing Expo-managed Android certificate matched the package registration and passed a local sign and verify check. The new GitHub environment allows only beta and master. The release inspector checks the public pin separately. The public 1.0.5 APK was signed with the Expo debug key. A 359 to 390 upgrade uses the same test key and does not prove that the older APK can be replaced by the production build. [Signing procedure](RELEASES.md#candidate-and-release-evidence).
+
+For `fcecaeb`, 412 client tests, lint, type checking, 67 preview-controller cases, 13 package-inspector tests, Swift parsing and both release-note ranges passed locally. The first client run blocked Expo from rewriting a generated icon type. The repeat allowed just that file and confirmed its digest was unchanged. These source checks precede the hosted release tests.
