@@ -69,6 +69,40 @@ test("outbound posts cannot replay a privileged endpoint, attachment or restrict
     await api.cancelSubmission(account, id);
 });
 
+test("offline seat requests retain only both versions, the lesson and the student's chosen times", async () => {
+    const { api, storage } = fixture();
+    const { canRequest, requestedSeat } = load("data/examSeats.ts");
+    const first = "2099-01-08T09:00:00.000Z";
+    const next = "2099-01-08T10:00:00.000Z";
+    const schedule = { _revision: 7, requestRevision: 3, allowed: true, lock: false, exclude: [],
+        dates: [{ day: first, availability: 1, students: ["student"] }, { day: next, availability: 2, students: [1] }] };
+    const choice = (day, changes = {}) => requestedSeat({ ...schedule, ...changes }, "exam", 3, "student", day);
+    assert.equal(canRequest(schedule, 2), false);
+    for (const blocked of [{ requestRevision: undefined }, { classRevision: 9 }, { lock: true }, { allowed: false },
+        { exclude: ["student"] }, { dates: [] }]) assert.equal(choice(next, blocked), undefined);
+    assert.equal(choice(first), undefined);
+    assert.equal(choice(null, { dates: [] }), undefined);
+    const cancel = choice(null);
+    const move = choice(next);
+    const queue = fields => api.queueSubmission(account, api.bookingPath, fields, randomUUID());
+    for (const invalid of [{ priority: [] }, { dates: [] }, { day: "tomorrow" }, { previousDay: "unknown" },
+        { day: null, previousDay: undefined }, { lessonRevision: 0 }, { _revision: -1 }]) {
+        await assert.rejects(queue({ ...move, ...invalid }));
+    }
+    await queue(move);
+    await assert.rejects(queue(cancel));
+    const [queued] = await api.pendingChanges(account);
+    assert.deepEqual(JSON.parse(JSON.stringify(queued.body)), {
+        lessonid: "exam", previousDay: first, day: next, lessonRevision: 3, _revision: 7,
+    });
+    assert.ok(!storage.get(api.queueKey(account)).includes("students"));
+    await api.flush(account, { current: live, send: async () => ({ status: 409 }) });
+    assert.equal((await api.pendingChanges(account))[0].issue, "conflict");
+    await api.cancelSubmission(account, queued.id);
+    await queue(cancel);
+    assert.equal((await api.pendingChanges(account))[0].body.day, null);
+});
+
 test("a draft survives a restart and never contains authentication credentials", async () => {
     const { api, key, storage } = fixture();
     await api.enqueue(account, key, path, { token: "secret", settings: { access_token: "secret", name: "A" } }, 8);

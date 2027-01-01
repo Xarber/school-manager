@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useClock } from "@/utils/useClock";
 import { useFocusEffect } from "expo-router";
 import { AppState, View } from "react-native";
+import { randomUUID } from "expo-crypto";
 import { BookingWindow, SlotSelection, useSlotSelection } from "./ExamOptions";
 import { Disclosure, OptionLine, OptionsList } from "./OptionList";
 import ExamRosterTools from "./ExamRosterTools";
@@ -11,9 +12,15 @@ import { validCampaign } from "@/data/examSlots";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 import i18n from "@/constants/i18n";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { useOfflineDelivery } from "@/utils/useSchoolApi";
+import { useNetworkContext } from "@/constants/NetworkContext";
+import { useLessonScheduleData } from "@/data/LessonScheduleContext";
+import { bookingPath } from "@/data/outbox";
+import { usePendingSubmission } from "@/data/usePendingChanges";
+import { PendingRequest } from "./QueuedWork";
 import { useRoster } from "@/data/useRegister";
 import { Member, memberLabel } from "@/data/register";
-import { assignedSlots, assignSeat, capacity, remainingSeats, Schedule, Slot, slotTime } from "@/data/examSeats";
+import { assignedSlots, assignSeat, canRequest, capacity, remainingSeats, requestedSeat, Schedule, Slot, slotTime } from "@/data/examSeats";
 import { DataManager, LessonData } from "@/data/datamanager";
 import { refreshData } from "@/data/sync";
 
@@ -133,8 +140,8 @@ function seats(slot: Slot) {
     return t("seats") + " · " + slot.students.length + " / " + (slot.availability < 0 ? t("unlimited") : slot.availability);
 }
 
-export function ChooseSlot({ schedule, self, disabled, now, book }: {
-    schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void;
+export function ChooseSlot({ schedule, self, disabled, now, book, offline }: {
+    schedule: Schedule; self: string; disabled: boolean; now: number; book: (value: string | null) => void; offline?: boolean;
 }) {
     const [selected, select] = useState("");
     const current = schedule.dates.find(slot => slot.students.includes(self));
@@ -145,7 +152,8 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
     const chosen = available.find(slot => slot.day === selected && remainingSeats(slot) > 0);
     return (
         <>
-            {current && <Note strong>{t("booked")} · {when(current.day)}</Note>}
+            {offline && <Note>{t("offline")}</Note>}
+            {current && <Note strong>{t(offline ? "lastBooking" : "booked")} · {when(current.day)}</Note>}
             {!schedule.dates.length ? null : closed ? (
                 <Note>{schedule.next && !schedule.exclude.includes(self)
                     ? i18n.t("booking.waiting", { date: when(new Date(schedule.next).toISOString()) })
@@ -161,13 +169,15 @@ export function ChooseSlot({ schedule, self, disabled, now, book }: {
                                     checked={slot === chosen} radio disabled={disabled || !remainingSeats(slot)}
                                     onPress={() => select(slot.day)} />
                                 {slot === chosen && (
-                                    <Action label={i18n.t("booking.confirmTime", { date: when(slot.day) })}
-                                        primary icon="checkmark" disabled={disabled} onPress={() => book(slot.day)} />
+                                    <Action label={offline ? t("request") : i18n.t("booking.confirmTime", { date: when(slot.day) })}
+                                        primary icon={offline ? "cloud-upload-outline" : "checkmark"} disabled={disabled}
+                                        onPress={() => book(slot.day)} />
                                 )}
                             </View>
                         )}
                     </ExamCalendar>
-                    {current && <ConfirmAction label={t("cancel")} prompt={t("cancelPrompt")} disabled={disabled}
+                    {current && <ConfirmAction label={t(offline ? "requestCancel" : "cancel")}
+                        prompt={t(offline ? "offlineCancel" : "cancelPrompt")} disabled={disabled}
                         onPress={() => book(null)} danger icon="close-circle-outline" />}
                 </>
             )}
@@ -180,16 +190,22 @@ type ExamProps = { lesson: LessonData; subjectid: string };
 export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
     const now = useClock();
     const lessonid = lesson._id;
-    const { self, teacher, students, classid } = useRoster();
-    const query = useSchoolQuery<{ data: Schedule }>(root + "get", { lessonid });
+    const { self, teacher, student, students, classid } = useRoster();
+    const { serverReachable } = useNetworkContext();
+    const { lessonScheduleMap } = useLessonScheduleData(false);
+    const cached: Schedule | undefined = lessonScheduleMap[lessonid];
+    const offline = serverReachable === false && !teacher && student && canRequest(cached, lesson._revision);
+    const query = useSchoolQuery<{ data: Schedule }>(root + "get", { lessonid }, !offline);
+    const queue = useOfflineDelivery();
+    const pending = usePendingSubmission(bookingPath, "lessonid", lessonid, query.reload);
     const priority = useSchoolQuery<Priority>("classes/priority/get", { classid }, teacher && !!lesson.priorityOnly);
     const { run, request, busy, error, clear } = useSchoolAction();
-    const schedule = query.data?.data;
+    const schedule = offline ? cached : query.data?.data;
     const eligible = students.filter(person => lesson.priorityOnly ? priority.data?.students.includes(person._id)
         : !lesson.audience?.length || lesson.audience.includes(person._id));
-    const disabled = busy || query.loading;
+    const disabled = busy || query.loading || (!teacher && !pending.ready);
     const refresh = query.reload;
-    const deadline = schedule?.next;
+    const deadline = offline ? undefined : schedule?.next;
 
     // Recheck early opening and the deadline for students and teacher draws.
     // The server independently decides every booking.
@@ -206,8 +222,14 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
         return () => { clearInterval(timer); clearTimeout(wake); listener.remove(); };
     }, [deadline, busy, refresh]));
 
-    const change = (route: string, fields: object) => run(async () => {
-        await request(route, { lessonid, ...fields });
+    const change = (route: string, fields: object, choice?: ReturnType<typeof requestedSeat>) => run(async () => {
+        try {
+            await request(route, { lessonid, ...fields });
+        } catch (cause) {
+            if (!choice) throw cause;
+            await queue(cause, bookingPath.slice(5), choice, randomUUID());
+            return;
+        }
         refreshData(DataManager.lessonScheduleData.app + ":" + lessonid);
         refreshData(DataManager.lessonData.app + ":" + lessonid);
         if (route !== root + "delete") refresh();
@@ -219,17 +241,31 @@ export default function ExamSchedule({ lesson, subjectid }: ExamProps) {
     });
     const save = (next: Schedule) => change(root + "add", next);
     const current = schedule?.dates.find(slot => slot.students.includes(self));
-    const book = (day: string | null) => change(root + "update", { day, previousDay: current?.day });
+    const book = (day: string | null) => {
+        if (!schedule || pending.item || disabled) return;
+        const choice = requestedSeat(schedule, lessonid, lesson._revision, self, day);
+        return change(root + "update", { day, previousDay: current?.day }, choice);
+    };
+    const queued = !teacher && pending.item;
     return (
         <>
             <Section title={t("title")} icon="calendar-outline">
-                <QueryStatus query={query} />
+                {!queued && <QueryStatus query={query} />}
+                {!teacher && pending.failed && <Note alert>{i18n.t("commonActions.error")}</Note>}
                 {!!error && <Note alert>{error}</Note>}
-                {schedule && (
+                {queued && (
+                    <>
+                        <PendingRequest item={queued} conflict={t("conflict")}
+                            description={t(queued.body.day ? "request" : "requestCancel") + " · " +
+                                when(String(queued.body.day ?? queued.body.previousDay))} />
+                        {!queued.issue && <Note>{t("pending")}</Note>}
+                    </>
+                )}
+                {!queued && schedule && (
                     <>
                         {!schedule.dates.length && <Note>{t("empty")}</Note>}
                         {!teacher ? (
-                            <ChooseSlot key={schedule._revision} {...{ schedule, disabled, self, now, book }} />
+                            <ChooseSlot key={schedule._revision} {...{ schedule, disabled, self, now, book, offline }} />
                         ) : (
                             <>
                                 <QueryStatus query={priority} />

@@ -20,8 +20,24 @@ export type Schedule = {
     awaiting?: number;
     classRevision?: number;
     lessonRevision?: number;
+    requestRevision?: number;
     fillCandidates?: string[];
 };
+
+// Only an ordinary, student-facing timetable can authorize an offline
+// request. Never save the roster, priority rules or a teacher's schedule.
+export function canRequest(schedule: Schedule | undefined, revision?: number) {
+    return !!schedule && !!revision && schedule.requestRevision === revision && schedule._revision > 0 &&
+        schedule.classRevision === undefined && typeof schedule.allowed === "boolean";
+}
+
+export function requestedSeat(schedule: Schedule, lessonid: string, revision: number | undefined, self: string, day: string | null) {
+    if (!canRequest(schedule, revision) || !schedule.allowed || schedule.lock || schedule.exclude.includes(self)) return;
+    const previousDay = schedule.dates.find(slot => slot.students.includes(self))?.day;
+    if (day === null && !previousDay) return;
+    if (day && !schedule.dates.some(slot => slot.day === day && remainingSeats(slot) > 0)) return;
+    return { lessonid, _revision: schedule._revision, lessonRevision: revision, previousDay, day };
+}
 
 export function capacity(input: string) {
     if (!input.trim()) return -1;

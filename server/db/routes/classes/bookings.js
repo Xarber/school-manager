@@ -96,6 +96,7 @@ function visibleSchedule(record, studentId, teacher, item, root) {
     const allowed = mayBook(state, studentId, root.data);
     return {
         _id: data._id, _revision: record.revision, lock: data.lock, allowed, next: allowed ? undefined : next,
+        ...(!needsLiveAccess(item.data) && { requestRevision: item.revision }),
         exclude: data.exclude.includes(studentId) ? [studentId] : [],
         dates: data.dates.map(slot => ({
             day: slot.day, availability: slot.availability,
@@ -144,21 +145,29 @@ router.post('/add', endpoint(async req => {
     return { data: visibleSchedule(saved, req.user.userinfo_id, true, lesson, root) };
 }));
 
-router.post('/update', endpoint(async req => {
+async function requestSeat(req, delayed) {
     requireValue(!req.user.parent, 403);
     const id = identifier(req.body.lessonid);
     const student = req.user.userinfo_id;
     const day = z.iso.datetime().nullable().parse(req.body.day);
     const previous = z.iso.datetime().optional().parse(req.body.previousDay);
     requireValue(day || previous);
+    const snapshot = delayed ? {
+        schedule: z.number().int().positive().parse(req.body._revision),
+        lesson: z.number().int().positive().parse(req.body.lessonRevision),
+        receipt: z.uuid().parse(req.body._mutation),
+    } : undefined;
     const response = req.res;
     const expiry = req.session?.expiresAt;
     const { record, item, root } = await req.app.locals.reserveExam(req.provider.service, id, {
-        student, day, previous, expiry: expiry == null ? Infinity : +new Date(expiry),
+        student, day, previous, snapshot, expiry: expiry == null ? Infinity : +new Date(expiry),
         closed: () => response.destroyed,
     });
-    return { data: visibleSchedule(record, student, false, item, root) };
-}));
+    return { data: visibleSchedule(record, student, false, item, root), ...(snapshot && { receipt: snapshot.receipt }) };
+}
+
+router.post('/update', endpoint(req => requestSeat(req, false)));
+router.post('/request', endpoint(req => requestSeat(req, true)));
 
 router.post('/delete', endpoint(async req => {
     const { item } = await itemAccess(req, 'lessons', req.body.lessonid, true);

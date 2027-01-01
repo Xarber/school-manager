@@ -48,6 +48,12 @@ A change ID identifies a particular unsent draft. The local `_pendingId` is excl
 
 The class and classwork editors give each submission a retry ID. Ordinary classes, subjects, lessons, homework and notices retain this ID and their fields on the device after a connection loss. Wait for the saved confirmation before closing the editor. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment or sending duplicate class announcements. A successful replay refreshes the directory once for the batch. Restricted assignments and schedule creation still require connectivity. The separate offline class stays local.
 
+## Exam seat requests
+
+Students can request, change or cancel a seat from the saved copy of an ordinary timetable. The exam screen distinguishes cached availability and the last confirmed booking from a pending request. It never gives a student a seat based on local availability. When the request is pending, check or cancel it here or in Account Overview.
+
+The queue contains only the lesson ID, the exam and schedule revisions, the chosen time and any previous time. No student list or priority information is sent from a saved copy. An older API without the student request flag, an edited lesson, a teacher roster or a restricted audience cannot enable these controls offline. Reconnect for the latest schedule. The server may reject a changed timetable even if the preferred slot still appears free. Review and choose again instead of silently moving a seat.
+
 ## Notice replies
 
 A student can respond to a downloaded notice while offline. The queue retains only the notice ID, its displayed revision, the student's own answer and the delivery ID. The full set of replies is still online-only. A later edit to the notice or an answer already recorded elsewhere stops delivery. Check the current version and cancel the outstanding attempt before responding again. A cancellation never changes an answer already received.

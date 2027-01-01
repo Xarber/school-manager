@@ -1717,3 +1717,7 @@ SM-82, UADS-DATA-012, UADS-SEC-021 and UADS-QA-023. The 70 existing sync, chat m
 ### Notice decisions on 1 January 2027
 
 SM-82, UADS-DATA-012 and UADS-SEC-043. The managed server suite passed 16 tests including two concurrent submissions, the prior client route, a changed decision, stale version, different student and filtered reply details. Eight managed app hook tests passed including a mismatched receipt and queue refresh after cancellation. TypeScript and targeted lint passed. The mobile browser scenario changes a fictional school trip after an offline answer. It is pending the next export.
+
+### Provisional exam requests on 1 January 2027
+
+SM-82, UADS-DATA-012, UADS-SEC-043 and UADS-QA-003. The isolated API passed 39 managed classroom, booking burst, booking policy and class creation checks. They include 32 simultaneous seat requests, an earlier cancellation retried after a new booking, a last-seat race, restricted exams and a changed lesson. The app passed 32 sync, exam roster, register, sample class and managed hook tests. TypeScript and targeted lint passed. The added disconnect and last-seat browser case requires the next export.

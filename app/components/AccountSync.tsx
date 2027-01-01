@@ -7,7 +7,7 @@ import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import { cancelSubmission, Change, enabledFor, Fields, replyPath, resolveChange, SyncState } from "@/data/outbox";
+import { bookingPath, cancelSubmission, Change, enabledFor, Fields, replyPath, resolveChange, SyncState } from "@/data/outbox";
 import { usePendingChanges } from "@/data/usePendingChanges";
 import { DeliveryDetails } from "./PendingDeliveries";
 import { refreshData, syncNow } from "@/data/sync";
@@ -40,6 +40,11 @@ function details(data: Fields) {
 }
 
 function description(change: Change) {
+    if (change.path === bookingPath) {
+        const { day, previousDay } = change.body;
+        const label = i18n.t(day ? "examSchedule.request" : "examSchedule.requestCancel");
+        return label + " · " + localDate(day ?? previousDay);
+    }
     if (change.path !== replyPath) return details(change.body);
     const { message, state } = change.body;
     const answer = typeof message === "string" ? message : i18n.t("registry.comunications.reply." + (state ? "accept" : "reject"));

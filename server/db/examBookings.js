@@ -2,12 +2,23 @@
 const { itemAccess } = require('./classAccess');
 const { phaseFor, mayBook, advance } = require('./bookingPolicy');
 const { get, replace, RequestError, requireValue } = require('./records');
+const { needsLiveAccess } = require('./examAudience');
 
-function move(data, { item, root }, { student, day, previous }, now) {
+function move(data, { item, root }, { student, day, previous, snapshot }, now, revision) {
+    requireValue(!data.archived, 404);
+    if (snapshot) {
+        requireValue(!needsLiveAccess(item.data), 403);
+        requireValue(item.revision === snapshot.lesson, 409, 'Review the current exam.');
+    }
+    const mine = data.dates.find(entry => entry.students.includes(student));
+    const unchanged = mine?.day === day || (!mine && !day);
+    // An earlier attempt may already have succeeded. Confirm that outcome
+    // without changing a seat, even if the booking window has since closed.
+    if (snapshot && unchanged) return data;
+    if (snapshot) requireValue(snapshot.schedule === revision, 409, 'Review the current timetable.');
     const state = phaseFor(data, item.data, root.data, now);
     requireValue(mayBook(state, student, root.data), 403, 'Booking is closed.');
-    const mine = data.dates.find(entry => entry.students.includes(student));
-    if (mine?.day === day || (!mine && !day)) return data;
+    if (unchanged) return data;
 
     // Check both ends of a move before freeing the original place.
     requireValue(mine?.day === previous, 409, 'Reload your booking.');
@@ -67,7 +78,7 @@ async function save(service, id, batch) {
             if (access[i].status === 'rejected') continue;
             try {
                 checkActive(request, now);
-                data = move(data, access[i].value, request, now);
+                data = move(data, access[i].value, request, now, prior.revision);
             } catch (reason) {
                 if (!(reason instanceof RequestError)) throw reason;
                 access[i] = { status: 'rejected', reason };

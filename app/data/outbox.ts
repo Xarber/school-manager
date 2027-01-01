@@ -75,9 +75,22 @@ const creations = new Set([
 const messagePath = "/api/chat/send";
 const publicationPath = "/api/chat/publish";
 export const replyPath = "/api/classes/comunications/responses/submit";
+export const bookingPath = "/api/classes/scheduled/request";
+
+function slotDate(value: unknown) {
+    return typeof value === "string" && value.endsWith("Z") && Number.isFinite(Date.parse(value));
+}
 
 export function canSubmit(path: string, body: Fields, attachments?: PendingFile[]) {
     if (!body || (attachments !== undefined && (path !== publicationPath || !validFiles(attachments)))) return false;
+    if (path === bookingPath) {
+        return typeof body.lessonid === "string" && !!body.lessonid &&
+            Number.isSafeInteger(body.lessonRevision) && Number(body.lessonRevision) > 0 &&
+            Number.isSafeInteger(body._revision) && Number(body._revision) > 0 &&
+            (body.day === null ? slotDate(body.previousDay) : slotDate(body.day)) &&
+            (body.previousDay === undefined || slotDate(body.previousDay)) &&
+            Object.keys(body).every(key => ["lessonid", "_revision", "lessonRevision", "day", "previousDay"].includes(key));
+    }
     if (path === replyPath) {
         if (typeof body.comunicationid !== "string" || !body.comunicationid ||
             !Number.isSafeInteger(body._revision) || Number(body._revision) < 1) return false;
@@ -133,8 +146,9 @@ export async function queueSubmission(account: StoredAccount, path: string, body
                 }
                 return;
             }
-            if (path === replyPath && items.some(item => item.path === path && item.body.comunicationid === body.comunicationid)) {
-                throw new Error("A response is already waiting.");
+            const field = path === replyPath ? "comunicationid" : path === bookingPath ? "lessonid" : undefined;
+            if (field && items.some(item => item.path === path && item.body[field] === body[field])) {
+                throw new Error("A request is already waiting.");
             }
             if (attachments && files) await stageFiles(queueKey(account), id, files);
             items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true, attachments });

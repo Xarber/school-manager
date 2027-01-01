@@ -68,6 +68,8 @@ Profile → Family access lets a student generate a ten-minute code and approve 
 
 ## Scheduled exams
 
+The managed student view includes `requestRevision` only for an ordinary exam eligible for offline requests. The value is the current lesson revision. `classes/scheduled/request` accepts the same choice as `update` with that `lessonRevision`, the schedule's `_revision` and a UUID `_mutation`. The current state can confirm an earlier successful choice without another write. A change to a seat requires matching versions and a fresh membership, booking window and capacity check inside the same reservation queue as live requests. A valid response echoes the UUID as `receipt`. Teachers and restricted exams require a live workflow. Earlier clients continue to use `update`.
+
 An exam can be visible to the entire class or to a named subset. Eligibility is checked server-side when listing, reading and booking. Students never receive the list of recipients or other students' names in a booking. A schedule with no slots is a valid starting state. Teachers add dated slots, choose capacity, review and assign eligible students, remove empty slots and open or close self-service booking. Class teachers see the roster.
 
 A student's `classes/scheduled/update` takes the lesson ID and a future date. Moving between slots requires the previous date, cancellation requires that date and a null destination. The server checks the existing booking, lock, time, capacity and exclusions before atomically replacing the schedule. A move to a full slot leaves the first seat reserved. Retried requests cannot cancel a different booking. The UI refreshes after a conflict.

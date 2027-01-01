@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
+const { randomUUID } = require('node:crypto');
 const { fixture } = require('./testApi');
 
 const read = 'classes/scheduled/get';
@@ -57,6 +58,44 @@ function delayedWrites(records) {
     };
     return () => attempts;
 }
+
+test('a delayed request confirms the current seat but never undoes a later decision', async t => {
+    const { teacher, students: [alice, bob], report, reserve, lessonid } = await exam(t, 2, 3);
+    const path = 'classes/scheduled/request';
+    const snapshot = async () => {
+        const { data } = await alice.request(read, { lessonid });
+        return { lessonid, _mutation: randomUUID(), _revision: data._revision, lessonRevision: data.requestRevision };
+    };
+    const first = { ...await snapshot(), day: day(0) };
+    const result = await alice.request(path, first);
+    assert.equal(result.receipt, first._mutation);
+    assert.equal((await alice.request(path, first)).receipt, first._mutation);
+    await teacher.request(path, first, 403);
+    await bob.request(path, { ...first, day: day(2) }, 409);
+    const move = { ...await snapshot(), previousDay: day(0), day: day(1) };
+    await reserve(bob, 1);
+    await alice.request(path, move, 409);
+    assert.deepEqual((await report()).dates[0].students, [alice.member]);
+    const cancel = { ...await snapshot(), previousDay: day(0), day: null };
+    await alice.request(path, cancel);
+    await alice.request(path, cancel);
+    await reserve(alice, 0);
+    await alice.request(path, cancel, 409);
+    await alice.request(path, { ...await snapshot(), lessonRevision: 999, previousDay: day(0), day: day(2) }, 409);
+    assert.deepEqual((await report()).dates[0].students, [alice.member]);
+    await alice.request(path, { ...first, _mutation: 'bad' }, 400);
+});
+
+test('restricted schedules never offer or accept delayed requests', async t => {
+    const { students: [alice], lessonid, report } = await exam(t, 2, 2, true);
+    const { data, onlineOnly } = await alice.request(read, { lessonid });
+    assert.equal(onlineOnly, true);
+    assert.equal(data.requestRevision, undefined);
+    await alice.request('classes/scheduled/request', {
+        lessonid, day: day(0), _mutation: randomUUID(), _revision: data._revision, lessonRevision: 1,
+    }, 403);
+    assert.ok((await report()).dates.every(slot => slot.students.length === 0));
+});
 
 test('32 students can book distinct places at once without seeing classmates or competing over revisions', async t => {
     const { students, service, report, reserve } = await exam(t, 32);

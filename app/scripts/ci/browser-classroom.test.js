@@ -213,7 +213,8 @@ test("a notice changed while offline never inherits a student's earlier decision
     await text(student, reply.once).waitFor();
     await student.context().setOffline(true);
     await text(student, reply.offline).waitFor();
-    await text(student, reply.accept).click();
+    await button(student, reply.choose).click();
+    await student.getByRole("radio", { name: reply.accept }).click();
     await button(student, reply.send).click();
     await text(student, accountSync.waiting).waitFor();
     await teacher.request(root + "update", {
@@ -224,7 +225,8 @@ test("a notice changed while offline never inherits a student's earlier decision
     assert.deepEqual((await teacher.request(root + "get", { comunicationid })).data.responses, []);
     await confirm(student, accountSync.cancelSend, accountSync.cancelWarning);
     await text(student, "Monday").waitFor();
-    await text(student, reply.reject).click();
+    await button(student, reply.choose).click();
+    await student.getByRole("radio", { name: reply.reject }).click();
     await button(student, reply.send).click();
     await text(student, require("../../locales/en.json").registry.comunications.responses.rejected).waitFor();
     const replies = (await teacher.request(root + "get", { comunicationid })).data.responses;
@@ -706,6 +708,34 @@ test("priority homework and lessons require a current grant even on a previously
     await text(current, agenda.missing).waitFor();
     const cached = await current.evaluate(() => JSON.stringify(localStorage));
     for (const title of [topic, task]) assert.ok(!cached.includes(title));
+});
+
+test("offline seat requests stay provisional and respect the last seat on reconnect", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob, classid, subjectid } = env.group;
+    const date = new Date(Date.now() + 10 * 86400_000).toISOString().slice(0, 10);
+    const day = date + "T09:00:00.000Z";
+    const { data: lessonid } = await teacher.request("classes/lessons/add", {
+        classid, subjectid, title: "Geometry", date, time: "09:00", isExam: true, isScheduled: true,
+        booking: { dates: [{ day, students: [], availability: 1 }], lock: false, exclude: [] },
+    });
+    const page = await signIn(env, alice, mobile);
+    await page.goto(env.site + "/registry/lessons/" + lessonid);
+    const slot = page.getByRole("radio", { name: /Seats taken · 0 \/ 1/ });
+    await slot.waitFor();
+    await page.context().setOffline(true);
+    await text(page, examSchedule.offline).waitFor();
+    await slot.click();
+    await button(page, examSchedule.request).click();
+    await text(page, examSchedule.pending).waitFor();
+    assert.ok(!(await page.locator("body").innerText()).includes(examSchedule.booked));
+    await bob.request("classes/scheduled/update", { lessonid, day });
+    await page.context().setOffline(false);
+    await text(page, examSchedule.conflict).waitFor();
+    const actual = await teacher.request("classes/scheduled/get", { lessonid });
+    assert.deepEqual(actual.data.dates[0].students, [bob.member]);
+    await confirm(page, accountSync.cancelSend, accountSync.cancelWarning);
+    await text(page, examSchedule.full).first().waitFor();
 });
 
 async function oralExam(env) {
