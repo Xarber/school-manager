@@ -17,6 +17,48 @@ const { sampleClass, changeSample, sampleStudent } = load("data/sampleClass.ts",
 });
 const fresh = () => sampleClass(key => require("../locales/en.json").samples[key]);
 
+test("4B quotes stay in the class, even when removing a parent or starting over", () => {
+    const state = fresh();
+    const post = (text, replyTo) => ({ type: "publish", channel: "posts", text, replyTo });
+    const first = state.posts[0];
+    assert.ok(first.replyTo && state.posts.some(item => item.id === first.replyTo));
+    const discussion = changeSample(state, post("  I can bring a ruler.  ", first.id));
+    const mine = discussion.posts[0];
+    assert.equal(mine.text, "I can bring a ruler.");
+    assert.equal(mine.replyTo, first.id);
+    assert.ok(mine.mine && mine.canRemove && mine.createdAt > first.createdAt);
+    assert.equal(discussion.chat, state.chat);
+    assert.equal(discussion.feed, state.feed);
+    assert.equal(changeSample(discussion, post("Follow up", state.feed[0].id)), discussion);
+    assert.equal(changeSample(discussion, { ...post("Wrong place", first.id), channel: "chat" }), discussion);
+
+    const remove = id => ({ type: "remove", channel: "posts", id });
+    const followUp = changeSample(discussion, post("And two pencils.", mine.id));
+    const deleted = changeSample(followUp, remove(mine.id));
+    assert.equal(deleted.posts[0].replyTo, mine.id);
+    assert.equal(deleted.posts.some(item => item.id === mine.id), false);
+    assert.equal(changeSample(deleted, post("Stale reply", mine.id)), deleted);
+    assert.deepEqual(changeSample(deleted, remove(first.id)).posts, deleted.posts);
+    assert.deepEqual(fresh(), state);
+});
+
+test("4B has local, informational notices in both languages and no pending confirmations", () => {
+    for (const language of ["en", "it"]) {
+        const { samples } = require("../locales/" + language + ".json");
+        const state = sampleClass(key => samples[key]);
+        const rows = [...state.posts, ...state.chat, ...state.feed];
+        assert.equal(new Set(rows.map(item => item.id)).size, rows.length);
+        assert.ok(rows.every(item => item.id.startsWith("sample:") && item.text && !item.media));
+        assert.ok(state.notices.length >= 2);
+        for (const notice of state.notices) {
+            assert.ok(notice._id.startsWith("sample:") && notice.title && notice.content);
+            assert.equal(notice.requiresConfirmation, false);
+            assert.equal(notice.responses.length, 0);
+        }
+    }
+    assert.deepEqual([...storage], [["activeClass", "my-class"], ["homework", "my-draft"]]);
+});
+
 test("sample work stays in its own session, sorted into the selected school day", () => {
     const original = fresh();
     const day = new Date(2027, 3, 13, 9);

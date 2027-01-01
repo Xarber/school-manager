@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { normalizeText, type Activity } from "./agenda";
 import type { ChatMessage } from "./chat";
+import type { ComunicationData } from "./datamanager";
 import { assignSeat } from "./examSeats";
 import { samples } from "./samples";
 import { postLimit } from "./schoolPost";
 
 export const sampleStudent = "sample:self";
+export type SampleChannel = "chat" | "feed" | "posts";
 const oral = "sample:oral";
 
 // The screen owns this entire session. There is deliberately no account,
@@ -16,6 +18,24 @@ export function sampleClass(translate: (key: string) => string) {
         ? { ...item, id: oral } : item);
     const exam = items.find(item => item.id === oral)!;
     const chat: ChatMessage[] = messages.map(message => ({ ...message, media: undefined }));
+    const discussion: ChatMessage[] = [
+        { id: "sample:rulers", username: "lea", text: translate("rulers"), replyTo: "sample:materials" },
+        { id: "sample:materials", username: "nico", text: translate("materials") },
+        { id: "sample:groups", username: "fisica", text: translate("groups") },
+    ].map((item, index) => ({
+        ...item, revision: 1, createdAt: feedTime - (index + 1) * 60000, mine: false, canRemove: false,
+    }));
+
+    // Informational notices only. A real confirmation would load the
+    // signed-in student's private answers and delivery queue.
+    const notices: ComunicationData[] = [
+        { _id: "sample:lab", title: translate("lab"), content: translate("labNotice") },
+        { _id: "sample:concert", title: translate("concertTitle"), content: translate("concertNotice") },
+    ].map((entry, index) => ({
+        ...entry, date: undefined, time: undefined, urgency: "low", requiresConfirmation: false, confirmationType: "accept",
+        sender: "sample:teacher", addedAt: index ? "2027-04-09T08:30:00Z" : "2027-04-12T08:30:00Z", editedAt: 0,
+        responses: [], material: [],
+    }));
     const current = schedule.dates.find(slot => slot.students.includes(sampleStudent));
 
     // The sample calendar and the seat picker must agree, even when the
@@ -24,7 +44,7 @@ export function sampleClass(translate: (key: string) => string) {
     return {
         day, selected: day, subjects: agenda.subjects, schedule, exam,
         items: chronological(current ? items : items.filter(item => item !== exam)),
-        chat, feed: posts, feedTime, next: 1,
+        chat, feed: posts, posts: discussion, notices, feedTime, next: 1,
     };
 }
 
@@ -36,8 +56,8 @@ export type SampleChange = SampleWork
     | { type: "subject"; name: string }
     | { type: "complete"; id: string }
     | { type: "book"; when: string | null }
-    | { type: "publish"; channel: "chat" | "feed"; text: string }
-    | { type: "remove"; channel: "chat" | "feed"; id: string };
+    | { type: "publish"; channel: SampleChannel; text: string; replyTo?: string }
+    | { type: "remove"; channel: SampleChannel; id: string };
 
 function chronological(items: Activity[]) {
     return items.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -83,16 +103,19 @@ export function changeSample(state: SampleClass, change: SampleChange): SampleCl
             return { ...state, schedule, items: chronological(items), selected };
         }
         case "publish": {
+            const { channel, replyTo } = change;
             const text = change.text.trim();
-            const rows = state[change.channel];
+            const rows = state[channel];
             if (!text || text.length > postLimit) return state;
-            const createdAt = Math.max(state.feedTime, rows.at(-1)?.createdAt ?? 0) + 60000;
+            if (replyTo && (channel !== "posts" || !rows.some(item => item.id === replyTo))) return state;
+            const recent = channel === "chat" ? rows.at(-1) : rows[0];
+            const createdAt = Math.max(state.feedTime, recent?.createdAt ?? 0) + 60000;
             const item: ChatMessage = {
-                id, revision: 1, username: "group.4b", text, createdAt, mine: true, canRemove: true,
+                id, revision: 1, username: "group.4b", text, createdAt, replyTo, mine: true, canRemove: true,
             };
-            return change.channel === "chat"
+            return channel === "chat"
                 ? { ...state, chat: [...rows, item], next }
-                : { ...state, feed: [item, ...rows], feedTime: createdAt, next };
+                : { ...state, [channel]: [item, ...rows], feedTime: createdAt, next };
         }
         case "remove":
             return { ...state, [change.channel]: state[change.channel].filter(item => item.id !== change.id || !item.canRemove) };

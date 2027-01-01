@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ComponentProps } from "react";
+import { ComponentProps, ReactElement } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -86,12 +86,12 @@ type HeaderProps = {
     conversation: Conversation;
     back: () => void;
     backLabel?: string;
-    refresh: () => void;
+    subtitle?: string;
     classTabs?: boolean;
     compact?: boolean;
-};
+} & ({ refresh: () => void; trailing?: never } | { refresh?: never; trailing: ReactElement });
 
-export function ChatHeader({ conversation, back, backLabel, refresh, classTabs, compact }: HeaderProps) {
+export function ChatHeader({ conversation, back, backLabel, refresh, trailing, classTabs, compact, subtitle }: HeaderProps) {
     const { line } = useChatColors();
     return (
         <View style={!classTabs && { borderBottomColor: line, borderBottomWidth: StyleSheet.hairlineWidth }}>
@@ -99,14 +99,14 @@ export function ChatHeader({ conversation, back, backLabel, refresh, classTabs, 
                 maxWidth: classTabs || conversation.kind === "school" ? 680 : 840,
             }]}>
                 <ChatControl label={backLabel ?? t("all")} icon="chevron-back" onPress={back} />
-                <ChatHeading conversation={conversation} titleOnly={classTabs || compact} />
-                <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
+                <ChatHeading conversation={conversation} titleOnly={compact || (classTabs && !subtitle)} subtitle={subtitle} />
+                {refresh ? <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} /> : trailing}
             </View>
         </View>
     );
 }
 
-function ChatHeading({ conversation, titleOnly }: { conversation: Conversation; titleOnly?: boolean }) {
+function ChatHeading({ conversation, titleOnly, subtitle }: { conversation: Conversation; titleOnly?: boolean; subtitle?: string }) {
     const { theme, muted } = useChatColors();
     return (
         <View style={styles.identity}>
@@ -114,7 +114,9 @@ function ChatHeading({ conversation, titleOnly }: { conversation: Conversation; 
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text accessibilityRole="header" numberOfLines={1}
                     style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>{conversation.title}</Text>
-                {!titleOnly && <Text numberOfLines={1} style={{ color: muted, fontSize: 13 }}>{t(conversation.kind)}</Text>}
+                {!titleOnly && (
+                    <Text numberOfLines={1} style={{ color: muted, fontSize: 13 }}>{subtitle || t(conversation.kind)}</Text>
+                )}
             </View>
         </View>
     );

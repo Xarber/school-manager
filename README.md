@@ -78,7 +78,7 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
 | Post for the whole class | In the class conversation, select **Posts**. Classmates can reply and teachers can moderate. Use **Notices** in the active class for teacher notices and private responses. |
 | Find something I sent offline | Reopen the conversation and expand **Waiting to send**. Check [what the app can save offline](docs/SYNC.md) before clearing any app data. |
-| Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class), choose **School feed** and reply to a post about the concert. Only you can see your reply. |
+| Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class) and choose **Class chat → Posts**. Reply to Lea, switch to **Notices** and come back to your draft. **School feed** has a separate conversation about the concert. Only you can see your changes. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 | Study after a test | In **Search → Your study journal → Topics to revisit**, select a grade and **Open study tools**. Expand **Related class notes** to add a passage to your draft. |
 

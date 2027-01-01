@@ -245,6 +245,76 @@ test("desktop navigation leaves room for enlarged English and Italian labels", a
     }
 });
 
+test("4B keeps the editor at the bottom and separates chat, class replies and school posts", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, { width: 320, height: 568 }, { hasTouch: true, isMobile: true });
+    const { samples, chat, schoolPost: post, sampleClass: demo } = en;
+    const sends = [];
+    page.on("request", request => {
+        if (request.method() === "POST") sends.push(new URL(request.url()).pathname);
+    });
+
+    // A field below a long list is still "visible" to the browser. Check
+    // both bounds before letting a click or focus scroll it into view.
+    const bottom = async control => {
+        await control.waitFor();
+        const bounds = await control.boundingBox();
+        assert.ok(bounds && bounds.y > 568 - 145 && bounds.y + bounds.height <= 568);
+    };
+    await page.goto(site + "/sample-class");
+    const room = page.url();
+    await button(page, samples.feed).click();
+    const school = field(page, post.placeholder);
+    await bottom(school);
+    assert.equal(await button(page, post.post).count(), 0);
+    await school.fill("School music group");
+    await bottom(button(page, post.post));
+    await button(page, demo.back).click();
+
+    await button(page, samples.chat).click();
+    const message = page.getByTestId("chat-draft");
+    await message.fill("Chat only");
+    await button(page, chat.postsTab).click();
+    const editor = field(page, post.classPlaceholder);
+    await bottom(editor);
+    assert.equal(await editor.inputValue(), "");
+    await button(page, post.reply + " · @lea").click();
+    const answer = "I can bring the tuning forks.";
+    await editor.fill(answer);
+    await button(page, chat.noticesTab).click();
+    await button(page, new RegExp("^" + samples.lab)).click();
+    await text(page, samples.labNotice).waitFor();
+    assert.equal(page.url(), room);
+    assert.equal(await page.getByRole("textbox").count(), 0);
+    await button(page, chat.backToNotices).click();
+    await text(page, samples.labNotice).waitFor({ state: "hidden" });
+    await button(page, chat.postsTab).click();
+    await button(page, post.cancelReply).waitFor();
+    assert.equal(await editor.inputValue(), answer);
+
+    await button(page, post.post).click();
+    const reply = page.getByRole("article").filter({ has: text(page, answer) });
+    await text(reply, "@lea · " + samples.rulers).waitFor();
+    await button(page, chat.chatTab).click();
+    assert.equal(await message.inputValue(), "Chat only");
+    await button(page, demo.back).click();
+    await button(page, samples.feed).click();
+    assert.equal(await school.inputValue(), "School music group");
+    await button(page, post.post).click();
+    await text(page, "School music group").waitFor();
+    assert.equal(await text(page, answer).count(), 0);
+    await layout(page, "4B school feed");
+
+    await button(page, demo.back).click();
+    await confirm(page, demo.reset, demo.resetPrompt);
+    await button(page, samples.chat).click();
+    assert.equal(await message.inputValue(), "");
+    await button(page, chat.postsTab).click();
+    assert.equal(await editor.inputValue(), "");
+    assert.equal(await text(page, answer).count(), 0);
+    assert.deepEqual(sends, []);
+});
+
 test("try a class before onboarding without sending work or seeding the offline class", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);

@@ -5,15 +5,15 @@ import { Text, useWindowDimensions } from "@/components/Typography";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import i18n from "@/constants/i18n";
-import { useTheme } from "@/constants/useThemes";
 import { changeSample, sampleClass, sampleStudent } from "@/data/sampleClass";
 import { sampleFeatures, type SampleFeature } from "@/data/samples";
+import { type ClassSection, useChatColors } from "@/components/ChatIdentity";
 import { ChooseSlot } from "@/components/ExamSchedule";
 import MonthGrid from "@/components/MonthGrid";
 import { OptionLine } from "@/components/OptionList";
 import Reveal from "@/components/Reveal";
 import SampleAgenda from "@/components/SampleAgenda";
-import SampleConversation from "@/components/SampleConversation";
+import SampleConversation, { type SampleDrafts } from "@/components/SampleConversation";
 import SampleScreen from "@/components/SampleScreen";
 import { Action, ConfirmAction, Note, Section } from "@/components/SchoolControls";
 
@@ -25,14 +25,17 @@ const icons = {
 } as const;
 
 function Classroom({ reset }: { reset: () => void }) {
-    const theme = useTheme();
+    const { surface, theme } = useChatColors();
     const insets = useSafeAreaInsets();
     const { width, fontScale } = useWindowDimensions();
     const wide = (width - insets.left - insets.right) / fontScale >= 840;
     const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-    const [page, setPage] = useState<SampleFeature>("agenda");
+    const [page, setPage] = useState<SampleFeature | ClassSection>("agenda");
     const [state, change] = useReducer(changeSample, label, sampleClass);
-    const [drafts, setDrafts] = useState({ chat: "", feed: "" });
+    const [drafts, setDrafts] = useState<SampleDrafts>({ chat: "", feed: "", posts: "" });
+    const write = useCallback((edit: Partial<SampleDrafts>) => setDrafts(current => ({ ...current, ...edit })), []);
+    const room = page === "chat" || page === "feed" || page === "posts" || page === "notices";
+    const destination = page === "posts" || page === "notices" ? "chat" : page;
     const close = () => router.canGoBack() ? router.back() : router.replace("/");
     const open = useCallback((next: SampleFeature) => {
         setPage(next);
@@ -40,21 +43,21 @@ function Classroom({ reset }: { reset: () => void }) {
     }, []);
 
     useFocusEffect(useCallback(() => {
-        if (page === "agenda" || wide) return;
+        if (room || page === "agenda" || wide) return;
         const sub = BackHandler.addEventListener("hardwareBackPress", () => {
             open("agenda");
             return true;
         });
         return () => sub.remove();
-    }, [page, wide, open]));
+    }, [page, room, wide, open]));
 
     const menu = (
-        <View style={[styles.menu, wide && styles.rail]}>
+        <View style={[styles.menu, wide && !room && styles.rail]}>
             <Section title={t("explore")} icon="compass-outline">
                 <View>
                     {sampleFeatures.map(feature => (wide || feature !== "agenda") && (
                         <OptionLine key={feature} title={label(feature)} icon={icons[feature]}
-                            selected={wide ? page === feature : undefined} onPress={() => open(feature)} />
+                            selected={wide ? destination === feature : undefined} onPress={() => open(feature)} />
                     ))}
                 </View>
             </Section>
@@ -62,7 +65,25 @@ function Classroom({ reset }: { reset: () => void }) {
         </View>
     );
 
-    return (
+    // Let the timeline scroll on its own. ChatViewport owns the bottom
+    // inset, including when a keyboard covers part of the window.
+    if (room) return (
+        <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: wide ? theme.background : surface }}>
+            <View style={[styles.frame, styles.rooms, { maxWidth: wide ? 968 : 680 }]}>
+                {wide && (
+                    <ScrollView style={styles.rail} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}>
+                        {menu}
+                    </ScrollView>
+                )}
+                <View style={[styles.room, { backgroundColor: surface }]}>
+                    <SampleConversation page={page} select={setPage} back={() => open("agenda")} close={close}
+                        state={state} change={change} drafts={drafts} write={write} />
+                </View>
+            </View>
+        </SafeAreaView>
+    );
+
+    const planner = (
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
             contentContainerStyle={styles.content}>
             <View style={[styles.frame, { maxWidth: wide ? 1040 : 680 }]}>
@@ -92,13 +113,6 @@ function Classroom({ reset }: { reset: () => void }) {
                                     disabled={false} now={state.day.getTime()} book={when => change({ type: "book", when })} />
                             </Section>
                         )}
-                        {(page === "chat" || page === "feed") && <>
-                            <Text accessibilityRole="header" style={[styles.subtitle, { color: theme.text }]}>
-                                {page === "chat" ? label("chat") : label("feed") + " · " + label("academy")}
-                            </Text>
-                            <SampleConversation channel={page} state={state} change={change} draft={drafts[page]}
-                                write={text => setDrafts(current => ({ ...current, [page]: text }))} />
-                        </>}
                         {(page === "study" || page === "grades") && (
                             <SampleScreen feature={page} theme={theme.type} wide={false} />
                         )}
@@ -108,19 +122,13 @@ function Classroom({ reset }: { reset: () => void }) {
             </View>
         </ScrollView>
     );
+    return <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>{planner}</SafeAreaView>;
 }
 
 export default function SampleClassPage() {
-    const theme = useTheme();
     const [session, restart] = useState(0);
 
-    // Keep the system bars outside the scrollable area, even partway
-    // through a long exam or chat. Reset only the sample and its drafts.
-    return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-            <Classroom key={session} reset={() => restart(current => current + 1)} />
-        </SafeAreaView>
-    );
+    return <Classroom key={session} reset={() => restart(current => current + 1)} />;
 }
 
 const styles = StyleSheet.create({
@@ -128,7 +136,8 @@ const styles = StyleSheet.create({
     frame: { width: "100%", alignSelf: "center", gap: 12 },
     header: { flexDirection: "row", alignItems: "center", gap: 10 },
     heading: { flex: 1, fontSize: 28, fontWeight: "700", letterSpacing: -0.5 },
-    subtitle: { fontSize: 21, fontWeight: "600" },
+    rooms: { flexDirection: "row", flex: 1, minHeight: 0 },
+    room: { flex: 1, minWidth: 0 },
     columns: { gap: 18, marginTop: 6 },
     menu: { gap: 8 },
     rail: { width: "28%", maxWidth: 276 },
