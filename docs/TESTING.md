@@ -2566,3 +2566,47 @@ The isolated failure screenshot (artifact 18428745631) shows all four digits, th
 Both simulator test files passed Swift type checking for iOS 16.4 on the external drive. All 67 controller tests passed. A separate Swift exercise using synthetic field values and timing passed all 36 cases. It covered four drafts with immediate, delayed and missing confirmations plus absent, truncated, duplicated and reordered text. A separate log check retained all three geometry labels.
 
 Repeat the hosted Apple preview on both sizes and check all five acknowledgements, including the return from a class notice. The retry changes only the simulator controller and these notes.
+
+### Posted, replied and reconnected
+
+1 January 2027, SM-125–132, `83dc85e3d4c076c940176b9027e10be911318eb0`. The [source checks](https://github.com/Xarber/school-manager/actions/runs/53191970884) and [browser preview](https://github.com/Xarber/school-manager/actions/runs/53192300743) passed. The hosted checks ran 101 browser cases and an offline installation check. The local runs below used the same exported application in Chrome 159 on macOS, with fictitious members and a separate school service. Nothing was posted to a real school.
+
+**Private replies.** The regression now checks the top and bottom of the actual text area after a keyboard resize. At the six window sizes below the focused editor and selected text stayed visible without scrolling. In the 320 px case scrolling manually could recover the field on the old version.
+
+| Window | Space above keyboard | Old visible height | New visible height |
+| --- | ---: | ---: | ---: |
+| 393 × 852 | 462 px | 96 px | 96 px |
+| 320 × 568 | 240 px | 0 px | 96 px |
+| 844 × 390 | 166 px | 55 px | 52 px |
+| 868 × 395 | 137 px | 26 px | 52 px |
+| 896 × 414 | 125 px | 14 px | 52 px |
+| 820 × 1180 | 447 px | 96 px | 96 px |
+
+In the three landscape cases the entire 52 px field fits below the tabs. The older 96 px box was only partly visible. The class list, chosen conversation and Home selection remained separate. The back arrow closed the individual notice before leaving the room.
+
+**Posting and delivery.** A 3,955-character Italian draft retained the cursor, audience, text and publish control across 26 keyboard layouts. Actual space for text was 139–297 px. A composition event did not submit text. Holding the shortcut posted once. A queued class reply and a private answer reconnected to the correct readers without changing the two earlier chat messages. The teacher saw one private answer. Another student saw only the class reply. The draft stayed in its own notice after changing tabs and classes.
+
+**4B.** The editor and **Post** button cleared the lower edge at 320 × 568, 393 × 852, 896 × 414 and 1366 × 800. The ten touch paths through both rooms retained the text selection while the visible viewport moved. The separate offline sample, onboarding, restored booking and Settings check made no write requests. Two tabs with `f2c1aa2` and `83dc85e` exchanged two test messages exactly once in either upgrade direction. Each direction kept the offline lesson and unfinished draft across a reload.
+
+**Readability and load.** The two themes each had 151 measured text samples across six views. The lowest ratio was 5.44 in light mode and 6.45 in dark. The icon names were checked separately from readable labels. With 150 posts per room, a 57-character draft and refresh preserved the reading position within 3 px. Chrome rendered 51 school articles and 47 class articles at the sampled positions. Its observer recorded no long task while typing. The hosted startup sample recorded LCP 616 ms, INP 32 ms, CLS 0.00302 and 1,157,410 bytes of compressed entry JavaScript. The service worker made 19 requests for 179 cached files. These figures describe the isolated test environment.
+
+**Joining a school.** At 320 and 844 px a student joined by email. A different student verified the rendered QR code using a simulated camera. Both streams closed. No live mailbox, physical camera or transfer between real X-Center ID accounts was used.
+
+### Native posting and the short notice board
+
+SM-126–132. The [Pixel phone and tablet](https://github.com/Xarber/school-manager/actions/runs/53192300284) and [iPhone and iPad](https://github.com/Xarber/school-manager/actions/runs/53207840729) previews used controlled school and class data. Both editors opened at the bottom with no publish button for an empty draft. The school reply retained the author’s handle during typing. On the iPhone the bottom edge of each Post button sat 56 pt above the keyboard. On the iPad the gap was 67 pt. The class test kept its draft through **Avvisi → Laboratorio → Post**. No class, school or private reply was sent.
+
+| Device | Height of the private answer | Visible board |
+| --- | ---: | ---: |
+| Pixel phone emulator | 137 px | 184 px |
+| Pixel tablet emulator | 104 px | 140 px |
+| iPhone simulator | 50 pt | 70 pt |
+| iPad simulator | 50 pt | 70 pt |
+
+Both edges of each field were inside the board above the keyboard. The Android controller also checked the unclipped height. The Apple controller used the field and scroll view frames. The board test uses the same answer control and scroll view as a signed-in class, with 70 logical units left for the board. The 20 school captures from these four devices include the full rooms before the isolated typing tests.
+
+The [Android guest](https://github.com/Xarber/school-manager/actions/runs/53192300422) and [iPhone and iPad guest](https://github.com/Xarber/school-manager/actions/runs/53192300717) runs exercised the sample class without an account. Both Apple tests returned to the draft after opening a notice, then exercised the school field and reopened a saved offline lesson. On Android the 16 sp text grew from 42 to 67 px at a 1.75 font scale. The test restored the default and reopened a saved offline lesson after a cold start. This is separate from the resettable 4B sample and from the performance comparison on the SSD.
+
+Source `83dc85e3d4c076c940176b9027e10be911318eb0`. The Apple preview used `224c8eb9bdf0953ee98a97ae1596c995cd9cd1ed`. The [older iPad run](https://github.com/Xarber/school-manager/actions/runs/53189452259) timed out before it produced the final iPad manifest. We excluded it. GitHub could not assign a Mac to the [first Apple capture request](https://github.com/Xarber/school-manager/actions/runs/53192486106) or the [retry](https://github.com/Xarber/school-manager/actions/runs/53195663569). On the [Intel Mac](#following-an-edit-on-the-iphone) the iPhone test missed the draft confirmation. The repeated preview required both the exact field and the label. Only the successful preview archives listed above supplied device images. These are emulators and simulators. Physical keyboards, assistive technologies and real account delivery on a phone still require separate testing.
+
+The seven tour archives supplied 28 captures per device category in both languages and both themes. Of the 196 checked files, the 56 chat and feed images changed. The 140 browser, desktop and Android captures came from `83dc85e`. Only the Apple test controller and notes changed before the final two sets at `224c8eb`. The app and assets were identical between those revisions. Each imported file matched its archive entry, hash, dimensions and source, with zero stale or pending entries. The standalone review gallery included 247 unique captures, 30 on the Posts page. The offline checks exercised keyboard controls, layout and PNG downloads without requests to a remote server.

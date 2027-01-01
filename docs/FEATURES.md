@@ -44,7 +44,7 @@ The code below the QR has six groups of four characters. Spaces are optional whe
 
 The [browser examples](DEVLOG.md#school-examples) use an imaginary school. Show your badge in person and check the name on the result.
 
-**School feed** shows the newest posts first. Reply starts a post with an editable @mention that other school members can see. Use **Events** for the schedule or **Announcements** for official notices. Filters appear when those posts exist. School officers who have joined can open **+** and choose **Announcement** or **Event**. Events share one record with the calendar, including changes to the time or location. Removing an event takes it off both screens.
+**School feed** shows the newest posts first. Start [writing at the bottom](screenshots/school-composer.png) or tap **+**. Check the audience as you write. **Post** appears when you have something to share. On a keyboard, use Ctrl-Enter or ⌘-Enter to post and Enter for a new line. **Reply** starts a post with an editable @mention that other school members can see. Use **Events** for the schedule or **Announcements** for official notices. Filters appear when those posts exist. School officers who have joined can open **+** and choose **Announcement** or **Event**. Events share one record with the calendar, including changes to the time or location. Removing an event takes it off both screens.
 
 Tap **+** to add photos, videos or files when sharing is enabled. Choose several photos at once to make an album. You can describe individual images for screen readers. Swipe between items or use the arrows. Open a photo to browse the pictures full-screen. Left and Right work on a keyboard, and Escape closes the viewer. Closing takes you back to the attachment you opened. Video and audio load on request. The school’s documents section still holds official forms.
 
@@ -174,7 +174,7 @@ Find a subject or an assignment. Open a shared PDF with selectable text to study
 
 **Profile → Messages → your class → Posts**
 
-Choose **Reply** under a post. Start with a picture or type a message first. The whole class can read the reply. For a private reply to a teacher, open **Notices** beside **Posts** in any of your classes. Expand a title to read it and respond in place. Teachers can create and remove notices there. While disconnected, check **Waiting to send** before leaving the account.
+Start a [class post](screenshots/class-posts-phone.png) at the bottom. You can attach a photo before you write or choose **Reply** under a post. The [audience label](screenshots/class-composer.png) appears beside **Post**. The whole class can read the reply. For a private reply to a teacher, open [**Notices**](screenshots/class-notices.png) beside **Posts**. Expand a title to read it and respond in place. The back arrow closes the notice first. Tap it again to leave the conversation. Teachers can create and remove notices there. While disconnected, check **Waiting to send** before leaving the account.
 
 <img src="screenshots/class-posts.png" width="820" alt="A class post and a reply that quotes its parent" />
 

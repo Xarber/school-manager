@@ -79,7 +79,7 @@ A message can also be waiting to go out. You can still change your mind. In the 
 
 ## Browser examples
 
-The seven browser examples below use fictional records from the isolated [browser lab](TESTING.md#guide-images-from-the-browser-lab). They were captured on 1 January 2027 from the [web export](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` in Chrome 159 on macOS, at the viewport sizes shown. The phone views show mobile web. The browser lab checked the seven examples again after the sidebar and offline queue changes. All seven files matched the fresh captures from [6b9c29d](https://github.com/Xarber/school-manager/actions/runs/53092095378) byte for byte.
+The seven browser examples below use fictional records from the isolated [browser lab](TESTING.md#guide-images-from-the-browser-lab). The original set was captured on 1 January 2027 from the [web export](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` in Chrome 159 on macOS, at the viewport sizes shown. The phone views show mobile web. The browser lab checked the seven examples again after the sidebar and offline queue changes. All seven files matched the fresh captures from [6b9c29d](https://github.com/Xarber/school-manager/actions/runs/53092095378) byte for byte.
 
 | Screen | Viewport |
 | --- | --- |
@@ -112,3 +112,19 @@ I could choose a new exam time in 4B on Android, but tapping Confirm once took m
 I checked the fix by moving the list and actually confirming the booking. I also changed the screen width while the sidebar was open. [The browser results](TESTING.md#browser-retest-at-5c44282) include the tablet case, where the button fit without scrolling.
 
 The [desktop class](screenshots/classroom-desktop.png) now comes from the [1 January 2027 export](https://github.com/Xarber/school-manager/actions/runs/53161971079) at `5c44282689d39eb9fefc1128cc6a601dfe1a2d03`, captured twice in Chrome 159 on macOS at 1366 × 830. The other eleven examples matched the earlier files byte for byte in the same run.
+
+### Where did my post go?
+
+Scroll down until you find the post you want to reply to. Tap **Reply**. The first version scrolled all the way up to an editor, so the post you were reading disappeared. That was especially awkward when the keyboard covered half the screen.
+
+Now the [field stays at the bottom](https://github.com/Xarber/school-manager/commit/a39dc5992d9cc02b1dd9b5b098c1be0fef02f6c2). You can keep reading while you write. If you’re replying to a classmate, you can still see the quotation. **Post** appears with the draft and the little group icon tells you who will see it. There’s a separate place for a private answer to a teacher.
+
+[School feed](screenshots/school-posts-phone.png) · [Writing to the school](screenshots/school-composer.png) · [Class feed](screenshots/class-posts-phone.png) · [Writing to the class](screenshots/class-composer.png) · [Private notice](screenshots/class-notices.png)
+
+Keeping the audience label visible exposed a problem in Italian. On a narrow phone with the keyboard open, the label, attachment button, character count and **Pubblica** could use up the entire line. The cursor was there but you couldn’t see what you were typing. [Moving the label and count up one line](https://github.com/Xarber/school-manager/commit/4b61a1463ebeaaec79ed4a8eb250fddbb2127750) made room for the text.
+
+There was a second surprise. You could open a class from Messages, tap **Notices** and find yourself in the register for the class you had open on Home. [The board now belongs to the conversation](https://github.com/Xarber/school-manager/commit/8e06a36be29693fff6741087cc5cf7b5e239900b). Open a notice, switch to **Posts** and come back. Your unfinished answers stay with their own notice and class.
+
+You can try this in [4B](https://schoolmanager--development.expo.app/sample-class). Open **Class chat → Posts**, start a reply to Lea and read the notice about the physics lab. The reply is still there when you get back. I tried it without a connection. After I closed the sample and opened it again, my practice posts were gone.
+
+The five phone views above, [the wider class view](screenshots/class-posts.png) and [the offline chat](screenshots/chat-outbox.png) are from the [1 January 2027 web export](https://github.com/Xarber/school-manager/actions/runs/53192300743) at `83dc85e3d4c076c940176b9027e10be911318eb0`. The accounts and schools are fictional. [Browser test notes](TESTING.md#writing-a-private-answer-in-landscape) explain how to check for a keyboard covering a private reply.

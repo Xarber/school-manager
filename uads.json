@@ -1406,14 +1406,16 @@
       "evidence": [
         "docs/TESTING.md",
         "app/scripts/ci/browser-app.test.js",
-        "app/scripts/ci/browser-classroom.test.js"
+        "app/scripts/ci/browser-classroom.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/53192300743"
       ],
       "proof": {
-        "revision": "f6c551ca31ff436a86181b5ca984dc24774e6e77",
-        "measuredAt": "2026-12-27T01:29:55Z",
-        "platform": "Chrome 159 on macOS, phone and desktop browser viewports",
-        "method": "Exercised 58 cases on the isolated web export, including synthetic accounts, offline operation and keyboard navigation.",
-        "scope": "Checked mobile keyboard occlusion, reply focus at 200% zoom, post timestamps and articles, motion preference, keyboard calendar, short screens, narrow and split layouts. Physical screen readers remain separate."
+        "revision": "83dc85e3d4c076c940176b9027e10be911318eb0",
+        "platform": "Hosted Chromium and Chrome 159 on macOS",
+        "method": "Repeat the isolated browser suite and exercise school posts, class conversations, notices, keyboard resize, zoom, drafts and reconnects.",
+        "scope": "101 cases passed. Six private reply layouts retained focus and selection. Both posting controls fit 26 short keyboard layouts. Verified separate school, class and teacher audiences with sample accounts. Physical screen readers remain separate.",
+        "run": 53192300743,
+        "measuredAt": "2027-01-01T22:54:45.000Z"
       }
     },
     {
@@ -1475,15 +1477,19 @@
         "https://github.com/Xarber/school-manager/actions/runs/53161971079",
         "https://github.com/Xarber/school-manager/actions/runs/53161971190",
         "https://github.com/Xarber/school-manager/actions/runs/53163100010",
-        "https://github.com/Xarber/school-manager/actions/runs/53163904977"
+        "https://github.com/Xarber/school-manager/actions/runs/53163904977",
+        "https://github.com/Xarber/school-manager/actions/runs/53207840729",
+        "https://github.com/Xarber/school-manager/actions/runs/53192300729",
+        "https://github.com/Xarber/school-manager/actions/runs/53192300743",
+        "https://github.com/Xarber/school-manager/actions/runs/53192300284"
       ],
       "proof": {
-        "revision": "5c44282689d39eb9fefc1128cc6a601dfe1a2d03",
-        "run": 53163904977,
-        "platform": "iPhone, iPad, two Android emulators, desktop shell, desktop web and mobile web",
-        "measuredAt": "2027-01-01T17:08:15.000Z",
-        "scope": "196 captures at 5c44282, with 28 per layout in both appearances and languages. 68 changed PNGs. No stale or missing files. Installed tours are checked separately.",
-        "method": "Inspect changes in the seven device sets, import the current manifests and compare all stored PNGs, dimensions, tags and hashes to the original archives."
+        "revision": "224c8eb9bdf0953ee98a97ae1596c995cd9cd1ed",
+        "platform": "iPhone and iPad simulators, Pixel phone and tablet emulators, desktop WebKit and desktop and mobile browsers",
+        "method": "Review all seven device sets, import manifests and compare each PNG, digest, dimension and revision with its archive.",
+        "scope": "Verified 140 captures at 83dc85e and 56 Apple captures at 224c8eb, 28 per layout in both appearances and languages. 56 changed tour PNGs. No stale or missing files. Installed tours are checked separately.",
+        "run": 53207840729,
+        "measuredAt": "2027-01-01T22:54:45.000Z"
       }
     },
     {
@@ -1723,15 +1729,16 @@
         "scripts/coverage.cjs",
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
         "https://github.com/Xarber/school-manager/actions/runs/52211948298",
-        "https://github.com/Xarber/school-manager/actions/runs/53097855578"
+        "https://github.com/Xarber/school-manager/actions/runs/53097855578",
+        "https://github.com/Xarber/school-manager/actions/runs/53191970884"
       ],
       "proof": {
-        "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-        "measuredAt": "2027-01-01T06:04:02.879Z",
-        "platform": "Hosted Linux, Node 24",
-        "run": 53097855578,
-        "method": "Validate both coverage digests, revision and base. Recompute covered lines and branches from each record.",
-        "scope": "384 app tests and 147 API tests passed. Compared with b92291c, the tests covered 92.39% of changed lines and 87.64% of branches in the app, 90.76% and 82.8% in the API."
+        "revision": "83dc85e3d4c076c940176b9027e10be911318eb0",
+        "platform": "GitHub Actions on Linux",
+        "method": "Verify both coverage receipts, hashes, base and changed lines and branches.",
+        "scope": "409 app and 168 API tests passed. Compared with b92291c, the app covered 92.5% of changed lines and 87.77% of branches. The API covered 91.11% and 83.46% respectively.",
+        "run": 53191970884,
+        "measuredAt": "2027-01-01T22:54:45.000Z"
       }
     },
     {
@@ -1744,15 +1751,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52056993156",
         "https://github.com/Xarber/school-manager/actions/runs/52202215837",
         "https://github.com/Xarber/school-manager/actions/runs/52207352436",
-        "https://github.com/Xarber/school-manager/actions/runs/52431345632"
+        "https://github.com/Xarber/school-manager/actions/runs/52431345632",
+        "https://github.com/Xarber/school-manager/actions/runs/53192300743"
       ],
       "proof": {
-        "revision": "6ec30db25ca235954fccf4ed71dfaf50ae3f4342",
-        "measuredAt": "2026-12-29T02:23:42Z",
-        "platform": "Hosted Linux Chrome, mobile onboarding",
-        "method": "Measure the browser startup on the exported website",
-        "scope": "LCP 780 ms, INP 80 ms, CLS 0.00238, gzip startup JavaScript 1,224,181 bytes. The browser measured 19 worker requests for 189 files. Isolated samples.",
-        "run": 52431345632
+        "revision": "83dc85e3d4c076c940176b9027e10be911318eb0",
+        "platform": "Chromium on the hosted Linux runner",
+        "method": "Measure mobile onboarding and guest entry in the isolated web export.",
+        "scope": "LCP 616 ms, INP 32 ms, CLS 0.00302, compressed entry JavaScript 1,157,410 bytes. The browser made 19 worker requests for 179 cached files. Isolated sample.",
+        "run": 53192300743,
+        "measuredAt": "2027-01-01T22:54:45.000Z"
       }
     },
     {
