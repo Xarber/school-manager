@@ -48,6 +48,46 @@ test('institutional challenge and one-minute QR are both required and cannot be 
     assert.equal((await peer.request('schools', null)).schools[0].joined, false);
 });
 
+test('calendar submissions are retryable without overriding changes or reviving archived events', async t => {
+    const { student, schoolId, verify, qr, admin } = await enrollment(t);
+    await verify(student);
+    await student.request('schools/join', { schoolId, code: (await qr()).code });
+    const events = async () => (await student.request('schools/events', { schoolId })).data;
+    const submit = 'schools/event/submit';
+    const event = { schoolId, title: 'Field trip', date: '2027-01-08T10:00:00.000Z', revision: 0, _mutation: randomUUID() };
+    await student.request(submit, event, 403);
+    const [member] = (await admin.request('schools/members', { schoolId })).data;
+    const actor = { schoolId, id: member.id, revision: member.revision };
+    await admin.request('schools/member', { ...actor, action: 'appoint' });
+    await student.request(submit, { ...event, remove: true }, 400);
+    await student.request(submit, { ...event, _mutation: undefined }, 400);
+    const replies = await Promise.all([student.request(submit, event), student.request(submit, event)]);
+    assert.ok(replies.every(item => item.receipt === event._mutation));
+    await student.request(submit, { ...event, title: 'Meeting' }, 409);
+    const rows = await events();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].calendarReceipt, undefined);
+    const edit = { ...event, id: rows[0].id, revision: rows[0]._revision, location: 'Gate', _mutation: randomUUID() };
+    assert.equal((await student.request(submit, edit)).receipt, edit._mutation);
+    assert.equal((await student.request(submit, edit)).receipt, edit._mutation);
+    await student.request(submit, { ...edit, location: 'Office' }, 409);
+    await student.request(submit, event, 409);
+    const [current] = await events();
+    assert.equal(current.location, 'Gate');
+    assert.equal(current._revision, 2);
+    const feed = await student.request('chat/messages', { kind: 'school', target: schoolId, includeEvents: true });
+    assert.equal(feed.events.length, 1);
+    assert.equal(feed.events[0].event.location, 'Gate');
+    assert.ok(!JSON.stringify(feed).includes('calendarReceipt'));
+    await student.request('schools/event', { ...edit, location: 'Station', revision: 2 });
+    await student.request(submit, edit, 409);
+    await student.request('schools/event', { schoolId, id: edit.id, revision: 3, remove: true });
+    await student.request(submit, event, 409);
+    assert.deepEqual(await events(), []);
+    await admin.request('schools/member', { ...actor, action: 'remove' });
+    await student.request(submit, { ...event, _mutation: randomUUID() }, 403);
+});
+
 test('school events, documents, forms and feed require membership independent of app administration', async t => {
     const { student, schoolId, verify, qr, admin } = await enrollment(t);
     await verify(student);

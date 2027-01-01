@@ -217,3 +217,7 @@ Private user copies, saved exports, infrastructure backups and the original Mong
 The development app posts confirmed changes to `classes/grades/submit` and `classes/attendance/submit`. Both require a teacher, current membership and a UUID in `_mutation`. On success they return that UUID in `receipt`. Keep the older add, update and delete routes for installed clients.
 
 A grade must have the confirmed `expectedMaximum`. An edit must also match the student, subject and original `_revision`. A linked assignment is checked against the recipient's current audience. Attendance takes only changed `marks` and the day's `_revision`. A disconnected editor without a prior read submits `emptyOnly: true` without a revision. The API checks every affected cell, then writes against the current revision. Any occupied cell or conflicting concurrent write rejects the whole submission. No partial register updates.
+
+### School calendar delivery
+
+`schools/event/submit` requires a school publisher, a UUID in `_mutation`, the school ID and the existing calendar fields. Send revision zero for a new event or the ID and current revision for a correction. The response echoes the UUID as `receipt`. A changed, removed or unavailable event cannot be overwritten by a retry. The older `schools/event` route still supports online clients and removal. Neither calendar nor feed responses include retry markers.

@@ -4,9 +4,11 @@ import { randomUUID } from "expo-crypto";
 import i18n from "@/constants/i18n";
 import { ApiError, useOfflineDelivery, useSchoolApi } from "@/utils/useSchoolApi";
 import { attendanceSubmission, gradeSubmission } from "./register";
-import type { Fields } from "./outbox";
+import { calendarPath, replyPath, type Fields } from "./outbox";
 
-export function useRegisterDelivery(path: typeof gradeSubmission | typeof attendanceSubmission) {
+type ConfirmedPath = typeof gradeSubmission | typeof attendanceSubmission | typeof calendarPath | typeof replyPath;
+
+export function useConfirmedDelivery(path: ConfirmedPath) {
     const request = useSchoolApi();
     const saveOffline = useOfflineDelivery();
     const retry = useRef({ payload: "", id: "" });

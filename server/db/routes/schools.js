@@ -233,23 +233,47 @@ router.post('/events', endpoint(async req => {
     return { data: events.map(calendarEntry).sort((a, b) => a.date.localeCompare(b.date)) };
 }));
 
-router.post('/event', endpoint(async req => {
+async function saveEvent(req, receipt) {
     const school = await schoolPublisher(req);
     const collection = 'events-' + school.id;
     const { service } = req.provider;
-    const entry = req.body.id ? await get(service, collection, req.body.id) : { id: crypto.randomUUID(), revision: 0 };
-    requireValue(!entry.data?.archived && !entry.data?.preparing && entry.revision === req.body.revision, 409);
+    const revision = z.number().int().nonnegative().parse(req.body.revision);
+    const entry = req.body.id ? await get(service, collection, req.body.id) : undefined;
+    requireValue(!entry?.data.archived && !entry?.data.preparing && !entry?.data.abandoned, 409);
     if (req.body.remove) {
-        requireValue(entry.revision, 409);
+        requireValue(!receipt && entry && entry.revision === revision, 409);
         const archived = { ...entry.data, archived: true };
         delete archived.media;
         return { data: calendarEntry(await removeWithMedia(service, collection, entry, archived)) };
     }
-    const event = {
-        ...entry.data, id: entry.id, ...eventFields(req.body), description: text(req.body.description, 4000, true),
-        createdAt: entry.data?.createdAt || Date.now(),
-    };
-    return { data: calendarEntry(await replace(service, collection, entry, event)) };
+    const fields = { ...eventFields(req.body), description: text(req.body.description, 4000, true) };
+    const key = receipt && hash(JSON.stringify([perPerson(req), receipt, revision, fields]));
+    if (entry) {
+        if (key && key === entry.data.calendarReceipt) return { receipt };
+        requireValue(entry.revision === revision, 409);
+        // A feed event may have media. Editing the calendar fields must
+        // preserve its attachments, author and original publication time.
+        const event = { ...entry.data, id: entry.id, ...fields, createdAt: entry.data.createdAt || Date.now() };
+        if (key) event.calendarReceipt = key;
+        else delete event.calendarReceipt;
+        const saved = await replace(service, collection, entry, event);
+        return receipt ? { receipt } : { data: calendarEntry(saved) };
+    }
+
+    requireValue(revision === 0, 409);
+    const id = receipt ? hash(['calendar', school.id, perPerson(req), receipt].join(':')) : crypto.randomUUID();
+    const event = { id, ...fields, createdAt: Date.now() };
+    if (!receipt) return { data: calendarEntry(await create(service, collection, id, event)) };
+    const saved = await ensure(service, collection, id, () => ({ ...event, calendarReceipt: key }));
+    requireValue(!saved.data.archived && saved.data.calendarReceipt === key, 409);
+    return { receipt };
+}
+
+router.post('/event', endpoint(req => saveEvent(req)));
+router.post('/event/submit', limit(30, 60_000, perPerson), endpoint(async req => {
+    const receipt = z.uuid().parse(req.body._mutation);
+    requireValue(!req.body.remove && (req.body.id === undefined || Boolean(req.body.id)));
+    return saveEvent(req, receipt);
 }));
 
 module.exports = { router, normalizeDomain, institutionalEmail, schoolPublisher };

@@ -1797,6 +1797,7 @@
         "demote": "Rimuovi ruolo di amministratore",
         "demoteInfo": "Questo membro manterrà l’accesso ordinario alla scuola.",
         "editEvent": "Modifica evento",
+        "eventChanged": "L’evento è cambiato. Controlla il calendario scolastico prima di inviare una modifica.",
         "newEvent": "Aggiungi evento",
         "location": "Luogo",
         "when": "Data e ora",

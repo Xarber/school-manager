@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { storageQueue, watchOtherTabs } from "./storageTransactions";
 import { describeFiles, PendingFile, reclaimFiles, stageFiles, validFiles, validIdentity } from "./submissionFiles";
-import { acceptsResource, libraryPaths, materialLink } from "./libraryDelivery";
+import { acceptsResource, editMaterial, libraryPaths, materialLink } from "./libraryDelivery";
 import { attendanceSubmission, gradeSubmission, validAttendance, validGrade } from "./register";
 import type { LocalMedia } from "./chatMedia";
 import type { StoredAccount } from "@/utils/accountStorage";
@@ -78,6 +78,14 @@ const messagePath = "/api/chat/send";
 const publicationPath = "/api/chat/publish";
 export const replyPath = "/api/classes/comunications/responses/submit";
 export const bookingPath = "/api/classes/scheduled/request";
+export const calendarPath = "/api/schools/event/submit";
+
+// A new grade or event has no existing ID and can be created more than
+// once. An answer or correction gets one pending decision per destination.
+const exclusiveSubmissions = new Map([
+    [replyPath, "comunicationid"], [bookingPath, "lessonid"], [attendanceSubmission, "date"],
+    [gradeSubmission, "gradeid"], [calendarPath, "id"], [editMaterial, "materialid"],
+]);
 
 function slotDate(value: unknown) {
     return typeof value === "string" && value.endsWith("Z") && Number.isFinite(Date.parse(value));
@@ -89,6 +97,16 @@ export function canSubmit(path: string, body: Fields, attachments?: PendingFile[
     if (attachments && path !== publicationPath) return false;
     if (path === attendanceSubmission) return validAttendance(body);
     if (path === gradeSubmission) return validGrade(body);
+    if (path === calendarPath) {
+        const { schoolId, title, description, date, location, revision, id } = body;
+        return typeof schoolId === "string" && /^[a-f0-9]{64}$/.test(schoolId) &&
+            typeof title === "string" && !!title.trim() && title.length <= 120 && slotDate(date) &&
+            typeof location === "string" && location.length <= 150 &&
+            typeof description === "string" && description.length <= 4000 &&
+            (id === undefined ? revision === 0 : typeof id === "string" && /^[a-zA-Z0-9_-]{1,120}$/.test(id) &&
+                Number.isSafeInteger(revision) && Number(revision) > 0) &&
+            Object.keys(body).every(key => ["schoolId", "title", "description", "date", "location", "revision", "id"].includes(key));
+    }
     if (path === bookingPath) {
         return typeof body.lessonid === "string" && !!body.lessonid &&
             Number.isSafeInteger(body.lessonRevision) && Number(body.lessonRevision) > 0 &&
@@ -152,14 +170,11 @@ export async function queueSubmission(account: StoredAccount, path: string, body
                 }
                 return;
             }
-            const field = path === replyPath ? "comunicationid" : path === bookingPath ? "lessonid" : undefined;
-            if (field && items.some(item => item.path === path && item.body[field] === body[field])) {
+            const field = exclusiveSubmissions.get(path);
+            if (field && body[field] && items.some(item => item.path === path &&
+                item.body.schoolId === body.schoolId && item.body.classid === body.classid &&
+                item.body[field] === body[field])) {
                 throw new Error("A request is already waiting.");
-            }
-            if (path === attendanceSubmission || path === gradeSubmission) {
-                const match = path === attendanceSubmission ? "date" : "gradeid";
-                if (body[match] && items.some(item => item.path === path && item.body.classid === body.classid &&
-                    item.body[match] === body[match])) throw new Error("A register change is already waiting.");
             }
             if (attachments && files) await stageFiles(queueKey(account), id, files);
             items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true, attachments });

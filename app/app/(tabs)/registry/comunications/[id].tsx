@@ -1,7 +1,6 @@
 import Loading from "@/components/Loading";
 import { DeleteRecord } from "@/components/ClassTrash";
 import { useState } from "react";
-import { randomUUID } from "expo-crypto";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
@@ -19,7 +18,7 @@ import { noticeDate, repliesFor, searchNotices } from "@/data/notices";
 import { Member, memberLabel } from "@/data/register";
 import { useRoster } from "@/data/useRegister";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
-import { useOfflineDelivery } from "@/utils/useSchoolApi";
+import { useConfirmedDelivery } from "@/data/useConfirmedDelivery";
 
 const t = (key: string) => i18n.t("registry.comunications." + key);
 
@@ -49,8 +48,8 @@ function Replies({ notice, refresh }: { notice: ComunicationData; refresh: () =>
     const offline = serverReachable === false && !teacher && student && !!notice._revision;
     const query = useSchoolQuery<{ data: ComunicationData }>("classes/comunications/get", { comunicationid: id }, !offline);
     const pending = usePendingSubmission(replyPath, "comunicationid", id, query.reload);
-    const queue = useOfflineDelivery();
-    const { run, request, error, busy } = useSchoolAction();
+    const deliver = useConfirmedDelivery(replyPath);
+    const { run, error, busy } = useSchoolAction();
     const [message, setMessage] = useState("");
     const [choice, setChoice] = useState<"" | "accept" | "reject">("");
     const post = offline ? notice : query.data?.data;
@@ -76,15 +75,9 @@ function Replies({ notice, refresh }: { notice: ComunicationData; refresh: () =>
     const replies = repliesFor(post, self, teacher);
     const writing = post.confirmationType === "message";
     const submit = () => run(async () => {
-        const mutation = randomUUID();
-        const path = replyPath.slice(5);
         const fields = { comunicationid: id, _revision: notice._revision,
             ...(writing ? { message: message.trim() } : { state: choice === "accept" }) };
-        try {
-            await request(path, { ...fields, _mutation: mutation });
-        } catch (cause) {
-            await queue(cause, path, fields, mutation);
-        }
+        await deliver(fields);
         setMessage("");
         setChoice("");
         query.reload();

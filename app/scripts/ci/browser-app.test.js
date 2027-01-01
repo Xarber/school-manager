@@ -1368,7 +1368,13 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, school.newEvent).click();
     await field(page, commonActions.title).fill("Science evening");
     await field(page, school.location).fill("Room 2");
+    await page.context().setOffline(true);
+    await text(page, en.accountSync.queueHint).waitFor();
+    assert.equal(await field(page, commonActions.title).inputValue(), "Science evening");
     await button(page, school.publish).click();
+    await text(page, en.accountSync.waiting).waitFor();
+    await page.context().setOffline(false);
+    await text(page, en.accountSync.waiting).waitFor({ state: "hidden" });
     await text(page, "Science evening").waitFor();
     await button(page, school.documents).click();
     await button(page, library.add).click();

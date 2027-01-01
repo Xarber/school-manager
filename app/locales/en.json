@@ -1797,6 +1797,7 @@
         "demote": "Remove administrator role",
         "demoteInfo": "This member will keep ordinary school access.",
         "editEvent": "Edit event",
+        "eventChanged": "This event changed. Check the school calendar before sending an update.",
         "newEvent": "Add event",
         "location": "Location",
         "when": "Date and time",

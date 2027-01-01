@@ -1731,3 +1731,7 @@ The exported browser suite now interrupts a real file response and disconnects t
 ### Delayed register writes on 1 January 2027
 
 SM-82, UADS-SEC-043 and UADS-DATA-012. The managed server, exam eligibility and erasure suites passed 30 checks. New fixtures exercise simultaneous duplicate grades, changed scales, stale revisions, wrong students, removal from class, mixed occupied and empty attendance cells, access control, private reports and compatibility with earlier requests. The app passed 58 managed hook, register, queue, attachment and record tests, including wrong acknowledgments, missing network, restart, account change, revocation and cancellation. App type checks and focused lint passed. Added browser scenarios for offline publication and concurrent attendance edits, pending a fresh export.
+
+### School calendar retry on 1 January 2027
+
+SM-82, UADS-DATA-012 and UADS-SEC-043. All 40 isolated school, class, media and erasure tests passed, including concurrent submissions, two calendar clients, feed consistency, archived items and role changes. The first fixture used the display term for withdrawing school publishing rights. The existing member API correctly rejected it. The fixture now uses the established remove action. All 73 selected app checks passed, including service errors, prior receipts and queue conflict handling. Type checks and focused lint passed. The browser case now disconnects during calendar editing and checks the published feed on reconnect. Exported browser and device tests remain pending.

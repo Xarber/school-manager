@@ -3,7 +3,7 @@ import { Action, ConfirmAction, Field, Note, Row, Section } from "./SchoolContro
 import { formatMark } from "./Results";
 import i18n from "@/constants/i18n";
 import { gradeSubmission, Grade, gradeTypes, parseScore } from "@/data/register";
-import { useRegisterDelivery } from "@/data/useRegisterDelivery";
+import { useConfirmedDelivery } from "@/data/useConfirmedDelivery";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { LessonData, HomeworkData, SubjectData } from "@/data/datamanager";
 import { recordIds } from "@/data/linkedRecords";
@@ -67,7 +67,7 @@ export default function GradeEditor({ classid, userid, subject, grade, cancel, s
     const [value, setValue] = useState(grade ? String(grade.grade) : "");
     const [type, setType] = useState<Grade["type"]>(grade?.type ?? "written");
     const [work, setWork] = useState<Work>();
-    const deliver = useRegisterDelivery(gradeSubmission);
+    const deliver = useConfirmedDelivery(gradeSubmission);
     const { serverReachable } = useNetworkContext();
     const maximum = grade?.maximum || subject.maxgrade;
     const score = parseScore(value);

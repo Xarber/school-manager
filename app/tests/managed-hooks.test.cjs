@@ -240,7 +240,7 @@ test("legacy security can only read and manage its own keys and sessions on the 
 test("a teacher's confirmed register changes wait for a matching receipt and stop on revocation", async t => {
     const f = school();
     await f.ready;
-    const { useRegisterDelivery } = f.read("data/useRegisterDelivery.ts");
+    const { useConfirmedDelivery } = f.read("data/useConfirmedDelivery.ts");
     const { attendanceSubmission, gradeSubmission } = f.read("data/register.ts");
     const { usePendingList } = f.read("data/usePendingChanges.ts");
     const classid = "a".repeat(24);
@@ -250,7 +250,7 @@ test("a teacher's confirmed register changes wait for a matching receipt and sto
     const mark = { classid, date: "2027-01-19", marks: { [userid]: "late" }, emptyOnly: true };
     let refreshed = 0;
     const view = await mount(t, () => ({
-        grade: useRegisterDelivery(gradeSubmission), attendance: useRegisterDelivery(attendanceSubmission),
+        grade: useConfirmedDelivery(gradeSubmission), attendance: useConfirmedDelivery(attendanceSubmission),
         pending: usePendingList(item => item.body.classid === classid, () => refreshed++),
     }));
     const pending = () => view.current.pending.items;
@@ -285,6 +285,37 @@ test("a teacher's confirmed register changes wait for a matching receipt and sto
     f.respond = ({ body }) => json({ receipt: body._mutation });
     assert.equal(await view.act(() => view.current.attendance(mark)), "published");
     assert.equal(pending().length, 0);
+});
+
+test("offline calendar changes stay bound to the exact event version, school and author", async t => {
+    const f = school();
+    await f.ready;
+    const { randomUUID } = require("node:crypto");
+    const { useConfirmedDelivery } = f.read("data/useConfirmedDelivery.ts");
+    const { queueSubmission, pendingChanges, calendarPath } = f.outbox;
+    const view = await mount(t, () => useConfirmedDelivery(calendarPath));
+    const event = { title: "Open day", date: "2027-01-16T08:30:00.000Z", location: "Hall", description: "",
+        revision: 0, schoolId: "a".repeat(64) };
+    const queue = input => queueSubmission(managed, calendarPath, input, randomUUID());
+    for (const patch of [{ schoolId: "" }, { title: "" }, { date: "tomorrow" }, { id: "x" }, { revision: 1 },
+        { location: 0 }, { description: null }, { remove: true }, { media: [] }]) {
+        await assert.rejects(queue({ ...event, ...patch }));
+    }
+
+    f.respond = () => json({}, 503);
+    assert.equal(await view.current(event), "pending");
+    const initial = f.requests[0].body;
+    const edit = { ...event, id: randomUUID(), revision: 1 };
+    await queue(edit);
+    await assert.rejects(queue(edit));
+    assert.equal((await pendingChanges(managed)).length, 2);
+    f.respond = ({ body }) => body.id ? json({}, 409) : json({ receipt: body._mutation });
+    await f.sync.syncNow(false);
+    assert.deepEqual(f.requests[1].body, initial);
+    const pending = await pendingChanges(managed);
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].issue, "conflict");
+    assert.equal(pending[0].body.id, edit.id);
 });
 
 test("pending notice replies stay private, reject a second answer and wait for their own receipt", async t => {

@@ -85,3 +85,7 @@ Each mounted reader owns its cancellation signal. Removing a reference, switchin
 On a previously opened class a teacher can confirm a grade or attendance changes without a connection. The app stores the author's selected entries, references, grading scale and revision in the same account queue. It never uses these temporary values for a student's average, study recommendations or family report. The teacher sees a pending entry until the service returns its own receipt. From the register or Account Overview, cancel delivery to remove the draft. A queued correction to a particular grade or date must finish or be canceled before another correction to it.
 
 If the teacher has already started marking a day, losing the connection preserves those edits against the day they saw. A new offline sheet is for empty cells only. When the register changes, check the current marks before entering replacements. A withdrawal still requires a connection. The queue does not add a saved copy of another person's report.
+
+## Calendar publications
+
+Both the school feed and the calendar editor can save a publication on connection loss. The calendar remembers the open school's header only while its events or documents are open. It doesn't persist the school directory. A refusal clears the previous header. New events use an author-specific retry key and edited events require the version displayed to the author. A delayed request cannot bring back a removed event. The feed and calendar continue to share one record.

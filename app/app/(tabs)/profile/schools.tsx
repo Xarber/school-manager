@@ -24,9 +24,10 @@ function Directory() {
     // The account and server both key this component. Keep just the open
     // school header during a disconnect, never a directory or member list.
     const [last, setLast] = useState<School>();
-    const hold = page === "documents" && !!selected && !schools.data && (schools.loading || schools.temporary);
+    const publishing = page === "documents" || page === "events" || !page;
+    const hold = publishing && !!selected && !schools.data && (schools.loading || schools.temporary);
     const school = match ?? (hold && last?.id === selected ? last : undefined);
-    const currentHeader = page === "documents" && school?.joined && !school.suspended ? school : undefined;
+    const currentHeader = publishing && school?.joined && !school.suspended ? school : undefined;
     if (last !== currentHeader) setLast(currentHeader);
     const admin = schools.data?.admin === true;
 
@@ -86,9 +87,9 @@ function Directory() {
                 })} />
             {current === "join" && !school.joined && <SchoolAdmission school={school}
                 onJoined={() => { schools.reload(); setPage("events"); }} />}
-            {current === "events" && school.joined && <SchoolEvents school={school} />}
+            {current === "events" && school.joined && <SchoolEvents key={school.id} school={school} />}
             {current === "documents" && school.joined && (
-                <ResourceLibrary schoolId={school.id} canEdit={school.canPublish} refreshSchool={refresh} />
+                <ResourceLibrary key={school.id} schoolId={school.id} canEdit={school.canPublish} refreshSchool={refresh} />
             )}
             {current === "office" && school.staff && <SchoolOffice schoolId={school.id} admin={admin} />}
         </>

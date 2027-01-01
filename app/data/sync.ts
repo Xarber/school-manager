@@ -13,7 +13,7 @@ import { readFiles } from "./submissionFiles";
 import { documentBody, editMaterial, resourceFile, resourceLink } from "./libraryDelivery";
 import { attendanceSubmission, gradeSubmission } from "./register";
 import {
-    bookingPath, cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges,
+    bookingPath, cacheKeyFor, calendarPath, Change, clearCachedRecords, flush, ownerScope, pendingChanges,
     protectLegacyQueue, replyPath, submissionPath, SyncState,
 } from "./outbox";
 
@@ -106,7 +106,7 @@ export async function sendChange(edit: Change, token: string, owner: string) {
     });
     const result = await response.json().catch(() => ({}));
     if (edit.submission) {
-        if (route === replyPath || route === bookingPath || route === gradeSubmission || route === attendanceSubmission) {
+        if ([replyPath, bookingPath, calendarPath, gradeSubmission, attendanceSubmission].includes(route)) {
             return { status: response.status, accepted: result?.success === true && result.receipt === edit.id };
         }
         if (route === editMaterial) {

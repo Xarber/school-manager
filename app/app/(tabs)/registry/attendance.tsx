@@ -7,7 +7,7 @@ import { CachedReport } from "@/components/GradeSummary";
 import { PendingRequest } from "@/components/QueuedWork";
 import { useOwnRegister, useRoster } from "@/data/useRegister";
 import { attendanceOptions, attendanceSubmission, DayRegister, Mark, Member, memberLabel } from "@/data/register";
-import { useRegisterDelivery } from "@/data/useRegisterDelivery";
+import { useConfirmedDelivery } from "@/data/useConfirmedDelivery";
 import { usePendingList } from "@/data/usePendingChanges";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { dayKey } from "@/utils/schoolDates";
@@ -37,7 +37,7 @@ function Register({ classid, students }: { classid: string; students: Member[] }
     const date = dayKey(day);
     const query = useSchoolQuery<{ data: DayRegister }>("classes/attendance/get", { classid, date });
     const { run, error, busy, clear } = useSchoolAction();
-    const deliver = useRegisterDelivery(attendanceSubmission);
+    const deliver = useConfirmedDelivery(attendanceSubmission);
     const deliveries = usePendingList(item => item.path === attendanceSubmission &&
         item.body.classid === classid && item.body.date === date, query.reload);
     const [queued] = deliveries.items;
