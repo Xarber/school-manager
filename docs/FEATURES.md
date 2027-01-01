@@ -21,6 +21,11 @@ This is the development branch for 1.1.0. The installed version can differ. The 
 
 **My schools** lists only your active, verified memberships. Tap a school to open it. To join, enter the address issued by your school and select **Send verification code**. If the domain is missing, check your spelling. School Manager administrators receive only the domain. You can try again after the school is added.
 
+<p>
+  <img src="screenshots/school-list.png" width="230" alt="A verified school appears above the field for joining another school" />
+  <img src="screenshots/school-missing.png" width="230" alt="An unknown school address with a warning that only the domain was reported" />
+</p>
+
 Application administrators can open **Manage schools** to find existing schools or create one. Selecting an unrecognized domain fills it in on the creation form. Confirm the domain with the school before saving. An administrator can also dismiss the suggestion. Repeat reports stay hidden until the original report expires, up to 30 days.
 
 Enter the six digits from the email. Choose **Verify and join** or press Return. The code works for five minutes. If the connection breaks after verification, choose **Finish joining** when it returns. If the code expires, request a new one.

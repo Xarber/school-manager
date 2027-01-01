@@ -85,6 +85,10 @@ The seven browser examples below use fictional records from the isolated [browse
 
 ### School examples
 
+A returning student usually wants to open the school they joined yesterday. A new student has one useful piece of information, their school email. The first pass on Android put the form above the school. On a small screen that meant reading the same instructions every morning. [My schools](screenshots/school-list.png) now comes first. The form moves to the top when the list is empty.
+
+If the school is missing, [the warning](screenshots/school-missing.png) shows exactly what an administrator receives. For `first@other.example`, that is just `other.example`. The administrator can check the spelling, add the school or dismiss the report.
+
 [Joining by email](screenshots/school-check.png) and [showing your badge](screenshots/school-badge.png) use the same test account at Evergreen Academy. [Checking a badge](screenshots/school-scan.png) uses another student’s account outside that school. The pictures stop before anyone types a code or turns on the camera.
 
-Captured on 1 January 2027 at 390 × 844 in Chrome 159 on macOS, with the [isolated school test](TESTING.md#guide-images-from-the-browser-lab) and [web export](https://github.com/Xarber/school-manager/actions/runs/53120798017) at `72fc0f4eb46d78cd680796674e482e84f22cb2a2`. The accounts, address and school are fictional.
+Captured on 1 January 2027 at 390 × 844 in Chrome 159 on macOS, with the [isolated school test](TESTING.md#guide-images-from-the-browser-lab) and [web export](https://github.com/Xarber/school-manager/actions/runs/53130459001) at `a8d0ef39a73e4173cf66104e207e58fe93968108`. The accounts, address and school are fictional.
