@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactElement, Ref, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput, useWindowDimensions } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
@@ -30,21 +30,22 @@ type Props = {
 
 export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly,
     tools, tray, attached, disabled: waiting, classPost }: Props) {
-    const { theme, field, line, muted } = useChatColors();
+    const { theme, field, muted } = useChatColors();
     const [focused, setFocused] = useState(false);
     const { height, width, fontScale } = useWindowDimensions();
     const reduced = useReducedMotion();
     const hasContent = Boolean(value.trim() || attached);
-    const expanded = focused || !!value || !!tray || hasContent;
+    const expanded = focused || !!tray || hasContent;
     const compact = width / fontScale < 360;
     const disabled = busy || readOnly || waiting || !hasContent;
     const remaining = postLimit - value.length;
 
-    // The list can have less than one line left under a landscape keyboard.
+    // The room can have less than one line left under a landscape keyboard.
     // Keep the same input mounted when switching between the two layouts.
     const inline = availableHeight !== undefined && availableHeight < 170 * fontScale;
     const lineHeight = Math.max(46, 22 * fontScale + 22);
-    const inputHeight = !inline && expanded ? Math.max(lineHeight, Math.min(88 * fontScale, height * .21)) : lineHeight;
+    const space = Math.min(height, availableHeight ?? height);
+    const inputHeight = !inline && expanded ? Math.max(lineHeight, Math.min(82 * fontScale, space * .24)) : lineHeight;
     const audienceLabel = t(classPost ? "classAudience" : "audience");
     const audience = (
         <View style={[styles.audience, inline ? styles.side : styles.grow]}>
@@ -67,7 +68,13 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     );
 
     return (
-        <View style={[styles.container, inline && styles.short, { borderBottomColor: line }]}>
+        <View style={[styles.container, inline && styles.short]}>
+            {tray && (
+                <ScrollView style={styles.panel} keyboardShouldPersistTaps="handled" nestedScrollEnabled
+                    contentContainerStyle={styles.contents}>
+                    {tray}
+                </ScrollView>
+            )}
             <View style={[styles.row, inline && styles.inline]}>
                 {inline ? audience : !compact && (
                     <View style={styles.leading}>
@@ -94,7 +101,6 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                 {inline && count}
                 {inline && post}
             </View>
-            {tray}
             {expanded && !inline && (
                 <Reveal duration={100} style={[styles.actions, compact && styles.wrap]}>
                     {audience}
@@ -107,8 +113,10 @@ export default function PostComposer({ editor, author, availableHeight, value, o
 }
 
 const styles = StyleSheet.create({
-    container: { paddingHorizontal: 15, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8 },
-    short: { paddingVertical: 3, paddingHorizontal: 10 },
+    container: { paddingHorizontal: 15, paddingTop: 10, paddingBottom: 4, flexShrink: 1, gap: 8 },
+    panel: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+    contents: { gap: 6 },
+    short: { paddingVertical: 3, paddingHorizontal: 10, gap: 2 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
     leading: { paddingTop: 3 },
     inline: { alignItems: "center", gap: 7 },

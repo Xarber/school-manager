@@ -1300,6 +1300,10 @@ test("classmates can reply in Posts without mixing chat drafts or private notice
     await text(classmate, answer).waitFor();
     await accessibility(classmate, "Class posts with a reply");
     await saveExample(classmate, "class-posts");
+    await student.bringToFront();
+    await button(student, commonActions.refresh).click();
+    await text(student, answer).waitFor();
+    await saveExample(student, "class-posts-phone");
     await layout(student, "Class posts on mobile");
 
     const { classid } = env.group;
@@ -2502,8 +2506,12 @@ test("long links wrap inside individual and grouped messages and school posts", 
     await wrapped("School post");
 });
 
-test("school and class feeds keep Post out of the empty editor", async t => {
+test("school and class feeds keep Post out of the empty editor at the bottom", async t => {
     const env = await lab(t, directory, { sample: true });
+    await env.group.teacher.request("chat/send", {
+        kind: "classFeed", target: env.group.classid, id: crypto.randomUUID(),
+        text: "We’ll sketch the gallery entrance on Friday. Bring a pencil and a notebook.",
+    });
     const page = await signIn(env, env.group.alice, { width: 375, height: 720 }, { hasTouch: true });
     const { schoolPost: post } = en;
     for (const isClass of [false, true]) {
@@ -2515,8 +2523,10 @@ test("school and class feeds keep Post out of the empty editor", async t => {
         const submit = button(page, post.post);
         const add = button(page, en.media.add);
         await editor.waitFor();
-        assert.equal(await submit.count(), 0);
         const initial = await editor.boundingBox();
+        assert.ok(initial.y > 720 - 185, "Keep the editor against the bottom edge of the room");
+        assert.equal(await submit.count(), 0);
+        if (!isClass) await saveExample(page, "school-posts-phone");
         await editor.tap();
         await audience.waitFor();
         await editor.fill("   ");
@@ -2529,6 +2539,7 @@ test("school and class feeds keep Post out of the empty editor", async t => {
         assert.ok(publish.y >= writing.y + writing.height);
         assert.ok(publish.height >= 44 && publish.x + publish.width <= 375);
         assert.ok(await submit.isEnabled());
+        await saveExample(page, isClass ? "class-composer" : "school-composer");
         if (await add.count()) {
             await add.click();
             await button(page, en.media.library).waitFor();
@@ -2538,6 +2549,7 @@ test("school and class feeds keep Post out of the empty editor", async t => {
         await editor.fill("");
         await editor.blur();
         await audience.waitFor({ state: "hidden" });
+        assert.ok(Math.abs((await editor.boundingBox()).y - initial.y) <= 1);
         assert.equal(await submit.count(), 0);
         await layout(page, isClass ? "New class post" : "New school post");
     }
@@ -2550,6 +2562,9 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     await teacher.request("chat/send", {
         kind: "school", target: schoolId, id: crypto.randomUUID(), text: "Details " + "x".repeat(380),
     });
+    for (let i = 1; i <= 4; i++) await alice.request("chat/send", {
+        kind: "school", target: schoolId, id: crypto.randomUUID(), text: "Room " + i + " will be open after lunch.",
+    });
     const page = await signIn(env, alice, { width: 320, height: 480 }, { hasTouch: true });
     await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(schoolId));
     const original = page.getByRole("article").filter({ has: page.getByText(/^The gallery visit form/) });
@@ -2558,14 +2573,25 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     await layout(page, "School timeline with a long word");
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    const scrollPosition = item => item.evaluate(node => {
+        for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowY === "auto" && parent.scrollHeight > parent.clientHeight) return parent.scrollTop;
+        }
+        return 0;
+    });
+    const editor = field(page, post.placeholder);
+    const dock = await editor.boundingBox();
     await reply.scrollIntoViewIfNeeded();
+    const offset = await scrollPosition(reply);
+    assert.ok(offset > 0);
+    assert.equal((await editor.boundingBox()).y, dock.y);
     await reply.press("Enter");
 
-    // Let the scroll back to the editor fire before typing. Locator.fill
-    // would refocus the field and hide a lost keyboard.
-    const editor = field(page, post.placeholder);
+    // Let focus settle without refocusing through Locator.fill. Reply
+    // should not scroll the feed all the way back to its first item.
     await button(page, post.post).waitFor();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.ok(await scrollPosition(reply) >= offset - 1);
     assert.ok(await editor.evaluate(input => document.activeElement === input));
     await page.keyboard.type("Thank you");
     assert.equal(await editor.inputValue(), "@" + teacher.subject + " Thank you");
@@ -2580,41 +2606,45 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
 });
 
-test("the school audience, draft and Post stay together above a landscape keyboard", async t => {
+test("the school and class audience, draft and Post stay together above a landscape keyboard", async t => {
     const env = await lab(t, directory, { sample: true });
     const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
-    await page.goto(env.site + "/profile/chat?schoolId=" + encodeURIComponent(env.schoolId));
     const { schoolPost: post } = en;
-    const editor = field(page, post.placeholder);
-    await editor.waitFor();
-    await page.setViewportSize({ width: 736, height: 360 });
-    const draft = "The last bus leaves at five.\n".repeat(135);
-    await editor.fill(draft);
+    for (const isClass of [false, true]) {
+        const path = isClass ? "classId=" + env.group.classid : "schoolId=" + env.schoolId;
+        await page.goto(env.site + "/profile/chat?" + path);
+        if (isClass) await button(page, en.chat.postsTab).click();
+        const editor = field(page, isClass ? post.classPlaceholder : post.placeholder);
+        await editor.waitFor();
+        await page.setViewportSize({ width: 736, height: 360 });
+        const draft = "The last bus leaves at five.\n".repeat(135);
+        await editor.fill(draft);
 
-    // The browser keeps the full layout size when keys cover the bottom.
-    // Leave only 125 px, including the toolbar, then dismiss the keyboard.
-    await page.evaluate(() => {
-        Object.defineProperty(visualViewport, "height", { configurable: true, value: 125 });
-        visualViewport.dispatchEvent(new Event("resize"));
-    });
-    const submit = button(page, post.post);
-    await page.waitForFunction(label => {
-        const button = document.querySelector('[aria-label="' + label + '"]');
-        return button?.getBoundingClientRect().bottom <= visualViewport.height;
-    }, post.post, { timeout: 5000 });
-    for (const control of [text(page, post.audience), editor, submit]) {
-        const box = await control.boundingBox();
-        assert.ok(box && box.y > 0 && box.y + box.height <= 125);
+        // The browser keeps the full layout size when keys cover the bottom.
+        // Leave only 125 px, including the toolbar, then dismiss the keyboard.
+        await page.evaluate(() => {
+            Object.defineProperty(visualViewport, "height", { configurable: true, value: 125 });
+            visualViewport.dispatchEvent(new Event("resize"));
+        });
+        const submit = button(page, post.post);
+        await page.waitForFunction(label => {
+            const button = document.querySelector('[aria-label="' + label + '"]');
+            return button?.getBoundingClientRect().bottom <= visualViewport.height;
+        }, post.post, { timeout: 5000 });
+        for (const control of [text(page, isClass ? post.classAudience : post.audience), editor, submit]) {
+            const box = await control.boundingBox();
+            assert.ok(box && box.y > 0 && box.y + box.height <= 125);
+        }
+        assert.ok(await editor.evaluate(input => document.activeElement === input));
+        await layout(page, isClass ? "Landscape class editor" : "Landscape school editor");
+        await page.evaluate(() => {
+            delete visualViewport.height;
+            visualViewport.dispatchEvent(new Event("resize"));
+        });
+        await page.waitForFunction(label =>
+            document.querySelector('[aria-label="' + label + '"]')?.getBoundingClientRect().top > 125, post.post);
+        assert.equal(await editor.inputValue(), draft);
     }
-    assert.ok(await editor.evaluate(input => document.activeElement === input));
-    await layout(page, "Landscape school editor");
-    await page.evaluate(() => {
-        delete visualViewport.height;
-        visualViewport.dispatchEvent(new Event("resize"));
-    });
-    await page.waitForFunction(label =>
-        document.querySelector('[aria-label="' + label + '"]')?.getBoundingClientRect().top > 125, post.post);
-    assert.equal(await editor.inputValue(), draft);
 });
 
 test("a school reply keeps the entire pending draft and retries a lost receipt without posting twice", async t => {

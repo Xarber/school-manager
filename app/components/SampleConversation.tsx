@@ -43,10 +43,10 @@ export default function SampleConversation({ channel, state, change, draft, writ
                 ))}
                 <ChatComposer value={draft} onChange={write} onSend={publish} loading={false} busy={false} />
             </> : <>
-                <PostComposer editor={editor} author="group.4b" value={draft} onChange={write} onPost={publish} />
                 {state.feed.map(item => (
                     <SchoolPost key={item.id} item={item} now={state.feedTime} busy={false} mention={reply} remove={remove} />
                 ))}
+                <PostComposer editor={editor} author="group.4b" value={draft} onChange={write} onPost={publish} />
             </>}
         </View>
     );

@@ -13,6 +13,7 @@ async function compose(t, initial) {
     const native = {
         StyleSheet: { create: obj => obj }, Platform: { OS: "web" },
         View: ({ children }) => React.createElement("div", null, children),
+        ScrollView: ({ children }) => React.createElement("div", { role: "region" }, children),
         Pressable: ({ onPress, accessibilityLabel, disabled, children }) =>
             React.createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel }, children),
     };
@@ -83,6 +84,7 @@ test("school photos can be posted without text and the sample preview cannot pub
     assert.equal(input().placeholder, en.schoolPost.placeholder);
     assert.equal(submit(), null);
     assert.ok(document.body.textContent.includes("Media"));
+    assert.ok(input().compareDocumentPosition(document.querySelector('[role="region"]')) & 2);
     props.attached = true;
     props.disabled = true;
     await render();

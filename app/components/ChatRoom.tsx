@@ -53,6 +53,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [cursor, setCursor] = useState<string>();
     const [loading, setLoading] = useState(true);
+    const [short, setShort] = useState(false);
     const [failure, setFailure] = useState<"offline" | { message: string }>();
     const [blocked, setBlocked] = useState(false);
     const draft = state?.draft ?? "";
@@ -253,11 +254,13 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
 
     return (
         <MediaContext.Provider value={mediaAccess}>
-            <ChatViewport>
-                <ChatHeader classTabs={!!classTab} conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
-                    clear();
-                    reader.current?.refresh();
-                }} />
+            <ChatViewport onCompactChange={feed && classTab ? setShort : undefined}>
+                {!(short && feed && classTab) && (
+                    <ChatHeader classTabs={!!classTab} conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
+                        clear();
+                        reader.current?.refresh();
+                    }} />
+                )}
                 {classTab && <ClassTabs active={kind === "classFeed" ? "posts" : "chat"} change={classTab} />}
                 <View style={[styles.content, feed && styles.feed]}>
                     {!!warning && <View style={styles.warning}><Note alert>{warning}</Note></View>}

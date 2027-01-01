@@ -5,7 +5,7 @@ import { SampleFeature, samples } from "@/data/samples";
 import { worksheet } from "@/data/study";
 import { addDays } from "@/utils/schoolDates";
 import { AgendaDay } from "./Agenda";
-import { ChatHeader, useChatColors } from "./ChatIdentity";
+import { ChatHeader, ClassTabs, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
 import SchoolPost from "./SchoolPost";
 import PostComposer from "./PostComposer";
@@ -55,8 +55,9 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
                     <ChooseSlot schedule={schedule} self="sample:self" disabled={false} now={day.getTime()} book={ignore} />
                 </Section>}
                 {feature === "chat" && <View>
-                    <ChatHeader conversation={{ kind: "class", title: "4B", target: "sample:class" }}
+                    <ChatHeader classTabs conversation={{ kind: "class", title: "4B", target: "sample:class" }}
                         back={ignore} refresh={ignore} />
+                    <ClassTabs active="chat" change={ignore} />
                     {messages.map((item, index) => (
                         <Bubble key={item.id} item={item} group older={messages[index - 1]}
                             newer={messages[index + 1]} remove={ignore} busy={false} />
@@ -66,10 +67,10 @@ function Content({ feature, wide }: Omit<Props, "theme">) {
                 {feature === "feed" && <View>
                     <ChatHeader conversation={{ kind: "school", title: t("academy"), target: "sample:academy" }}
                         back={ignore} refresh={ignore} />
-                    <PostComposer author="group.4b" value="" readOnly onChange={ignore} onPost={ignore} />
                     {posts.map(item => (
                         <SchoolPost key={item.id} item={item} now={feedTime} busy={false} mention={ignore} remove={ignore} />
                     ))}
+                    <PostComposer author="group.4b" value="" readOnly onChange={ignore} onPost={ignore} />
                 </View>}
                 {feature === "grades" && <>
                     <View style={column}>

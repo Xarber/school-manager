@@ -82,7 +82,6 @@ export function SchoolTimeline({
     const latestDraft = useRef(draft);
     useLayoutEffect(() => { latestDraft.current = draft; }, [draft]);
     const mention = useCallback((username: string, id: string) => {
-        list.current?.scrollToOffset({ offset: 0, animated: false });
         if (reply) reply(id);
         else {
             const next = addressedDraft(latestDraft.current, username);
@@ -90,63 +89,69 @@ export function SchoolTimeline({
             else if (latestDraft.current !== next) change(next);
         }
         editor.current?.focus();
-    }, [change, list, reply]);
+    }, [change, reply]);
 
+    const reference = reply && replyTo ? (
+        <ReplyPreview parent={parent} busy={busy} cancel={() => reply()} />
+    ) : undefined;
+
+    // Measure the whole room. The list shrinks when the composer grows, so
+    // using the list's height here would cause a loop on short screens.
     return (
-        <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
-            onViewableItemsChanged={changed} extraData={visible}
-            onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)}
-            keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
-            ListHeaderComponent={blocked ? undefined : (
-                <View>
-                    {reply && replyTo && (
-                        <View style={{ paddingHorizontal: 15 }}>
-                            <ReplyPreview parent={parent} busy={busy} cancel={() => reply()} />
-                        </View>
-                    )}
-                    <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
-                        classPost={!!reply} busy={busy} tools={tools} tray={tray} attached={attached} disabled={disabled || parent?.removed}
-                        onPost={async () => {
-                            if (await publish()) { setFilter("all"); editor.current?.blur(); }
-                        }} />
-                    {filters.length > 1 && (
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-                            {filters.map(key => (
-                                <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === selected }}
-                                    onPress={() => setFilter(key)} style={({ pressed }) => [styles.filter, {
-                                        backgroundColor: key === selected || pressed ? field : "transparent",
-                                    }]}>
-                                    <Text style={{ color: key === selected ? theme.link : muted, fontWeight: "600" }}>
-                                        {i18n.t("media." + key)}
-                                    </Text>
-                                </Pressable>
-                            ))}
-                        </ScrollView>
-                    )}
-                    {full && <Note alert>{i18n.t("schoolPost.full")}</Note>}
-                </View>
-            )}
-            renderItem={({ item, index }) => (
-                <>
-                    {selected === "events" && (index === 0 || index === pastStart) && (
-                        <Text accessibilityRole="header" style={[styles.period, { color: muted }]}>
-                            {i18n.t(index === pastStart ? "school.past" : "school.upcoming")}
+        <View style={styles.list} onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)}>
+            <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
+                onViewableItemsChanged={changed} extraData={visible}
+                keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
+                ListHeaderComponent={filters.length > 1 ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+                        {filters.map(key => (
+                            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === selected }}
+                                aria-pressed={key === selected} onPress={() => setFilter(key)} style={({ pressed }) => [styles.filter, {
+                                    backgroundColor: key === selected || pressed ? field : "transparent",
+                                }]}>
+                                <Text style={{ color: key === selected ? theme.link : muted, fontWeight: "600" }}>
+                                    {i18n.t("media." + key)}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </ScrollView>
+                ) : undefined}
+                renderItem={({ item, index }) => (
+                    <>
+                        {selected === "events" && (index === 0 || index === pastStart) && (
+                            <Text accessibilityRole="header" style={[styles.period, { color: muted }]}>
+                                {i18n.t(index === pastStart ? "school.past" : "school.upcoming")}
+                            </Text>
+                        )}
+                        <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
+                            classPost={!!reply} parent={item.replyTo ? originals?.get(item.replyTo) : undefined}
+                            mention={mention} remove={remove} />
+                    </>
+                )}
+                ListEmptyComponent={failed || blocked ? undefined : (
+                    <View style={styles.empty}>
+                        <Ionicons aria-hidden accessible={false} color={muted} name="newspaper-outline" size={35} />
+                        <Text style={{ color: muted, fontSize: 16, textAlign: "center" }}>
+                            {i18n.t(reply ? "schoolPost.classEmpty" : "schoolPost.empty")}
                         </Text>
-                    )}
-                    <SchoolPost item={item} visible={visible.has(messageKey(item))} now={now} busy={busy}
-                        classPost={!!reply} parent={item.replyTo ? originals?.get(item.replyTo) : undefined}
-                        mention={mention} remove={remove} />
-                </>
+                    </View>
+                )}
+                ListFooterComponent={selected === "events" ? undefined : more} />
+            {!blocked && (
+                <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
+                    classPost={!!reply} busy={busy} tools={tools} attached={attached} disabled={disabled || parent?.removed}
+                    tray={full || reference || tray ? (
+                        <>
+                            {full && <Note alert>{i18n.t("schoolPost.full")}</Note>}
+                            {reference}
+                            {tray}
+                        </>
+                    ) : undefined}
+                    onPost={async () => {
+                        if (await publish()) { setFilter("all"); editor.current?.blur(); }
+                    }} />
             )}
-            ListEmptyComponent={failed || blocked ? undefined : (
-                <View style={styles.empty}>
-                    <Ionicons aria-hidden accessible={false} color={muted} name="newspaper-outline" size={35} />
-                    <Text style={{ color: muted, fontSize: 16, textAlign: "center" }}>
-                        {i18n.t(reply ? "schoolPost.classEmpty" : "schoolPost.empty")}
-                    </Text>
-                </View>
-            )}
-            ListFooterComponent={selected === "events" ? undefined : more} />
+        </View>
     );
 }
 

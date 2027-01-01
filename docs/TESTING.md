@@ -2454,3 +2454,9 @@ The field and attachment control now stay together as text changes. A short land
 On 1 January the previous development export at `97b8ab0` navigated from the class conversation to `/registry/comunications/all`. A second class did not offer the tab at all. The new reader reuses the Registry controls inside the selected room. Private messages keep their own draft across class tabs.
 
 The focused school and managed hook run passed 33 tests, including role changes between two different classes, local class and sign-out. Type checking and focused lint passed. The browser regression opens a second class, checks the URL and active class, moves between the tabs, delivers a private response, checks the classmate and teacher views and creates and removes a separate fixture notice. Run it against the next testing export. All records belong to the isolated browser lab.
+
+### Bottom composer in both feeds
+
+On 1 January an isolated mobile browser on the previous `97b8ab0` export placed the school field 68 px from the top. Scrolling to a lower reply sent its top edge to −766 px. Both position regressions failed as expected. The field now lives below the list. The frame reports its available height independently of the list and the attachment panel scrolls within the remaining space.
+
+The first focused run passed 56 school, composer, media and sample-class tests. Type checking caught that the installed list type accepts an absent header as `undefined`. Corrected it, then type checking and focused lint passed. The browser cases check both feeds at 375 px, editing, attachment menus, keyboard focus, a 125 px landscape viewport and a zoomed reply below the fold. Native checks use the isolated keyboard steps. Recheck all against the new clients before replacing the development website.

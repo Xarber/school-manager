@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Returning to a reply or revealing a filtered row must not blur the editor.
 export const keyboardDismissMode = "none";
 
-export default function ChatViewport({ children }: PropsWithChildren) {
+export default function ChatViewport({ children, onCompactChange }: PropsWithChildren<{ onCompactChange?: (compact: boolean) => void }>) {
     const frame = useRef<ComponentRef<typeof View>>(null);
     const { bottom } = useSafeAreaInsets();
     const [cover, setCover] = useState({ top: 0, bottom: 0 });
@@ -21,9 +21,12 @@ export default function ChatViewport({ children }: PropsWithChildren) {
         const bounds = frame.current.getBoundingClientRect();
         if (!bounds.height) return;
         const top = viewport.scale === 1 ? Math.max(0, viewport.offsetTop - bounds.top) : 0;
-        const bottom = viewport.scale === 1 ? Math.max(0, bounds.bottom - viewport.offsetTop - viewport.height) : 0;
-        setCover(previous => previous.top === top && previous.bottom === bottom ? previous : { top, bottom });
-    }, []);
+        const hidden = viewport.scale === 1 ? Math.max(0, bounds.bottom - viewport.offsetTop - viewport.height) : 0;
+        // Keep class tabs and the draft reachable even if only one toolbar
+        // fits above a landscape keyboard. Restore the title on dismissal.
+        onCompactChange?.(bounds.height - top - Math.max(bottom, hidden) < 180);
+        setCover(previous => previous.top === top && previous.bottom === hidden ? previous : { top, bottom: hidden });
+    }, [bottom, onCompactChange]);
 
     useEffect(() => {
         const viewport = window.visualViewport;

@@ -7,7 +7,7 @@ const fill = { flex: 1, minHeight: 0, minWidth: 0 };
 
 export const keyboardDismissMode = "on-drag";
 
-export default function ChatViewport({ children }: PropsWithChildren) {
+export default function ChatViewport({ children, onCompactChange }: PropsWithChildren<{ onCompactChange?: (compact: boolean) => void }>) {
     const { bottom } = useSafeAreaInsets();
     const frame = useRef<ComponentRef<typeof View>>(null);
     const [top, setTop] = useState(0);
@@ -20,7 +20,10 @@ export default function ChatViewport({ children }: PropsWithChildren) {
             frame.current?.measureInWindow((_, y) => setTop(y));
         }}>
             <KeyboardAvoidingView style={fill} behavior="padding" keyboardVerticalOffset={top - bottom}>
-                <View style={[fill, { paddingBottom: bottom + 8 }]}>{children}</View>
+                <View style={[fill, { paddingBottom: bottom + 8 }]}
+                    onLayout={onCompactChange && (event => onCompactChange(event.nativeEvent.layout.height - bottom < 180))}>
+                    {children}
+                </View>
             </KeyboardAvoidingView>
         </View>
     );
