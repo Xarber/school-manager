@@ -14,7 +14,7 @@ import { dbpaths } from "@/data/db";
 import { useUserData } from "@/data/UserDataContext";
 import { apiFetch } from "@/utils/apiFetch";
 import { getSessionMetadataHeaders } from "@/utils/deviceInfo";
-import { endSession } from "@/utils/endSession";
+import { useSignOut } from "@/utils/useSignOut";
 import { loginWithPasskey } from "@/utils/passkeyLogin";
 
 function LoginPage() {
@@ -129,12 +129,14 @@ function LoginPage() {
     );
 }
 
-export function LoggedInPage() {
+type SessionActions = { signOut: () => Promise<void> };
+
+export function LoggedInPage({ signOut }: SessionActions) {
     const router = useRouter();
     const account = useAccountData();
     const user = useUserData();
     if (account.loading) return <Loading />;
-    if (!account.data.xcenter) return <XCenterAccount />;
+    if (!account.data.xcenter) return <XCenterAccount onSignOut={signOut} />;
     const info = user.data.userid === account.data.userid ? user.data.userInfo : null;
     const name = [info?.name, info?.surname].filter(Boolean).join(" ");
     return (
@@ -146,27 +148,20 @@ export function LoggedInPage() {
     );
 }
 
-function LogoutPage() {
+function LogoutPage({ signOut }: SessionActions) {
     const router = useRouter();
     const account = useAccountData();
-    const { serverPath } = useNetworkContext();
-    const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const logout = async () => {
         setBusy(true);
         try {
-            const revoked = await endSession(account.data, serverPath);
-            if (!revoked) setError(i18n.t("accountSync.revokedLocally"));
-            else router.dismissTo("/(tabs)/profile");
-        } catch {
-            setError(i18n.t("accountSync.sessionFailed"));
+            await signOut();
         } finally {
             setBusy(false);
         }
     };
     return (
         <Section title={i18n.t("profile.panel.logout.title")} icon="log-out-outline">
-            {!!error && <Note alert>{error}</Note>}
             {account.data.active ? (
                 <ConfirmAction label={i18n.t("welcome.account.logout.continue")} danger busy={busy}
                     icon="log-out-outline" prompt={i18n.t("welcome.account.logout.description")} onPress={logout} />
@@ -179,15 +174,19 @@ export default function AccountScreen() {
     const { action } = useLocalSearchParams<{ action: string }>();
     const account = useAccountData();
     const router = useRouter();
+    const { signOut, warning } = useSignOut(() => {
+        if (action === "logout") router.dismissTo("/(tabs)/profile");
+    });
     const onSignedIn = () => router.replace("/welcome/account/loggedin");
     const link = action === "link" && account.data.active && !account.data.xcenter;
     const verify = (action === "migrate" || action === "link") && !link && !account.data.xcenter;
 
     return (
         <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
-            <Page title={i18n.t("welcome.account.title")}>
-                {account.loading ? <Loading /> : action === "logout" ? <LogoutPage />
-                    : action === "loggedin" ? <LoggedInPage />
+            <Page title={i18n.t(action === "logout" ? "welcome.account.stack.title" : "welcome.account.title")}>
+                {warning && <Note alert>{warning}</Note>}
+                {account.loading ? <Loading /> : action === "logout" ? <LogoutPage signOut={signOut} />
+                    : action === "loggedin" ? <LoggedInPage signOut={signOut} />
                     : verify ? <LoginPage /> : (
                         <>
                             {link && (
@@ -195,7 +194,7 @@ export default function AccountScreen() {
                                     <Note>{i18n.t("welcome.account.migration.linkDescription")}</Note>
                                 </Section>
                             )}
-                            <XCenterAccount migrate={link} onSignedIn={onSignedIn}>
+                            <XCenterAccount migrate={link} onSignedIn={onSignedIn} onSignOut={signOut}>
                                 <Action icon="swap-horizontal-outline" onPress={() => router.replace("/welcome/account/migrate")}
                                     label={i18n.t(link ? "welcome.account.migration.verifyAgain" : "welcome.account.migration.entry")} />
                             </XCenterAccount>

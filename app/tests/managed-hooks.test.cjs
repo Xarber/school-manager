@@ -189,6 +189,46 @@ test("late sign-out responses leave the next account and drafts intact", async (
     assert.equal(await endSession(guest, null), false);
 });
 
+test("the local sign-out notice belongs only to the session that just ended", async t => {
+    const f = school();
+    await f.ready;
+    f.adapters["@/data/sync"] = f.sync;
+    f.include("utils/endSession.ts", "./endSession");
+    const { useSignOut } = f.read("utils/useSignOut.ts");
+    let confirmed = 0;
+    const view = await mount(t, () => useSignOut(() => confirmed++));
+
+    f.network.serverPath = null;
+    await view.act(view.current.signOut);
+    f.account = guest;
+    await view.render();
+    assert.equal(view.current.warning, "accountSync.revokedLocally");
+    assert.equal(confirmed, 0);
+
+    await f.changeAccount({ ...managed, userid: "second", token: "next" });
+    f.network.serverPath = origin;
+    await view.render();
+    assert.equal(view.current.warning, undefined);
+    f.respond = () => json({ revoked: true });
+    await view.act(view.current.signOut);
+    f.account = guest;
+    await view.render();
+    assert.equal(confirmed, 1);
+    assert.equal(view.current.warning, undefined);
+});
+
+test("failed local sign-out keeps the account visible and reports a storage problem", async t => {
+    const f = school();
+    await f.ready;
+    const { useSignOut } = f.read("utils/useSignOut.ts", {
+        "./endSession": { endSession: async () => { throw new Error("Cannot write"); } },
+    });
+    const view = await mount(t, () => useSignOut(assert.fail));
+    await view.act(view.current.signOut);
+    assert.equal(view.current.warning, "accountSync.sessionFailed");
+    assert.equal(f.account, managed);
+});
+
 test("a fresh role triggers a quiet profile refresh without promoting the local user", async t => {
     const f = school();
     await f.ready;

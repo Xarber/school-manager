@@ -8,15 +8,14 @@ import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
 import { dbpaths } from "@/data/db";
-import { endSession } from "@/utils/endSession";
 import { useManagedProfile } from "@/utils/useManagedProfile";
 import { iosBackendSignIn, resumeLogin, startXCenterLogin, xcenterClientId } from "@/utils/xcenterLogin";
 import { useAccountSync } from "./AccountSync";
 import { Action, Note, Row, Section } from "./SchoolControls";
 
-type Props = { onSignedIn?: () => void; migrate?: boolean; children?: ReactNode };
+type Props = { onSignedIn?: () => void; onSignOut: () => Promise<void>; migrate?: boolean; children?: ReactNode };
 
-export default function XCenterAccount({ onSignedIn, migrate = false, children }: Props) {
+export default function XCenterAccount({ onSignedIn, onSignOut, migrate = false, children }: Props) {
     const { serverPath: server, ready, refresh } = useNetworkContext();
     const account = useAccountData();
     const { token, xcenter } = account.data;
@@ -63,14 +62,6 @@ export default function XCenterAccount({ onSignedIn, migrate = false, children }
     });
     useEffect(() => { resume(); }, []);
 
-    const signOut = async () => {
-        try {
-            if (!await endSession(account.data, server)) setMessage(i18n.t("accountSync.revokedLocally"));
-        } catch {
-            setMessage(i18n.t("accountSync.sessionFailed"));
-        }
-    };
-
     if (returning) {
         return (
             <Section>
@@ -110,7 +101,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false, children }
             <View style={{ gap: 8 }}>
                 <Note alert>{i18n.t("accountSync.profileFailed")}</Note>
                 <Action label={i18n.t("commonActions.retry")} onPress={server ? reload : refresh} />
-                <Action label={i18n.t("welcome.account.logout.continue")} onPress={signOut} />
+                <Action label={i18n.t("welcome.account.logout.continue")} onPress={onSignOut} />
             </View>
         ) : <Loading />;
     }
@@ -137,7 +128,7 @@ export default function XCenterAccount({ onSignedIn, migrate = false, children }
                         setDesktopLogin(undefined);
                     }
                 }}
-                onSignOut={signOut}
+                onSignOut={onSignOut}
                 {...(reauthorize ? {} : sync)}
             />
             {desktopLogin && <>

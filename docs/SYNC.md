@@ -20,6 +20,10 @@ Home, Registry, Calendar and local search share `app/data/agenda.ts`. School dat
 
 ## Session changes and restricted lessons
 
+Sign out from Profile or from Account Overview in Settings. If the device is offline or the server cannot confirm revocation, the local session still ends. Check connected apps in X-Center ID when online. An unfinished message stays tied to the original account. Another student signing in on the same browser cannot send it. Signing back in as its owner allows delivery to resume.
+
+The shared `useSignOut` hook keeps the warning at screen level. `Page` deliberately replaces its contents when the account changes, so a warning inside the old account controls would disappear. Only the result and local session version are needed to display the warning. A new session invalidates it. The storage and revocation path remains in `app/utils/endSession.ts`.
+
 The account store advances an in-memory version when a sign-in, renewal or sign-out is committed. Record callbacks compare their original version before saving or clearing records. Writes that change the session also compare the expected current token inside the serialized account operation. A late submission from a previous student cannot enqueue edits under a new owner. Local classroom records remain device-specific.
 
 On disconnect the record hooks invalidate outstanding reads and reload from the permitted local cache. A record marked `onlineOnly` never enters the ordinary edit queue or device cache. Scheduled lessons and their booking lists finish loading before the agenda reports that it is ready. Missing times contribute to its incomplete-data notice. Private queue delivery requires a literal enabled switch for the specific category.

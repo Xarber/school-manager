@@ -1748,7 +1748,7 @@
         "thisDevice": "Questo dispositivo",
         "revoke": "Disconnetti dispositivo",
         "revokeConfirm": "Il dispositivo selezionato dovrà effettuare di nuovo l’accesso.",
-        "revokedLocally": "School Manager ha chiuso la sessione. Controlla le autorizzazioni delle app su X-Center ID.",
+        "revokedLocally": "Hai chiuso la sessione su questo dispositivo. Il server non ha confermato la disconnessione. Quando torni online, controlla le app collegate a X-Center ID.",
         "profileFailed": "Impossibile aggiornare il profilo.",
         "finishLogin": "Completa l’accesso o riprova.",
         "completing": "Accesso in corso…",

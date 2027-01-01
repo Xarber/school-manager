@@ -1040,6 +1040,71 @@ test("a teacher creates timetable bookings, a priority student books and a class
     assert.doesNotMatch(await peer.locator("body").innerText(), /Shading|Colour theory|Art history/);
 });
 
+test("offline sign-out keeps the warning and sends pending chat only as the original student", async t => {
+    const env = await lab(t, directory);
+    const { chat, accountSync } = en;
+    const { teacher, alice, bob, classid } = env.group;
+    const context = await env.browser.newContext({
+        viewport: mobile, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+    });
+    const shared = { ...env, browser: context };
+    const room = env.site + "/profile/chat?classId=" + encodeURIComponent(classid);
+    const message = "Which portfolio should I bring?";
+    const waiting = page => button(page, accountSync.waiting + " · 1");
+    const messages = async () => (await teacher.request("chat/messages", { kind: "class", target: classid })).messages;
+    const logout = async page => {
+        await page.goto(env.site + "/welcome/account/logout");
+        await confirm(page, en.welcome.account.logout.continue, en.welcome.account.logout.description);
+    };
+
+    const first = await signIn(shared, alice, mobile);
+    await first.goto(room);
+    await text(first, chat.empty).waitFor();
+    await readyWorker(first);
+    await context.setOffline(true);
+    await field(first, chat.message).fill(message);
+    await button(first, en.commonActions.send).click();
+    await waiting(first).click();
+    await text(first, message).waitFor();
+    await logout(first);
+    await text(first, accountSync.revokedLocally).waitFor();
+    assert.equal(await text(first, message).count(), 0);
+    await first.close();
+
+    // Reuse storage and the service worker across both changes of account.
+    await context.setOffline(false);
+    const second = await signIn(shared, bob, mobile);
+    await second.goto(room);
+    await text(second, chat.empty).waitFor();
+    assert.equal(await waiting(second).count(), 0);
+    assert.deepEqual(await messages(), []);
+    await logout(second);
+    await second.waitForURL(env.site + "/profile");
+    assert.equal(await text(second, accountSync.revokedLocally).count(), 0);
+    await second.close();
+
+    const sent = context.waitForEvent("response", { predicate: r => r.url() === env.api + "/api/chat/send" &&
+        r.request().method() === "POST" && r.status() === 200 });
+    const [owner] = await Promise.all([signIn(shared, alice, mobile), sent]);
+    await owner.goto(room);
+    await text(owner, message).waitFor();
+    await waiting(owner).waitFor({ state: "hidden" });
+    assert.deepEqual((await messages()).map(item => [item.username, item.text]), [[alice.subject, message]]);
+});
+
+test("Account Overview reports local sign-out when the server cannot confirm it", async t => {
+    const env = await lab(t, directory);
+    const page = await signIn(env, env.group.alice, mobile);
+    await button(page, "Settings").click();
+    await button(page, /Manage account & data/).click();
+    const sheet = page.getByRole("dialog");
+    await page.route(env.api + "/api/account/xcenter/logout", route => route.abort());
+    await button(sheet, "Sign out").click();
+    await sheet.waitFor({ state: "hidden" });
+    await text(page, en.accountSync.revokedLocally).waitFor();
+    await button(page, "Continue with X-Center ID").waitFor();
+});
+
 test("account details use the signed-in profile and only imported friends can exchange messages", async t => {
     const env = await lab(t, directory);
     const { alice, bob } = env.group;

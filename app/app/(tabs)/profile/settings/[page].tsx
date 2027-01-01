@@ -5,7 +5,7 @@ import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useAlert } from "@/components/alert/AlertContext";
 import { OptionLine } from "@/components/OptionList";
-import { Page, Section } from "@/components/SchoolControls";
+import { Note, Page, Section } from "@/components/SchoolControls";
 import LegacySecurity from "@/components/LegacySecurity";
 import { isDesktop } from "@/utils/desktop";
 import ScreenshotStudio from "@/components/ScreenshotStudio";
@@ -16,6 +16,7 @@ import ServerSwitcher from "@/components/ServerSwitcher";
 import DeveloperReleaseNotes from "@/components/DeveloperReleaseNotes";
 import { ChangelogScreen } from "@/components/ReleaseNotes";
 import XCenterAccount from "@/components/XCenterAccount";
+import { useSignOut } from "@/utils/useSignOut";
 import AppearanceSettings, { LanguageSettings } from "@/components/AppearanceSettings";
 import { HandoffOption } from "@/components/AppleHandoff";
 import LockSettings from "@/components/LockSettings";
@@ -58,6 +59,7 @@ const general = (key: string) => i18n.t("profile.settings.general." + key + ".ti
 
 function AllSettingsTab() {
     const { data: account, loading } = useAccountData();
+    const { signOut, warning } = useSignOut();
     const alert = useAlert();
     const legacy = account.active && !account.xcenter;
 
@@ -85,7 +87,8 @@ function AllSettingsTab() {
             {loading ? <Loading /> : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 16 }}>
                     <View style={{ flexGrow: 1.2, flexBasis: 390, maxWidth: "100%", gap: 12 }}>
-                        {!legacy && <XCenterAccount />}
+                        {warning && <Note alert>{warning}</Note>}
+                        {!legacy && <XCenterAccount onSignOut={signOut} />}
                         <Section>
                             <OptionLine icon="person-circle-outline" title={general("profile")}
                                 onPress={() => router.push("/profile/profiledata")} />

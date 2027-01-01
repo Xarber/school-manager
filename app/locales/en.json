@@ -1748,7 +1748,7 @@
         "thisDevice": "This device",
         "revoke": "Sign out device",
         "revokeConfirm": "The selected device will need to sign in again.",
-        "revokedLocally": "School Manager ended this session. Check connected apps on X-Center ID to verify the remaining permissions.",
+        "revokedLocally": "You signed out on this device. The server couldn’t confirm sign-out. Check connected apps in X-Center ID when you’re online.",
         "profileFailed": "Couldn’t refresh your profile.",
         "finishLogin": "Complete sign-in or try again.",
         "completing": "Finishing sign-in…",
