@@ -629,15 +629,17 @@
         "docs/TESTING.md",
         "https://github.com/Xarber/school-manager/actions/runs/53101006118",
         "server/db/schools.test.js",
-        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443",
+        "server/db/schoolLimits.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/53161241709"
       ],
       "proof": {
-        "revision": "9ac683475584bf733be51b29934600c660b62be9",
-        "run": 53118531443,
-        "measuredAt": "2027-01-01T09:24:55.668Z",
-        "platform": "Shared School Manager API 1.0.0, previous web client and synthetic local routers",
-        "method": "Compare the pinned revision and health, test issuer cancellation and the linked session, then exercise the old and new school routers with disposable records.",
-        "scope": "Enrollment, badge purposes and rollback were isolated. On the shared deployment, readiness, 17 protected routes, login cancellation, existing profile and school administration passed. No live membership writes."
+        "revision": "e26bac2eb46c24faa5a8d481da5e5338ffebcfdf",
+        "run": 53161241709,
+        "measuredAt": "2027-01-01T16:04:09.000Z",
+        "platform": "Render School Manager API, isolated Express routes, X-Center ID cancellation and the build 334 web client",
+        "method": "Compare served revision, health, upload flags, access checks and cancellation before and after activation. Reverse the routers over disposable records.",
+        "scope": "Eleven protected requests denied. Compatibility, ownership, old and new admission and shared network limits tested with isolated records. No live email or enrollment changes."
       }
     },
     {
@@ -922,15 +924,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52432537151",
         "https://github.com/Xarber/school-manager/actions/runs/52438883063",
         "https://github.com/Xarber/school-manager/actions/runs/53097855578",
-        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443",
+        "https://github.com/Xarber/school-manager/actions/runs/53161635127"
       ],
       "proof": {
-        "revision": "9ac683475584bf733be51b29934600c660b62be9",
-        "run": 53118531443,
-        "measuredAt": "2027-01-01T09:22:51.878Z",
+        "revision": "5c44282689d39eb9fefc1128cc6a601dfe1a2d03",
+        "run": 53161635127,
+        "measuredAt": "2027-01-01T15:54:23.643Z",
         "platform": "Hosted Linux, Node 24",
         "method": "Run all three source quality jobs and verify each changed-code coverage artifact against the configured base.",
-        "scope": "App 92.4% changed lines and 87.65% branches. API 91.01% and 83.09%. Native frame timing remains separate under UADS-QA-104."
+        "scope": "Changed lines and branches against b92291c. App 92.45% and 87.69%. API 91.11% and 83.46%. Native frame timing remains separate under UADS-QA-104."
       }
     },
     {
