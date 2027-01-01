@@ -2142,3 +2142,23 @@ The published client login and class handoff test passed against the new API in 
 SM-107, 1 January 2027. The [first run](https://github.com/Xarber/school-manager/actions/runs/53118831507) passed 91 of 92 tests including enrollment and transfer review. The only failure measured the introduction image immediately after resizing. A delayed swap on the saved build 312 export reproduced a 608 × 227 frame with a 0 × 0 image. The test had decoded the previous image. A separate run also saw an interrupted decode.
 
 The test now waits for the expected phone or desktop asset. It decodes and measures the same element, retaining the original two-pixel tolerance, keyboard checks and short-window assertions. Isolated Chromium passed 48 cycles through the three sizes plus ten cycles with the desktop request delayed. All 28 sample and preview checks passed. The full hosted browser run must still pass before the website is used.
+
+### Browser verification for school badges
+
+The [72fc0f4 browser run](https://github.com/Xarber/school-manager/actions/runs/53120798017) passed all 92 tests including the resize regression, transfer approval, loss of a successful admission response, a retry after throttling and two student sessions reading an actual generated QR through a synthetic camera. Loopback measurements were 940 ms LCP, 40 ms INP, 0.00302 CLS and 1,249,067 bytes of compressed initial JavaScript.
+
+On the downloaded export in Chrome 159, repeated admission, approval and the tour with optional guide capture enabled. All three passed. Inspected the three [guide images](DEVLOG.md#school-examples). An extra isolated check opened the badge at 390 × 844, navigated away, confirmed the screen no longer displayed the badge, then checked the issued code as another student. The result omitted the school email and the code. Checked the receipt in a 320 × 470 window, the Italian camera controls in dark mode at 320 × 568, an invalid manual entry and a return to the office and badge tabs. Scanner input edge contrast measured 4.33 in light mode and 8.05 in dark mode. This covers the input boundary only. No real mailbox, administrator decision or physical camera was used.
+
+### Enrollment gallery refresh
+
+SM-60 and SM-106, 1 January 2027. Imported 28 captures per target, in English and Italian and both appearances. Verified dimensions, source identity and individual PNG hashes against the seven archives. The browser set is from `72fc0f4eb46d78cd680796674e482e84f22cb2a2`. The other sets are from `9ac683475584bf733be51b29934600c660b62be9`. Only documentation and the browser test changed between the two runs. The Android phone and tablet jobs also passed the picker checks. The browser enrollment screens have separate [school examples](DEVLOG.md#school-examples).
+
+| Device | Run | Changed PNGs | Archive SHA-256 |
+| --- | --- | ---: | --- |
+| Desktop web | [53120798017](https://github.com/Xarber/school-manager/actions/runs/53120798017) | 0 | `b957a0b224740e75f51cd7b411b93f3618527afbf57522c09f68b078c1963aee` |
+| Mobile web | [53120798017](https://github.com/Xarber/school-manager/actions/runs/53120798017) | 0 | `2e0cbb25e6d8ec3f12505482ac88a2f0cf6a368110f2284000318145aeaf5ac6` |
+| Desktop app | [53118831658](https://github.com/Xarber/school-manager/actions/runs/53118831658) | 0 | `ce22e68218c41b9603ac6076ee21dac990df91a20a55c5869f9ec0b5306224cb` |
+| iPhone | [53118831487](https://github.com/Xarber/school-manager/actions/runs/53118831487) | 28 | `1a807e0b03aedad6f51f000a32a21c8c3cb0651d29a6411e17d2e75f8f3f84a6` |
+| iPad | [53118831487](https://github.com/Xarber/school-manager/actions/runs/53118831487) | 28 | `1370b9f0fe20b2e16a66d449c71526496986aab62cfee9adfdb5dae2d5fd71f3` |
+| Pixel phone | [53118831534](https://github.com/Xarber/school-manager/actions/runs/53118831534) | 0 | `aeea22b0254020e0e0f23c155cda84d4b507ad579921ba156416d8a9db564e89` |
+| Pixel tablet | [53118831534](https://github.com/Xarber/school-manager/actions/runs/53118831534) | 0 | `edf17a780c435b8645854bea012c1f27f44d7d70189df8c556b195acc9521b3c` |

@@ -25,6 +25,14 @@ Each school address belongs to a single X-Center ID. Verifying one that is alrea
 
 **My badge → Show my badge** creates a single-use QR code for one minute. To check someone else's badge, open **Profile → Schools → Check a badge**. Scan the code or choose **Enter code instead**. The result shows the member’s name, username, school and the time of the check. It disappears when you leave or after one minute. Anyone signed in, including a student from a different school, can check a badge. This never enrolls the person scanning it.
 
+<p>
+  <img src="screenshots/school-check.png" width="230" alt="Joining Evergreen Academy with the six digits sent to a fictional school address" />
+  <img src="screenshots/school-badge.png" width="230" alt="A member selects My badge and can choose Show my badge" />
+  <img src="screenshots/school-scan.png" width="230" alt="Another student can scan a QR code or enter the code by hand" />
+</p>
+
+The [browser examples](DEVLOG.md#school-examples) use an imaginary school. Show your badge in person and check the name on the result.
+
 **School feed** shows the newest posts first. Reply starts a post with an editable @mention that other school members can see. Use **Events** for the schedule or **Announcements** for official notices. Filters appear when those posts exist. School officers who have joined can open **+** and choose **Announcement** or **Event**. Events share one record with the calendar, including changes to the time or location. Removing an event takes it off both screens.
 
 Tap **+** to add photos, videos or files when sharing is enabled. Choose several photos at once to make an album. You can describe individual images for screen readers. Swipe between items or use the arrows. Open a photo to browse the pictures full-screen. Left and Right work on a keyboard, and Escape closes the viewer. Closing takes you back to the attachment you opened. Video and audio load on request. The school’s documents section still holds official forms.

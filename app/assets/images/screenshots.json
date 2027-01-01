@@ -40,8 +40,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.029Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:06.779Z",
             "width": 1080,
             "height": 1031,
             "sha256": "761250d4461bcb2c3b2616ac37bccda4210c12d3e1b65f60187c144a17d2946b"
@@ -54,8 +54,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.321Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.377Z",
             "width": 1080,
             "height": 1031,
             "sha256": "c23d70f3f3cdcca2edb85ab9977be66f57646a4786cb7884d2378034e1a8df37"
@@ -68,8 +68,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:38.128Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:04.387Z",
             "width": 1080,
             "height": 1031,
             "sha256": "f6c56e8174abd68bf8b12a5da5cb197c49ab55e904d4cd9c56a1f68c3b4abc0a"
@@ -82,8 +82,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.224Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:08.091Z",
             "width": 1080,
             "height": 1031,
             "sha256": "018af21d468c53182d7c4866aca5c9634af567108c03985b917b2367707f7e79"
@@ -96,8 +96,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:54.407Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:33.771Z",
             "width": 2560,
             "height": 830,
             "sha256": "90032475e2b83757b06f8f42b353a33d4f372390485848a84c7b3924fd2220e8"
@@ -110,8 +110,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:57.224Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:36.960Z",
             "width": 2560,
             "height": 830,
             "sha256": "fc8d7ba36397e2303e1c017768d33b306c017fa763f4af0165456d26b1d008a9"
@@ -124,8 +124,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:51.995Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:30.771Z",
             "width": 2560,
             "height": 830,
             "sha256": "3fb2d63124b59ab3d85c93db036a433feed4cf577ffaa3f5dc55f0c193c7e83f"
@@ -138,8 +138,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:55.882Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:35.364Z",
             "width": 2560,
             "height": 830,
             "sha256": "eb4653b973f61df022e500b6a76eeaec5e63dadbefbc1eec310547455b4565fc"
@@ -152,8 +152,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:21.722Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:49.565Z",
             "width": 1180,
             "height": 407,
             "sha256": "e117628f4f9295a3e49f951feda4958fa59025d0bf14045dcecb57d85d7f50a0"
@@ -166,8 +166,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:36.581Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:04.136Z",
             "width": 1180,
             "height": 407,
             "sha256": "e44f9d8670b17449869a9a97ccf308ebb9340c11aa165e3b9b571361a58e82dc"
@@ -180,8 +180,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:14.289Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:42.173Z",
             "width": 1180,
             "height": 407,
             "sha256": "8d35fcbc098f3342211acedee89f0a26237930d38bc680b0ed85d1ea502d671a"
@@ -194,8 +194,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:29.095Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:56.831Z",
             "width": 1180,
             "height": 407,
             "sha256": "03919b22288c18981c4a311aee808b669fa39743e4e4d0515eccbcb5a95046a3"
@@ -208,11 +208,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:16.288Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:47.764Z",
             "width": 1640,
             "height": 817,
-            "sha256": "c7fafe5dd04b698fe38646f34506d4851a981d4c616999dd6f5decdd8aae4b4a"
+            "sha256": "c0ed5e950e6d7f8ef9194a29af7c178b7b591b1677fb52cd6fca91b0a653dbc6"
         },
         {
             "file": "tour-agenda-ipad-dark-it.png",
@@ -222,11 +222,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:20.671Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:51.418Z",
             "width": 1640,
             "height": 817,
-            "sha256": "ae8a73169be3666295ddedccf9f45640b7ab3daa207303d854dc67055ddb8849"
+            "sha256": "3210dedbd9e0ed8710ecb925cadc31beae875f86d76490a37366b21ff267a30d"
         },
         {
             "file": "tour-agenda-ipad-light-en.png",
@@ -236,11 +236,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:13.509Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:45.792Z",
             "width": 1640,
             "height": 817,
-            "sha256": "1eebbefd704bd05f5c6b039b99ba42c85b90d41e61fe49309b9d0e5ec32f143c"
+            "sha256": "8453dbdf03cd0e20cb526a1127f3d8677179e3f232f0df6be57d0faf21e93bfa"
         },
         {
             "file": "tour-agenda-ipad-light-it.png",
@@ -250,11 +250,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:18.475Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:49.632Z",
             "width": 1640,
             "height": 817,
-            "sha256": "9e2cdd9f78899ce464d081a095aea106855810cc9d656ca0d61e72ad4a3e5c18"
+            "sha256": "a540af6a31c95b48016b6e46cef9b54606d840c927df70dbbd2de50fcd51a724"
         },
         {
             "file": "tour-agenda-iphone-dark-en.png",
@@ -264,11 +264,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:50.392Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:41.113Z",
             "width": 1206,
             "height": 1151,
-            "sha256": "16f72a10943407c7a0948cbe95702da5c21edd9e51be38f2d7de9b641d64f362"
+            "sha256": "221c7cf15ddaf9f99198692a0dcf4fad3c165db8d27da7bad8cfaadeb0912f51"
         },
         {
             "file": "tour-agenda-iphone-dark-it.png",
@@ -278,11 +278,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:56.815Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:44.695Z",
             "width": 1206,
             "height": 1151,
-            "sha256": "329a6b269c170b921565154362db8f4294a2a1e1b6dfa5bdabb4821e229ae1e8"
+            "sha256": "50dc60f8c1e2d3c234690259d8e73767de51aabbfc1762d6212216fe80ae002a"
         },
         {
             "file": "tour-agenda-iphone-light-en.png",
@@ -292,11 +292,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:40.760Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:38.947Z",
             "width": 1206,
             "height": 1151,
-            "sha256": "07f1aca1fb73e9c3ae9ca2ad2cc56f1e3ce8d96f8d63e3864fad18c58cddd7a0"
+            "sha256": "823eb30da42cf881aa0be34da5c23bf0636e7d0f478496b0ac31c87a06b5fa6c"
         },
         {
             "file": "tour-agenda-iphone-light-it.png",
@@ -306,11 +306,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:53.766Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:42.996Z",
             "width": 1206,
             "height": 1151,
-            "sha256": "a16e15b2ad10ae637abfd3665fd5a2438e141433d0a93a917a4c31e5f6f73236"
+            "sha256": "0ae0bb006f57311f233eb8a808923006b7a2aecf0a793a4e9b950f4a8f3e563e"
         },
         {
             "file": "tour-agenda-webDesktop-dark-en.png",
@@ -320,8 +320,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:08.224Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:34.803Z",
             "width": 2178,
             "height": 814,
             "sha256": "215663661e7b75e67c4e8e6b63c8aed15f186f8eaf874ca6ee26e94ec1ea21f1"
@@ -334,8 +334,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:14.593Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:41.519Z",
             "width": 2178,
             "height": 814,
             "sha256": "20739acf9bbde6b9744110b94da51b889322d35a64b5e7a5f9360ab443cc8c8d"
@@ -348,8 +348,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:05.025Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:31.620Z",
             "width": 2178,
             "height": 814,
             "sha256": "32104eeb9d6c5c8548aa264a4bf5efa2a7642d04a5b0877cfa39bcf88a74c8f6"
@@ -362,8 +362,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:11.408Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:37.987Z",
             "width": 2178,
             "height": 814,
             "sha256": "a3534db1d82fa6e08b358b445b1f73655ae9d066be2e530fe1c0d608100c17e2"
@@ -376,8 +376,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:19.954Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:47.570Z",
             "width": 716,
             "height": 766,
             "sha256": "bf99a7dfef08c7528d8952b696678dc3b8c31c7bdd092cd8325807fb098d58c6"
@@ -390,8 +390,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:26.154Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:53.486Z",
             "width": 716,
             "height": 766,
             "sha256": "3ad2b88abaaedbfff3e2f47f5e77bd4d14728eeae35456ced7dd0458213057bd"
@@ -404,8 +404,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:17.304Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:44.620Z",
             "width": 716,
             "height": 766,
             "sha256": "7f5b2847541185606150d47555841ab15c7730558887239d20bf78bceeb91db1"
@@ -418,8 +418,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:23.053Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:50.570Z",
             "width": 716,
             "height": 766,
             "sha256": "1a98ec26b6ed3ef4e21a0777a4076dc356eb595c0c5659e6e9be08034a093347"
@@ -432,8 +432,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.350Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:07.143Z",
             "width": 1080,
             "height": 1911,
             "sha256": "ff59959837bfb249353d6fde8895996e0ce471fe28d668c6b51d44c6488fefbf"
@@ -446,8 +446,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.653Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.772Z",
             "width": 1080,
             "height": 1911,
             "sha256": "80381b0a0e855890c33e1facfa5dcc501f8eea7aa326caca7437aba3bf024a9a"
@@ -460,8 +460,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:38.604Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:05.607Z",
             "width": 1080,
             "height": 1911,
             "sha256": "e458dca722d4a56b52b83f663996f5d52b5cc841bfacda4b3e24c69cfc546996"
@@ -474,8 +474,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.534Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:08.470Z",
             "width": 1080,
             "height": 1911,
             "sha256": "dc7d5ca0d6b61a6f5609993b9b42ce959acf5fba282bbac7586d90ffeae6101c"
@@ -488,8 +488,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:54.835Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:34.254Z",
             "width": 2560,
             "height": 1196,
             "sha256": "a94098d8391b6b881c1726ef577344bb9794ab66803737a76387c3cb9bb20d06"
@@ -502,8 +502,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:57.630Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:37.449Z",
             "width": 2560,
             "height": 1196,
             "sha256": "a09b1bde834b13c202e088232815977af5dec36180719a180de3a6c4edb11a24"
@@ -516,8 +516,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:53.161Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:32.206Z",
             "width": 2560,
             "height": 1196,
             "sha256": "213f233698cb21e3d6de118667f651b078d4ad901e4f6392d4013de905dc2fe1"
@@ -530,8 +530,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:56.299Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:35.889Z",
             "width": 2560,
             "height": 1196,
             "sha256": "2f55053de655339bdd257b005fbb86e3f04c7610cf66afe91adaf2dfe4c418c3"
@@ -544,8 +544,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:23.828Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:51.637Z",
             "width": 1180,
             "height": 587,
             "sha256": "2680821faafba0278493a7055bea552ac5fb508cc618be89d50e6b3db003c10c"
@@ -558,8 +558,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:38.727Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:06.247Z",
             "width": 1180,
             "height": 587,
             "sha256": "7cc5274b42ea56852907b2bfcd45ecae033e61a8ce7834a5a261b7fb1d9069ad"
@@ -572,8 +572,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:16.453Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:44.303Z",
             "width": 1180,
             "height": 587,
             "sha256": "156ea3b3ad0ba30c4d20fb75ef81620f10a6e8dd427ad9543c76470a8f3a5165"
@@ -586,8 +586,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:31.241Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:58.945Z",
             "width": 1180,
             "height": 587,
             "sha256": "e6fd24d11aa14d227b40b4a091afeca431bb9dad3d12f4aec23cdad9c664d7c6"
@@ -600,11 +600,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:16.941Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:48.293Z",
             "width": 1640,
             "height": 1184,
-            "sha256": "5f3d91a4d3b2028b3d01a60bb005fc319ffac89294ca4fca86a90ce5de49e8af"
+            "sha256": "db9b2043410377a24ea521ec5ab31ce90ce64379984e8cf852e78311fdc32825"
         },
         {
             "file": "tour-booking-ipad-dark-it.png",
@@ -614,11 +614,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:21.423Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:51.935Z",
             "width": 1640,
             "height": 1184,
-            "sha256": "050a6c4c1e7c5e22c1986d6d8de82991719e2dd3acf1f6c4add5ea983c82a732"
+            "sha256": "a67e266cc8365338103a0db8058a3f2f91f07c09de9d4c424e01deb14626332d"
         },
         {
             "file": "tour-booking-ipad-light-en.png",
@@ -628,11 +628,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:14.272Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:46.407Z",
             "width": 1640,
             "height": 1184,
-            "sha256": "02c62c94714b6b19d0aa52757096b903112560f34c71421b69941b87620cc617"
+            "sha256": "8e90e4d0f0f949ec3ab49f56f7dc8e3d4c8f9d78112a378666be8fc7e6b0c94c"
         },
         {
             "file": "tour-booking-ipad-light-it.png",
@@ -642,11 +642,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:19.076Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:50.146Z",
             "width": 1640,
             "height": 1184,
-            "sha256": "fb0a28ecc5f55142b8b77a14869d28c78b9ff624135060df8d47120281561906"
+            "sha256": "4abd271ae77f0318ad35d1348e1f12978c4706b88e1fbcbb81a55a6b622f1ec4"
         },
         {
             "file": "tour-booking-iphone-dark-en.png",
@@ -656,11 +656,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:51.087Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:41.634Z",
             "width": 1206,
             "height": 2329,
-            "sha256": "65cf41bf3ee9663b0cb73d8c7fd7869f248099517bb512d4a363591f6ae421eb"
+            "sha256": "b45ef20b47f113a84ea2a91f9b57b947f06f3fd96edce75d84de940c9069c03e"
         },
         {
             "file": "tour-booking-iphone-dark-it.png",
@@ -670,11 +670,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:57.644Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:45.191Z",
             "width": 1206,
             "height": 2329,
-            "sha256": "a614702d1d1ba0c26366656f5d6156abf9601d2c3644245bf8a03a1b4cd84777"
+            "sha256": "d89617d9d376e8a209529bf2e8c2df33910a28c55e876d0f13095d59249b2842"
         },
         {
             "file": "tour-booking-iphone-light-en.png",
@@ -684,11 +684,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:47.030Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:39.558Z",
             "width": 1206,
             "height": 2329,
-            "sha256": "9320d25b0acc5682df9677d8c25e55c85569eaecff0c787dc661637106e16dcd"
+            "sha256": "60e45407cce775d71484817e3be2c689163d9c67fd393d59ca447f83126eceb6"
         },
         {
             "file": "tour-booking-iphone-light-it.png",
@@ -698,11 +698,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:54.837Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:43.471Z",
             "width": 1206,
             "height": 2329,
-            "sha256": "99bac22dffa06d59b091d686a37f5702106d33012e43001a09f6d1777a5ee4e9"
+            "sha256": "2e881bb000e1c2708758d01b8fd490b59849722c31f93f555c7071961a5c5177"
         },
         {
             "file": "tour-booking-webDesktop-dark-en.png",
@@ -712,8 +712,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:08.638Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:35.292Z",
             "width": 2178,
             "height": 1176,
             "sha256": "8a5f80f8479a933345adffdf6e464de468d563d9c10004d918b43723d56b69fa"
@@ -726,8 +726,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:15.006Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:41.991Z",
             "width": 2178,
             "height": 1176,
             "sha256": "58249c0e55ee7ccb91fbf7db7ac51618d09306befccf9a23911c8167643e413b"
@@ -740,8 +740,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:05.439Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:32.125Z",
             "width": 2178,
             "height": 1176,
             "sha256": "25753df390a2241ef534cb06b86c1896bbc30d641c3270445067947cce9cf722"
@@ -754,8 +754,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:11.822Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:38.441Z",
             "width": 2178,
             "height": 1176,
             "sha256": "1136617adddaae6720790aa9ef5a3cb138ff53faba41e1dce969a3f66712634b"
@@ -768,8 +768,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:20.353Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:48.011Z",
             "width": 716,
             "height": 1592,
             "sha256": "8da6514832de922b607e862dfc12f88391cc476d74fbfa0b3ffaea5392ae815c"
@@ -782,8 +782,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:26.554Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:53.909Z",
             "width": 716,
             "height": 1638,
             "sha256": "df8ddbfb43b1600dd7214b2f842cb8d3560b15280951f4d91af1f97fc53fdc19"
@@ -796,8 +796,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:17.703Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:45.043Z",
             "width": 716,
             "height": 1592,
             "sha256": "7cd92fd31277502b35e55b784c874ba5f1a6185d33dad682d7e72862c6cb276c"
@@ -810,8 +810,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:23.453Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:50.993Z",
             "width": 716,
             "height": 1638,
             "sha256": "7b89141705191496a904854e65c5f73fa13ee71b91ce969f5d9f1b5f8ee12757"
@@ -824,8 +824,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.157Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:06.927Z",
             "width": 1080,
             "height": 990,
             "sha256": "a7e9f0d7b0796a1ad2bcf318257f729ab43ff3a9d555cd0cfc51872bcaba4d2d"
@@ -838,8 +838,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.458Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.560Z",
             "width": 1080,
             "height": 990,
             "sha256": "97c0102d62b4b4c64478ddfa77f59765dec1659629faec37cbf8206c8f484f7c"
@@ -852,8 +852,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:38.349Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:04.648Z",
             "width": 1080,
             "height": 990,
             "sha256": "0dad67364259ca6cd6185fa8c2a4453a651b385e23e402006e2eee21a36ff53e"
@@ -866,8 +866,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.342Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:08.248Z",
             "width": 1080,
             "height": 990,
             "sha256": "a6259bc4f6939ae251c85d382d23e9e47620115963052897af0b88cd1278c548"
@@ -880,8 +880,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:54.591Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:33.980Z",
             "width": 2560,
             "height": 830,
             "sha256": "c4416efab2235b64929c8c1fb73a43066c45f5b940f6524f559441e129fc44d2"
@@ -894,8 +894,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:57.403Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:37.175Z",
             "width": 2560,
             "height": 830,
             "sha256": "39856516baeedc68504fbefd9924ec2a78431ed3262d893cab4f4a7b777d780e"
@@ -908,8 +908,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:52.258Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:31.534Z",
             "width": 2560,
             "height": 830,
             "sha256": "f24badccb0e412033038defc812896be34737a5885491fde490061f9b78b98f8"
@@ -922,8 +922,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:56.063Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:35.583Z",
             "width": 2560,
             "height": 830,
             "sha256": "c698df8ecd387533805adec9e07f0d86b54b0b0d5b067446aed0762c8e726f22"
@@ -936,8 +936,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:22.753Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:50.597Z",
             "width": 1180,
             "height": 407,
             "sha256": "ce1a32485138d90a807aba23fc60e3904f437075ba9fb59cdb4a978ff6325f76"
@@ -950,8 +950,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:37.653Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:05.210Z",
             "width": 1180,
             "height": 407,
             "sha256": "f048e54a8a7b7d6354db38f246650a352923d11b7def90940fa4423ca45939f6"
@@ -964,8 +964,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:15.375Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:43.220Z",
             "width": 1180,
             "height": 407,
             "sha256": "4d0c448064efbbf0123441ee0fe70a82df77bde155dbad23d97021370de8b7ca"
@@ -978,8 +978,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:30.166Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:57.863Z",
             "width": 1180,
             "height": 407,
             "sha256": "798b656aa14eccbe739cc77ad057f150ba41ad4aed2e491cfcc579f2f8bcf6df"
@@ -992,11 +992,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:16.628Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:47.993Z",
             "width": 1640,
             "height": 817,
-            "sha256": "c09e4626da310de4a42924162483bf261053fe15d8177d697160870f678043d3"
+            "sha256": "253a45644c260aed56b643353faa018461f4566ad66f4db9e6a0af0510bc2193"
         },
         {
             "file": "tour-calendar-ipad-dark-it.png",
@@ -1006,11 +1006,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:21.009Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:51.686Z",
             "width": 1640,
             "height": 817,
-            "sha256": "27272790c65d96ce73c35dc82d2a26ac6eaea9425cd8a7b017b7c04647c0aec7"
+            "sha256": "505511d69c9a4b02b74f93091214ef064e573d246d663d241396401db33e6576"
         },
         {
             "file": "tour-calendar-ipad-light-en.png",
@@ -1020,11 +1020,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:13.859Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:46.056Z",
             "width": 1640,
             "height": 817,
-            "sha256": "368020c9e5767ad17b571e333035d5b8108631952891d1f431dfd4add387a014"
+            "sha256": "85b0b1555aa56bf61e8876b1c4caba5e81d9043bbf3fcc334e101d7ac3fb2cd2"
         },
         {
             "file": "tour-calendar-ipad-light-it.png",
@@ -1034,11 +1034,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:18.745Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:49.847Z",
             "width": 1640,
             "height": 817,
-            "sha256": "b03ab403972639ab370c98dc8c9282d9eab44b4fb6d85b70d9df53fe299b5459"
+            "sha256": "cc6d1e1449541bc8cf7635c10d255e485473fc5532156b6f05d9207fb12972d4"
         },
         {
             "file": "tour-calendar-iphone-dark-en.png",
@@ -1048,11 +1048,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:50.708Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:41.304Z",
             "width": 1206,
             "height": 1124,
-            "sha256": "38e9100fe32f617e26a51f70fe326627c1a1aa7bb68f309c5d6a66d2e393b650"
+            "sha256": "09454386e6a12c0da5ccb859c6d810cab86887d3eeec32b92fbe3a767541aca4"
         },
         {
             "file": "tour-calendar-iphone-dark-it.png",
@@ -1062,11 +1062,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:57.112Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:44.887Z",
             "width": 1206,
             "height": 1124,
-            "sha256": "2ccea85aacfe5e5484f2c1085de63b45c08efb4455657cafd969f0eca213d2e7"
+            "sha256": "1ba00d45b953e2c469f7c0060d790732dab8687e5818f7bf514bbae702512e09"
         },
         {
             "file": "tour-calendar-iphone-light-en.png",
@@ -1076,11 +1076,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:43.030Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:39.180Z",
             "width": 1206,
             "height": 1124,
-            "sha256": "f735c5d2d118b01e4cce7ee1215be27250826767bcc482434d66789bdbb6d0b3"
+            "sha256": "d862c027286841e7fe1b18f0e21ade8b5d4c8c554e8cc8c3a9a53ed9c2df5f96"
         },
         {
             "file": "tour-calendar-iphone-light-it.png",
@@ -1090,11 +1090,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:54.312Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:43.168Z",
             "width": 1206,
             "height": 1124,
-            "sha256": "d138bf5cb3f4556663a415c4e11c1740e04c2cc8bc8937c2a1b1cbe27efc1786"
+            "sha256": "f62b01711b81947fa6713f05ba65f5ff5fe528f2c7901d635840fdbc0bac1b4f"
         },
         {
             "file": "tour-calendar-webDesktop-dark-en.png",
@@ -1104,8 +1104,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:08.427Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:35.037Z",
             "width": 2178,
             "height": 814,
             "sha256": "9f502e8f1e05f389e6545263b25baf5d1851c94925fe0ebe06b4d384b1349e23"
@@ -1118,8 +1118,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:14.793Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:41.754Z",
             "width": 2178,
             "height": 814,
             "sha256": "ecec879e7575bba4fc63718a6632869b40ef81e519e520592e18a7b0c39dc40a"
@@ -1132,8 +1132,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:05.226Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:31.855Z",
             "width": 2178,
             "height": 814,
             "sha256": "9fba28127e519eb28a2aacd47c9e14aeeae57fa991f2aea30b9550a617d8b947"
@@ -1146,8 +1146,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:11.609Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:38.203Z",
             "width": 2178,
             "height": 814,
             "sha256": "cdc522d3c523268d7d5d07179203046b246e5f289fd40bc5ebdd1942c3c85a0d"
@@ -1160,8 +1160,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:20.152Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:47.784Z",
             "width": 716,
             "height": 744,
             "sha256": "4974bc235b91c7f31b585dc9c161aba2f5d96b6a9bf531d8e8adc91f4263837a"
@@ -1174,8 +1174,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:26.351Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:53.684Z",
             "width": 716,
             "height": 744,
             "sha256": "1c51fc7ecf22515fafaa1fd23db30e47241da7ef8e0485031b1fed9c92692647"
@@ -1188,8 +1188,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:17.502Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:44.817Z",
             "width": 716,
             "height": 744,
             "sha256": "58c37cd4cc497325078d63c7d02255b297b8066a8e5278bd153765433d15ee7b"
@@ -1202,8 +1202,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:23.251Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:50.767Z",
             "width": 716,
             "height": 744,
             "sha256": "5926f8fdd9f44898a4ce88f423993554480369acd345bd228b3872149f5878dc"
@@ -1216,8 +1216,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.561Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:07.335Z",
             "width": 1080,
             "height": 1503,
             "sha256": "a5bb1098afd4121975719f3eafb1ca78d1e28b8e854a6b2e00e2eff7fa2bbb43"
@@ -1230,8 +1230,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.805Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.945Z",
             "width": 1080,
             "height": 1450,
             "sha256": "7f359e6bca142c09999fdd6cf7a0d6a6969804a5cc83403a53601382ad6cd3ce"
@@ -1244,8 +1244,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:39.355Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:05.847Z",
             "width": 1080,
             "height": 1503,
             "sha256": "a875bdec9e6f1008a923b135acdc595cfc289f98ac57dd110c2e181488a2b97a"
@@ -1258,8 +1258,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.696Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:08.647Z",
             "width": 1080,
             "height": 1450,
             "sha256": "4c2e0bb71ffe9f81ca3996f8c8e1c4a5e4ec88a34960b3c67fa9e2c3475bb730"
@@ -1272,8 +1272,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:55.019Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:34.485Z",
             "width": 2560,
             "height": 987,
             "sha256": "4f7d755d40ca2d192dfa49a6e477b96b56c473e0f56033700ea116396a4ab9c3"
@@ -1286,8 +1286,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:57.802Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:37.682Z",
             "width": 2560,
             "height": 987,
             "sha256": "dd97d9c0b9b585351cb59ac13db34051a929e0a61f405e113d4a73e59dd28ba2"
@@ -1300,8 +1300,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:53.355Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:32.796Z",
             "width": 2560,
             "height": 987,
             "sha256": "1cb535623c8c4ea70c777a1caee4bf516999e22b9949769ac93d8290c3841bd6"
@@ -1314,8 +1314,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:56.488Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:36.100Z",
             "width": 2560,
             "height": 987,
             "sha256": "549d9431adf987c11393aae49007371375dee04ba00434dd9faba82acfe46dcc"
@@ -1328,8 +1328,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:24.871Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:52.680Z",
             "width": 1180,
             "height": 485,
             "sha256": "0d8d64a24fa08026f5d11cb2d6989231167f12b8062b9d0cc686635d94ea8bd1"
@@ -1342,8 +1342,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:39.765Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:07.287Z",
             "width": 1180,
             "height": 485,
             "sha256": "409903a9910c2ff00b570ef974153e30f466cb91915618141f28efa836448b5f"
@@ -1356,8 +1356,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:17.494Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:45.351Z",
             "width": 1180,
             "height": 485,
             "sha256": "88add64641d45006911fa72288696ab5b2205e1b3725ef222927b7fcd92b1ec9"
@@ -1370,8 +1370,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:32.320Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:59.986Z",
             "width": 1180,
             "height": 485,
             "sha256": "fbd1df4df2b746f10aa230a2801302f3ff24cc7663146f0a8f9ffa208330a47b"
@@ -1384,11 +1384,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:17.300Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:48.634Z",
             "width": 1640,
             "height": 979,
-            "sha256": "ca5642deebd12e174e29bd529543e2875a27f2f2ef7d1dbb3f5d51586e7ab0d5"
+            "sha256": "ccef5bebefb88ea863839efc0d093ceeff8087b9a33e5e4e9aa0b1fa2239c256"
         },
         {
             "file": "tour-chat-ipad-dark-it.png",
@@ -1398,11 +1398,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:21.789Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:52.168Z",
             "width": 1640,
             "height": 979,
-            "sha256": "6a44a6ec826600c313b87d993e6cbb95acea2d4c97e2306875a30d040fd9fa33"
+            "sha256": "a79ae758a0ef0b9d993123d8e0d626e17128855cc12c8ef59c6d4604fc5479f2"
         },
         {
             "file": "tour-chat-ipad-light-en.png",
@@ -1412,11 +1412,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:14.958Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:46.874Z",
             "width": 1640,
             "height": 979,
-            "sha256": "762b29456825518b08c8c08d803a2e6675653fa26110da20054769f4f6f98beb"
+            "sha256": "b8f1e1c79aaac3574bb2750484ef3c26870aa79cf3e5482bc8dcd596675291c3"
         },
         {
             "file": "tour-chat-ipad-light-it.png",
@@ -1426,11 +1426,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:19.354Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:50.386Z",
             "width": 1640,
             "height": 979,
-            "sha256": "527cdbd73aa1c7cfe3f57efe44e7a48ee005de9089cd4965f71450151fb42aaf"
+            "sha256": "3d9818147a35fc52d70b3a15d1bce8dc326cc06058031621faafcf4cfe541a3f"
         },
         {
             "file": "tour-chat-iphone-dark-en.png",
@@ -1440,11 +1440,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:51.814Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:41.961Z",
             "width": 1206,
             "height": 1767,
-            "sha256": "696c52a3ef0e9ad9c96e95ec3f9e79ed7b3cc0c4dd73c50b5309f6fa8e39432b"
+            "sha256": "cc16cc9ca205a7924a45ad36a9fbb3c30e693830d8297c93b5453671e890fb47"
         },
         {
             "file": "tour-chat-iphone-dark-it.png",
@@ -1454,11 +1454,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:58.091Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:45.447Z",
             "width": 1206,
             "height": 1701,
-            "sha256": "c993873520f9cf9d9874309db6b7e032754625a363a3cf98d4ac54fba522d852"
+            "sha256": "fded5b4b41eb71dcab0d63b4769f1cdae24548e27b3bb106a067ebe3e5f9f55f"
         },
         {
             "file": "tour-chat-iphone-light-en.png",
@@ -1468,11 +1468,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:48.334Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:40.046Z",
             "width": 1206,
             "height": 1767,
-            "sha256": "3d3530fd15529ae0cf5bf6a63a7712164fbc071826b6af258e626d98864d3eda"
+            "sha256": "ca838da9fcde40670bbbec9d298bfbef15c3e46ca93f27ffab8eb2268c66ec80"
         },
         {
             "file": "tour-chat-iphone-light-it.png",
@@ -1482,11 +1482,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:55.308Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:43.728Z",
             "width": 1206,
             "height": 1701,
-            "sha256": "68c291d2266361f6136405a08adefa432d4c4d87cc6154123fa140e10bd6a16b"
+            "sha256": "525cfcd9e7fad66bf0ccf594c82e79db4c230efcf9f90fc76643fded7c50bdc0"
         },
         {
             "file": "tour-chat-webDesktop-dark-en.png",
@@ -1496,8 +1496,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:08.850Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:35.529Z",
             "width": 2178,
             "height": 970,
             "sha256": "20d9a26f1d265613cbc5387cb5d24ae6210ab54e5b4ec16626cbe45d0ae0ba28"
@@ -1510,8 +1510,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:15.214Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:42.229Z",
             "width": 2178,
             "height": 970,
             "sha256": "69dd02e709bfd16f14c6201047dbf8e837ddb9a7959b5a3c6b79945a53555896"
@@ -1524,8 +1524,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:05.647Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:32.364Z",
             "width": 2178,
             "height": 970,
             "sha256": "eb02c3e387e53ca4ec0b8cace849d8f48f3db22dc6d60e13c4c7b1b1716cbb1f"
@@ -1538,8 +1538,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:12.031Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:38.662Z",
             "width": 2178,
             "height": 970,
             "sha256": "f965ef673d935fa4599714e67342190df86946974725cedc085d2f6791e56f42"
@@ -1552,8 +1552,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:20.564Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:48.234Z",
             "width": 716,
             "height": 1258,
             "sha256": "49cfc315caf81600f8755025ee70d236df8db5c0b3fb5fc40e23802b5bc6fd93"
@@ -1566,8 +1566,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:26.763Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:54.134Z",
             "width": 716,
             "height": 1258,
             "sha256": "4207c9444531c44c3fb8581f102f316abfb3fa045237e7d366d80ccb71f79c5b"
@@ -1580,8 +1580,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:17.913Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:45.250Z",
             "width": 716,
             "height": 1258,
             "sha256": "613523b47fb2651a5caa438f46ae09d653e9749e2d838e6d8c7b584f476a1314"
@@ -1594,8 +1594,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:23.663Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:51.200Z",
             "width": 716,
             "height": 1258,
             "sha256": "56bd6d95036188106ec3a989895bad25067b686e1b52d2e99b9c298a2924a28b"
@@ -1608,8 +1608,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.773Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:07.552Z",
             "width": 1080,
             "height": 1975,
             "sha256": "84e221eb14861bddec04d608bfe23e3e4ee7e84835dd28c1f9590bd928f2f846"
@@ -1622,8 +1622,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.973Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:10.140Z",
             "width": 1080,
             "height": 1917,
             "sha256": "b41671be418a6b0d91536dace0088172282d2348c3f2b35f4c4a06c3ed73fe5e"
@@ -1636,8 +1636,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:39.531Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:06.216Z",
             "width": 1080,
             "height": 1975,
             "sha256": "0431e270b17eb7dd21574ee8e8421e8ed5c44e6cc7ab3ad4f32da869afcf9aae"
@@ -1650,8 +1650,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.885Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:08.875Z",
             "width": 1080,
             "height": 1917,
             "sha256": "d99cc296ddb89e1bd37405ba1f5ae8d8331fb67559a2bbbee05c46a8474e3173"
@@ -1664,8 +1664,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:55.236Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:34.736Z",
             "width": 2560,
             "height": 1329,
             "sha256": "351f636d21843c21d9ee8a46a354378ba6cfec033bd78ea10646c36b5e512aa0"
@@ -1678,8 +1678,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:58.024Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:37.924Z",
             "width": 2560,
             "height": 1373,
             "sha256": "47622b281f80cdbd61614069d77284985ba155c6130d9ff10c09f5de9703a7d0"
@@ -1692,8 +1692,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:53.783Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:33.086Z",
             "width": 2560,
             "height": 1329,
             "sha256": "6fa6da3a4f0a4a33ec6ea89b01099f4a063bc4d27142e15dfa58575d98fe2739"
@@ -1706,8 +1706,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:56.711Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:36.356Z",
             "width": 2560,
             "height": 1373,
             "sha256": "1603ea5a2a92ebae0adcaae81c434f90c78e45f68783bd637c6606aee5940567"
@@ -1720,8 +1720,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:25.949Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:53.722Z",
             "width": 1180,
             "height": 655,
             "sha256": "4ae07eac7be04d5c0d15bb2e14d941e4b7e403833a7478963bc6cbd81db42cf1"
@@ -1734,8 +1734,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:40.803Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:08.372Z",
             "width": 1180,
             "height": 677,
             "sha256": "44ff7987eacf07699be244aff6883673ce2f6ce3adae30af54c479005ebbe076"
@@ -1748,8 +1748,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:18.576Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:46.399Z",
             "width": 1180,
             "height": 655,
             "sha256": "004777e1041caad8d21bc47095f61ef278765a9008275aa503c112c73d8bf086"
@@ -1762,8 +1762,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:33.396Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:01.028Z",
             "width": 1180,
             "height": 677,
             "sha256": "a4efa3a5fa902a93b58cbd8bdfe1e5213b51bb06d3971e1625af4d4cf7345814"
@@ -1776,11 +1776,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:17.649Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:48.921Z",
             "width": 1640,
             "height": 1316,
-            "sha256": "3c54d4ce4fcf75d0341fcc7ed155f1699d96e453c16763b49f68b82531e55ba5"
+            "sha256": "472d084e29bf719f2b7da37f6818ebbcc14f941aad527c0cef311b4ea73cc909"
         },
         {
             "file": "tour-feed-ipad-dark-it.png",
@@ -1790,11 +1790,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:22.199Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:52.432Z",
             "width": 1640,
             "height": 1360,
-            "sha256": "166b4f8507a06fead841dfc50f0d3397eacc3e2806506684146a1c6bca91a35d"
+            "sha256": "971f89d46c697c4a014f9508ce958d8fa950943316d02d3886a4703a984bf692"
         },
         {
             "file": "tour-feed-ipad-light-en.png",
@@ -1804,11 +1804,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:15.389Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:47.147Z",
             "width": 1640,
             "height": 1316,
-            "sha256": "eafcb8ed3d376a227f5f62fe035ca802bb06995372aa7b3dd7150c64204854b9"
+            "sha256": "e0dc6e44ce815c2bbdc2bb9403e6293a331d5037e8e3b827f307c3eadea56e9a"
         },
         {
             "file": "tour-feed-ipad-light-it.png",
@@ -1818,11 +1818,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:19.714Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:50.741Z",
             "width": 1640,
             "height": 1360,
-            "sha256": "76cf1c0c2856c009616eab1980601223b759cd94470d509e03cab319bdd4624c"
+            "sha256": "6aa7ba4fb0d0a882038071b5e6a38e30ed1acb498808d8e9b4232c5d45152518"
         },
         {
             "file": "tour-feed-iphone-dark-en.png",
@@ -1832,11 +1832,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:52.311Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:42.291Z",
             "width": 1206,
             "height": 2229,
-            "sha256": "ffaec902921cbbd5dacdb47e27399d15c6c6f3347ca204f3f268d276febee293"
+            "sha256": "91b9a45ea36508c2ff21b627ad869675671f76528f3e8a00543da4e3d4181334"
         },
         {
             "file": "tour-feed-iphone-dark-it.png",
@@ -1846,11 +1846,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:58.619Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:45.780Z",
             "width": 1206,
             "height": 2163,
-            "sha256": "256127d414c0dd68825de531612cc2d1e6b3490f9d63475c1bd77cbd19ada766"
+            "sha256": "16c711bfc513010e426a6d1634e9fb1ead83fe1667cb2f73b77325fcd87a1276"
         },
         {
             "file": "tour-feed-iphone-light-en.png",
@@ -1860,11 +1860,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:49.170Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:40.354Z",
             "width": 1206,
             "height": 2229,
-            "sha256": "4cdaceb21a4999befd114cbaee08734592d72e1a7faf83e26a695a4760fd81ed"
+            "sha256": "95c7bd2fc2169ede90538611f1d8151465b2a0c1cfb6af1465f447b9416d07a5"
         },
         {
             "file": "tour-feed-iphone-light-it.png",
@@ -1874,11 +1874,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:55.759Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:44.015Z",
             "width": 1206,
             "height": 2163,
-            "sha256": "52a6d795e32c1faf9d149dec5259c07737107214c83ab74cd1ef8aa85c6f1063"
+            "sha256": "100d010b9146755db86dd79eecf4901ba24f3235499e4d0476451dbbe6d92d44"
         },
         {
             "file": "tour-feed-webDesktop-dark-en.png",
@@ -1888,8 +1888,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:09.079Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:35.790Z",
             "width": 2178,
             "height": 1310,
             "sha256": "3ddc47720b0fb99926a4001cc8bda82d5fa3f8b45882cd9fc4c45d0029fd284c"
@@ -1902,8 +1902,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:15.447Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:42.495Z",
             "width": 2178,
             "height": 1354,
             "sha256": "b3f57b2edc9d1995dffbed4741a5d6683a1457b45a36c628262af037bd7674a7"
@@ -1916,8 +1916,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:05.883Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:32.624Z",
             "width": 2178,
             "height": 1310,
             "sha256": "e4f2fdbf1197385d01a4670ab2e663b558d135c4af6f026d42ee7271455d77fd"
@@ -1930,8 +1930,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:12.266Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:38.925Z",
             "width": 2178,
             "height": 1354,
             "sha256": "973ee83b14043c5f952a4f0717d610b908d07e5b6057ab3c384d1858a9bfd7e0"
@@ -1944,8 +1944,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:20.776Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:48.466Z",
             "width": 716,
             "height": 1514,
             "sha256": "d16b290efb7b946c7f977e10108d5c738a0ada91255f48eb5c607cf95bbd709d"
@@ -1958,8 +1958,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:26.976Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:54.367Z",
             "width": 716,
             "height": 1594,
             "sha256": "7009cb3b3ce7ceafb74aa95a698f378964143a5e4de91ac830fba55ad527cbb9"
@@ -1972,8 +1972,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:18.123Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:45.480Z",
             "width": 716,
             "height": 1514,
             "sha256": "c8d13b2fc6222fcf60d4f11f31fdd55061d2818bb45f4900ba8a64ee683b3f71"
@@ -1986,8 +1986,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:23.873Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:51.432Z",
             "width": 716,
             "height": 1594,
             "sha256": "181fe76ab466b9b64263329aa70d2032b034e3e24288e6a6910be9b9b66cf229"
@@ -2000,8 +2000,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:40.955Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:07.781Z",
             "width": 1080,
             "height": 1806,
             "sha256": "37489415a2089196bea8b64fcc59b0fff5d1f4b268fabe3967ce990c9571e041"
@@ -2014,8 +2014,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:43.170Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:10.377Z",
             "width": 1080,
             "height": 1867,
             "sha256": "82e252c2d0d00c86feba7bcf0941fa0413db0ad2557782b1176e61470a1aeb6f"
@@ -2028,8 +2028,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:39.758Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:06.499Z",
             "width": 1080,
             "height": 1806,
             "sha256": "9870aa57bee33516c9234b147591a5d405feb0a12169da778d2de486d3bc51f6"
@@ -2042,8 +2042,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.071Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.098Z",
             "width": 1080,
             "height": 1867,
             "sha256": "3617780837292130d754b8875de4d476f1792c18c0bdd207ac2b8f3fffe25ffe"
@@ -2056,8 +2056,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:55.440Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:34.984Z",
             "width": 2560,
             "height": 900,
             "sha256": "a48dad883baab473e7e7c5cb5fc98e53e0d6c8948fa02b66d4e7a22d97adc60e"
@@ -2070,8 +2070,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:58.240Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:38.148Z",
             "width": 2560,
             "height": 900,
             "sha256": "03b55f6d5e786f5ed5ddb6b56718cc01ca59591bceb3ff4a786fefedd2ca0e10"
@@ -2084,8 +2084,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:54.087Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:33.396Z",
             "width": 2560,
             "height": 900,
             "sha256": "7cac1610337c7cd4f608f6aec9f19f1e7e41c8139b80291be714bad299ec7cc4"
@@ -2098,8 +2098,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:56.922Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:36.607Z",
             "width": 2560,
             "height": 900,
             "sha256": "98886197a33d09e5269908aecade5713370743de8e19d3cac30f076558c40ed0"
@@ -2112,8 +2112,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:27.028Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:54.763Z",
             "width": 1180,
             "height": 441,
             "sha256": "85ec09e78e5e8efdf10b0fc1e399a04b02db2e68b71247af84bbae5b2476f011"
@@ -2126,8 +2126,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:41.842Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:09.414Z",
             "width": 1180,
             "height": 441,
             "sha256": "96d01b97571b36019dec709e991305f923a09237ca6c9fb446630d10da7e67da"
@@ -2140,8 +2140,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:19.653Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:47.448Z",
             "width": 1180,
             "height": 441,
             "sha256": "67ebaf951d653b314eef5258336524b70c32969aaecef32cae7085aaf1b5807a"
@@ -2154,8 +2154,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:34.475Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:02.069Z",
             "width": 1180,
             "height": 441,
             "sha256": "aa452f382c10d880d1384247bfc4b981b68736bbbeaacde043fd0c556759d6f1"
@@ -2168,11 +2168,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:17.943Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:49.145Z",
             "width": 1640,
             "height": 934,
-            "sha256": "17c57517ad6f8e3c27784eb3b3ab827179fdf96e491106b6aac4772569402eba"
+            "sha256": "e7fe1d0244111c9e68dd01188f3ee7919e4266d5afe16b8a00de59aa02111a03"
         },
         {
             "file": "tour-grades-ipad-dark-it.png",
@@ -2182,11 +2182,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:22.568Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:52.640Z",
             "width": 1640,
             "height": 934,
-            "sha256": "69246a77923f061db33af04e610f76393aca32136aacc74adb776d449818e8e2"
+            "sha256": "4ee114d2298d45c5ab50fd727a60a9d25099ab452b305017e68470ff1612abbc"
         },
         {
             "file": "tour-grades-ipad-light-en.png",
@@ -2196,11 +2196,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:15.744Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:47.362Z",
             "width": 1640,
             "height": 934,
-            "sha256": "11806cfe761fe7eea41c293fae23feac9301ea1c77d072b354bc7005e00c42a9"
+            "sha256": "1a526a747475f5907ccec714a7c3fa3659bcbef47177f924c0d9b35d5890e6df"
         },
         {
             "file": "tour-grades-ipad-light-it.png",
@@ -2210,11 +2210,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:20.053Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:50.947Z",
             "width": 1640,
             "height": 934,
-            "sha256": "1ea312239be057698f6bb4c605eb4882da77c393271b29ace07f53cd19afc4ba"
+            "sha256": "d654332ec739d9eec5477263b30fd4da8ed9c2198365a7dc64d250e9b299f99c"
         },
         {
             "file": "tour-grades-iphone-dark-en.png",
@@ -2224,11 +2224,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:52.745Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:42.559Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "d54fa202e8848807734d7920a35ab067de7af339bf719af194ded6f423bfe58c"
+            "sha256": "e70808b8ca51d79a35e2a57e88ba5e1341c4a039c1fa1a778430c085265619e4"
         },
         {
             "file": "tour-grades-iphone-dark-it.png",
@@ -2238,11 +2238,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:59.040Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:46.073Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "e0158882b93e6552e75f4cf1489bded9679ce216124a7db1ebc24bb0ecb2f335"
+            "sha256": "487d2f6f45d567625892b4efd05159868eae7c81930d91c4f57b495a8fa3b604"
         },
         {
             "file": "tour-grades-iphone-light-en.png",
@@ -2252,11 +2252,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:49.710Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:40.669Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "8780dd8f8981632035b94d7eabf8128c76414a07bb443b19980e4ea07cf2cad4"
+            "sha256": "68550c61300323cf8379f095a0a1e771d3149b3c3aed71849971e5b0ffb7a0c3"
         },
         {
             "file": "tour-grades-iphone-light-it.png",
@@ -2266,11 +2266,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:56.184Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:44.293Z",
             "width": 1206,
             "height": 2104,
-            "sha256": "00df1c346c528c781ec62389103e7fdaba0eeb4ca38167cc9a5cf96a6db8f044"
+            "sha256": "c3d2e162d30e794dbd5a9a713c475fe7e8a21fa3e1e6d719ae42723edfe30b42"
         },
         {
             "file": "tour-grades-webDesktop-dark-en.png",
@@ -2280,8 +2280,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:09.296Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:36.026Z",
             "width": 2178,
             "height": 882,
             "sha256": "2b7b5637705e6015968d5c37639364bf1fca6bb0207b37b3f7b480277ae44131"
@@ -2294,8 +2294,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:15.663Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:42.725Z",
             "width": 2178,
             "height": 882,
             "sha256": "556c4dd159c83ff2ca9bd26920b9239c55e1c3dcfb1c90f4f5c91ae524ab6225"
@@ -2308,8 +2308,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:06.097Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:32.860Z",
             "width": 2178,
             "height": 882,
             "sha256": "105c068266321bb4502c88e6bbde63275cc620416dbc829adb7a255cac260073"
@@ -2322,8 +2322,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:12.483Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:39.158Z",
             "width": 2178,
             "height": 882,
             "sha256": "c006572e775b4cf5180e671b9f412d74fb40653278a9aac7d3fc427762645660"
@@ -2336,8 +2336,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:20.985Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:48.689Z",
             "width": 716,
             "height": 1396,
             "sha256": "16ec3128601542423f2882c61cda8aa1788cf26b65e7a16d2b961d9026cfdbc1"
@@ -2350,8 +2350,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:27.184Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:54.606Z",
             "width": 716,
             "height": 1396,
             "sha256": "d6b97fbf10c96997bde25c864a9bb0f03ae64029bc92f70e2fb79100ac981a94"
@@ -2364,8 +2364,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:18.334Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:45.706Z",
             "width": 716,
             "height": 1396,
             "sha256": "6efef61c87211245038f7b66eaf3248eb820e33f4a00097d99657c1094319997"
@@ -2378,8 +2378,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:24.074Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:51.655Z",
             "width": 716,
             "height": 1396,
             "sha256": "eecd246e0f5df093720f5dc1b8102aa5e0c314266b632a2e4c6d6e58c7fac469"
@@ -2392,8 +2392,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:41.091Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:07.934Z",
             "width": 1080,
             "height": 1295,
             "sha256": "217ea3541b187e878884625cc6d8bb29add4c38682508fcb5cf0d02feeb00cb7"
@@ -2406,8 +2406,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:43.308Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:10.532Z",
             "width": 1080,
             "height": 1356,
             "sha256": "427e9b8c08b3bd22e4a0e1331b200cd07bf02824fe112117fb88bbb9b1d4bc8b"
@@ -2420,8 +2420,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:39.914Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:06.640Z",
             "width": 1080,
             "height": 1295,
             "sha256": "054635a084b54be88ae1fba3eeffa29bde0623e9840c06ea005c157a13f1750e"
@@ -2434,8 +2434,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:18:42.201Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:38:09.248Z",
             "width": 1080,
             "height": 1356,
             "sha256": "2d49ba7dcb895c47d1d38a834c9e28d797b178a52fe0b4596c1d7327e5357f6d"
@@ -2448,8 +2448,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:55.651Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:35.172Z",
             "width": 2560,
             "height": 936,
             "sha256": "338c794894a944142815a3e3f39b2714a4d523367cb535ae714baf1388254202"
@@ -2462,8 +2462,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:58.393Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:38.321Z",
             "width": 2560,
             "height": 890,
             "sha256": "8a255fe1729c2eebe3efd8718e641d398b0ed4049ecfa378b877879870ee9263"
@@ -2476,8 +2476,8 @@
             "locale": "en",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:54.253Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:33.582Z",
             "width": 2560,
             "height": 936,
             "sha256": "e57a2fd4bd3004153968167dc928ebf1b10994f8f6cae3682d81dffaa01f6106"
@@ -2490,8 +2490,8 @@
             "locale": "it",
             "source": "emulator",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:20:57.073Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:40:36.785Z",
             "width": 2560,
             "height": 890,
             "sha256": "360d4ad6a50565ecda9f52626f808909e5b28167715a5e1d54504d8243e52261"
@@ -2504,8 +2504,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:28.061Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:55.799Z",
             "width": 1180,
             "height": 466,
             "sha256": "804d79d5b1d734dde342210828ddcb170aa34b96bed6e9856254cd275188a3c3"
@@ -2518,8 +2518,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:42.874Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:10.449Z",
             "width": 1180,
             "height": 443,
             "sha256": "1c4b597ad39885499c30f76c591ab1e41946901176a21924d64c508893462768"
@@ -2532,8 +2532,8 @@
             "locale": "en",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:20.688Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:26:48.488Z",
             "width": 1180,
             "height": 466,
             "sha256": "fefef241ee4ef3b1c7ba86a37f1578699017892d9d23ce8aa7b814cd26445a7a"
@@ -2546,8 +2546,8 @@
             "locale": "it",
             "source": "desktop",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:07:35.507Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:27:03.105Z",
             "width": 1180,
             "height": 443,
             "sha256": "e8c87e46c568b53aaaf8c4f596fbe18706834eadb92d2c28401629dd530b4732"
@@ -2560,11 +2560,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:18.181Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:49.373Z",
             "width": 1640,
             "height": 933,
-            "sha256": "7cfb19ed0f99eb78f9a7aab7d330f4a2a09b2b7feaf94e5b967ebd300b07104a"
+            "sha256": "408e922856da40079c08ac55a58736d6c35137aba0da5d251ed3852680a0f037"
         },
         {
             "file": "tour-study-ipad-dark-it.png",
@@ -2574,11 +2574,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:22.846Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:52.830Z",
             "width": 1640,
             "height": 887,
-            "sha256": "80e6e8f6a2f9828412aa6b1b7ec167617a271ac83fe59239c86a00f124d71415"
+            "sha256": "c2a94f33c799c46c9a051eb9cf16deb0e73cec1fabd67f9edfa19174cc270440"
         },
         {
             "file": "tour-study-ipad-light-en.png",
@@ -2588,11 +2588,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:16.026Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:47.594Z",
             "width": 1640,
             "height": 933,
-            "sha256": "8e06bb5b4797ebb9bbdae4866209041d126bb25a683d7d7969fddf3f788ce190"
+            "sha256": "edad3b703c0e7a8b2e42d4872bccc3ea9741a224e5e82242d55dea167c612438"
         },
         {
             "file": "tour-study-ipad-light-it.png",
@@ -2602,11 +2602,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:30:20.380Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:56:51.204Z",
             "width": 1640,
             "height": 887,
-            "sha256": "fb9917bd3d4d0a28ea66d6e2d4271d311c1bd4abcea301bb7d2933eaed7d0966"
+            "sha256": "268d3bdcebaf9bd41b42bfee8ef8ecc5c62104a333c9ff867034f2cfbde6452a"
         },
         {
             "file": "tour-study-iphone-dark-en.png",
@@ -2616,11 +2616,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:53.200Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:42.802Z",
             "width": 1206,
             "height": 1602,
-            "sha256": "c66923cf3a10207e93470af51fc31e6b6834222daddd2da63f4083cadadc4e2d"
+            "sha256": "a9a7f0e01242e588da083e5de02fd94b44caef71a7c75e07ee0fb0a11b2877d3"
         },
         {
             "file": "tour-study-iphone-dark-it.png",
@@ -2630,11 +2630,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:59.379Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:46.323Z",
             "width": 1206,
             "height": 1533,
-            "sha256": "dbb00297310490b6789b8e90ba36cead6f037eb7d5c3e3cc47172f0aff9e9e00"
+            "sha256": "61ae1b19f0459321de00fa3c11f50bc520b16ebcc7f3ec805ceb268782fac847"
         },
         {
             "file": "tour-study-iphone-light-en.png",
@@ -2644,11 +2644,11 @@
             "locale": "en",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:50.035Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:40.901Z",
             "width": 1206,
             "height": 1602,
-            "sha256": "205c0afc52a1b30b381ab75b42b84c46865bc2e8d07536bff116863a7a664ef9"
+            "sha256": "ea8e9101f2d845c28ab14664ca6564fd4185214494d0b053a63f156b3c3d77c6"
         },
         {
             "file": "tour-study-iphone-light-it.png",
@@ -2658,11 +2658,11 @@
             "locale": "it",
             "source": "simulator",
             "version": "1.1.0",
-            "revision": "72a6056c05b88159e8602e2903be909642e4868a",
-            "captured": "2027-01-01T07:15:56.522Z",
+            "revision": "9ac683475584bf733be51b29934600c660b62be9",
+            "captured": "2027-01-01T09:47:44.507Z",
             "width": 1206,
             "height": 1533,
-            "sha256": "1fc910ae74aca74459289633d86ac8be99c7995e2b3f51320a3fe9ef7f28fc33"
+            "sha256": "a80172310fe1cce5c24a0fa343aed30db1f50af4fdff9ced9073ab03582d42e1"
         },
         {
             "file": "tour-study-webDesktop-dark-en.png",
@@ -2672,8 +2672,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:09.497Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:36.260Z",
             "width": 2178,
             "height": 932,
             "sha256": "3b0271ffdbf218280d88ed1216d3a7e39488fb1423d9775b1be4b4c3986468af"
@@ -2686,8 +2686,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:15.861Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:42.958Z",
             "width": 2178,
             "height": 886,
             "sha256": "a904fdd484baea8c0c5ab59100eafbd1d3b3f511fe630eb2aec46924732fcf91"
@@ -2700,8 +2700,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:06.297Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:33.094Z",
             "width": 2178,
             "height": 932,
             "sha256": "f7ddbc0075955bab63ed1f986e41d686bc6e3ef69edeb3959f7430f1ee2ea75d"
@@ -2714,8 +2714,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:12.678Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:39.391Z",
             "width": 2178,
             "height": 886,
             "sha256": "78b585f7ac419c36a10dd29e0a4cac883f94e906947404ee7a42386ea51ee6a2"
@@ -2728,8 +2728,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:21.182Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:48.910Z",
             "width": 716,
             "height": 1160,
             "sha256": "07943ea49e50a839b48977f3b6471d87ce36a6aef15cf633fae2386513db00b2"
@@ -2742,8 +2742,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:27.381Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:54.817Z",
             "width": 716,
             "height": 1114,
             "sha256": "7aabfd9de68c179339b1325a3a14e87cd4a44cd7383d298b88fdb80307dc3e30"
@@ -2756,8 +2756,8 @@
             "locale": "en",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:18.516Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:45.920Z",
             "width": 716,
             "height": 1160,
             "sha256": "77a27a37f357680c06245a35a85c212b74806d01dd0e0f47934f47fd6980aa30"
@@ -2770,8 +2770,8 @@
             "locale": "it",
             "source": "browser",
             "version": "1.1.0",
-            "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-            "captured": "2027-01-01T06:06:24.264Z",
+            "revision": "72fc0f4eb46d78cd680796674e482e84f22cb2a2",
+            "captured": "2027-01-01T09:43:51.867Z",
             "width": 716,
             "height": 1114,
             "sha256": "b8ab7199617319099fe3a1d82bd0422ca257109e3952e4d541e18eec6c395b32"
