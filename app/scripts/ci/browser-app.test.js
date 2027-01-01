@@ -841,7 +841,21 @@ test("appearance choices, private assignments and the corner are scoped to one a
     const labels = en.profile.settings.appearance;
     const corner = page => page.getByTestId("appearance-corner");
     const themeMenu = page => page.getByRole("button", { name: /^App Theme / });
-    const icon = page => page.locator('link[rel="icon"]').first().getAttribute("href");
+    // The title can paint before LauncherIcons updates the document head.
+    // Wait for this theme's artwork, then check that the browser can read it.
+    const icon = async (page, theme) => {
+        const link = page.locator('link[rel="icon"][href*="/icon-' + theme + '/"]');
+        const href = await link.getAttribute("href");
+        assert.equal(await page.locator('link[rel="icon"]').first().getAttribute("href"), href);
+        const size = await link.evaluate(async element => {
+            const image = new Image();
+            image.src = element.href;
+            await image.decode();
+            return [image.naturalWidth, image.naturalHeight];
+        });
+        assert.ok(size[0] > 0 && size[0] === size[1]);
+        return { href, size };
+    };
 
     const normal = await signIn(env, bob);
     await readyWorker(normal);
@@ -861,11 +875,12 @@ test("appearance choices, private assignments and the corner are scoped to one a
     const list = await normal.getByRole("radio").allTextContents();
     assert.equal(list.length, 4);
     assert.doesNotMatch(await normal.locator("body").innerText(), /rainbow|arcobaleno|red gradient|interrogazioni/i);
-    const original = await icon(normal);
+    const original = await icon(normal, "default");
     await corner(normal).click();
     await text(normal, "Interrogazioni programmate").waitFor();
     await text(normal, en.developer.title).waitFor();
-    assert.notEqual(await icon(normal), original);
+    const exams = await icon(normal, "exams");
+    assert.notEqual(exams.href, original.href);
     await normal.goto(env.site + "/profile/settings/all");
     await normal.getByTestId("school-version").waitFor();
     assert.equal(await corner(normal).count(), 0);
@@ -877,40 +892,33 @@ test("appearance choices, private assignments and the corner are scoped to one a
     assert.equal(await themeMenu(locked).count(), 0);
     assert.equal(await corner(locked).count(), 0);
     assert.equal(await button(locked, labels.restore).count(), 0);
-    const assigned = await icon(locked);
-    assert.notEqual(assigned, original);
     await readyWorker(locked);
-    const decodeIcon = async () => locked.evaluate(async uri => {
-        const image = new Image();
-        image.src = uri;
-        await image.decode();
-        return image.naturalWidth;
-    }, assigned);
-    const width = await decodeIcon();
-    assert.ok(width > 0);
-    const fingerprint = /\.([a-f0-9]{32})\.png$/.exec(assigned)[1];
+    const assigned = await icon(locked, "rainbow");
+    assert.notEqual(assigned.href, original.href);
+    const fingerprint = /\.([a-f0-9]{32})\.png$/.exec(assigned.href)[1];
     assert.ok((await cachePaths(locked)).includes("/icons/" + fingerprint + ".png"));
     assert.ok(!(await cachePaths(normal)).includes("/icons/" + fingerprint + ".png"));
     await locked.context().setOffline(true);
     await locked.reload();
     await text(locked, labels.assigned).waitFor();
-    assert.equal(await icon(locked), assigned);
-    assert.equal(await decodeIcon(), width);
+    assert.deepEqual(await icon(locked, "rainbow"), assigned);
     await locked.context().setOffline(false);
     await normal.goto(appearance);
     await themeMenu(normal).click();
     assert.doesNotMatch(await normal.locator("body").innerText(), /rainbow|arcobaleno/i);
-    assert.notEqual(await icon(normal), assigned);
+    assert.deepEqual(await icon(normal, "exams"), exams);
 
     await assign(env, bob, "redgradient");
     await normal.reload();
     await text(normal, labels.redExit).waitFor();
+    await icon(normal, "redgradient");
     await themeMenu(normal).click();
     await normal.getByRole("radio", { name: labels.light.text, exact: true }).click();
     await text(normal, labels.redExit).waitFor({ state: "detached" });
     await normal.reload();
     await themeMenu(normal).click();
     assert.equal(await text(normal, labels.redgradient.text).count(), 0);
+    await icon(normal, "default");
     assert.equal((await bob.request("account/get")).data.themeGrant, null);
 });
 
