@@ -2125,7 +2125,7 @@ test("the school audience, draft and Post stay together above a landscape keyboa
     assert.equal(await editor.inputValue(), draft);
 });
 
-test("a school reply keeps a full draft and retries a lost receipt without posting twice", async t => {
+test("a school reply keeps the entire pending draft and retries a lost receipt without posting twice", async t => {
     const env = await lab(t, directory, { sample: true });
     const { alice, teacher } = env.group;
     const { schoolPost: post } = en;
@@ -2147,11 +2147,15 @@ test("a school reply keeps a full draft and retries a lost receipt without posti
     await reply.click();
     const expected = author + " " + question;
     assert.equal(await editor.inputValue(), expected);
+    const pending = button(page, en.accountSync.waiting + " · 1");
     await loseReceipt(page, env.api + "/api/chat/send", async () => {
         await button(page, post.post).click();
-        await text(page, en.commonActions.unavailable).waitFor();
+        await pending.waitFor();
     });
-    assert.equal(await editor.inputValue(), expected);
+    await pending.click();
+    await text(page, expected).first().waitFor();
+    await text(page, en.accountSync.unconfirmed).waitFor();
+    assert.equal(await editor.inputValue(), "");
 
     // Check the reader's copy as well as the writer's visible timeline.
     const copies = async () => {
@@ -2160,7 +2164,11 @@ test("a school reply keeps a full draft and retries a lost receipt without posti
     };
     const original = await copies();
     assert.equal(original.length, 1);
-    await publishPost(page);
+    const retried = page.waitForResponse(response => response.url() === env.api + "/api/chat/send" &&
+        response.request().method() === "POST");
+    await button(page, en.accountSync.retrySend).click();
+    assert.equal((await (await retried).json()).message.id, original[0]);
+    await pending.waitFor({ state: "hidden" });
     const delivered = page.getByRole("article").filter({ hasText: expected });
     await delivered.first().waitFor();
     assert.equal(await delivered.count(), 1);
@@ -2249,6 +2257,41 @@ async function chooseAttachments(page, source, files) {
     await (await picker).setFiles(files);
     await button(page, en.media.discard + " " + files.length).waitFor();
 }
+
+test("offline class chat shows the queued copy, cancels an attachment and delivers only the next message", async t => {
+    const env = await lab(t, directory);
+    const { alice, teacher, classid } = env.group;
+    const { chat, media, commonActions, accountSync } = en;
+    const page = await signIn(env, alice, mobile);
+    await page.goto(env.site + "/profile/chat?classId=" + encodeURIComponent(classid));
+    await text(page, chat.empty).waitFor();
+    const editor = field(page, chat.message);
+    const pending = button(page, accountSync.waiting + " · 1");
+    const messages = async () => (await teacher.request("chat/messages", { kind: "class", target: classid })).messages;
+    await chooseAttachments(page, media.files, [{ name: "Notes.txt", mimeType: "text/plain", buffer: Buffer.from("Sample") }]);
+    await editor.fill("Not ready to share");
+    await page.context().setOffline(true);
+    await button(page, commonActions.send).click();
+    await pending.click();
+    await text(page, "Not ready to share").waitFor();
+    await page.getByText(/^Notes\.txt · /).waitFor();
+    await accessibility(page, "Pending attachment");
+    await confirm(page, accountSync.cancelSend, accountSync.cancelWarning);
+    await pending.waitFor({ state: "hidden" });
+    assert.equal((await messages()).length, 0);
+
+    await editor.fill("Check the timetable");
+    await button(page, commonActions.send).click();
+    await pending.waitFor();
+    assert.equal(await editor.inputValue(), "");
+    const sent = page.waitForResponse(response => response.url() === env.api + "/api/chat/send" &&
+        response.request().method() === "POST");
+    await page.context().setOffline(false);
+    assert.equal((await sent).status(), 200);
+    await pending.waitFor({ state: "hidden" });
+    await text(page, "Check the timetable").waitFor();
+    assert.deepEqual((await messages()).map(item => item.text), ["Check the timetable"]);
+});
 
 test("a withdrawn event leaves the inbox as well as the school feed", async t => {
     const env = await lab(t, directory, { sample: true });
@@ -2403,7 +2446,7 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     assert.deepEqual(reads, [0, 2, 2]);
 });
 
-test("a school album stays ordered across a lost receipt and calendar edits", async t => {
+test("a school album stays ordered across a lost receipt, restart and calendar edits", async t => {
     const env = await lab(t, directory, { sample: true });
     const { schoolId, group } = env;
     const { media, schoolPost, commonActions } = en;
@@ -2418,17 +2461,28 @@ test("a school album stays ordered across a lost receipt and calendar edits", as
     await field(staff, media.title).fill("Sports day");
     await field(staff, en.school.location).fill("West field");
     await field(staff, schoolPost.placeholder).fill("Bring water.");
+    const pending = button(staff, en.accountSync.waiting + " · 1");
     await loseReceipt(staff, env.api + "/api/chat/publish", async () => {
         await button(staff, schoolPost.post).click();
-        await text(staff, commonActions.unavailable).waitFor();
+        await pending.waitFor();
     });
-    assert.equal(await field(staff, media.title).inputValue(), "Sports day");
-    await publishPost(staff, false, "publish");
+    await pending.click();
+    await text(staff, "Sports day").first().waitFor();
+    await text(staff, "Blue team").waitFor();
+    await text(staff, "Gold team").waitFor();
+    const receipt = staff.waitForResponse(response => response.url() === env.api + "/api/chat/publish" &&
+        response.request().method() === "POST");
+    await staff.reload();
+    const recovered = (await (await receipt).json()).message;
+    assert.equal(recovered.event.title, "Sports day");
+    assert.deepEqual(recovered.media.map(item => item.alt), ["Blue team", "Gold team"]);
+    await pending.waitFor({ state: "hidden" });
     await text(staff, "Sports day").waitFor();
     const { data } = await group.alice.request("schools/events", { schoolId });
     const events = data.filter(event => event.title === "Sports day");
     assert.equal(events.length, 1);
     const [sports] = events;
+    assert.equal(sports.id, recovered.id);
     await group.teacher.request("schools/event", {
         schoolId, ...sports, revision: sports._revision, location: "East field",
     });

@@ -41,6 +41,16 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
             if (name === "./storageTransactions" && !(name in imports)) {
                 imports[name] = load("data/storageTransactions.ts", storage, modules, globals);
             }
+            if (name === "./submissionFiles" && !(name in imports)) {
+                imports[name] = load("data/submissionFiles.ts", storage, {
+                    "@/utils/pendingMedia": {}, ...modules,
+                }, globals);
+            }
+            if (name === "./chatMedia" && !(name in imports)) {
+                imports[name] = load("data/chatMedia.ts", storage, {
+                    "./chat": load("data/chat.ts"), ...modules,
+                }, { FormData, ...globals });
+            }
             if (!(name in imports)) throw new Error("Missing test adapter for " + name);
             return imports[name];
         },

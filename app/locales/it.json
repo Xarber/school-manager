@@ -1671,6 +1671,11 @@
         "copyFailed": "Seleziona il testo per copiarlo manualmente."
     },
     "accountSync": {
+        "reviewPending": "Controlla gli invii in sospeso",
+        "retrySend": "Riprova l’invio",
+        "unconfirmed": "Nessuna conferma. Se riprovi non verrà inviata una seconda copia.",
+        "saveFailed": "Impossibile salvare sul dispositivo. Lascia aperta la bozza e riprova.",
+        "attention": "Da controllare",
         "waiting": "In attesa di invio",
         "queueHint": "Salva sul dispositivo e invia al ritorno della connessione.",
         "queued": "Salvato su questo dispositivo. L’invio avverrà al ritorno della connessione. Controlla le modifiche in sospeso nel riepilogo dell’account.",

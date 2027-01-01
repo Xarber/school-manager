@@ -65,6 +65,10 @@ function Chats({ schoolId, classId }: Target) {
     } : group ? {
         kind: "class", title: group.name, target: group._id,
     } : undefined);
+    // Resolve a deep link once per account, just like tapping an inbox row.
+    // A directory refresh must not unmount the composer mid-draft. The room
+    // still checks membership on every operation.
+    if (fromDirectory && entry && !selected) setSelected(entry);
     // Keep a single inbox row per class. Switching tabs remounts the
     // reader and composer, each with its own attachments and retry key.
     const room: Conversation | undefined = entry?.kind === "class" && entry.target === postClass

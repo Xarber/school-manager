@@ -1672,6 +1672,11 @@
     },
     "accountSync": {
         "waiting": "Waiting to send",
+        "reviewPending": "Review pending deliveries",
+        "retrySend": "Try sending again",
+        "unconfirmed": "No receipt yet. Retrying won’t send a second copy.",
+        "saveFailed": "Couldn’t save on this device. Keep this draft open and try again.",
+        "attention": "Needs your attention",
         "queueHint": "Save on this device and send when you reconnect.",
         "queued": "Saved on this device. It will be sent when you reconnect. Review pending changes in Account Overview.",
         "cancelSend": "Cancel delivery",

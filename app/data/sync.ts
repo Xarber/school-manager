@@ -8,6 +8,8 @@ import { readAccount, type StoredAccount, watchAccount } from "@/utils/accountSt
 import { restoreServer } from "./serverProfiles";
 import { dbpaths } from "./db";
 import { devMode } from "./devMode";
+import { attachPublication } from "./chatMedia";
+import { readFiles } from "./submissionFiles";
 import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, submissionPath, SyncState } from "./outbox";
 
 const taskName = "db-sync-task";
@@ -66,7 +68,8 @@ export async function forgetSharedRecord(account: StoredAccount, key: string) {
     }
 }
 
-export async function sendChange(edit: Change, token: string) {
+export async function sendChange(edit: Change, token: string, owner: string) {
+    const origin = dbpaths.use;
     let body = edit.body;
     // A queued edit from an older client can still carry a managed palette.
     // Send the other preferences without trying to assign an appearance.
@@ -75,10 +78,23 @@ export async function sendChange(edit: Change, token: string) {
     }
     const route = edit.submission ? submissionPath(edit) : edit.path + "/update";
     const message = route.startsWith("/api/chat/");
-    const response = await apiFetch(dbpaths.use + route, {
+    let upload: FormData | undefined;
+    if (edit.attachments) {
+        // Never retry a caption by itself if even one photo is unavailable.
+        if (route !== "/api/chat/publish") return { status: 400 };
+        try {
+            const files = await readFiles(owner, edit.id, edit.attachments);
+            const form = attachPublication({ ...body, id: edit.id }, files);
+            if (!(form instanceof FormData)) return { status: 400 };
+            upload = form;
+        } catch {
+            return { status: 422 };
+        }
+    }
+    const response = await apiFetch(origin + route, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify(message ? { ...body, id: edit.id } : {
+        headers: { ...(!upload && { "Content-Type": "application/json" }), Authorization: "Bearer " + token },
+        body: upload ?? JSON.stringify(message ? { ...body, id: edit.id } : {
             ...body, ...(!edit.submission && { _revision: edit.revision }), _mutation: edit.id,
         }),
     });
@@ -104,8 +120,17 @@ export async function syncNow(refresh = true) {
         options = await response.json();
         if (!options?.data) return;
     }
-    await flush(account, { current, settings: options?.data, send: sendChange, applied: refresh ? undefined : refreshData });
-    if (refresh && (await current()).token === account.token) refreshData();
+    // New records have no real cache key yet. Refresh their parents once
+    // per batch. Rooms watch their own queue and need no directory reload.
+    let created = false;
+    try {
+        await flush(account, { current, settings: options?.data, send: sendChange, applied: (key, change) => {
+            if (change.submission) created ||= !change.path.startsWith("/api/chat/");
+            else if (!refresh) refreshData(key);
+        } });
+    } finally {
+        if ((refresh || created) && (await current()).token === account.token) refreshData();
+    }
 }
 
 export async function clearAccountCache(account: Parameters<typeof flush>[0]) {

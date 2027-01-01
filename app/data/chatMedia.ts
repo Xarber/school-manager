@@ -60,13 +60,21 @@ export function updateTimeline(previous: ChatMessage[], messages: ChatMessage[],
     return mergeMessages(retained, [...messages, ...events]);
 }
 
+export function publicationFields(room: Conversation, text: string, type: Publication,
+    event?: ChatMessage["event"], replyTo?: string) {
+    return {
+        kind: room.kind, target: room.target, type, text, event,
+        ...(replyTo && room.kind === "classFeed" && { replyTo }),
+    };
+}
+
 export function publicationBody(room: Conversation, id: string, text: string, type: Publication,
     files: LocalMedia[], event?: ChatMessage["event"], replyTo?: string) {
-    const post = {
-        id, kind: room.kind, target: room.target, type, text, event,
-        ...(replyTo && room.kind === "classFeed" && { replyTo }),
-        descriptions: files.map(item => item.alt || ""),
-    };
+    return attachPublication({ ...publicationFields(room, text, type, event, replyTo), id }, files);
+}
+
+export function attachPublication(fields: object, files: Omit<LocalMedia, "dispose">[]) {
+    const post = { ...fields, descriptions: files.map(item => item.alt || "") };
     if (!files.length) return post;
     const body = new FormData();
     body.append("post", JSON.stringify(post));

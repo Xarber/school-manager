@@ -9,8 +9,9 @@ import i18n from "@/constants/i18n";
 import { ChatMessage, Conversation, MessagePage, activityFor, mergeMessages, messageKey, readMessages, Sharing, ThreadChange, ThreadState } from "@/data/chat";
 import { chatRefresh } from "@/data/chatRefresh";
 import type { SchoolEvent } from "@/data/school";
-import { publicationBody, updateTimeline } from "@/data/chatMedia";
-import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
+import { publicationBody, publicationFields, updateTimeline } from "@/data/chatMedia";
+import { ApiError, messageFor, useOfflineDelivery, useSchoolApi } from "@/utils/useSchoolApi";
+import { PendingDeliveries } from "./PendingDeliveries";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
 import { Avatar, ChatHeader, ClassTabs, useChatColors } from "./ChatIdentity";
@@ -40,6 +41,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     const replyTo = kind === "classFeed" ? state?.replyTo : undefined;
     const reply = useCallback((id?: string) => update({ replyTo: id, draftId: undefined }), [update]);
     const api = useSchoolApi();
+    const queue = useOfflineDelivery();
     const download = useSchoolApi("xcenter", "binary");
     const { visible, changed } = useVisibleMedia();
     const [active, setActive] = useState(false);
@@ -56,6 +58,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     const [blocked, setBlocked] = useState(false);
     const draft = state?.draft ?? "";
     const reader = useRef<ReturnType<typeof chatRefresh> | null>(null);
+    const refresh = useCallback(() => reader.current?.refresh(), []);
     const generation = useRef(0);
     const latest = messages[0];
     const media = useMediaComposer(sharing, feed, busy, state?.attachments, attachments => {
@@ -152,7 +155,8 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                     return;
                 }
                 const busy = cause instanceof ApiError && [429, 503].includes(cause.status);
-                setFailure(busy ? t("busy") : messageFor(cause));
+                const offline = cause instanceof ApiError && !cause.status;
+                setFailure(busy ? t("busy") : offline ? i18n.t("accountSync.queueHint") : messageFor(cause));
                 return busy ? "busy" : "retry";
             } finally {
                 if (!signal.aborted) setLoading(false);
@@ -199,10 +203,22 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
         const id = state?.draftId || randomUUID();
         update({ draftId: id });
         const rich = media.type !== "message" || media.files.length > 0;
-        const result = rich
-            ? await api<{ message: ChatMessage }>("chat/publish",
-                publicationBody(conversation, id, draft, media.type, media.files, media.event, replyTo))
-            : await api<{ message: ChatMessage }>("chat/send", { kind, target, text: draft, id, replyTo });
+        const path = rich ? "chat/publish" : "chat/send";
+        const fields = rich ? publicationFields(conversation, draft, media.type, media.event, replyTo)
+            : { kind, target, text: draft, replyTo };
+        const body = rich ? publicationBody(conversation, id, draft, media.type, media.files, media.event, replyTo)
+            : { ...fields, id };
+        let result;
+        try {
+            result = await api<{ message: ChatMessage }>(path, body);
+        } catch (cause) {
+            if (generation.current !== request) return;
+            await queue(cause, path, fields, id, media.files);
+            if (generation.current !== request) return;
+            resetMedia();
+            update({ draft: "", draftId: undefined, attachments: undefined, replyTo: undefined }, id);
+            return true;
+        }
         if (generation.current !== request) return;
         if (result.message.event) generation.current++;
         resetMedia();
@@ -244,6 +260,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                     change={show => classTab(show ? target : undefined)} />}
                 <View style={[styles.content, feed && styles.feed]}>
                     {!!(failure || error) && <Note alert>{failure || error}</Note>}
+                    {!blocked && <PendingDeliveries kind={kind} target={target} onChange={refresh} />}
                     {loading ? <View style={styles.center}><Loading /></View> : feed ? (
                         <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
                             replyTo={replyTo} reply={kind === "classFeed" ? reply : undefined}

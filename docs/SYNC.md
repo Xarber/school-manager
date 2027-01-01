@@ -6,7 +6,7 @@ The local class and its subjects, lessons and homework always use the local stor
 2. On foreground, reconnect or an available native background task, `app/data/sync.ts` resolves the current session. A pending item is sent only to its original server under the matching account. The queue contains no credentials.
 3. `app/data/outbox.ts` serializes changes. When the user edits again during an upload, the later edit retains the returned base revision. A dropped response can be retried with the same mutation ID. A competing remote change requires explicit resolution.
 4. Open Settings and the X-Center ID management sheet to inspect pending changes. Review both copies before choosing one. Drafts that can no longer be delivered stay available for review. A former user's queue is never replayed under the next account.
-5. Sync choices for settings, personal plans and study notes are separate from class membership. A pause keeps an existing remote copy. Class operations that cannot be replayed safely, including membership, booking and new shared records, require connectivity.
+5. Sync choices for settings, personal plans and study notes are separate from class membership. A pause keeps an existing remote copy. Membership changes, invitations, moderation and permanent removal require a live connection.
 
 Cache cleanup excludes offline classes, personal records and unfinished edits. Sign-out clears downloaded class copies but leaves account-scoped drafts. Older outboxes without reliable owner binding are stripped of credentials and kept for recovery. They require review before import. AsyncStorage is local application storage, not a vault for credentials. Device security and browser profile isolation still matter. Background task scheduling depends on the operating system.
 
@@ -46,7 +46,17 @@ A change ID identifies a particular unsent draft. The local `_pendingId` is excl
 
 ## Interrupted class creation
 
-The class and classwork editors keep one submission ID in memory until a save succeeds. If the connection drops, retry from the same form without changing the fields. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment, moving existing bookings or sending duplicate class announcements. Closing the editor loses this retry context. Check the directory or register before starting another copy. Changing the form or successfully submitting it starts a separate operation. Offline class creation stays local.
+The class and classwork editors give each submission a retry ID. Ordinary classes, subjects, lessons, homework and notices retain this ID and their fields on the device after a connection loss. Wait for the saved confirmation before closing the editor. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment or sending duplicate class announcements. A successful replay refreshes the directory once for the batch. Restricted assignments and schedule creation still require connectivity. The separate offline class stays local.
+
+## Pending messages and attachments
+
+Pressing Send in an open conversation queues the author's work if the service cannot confirm delivery. This covers direct and class messages, class posts and their reply references, school posts, announcements and events. Unsubmitted drafts live in the current screen. The inbox never downloads a message archive for offline use. Live checks still govern friendship, class membership, access to the school, moderation and staff privileges.
+
+Expand **Waiting to send** to inspect the text, event, file names and descriptions. Try again with the original ID or cancel future attempts. A lost response can mean a message is already visible to readers. Cancelling a retry cannot withdraw a delivered post. Account Overview collects pending items across rooms. An explicit rejection stays available for review without repeated automatic attempts.
+
+The queue binds an ordered list of file descriptions to the account, server and submission ID. Native clients use the installed [Expo 58 File API](https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/) to copy attachments into app documents. Browser clients snapshot the bytes and wait for the [IndexedDB transaction to commit](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/complete_event) before clearing the editor. Temporary picker paths and object URLs are never replayed. A small journal in `data/submissionFiles.ts` tracks interrupted copies and cleanup. Acknowledgment or cancellation removes the queue item before deleting only its private copies. If interrupted, the same owner's next sync reclaims them. The original picker files stay untouched.
+
+Keep the app's local storage until the receipt arrives. Uninstalling or clearing site data can remove the only copy. If storage is full or unavailable the editor stays open. An incomplete album cannot fall back to sending only the text. The API validates the contents and current limits again on delivery.
 
 ### Loading a busy class
 

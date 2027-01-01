@@ -6,7 +6,7 @@ const managed = { userid: "student", token: "session-a", origin, active: true, x
 const guest = { active: false, token: "" };
 const json = (body, status = 200) => Response.json({ success: status < 400, ...body }, { status });
 
-function school(initial = managed, platform = "android") {
+function school(initial = managed, platform = "android", modules = {}) {
     const storage = new Map();
     const secure = new Map();
     const listeners = new Set();
@@ -74,8 +74,13 @@ function school(initial = managed, platform = "android") {
         "./db": { dbpaths }, "@/data/db": { dbpaths, defaultServer: origin },
         "./devMode": { devMode: false },
         "./serverProfiles": { restoreServer: async () => {} },
+        ...modules,
     };
-    const globals = { AbortController, queueMicrotask, setInterval, clearInterval, FormData, Error };
+    const globals = { AbortController, queueMicrotask, setInterval, clearInterval, FormData, Error, TypeError };
+    if (platform === "web") {
+        const { JSDOM } = require("jsdom");
+        globals.window = new JSDOM("", { url: "https://school.example/" }).window;
+    }
     const read = (file, extra, platformGlobals) => load(file, storage, { ...adapters, ...extra }, { ...globals, ...platformGlobals });
     const include = (file, ...names) => {
         const module = read(file);
@@ -85,7 +90,7 @@ function school(initial = managed, platform = "android") {
     const account = include("utils/accountStorage.ts", "@/utils/accountStorage", "./accountStorage");
     const local = include("data/localClass.ts", "@/data/localClass", "./localClass");
     include("constants/appearance.ts", "@/constants/appearance");
-    const outbox = include("data/outbox.ts", "./outbox");
+    const outbox = include("data/outbox.ts", "./outbox", "@/data/outbox");
     const sync = include("data/sync.ts", "./sync");
     include("data/recordReads.ts", "./recordReads");
     const manager = include("data/datamanager.ts", "./datamanager", "@/data/datamanager");

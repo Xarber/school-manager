@@ -4,6 +4,8 @@ import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager } from "@/data/datamanager";
 import { readAccount } from "./accountStorage";
+import { ownerScope, queueSubmission, type Fields } from "@/data/outbox";
+import type { LocalMedia } from "@/data/chatMedia";
 import { apiFetch } from "./apiFetch";
 
 export class ApiError extends Error {
@@ -14,6 +16,24 @@ export class ApiError extends Error {
 
 export function messageFor(error: unknown) {
     return error instanceof ApiError ? error.message : i18n.t("commonActions.unavailable");
+}
+
+// Only retry ambiguous transport failures. Refusals from the service need
+// a decision by the author. Do not retain a submission after switching users.
+export function useOfflineDelivery() {
+    const { data: account } = useAccountData();
+    return useCallback(async (cause: unknown, path: string, body: Fields, id: string, files?: LocalMedia[]) => {
+        const temporary = cause instanceof TypeError || (cause instanceof Error && cause.name === "AbortError") ||
+            (cause instanceof ApiError && [0, 408, 429, 502, 503, 504].includes(cause.status));
+        if (!temporary || !account.xcenter || !ownerScope(account)) throw cause;
+        const current = await readAccount(DataManager.accountData.app);
+        if (current.token !== account.token || ownerScope(current) !== ownerScope(account)) throw cause;
+        try {
+            await queueSubmission(account, "/api/" + path, body, id, files);
+        } catch {
+            throw new ApiError(i18n.t("accountSync.saveFailed"), 0);
+        }
+    }, [account]);
 }
 
 export type AccountScope = "xcenter" | "legacySecurity";

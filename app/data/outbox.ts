@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { storageQueue, watchOtherTabs } from "./storageTransactions";
+import { describeFiles, PendingFile, reclaimFiles, stageFiles, validFiles, validIdentity } from "./submissionFiles";
+import type { LocalMedia } from "./chatMedia";
 import type { StoredAccount } from "@/utils/accountStorage";
 
 export type Fields = Record<string, unknown>;
@@ -12,6 +14,7 @@ export type Change = {
     revision: number;
     changedAt: number;
     submission?: true;
+    attachments?: PendingFile[];
     issue?: "conflict" | "access" | "invalid";
 };
 
@@ -34,7 +37,7 @@ const active = new Map<string, Promise<void>>();
 export function onQueueChange(listener: () => void) {
     changes.add(listener);
     const stop = watchOtherTabs(key => {
-        if (key.startsWith(queuePrefix)) listener();
+        if (key.startsWith(queuePrefix) && !key.endsWith(":files")) listener();
     });
     return () => { stop(); changes.delete(listener); };
 }
@@ -72,22 +75,33 @@ const creations = new Set([
 const messagePath = "/api/chat/send";
 const publicationPath = "/api/chat/publish";
 
-export function canSubmit(path: string, body: Fields) {
+export function canSubmit(path: string, body: Fields, attachments?: PendingFile[]) {
+    if (!body || (attachments !== undefined && (path !== publicationPath || !validFiles(attachments)))) return false;
     if (creations.has(path)) {
         if (body.priorityOnly || body.isScheduled || body.booking || body.material || body.files) return false;
         if (body.audience !== undefined && (!Array.isArray(body.audience) || body.audience.length)) return false;
         return path === "/api/classes" || (typeof body.classid === "string" && !!body.classid);
     }
     if (path !== messagePath && path !== publicationPath) return false;
-    if (!["class", "direct", "classFeed", "school"].includes(String(body.kind)) ||
-        typeof body.target !== "string" || !body.target || typeof body.text !== "string" ||
+    if (typeof body.kind !== "string" || !["class", "direct", "classFeed", "school"].includes(body.kind) ||
+        typeof body.target !== "string" || !body.target || body.target.length > 512 ||
+        typeof body.text !== "string" || body.text.length > 4000 ||
         body.media || body.files || body.attachments || body.descriptions) return false;
+    if (body.replyTo !== undefined && (body.kind !== "classFeed" ||
+        typeof body.replyTo !== "string" || !/^[0-9a-f]{64}$/i.test(body.replyTo))) return false;
     if (path === messagePath) return !!body.text.trim() && !body.event && !body.type;
-    return body.kind === "school" && (body.type === "event" || body.type === "announcement");
+    if (body.type === "message") return !!attachments && !body.event;
+    if (body.kind !== "school") return false;
+    if (body.type === "announcement") return !body.event && (!!attachments || !!body.text.trim());
+    const event = body.event as Fields | undefined;
+    return body.type === "event" && !!event && typeof event.title === "string" && !!event.title.trim() &&
+        typeof event.location === "string" && typeof event.date === "string" && Number.isFinite(Date.parse(event.date));
 }
 
 export function submissionPath(change: Change) {
-    if (!change.submission || !canSubmit(change.path, change.body)) throw new Error("Invalid submission.");
+    if (!change.submission || !validIdentity(change.id) || !canSubmit(change.path, change.body, change.attachments)) {
+        throw new Error("Invalid submission.");
+    }
     return creations.has(change.path) ? change.path + "/add" : change.path;
 }
 
@@ -95,32 +109,51 @@ function submissionKey(account: StoredAccount, id: string) {
     return cacheKeyFor("schoolmanager.submission:" + id, account);
 }
 
-export function queueSubmission(account: StoredAccount, path: string, body: Fields, id: string) {
-    if (!canSubmit(path, body) || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
-        return Promise.reject(new Error("This action requires a connection."));
+export async function queueSubmission(account: StoredAccount, path: string, body: Fields, id: string, files?: LocalMedia[]) {
+    const attachments = files?.length ? describeFiles(files) : undefined;
+    if (!canSubmit(path, body, attachments) || !validIdentity(id)) {
+        throw new Error("This action requires a connection.");
     }
     const key = submissionKey(account, id);
     const payload = JSON.parse(JSON.stringify(body, stripSecrets));
-    return mutate(account, items => {
-        const previous = items.find(item => item.id === id);
-        if (previous) {
-            if (previous.key !== key || previous.path !== path || JSON.stringify(previous.body) !== JSON.stringify(payload)) {
-                throw new Error("This submission changed.");
+    try {
+        await mutate(account, async items => {
+            const previous = items.find(item => item.id === id);
+            if (previous) {
+                if (previous.key !== key || previous.path !== path || JSON.stringify(previous.body) !== JSON.stringify(payload) ||
+                    JSON.stringify(previous.attachments) !== JSON.stringify(attachments)) {
+                    throw new Error("This submission changed.");
+                }
+                return;
             }
-            return;
-        }
-        items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true });
+            if (attachments && files) await stageFiles(queueKey(account), id, files);
+            items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true, attachments });
+        });
+    } catch (error) {
+        if (attachments) await cleanupFiles(account);
+        throw error;
+    }
+}
+
+function cleanupFiles(account: StoredAccount) {
+    const owner = queueKey(account);
+    if (!owner || !account.xcenter) return;
+    return serializeChanges(async () => reclaimFiles(owner, await pendingChanges(account))).catch(() => {
+        // Never repeat a confirmed send because cleanup was interrupted.
     });
 }
 
 // Order cancellation with respect to delivery, including across web tabs.
 // Never report a cancellation when the service already acknowledged it.
 export function cancelSubmission(account: StoredAccount, id: string) {
-    return sendQueue(() => mutate(account, items => {
-        const index = items.findIndex(item => item.submission && item.id === id);
-        if (index < 0) throw new Error("This submission is no longer pending.");
-        items.splice(index, 1);
-    }));
+    return sendQueue(async () => {
+        await mutate(account, items => {
+            const index = items.findIndex(item => item.submission && item.id === id);
+            if (index < 0) throw new Error("This submission is no longer pending.");
+            items.splice(index, 1);
+        });
+        await cleanupFiles(account);
+    });
 }
 
 // A preference draft must not freeze the verified profile or roster.
@@ -256,8 +289,8 @@ export function resolveChange(account: StoredAccount, id: string, remote: Fields
 
 type SyncOptions = {
     current: () => Promise<StoredAccount>;
-    send: (edit: Change, token: string) => Promise<Result>;
-    applied?: (key: string) => void;
+    send: (edit: Change, token: string, owner: string) => Promise<Result>;
+    applied?: (key: string, edit: Change) => void;
     settings?: SyncSettings;
 };
 
@@ -270,10 +303,11 @@ async function replay(account: StoredAccount, options: SyncOptions) {
         if (options.settings && !enabledFor(edit, options.settings)) continue;
         if (edit.issue || !edit.key.endsWith(":owner:" + ownerScope(account))) continue;
         if (edit.submission) {
-            if (edit.key !== submissionKey(account, edit.id) || !canSubmit(edit.path, edit.body)) continue;
-        } else if (!editable.has(edit.path)) continue;
+            if (!validIdentity(edit.id) || edit.key !== submissionKey(account, edit.id) ||
+                !canSubmit(edit.path, edit.body, edit.attachments)) continue;
+        } else if (edit.attachments || !editable.has(edit.path)) continue;
         if (!await stillCurrent()) return;
-        const result = await options.send(edit, account.token);
+        const result = await options.send(edit, account.token, queueKey(account));
         if (!await stillCurrent() || [0, 401, 408, 429].includes(result.status) || result.status >= 500) return;
 
         // Sync can be paused on another device after reading the switches.
@@ -317,7 +351,7 @@ async function replay(account: StoredAccount, options: SyncOptions) {
                 }
             }
         });
-        if (applied) options.applied?.(edit.key);
+        if (applied) options.applied?.(edit.key, edit);
     }
 }
 
@@ -328,7 +362,8 @@ export function flush(account: StoredAccount, options: SyncOptions) {
     if (previous) return previous;
     // Concurrent tabs may have the same cookie. Reread the durable queue
     // once the prior upload finishes, without blocking edits while offline.
-    const running = sendQueue(() => replay(account, options)).finally(() => active.delete(key));
+    const running = sendQueue(() => replay(account, options).finally(() => cleanupFiles(account)))
+        .finally(() => active.delete(key));
     active.set(key, running);
     return running;
 }

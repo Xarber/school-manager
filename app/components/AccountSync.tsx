@@ -7,7 +7,8 @@ import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import { cancelSubmission, Change, enabledFor, Fields, onQueueChange, pendingChanges, resolveChange, SyncState } from "@/data/outbox";
+import { cancelSubmission, Change, enabledFor, Fields, resolveChange, SyncState } from "@/data/outbox";
+import { DeliveryDetails, usePendingChanges } from "./PendingDeliveries";
 import { refreshData, syncNow } from "@/data/sync";
 import { messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { Action, ConfirmAction, Note, Row, Section } from "./SchoolControls";
@@ -78,8 +79,13 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
     return (
         <View style={{ gap: 8 }}>
             <Note strong>{change.issue ? t(change.issue) : disabled ? t("paused") : new Date(change.changedAt).toLocaleString()}</Note>
-            <Note>{t(change.submission ? "waiting" : "mine")}</Note>
-            <Note>{change.submission && typeof change.body.text === "string" ? change.body.text : details(change.body)}</Note>
+            <Note>{t(change.submission && !change.issue ? "waiting" : "mine")}</Note>
+            {change.submission && change.path.startsWith("/api/chat/") ? (
+                <>
+                    <Note strong>{i18n.t("chat." + change.body.kind)}</Note>
+                    <DeliveryDetails item={change} />
+                </>
+            ) : <Note>{details(change.body)}</Note>}
             {!!error && <Note alert>{error}</Note>}
             {change.submission && (
                 <ConfirmAction label={t("cancelSend")} prompt={t("cancelWarning")} danger disabled={busy} onPress={() => finish(false)} />
@@ -103,23 +109,12 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
 }
 
 function AccountTools({ settings }: { settings?: SyncState }) {
-    const { data: account } = useAccountData();
     const api = useSchoolApi();
-    const [pending, setPending] = useState<Change[]>([]);
+    const queue = usePendingChanges();
+    const pending = queue?.changes ?? [];
     const [sessions, setSessions] = useState<Session[]>();
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
-
-    useEffect(() => {
-        let alive = true;
-        const read = () => {
-            pendingChanges(account).then(items => { if (alive) setPending(items); })
-                .catch(() => { if (alive) setMessage(i18n.t("commonActions.error")); });
-        };
-        read();
-        const unsubscribe = onQueueChange(read);
-        return () => { alive = false; unsubscribe(); };
-    }, [account]);
 
     const run = async (task: () => Promise<void>) => {
         setBusy(true);
@@ -143,7 +138,9 @@ function AccountTools({ settings }: { settings?: SyncState }) {
     return (
         <>
             <Note>{t("scope")}</Note>
-            <Section icon="sync-outline" title={pending.length ? t("pending") + " · " + pending.length : t("inSync")}>
+            <Section icon="sync-outline" title={pending.length ? t("pending") + " · " + pending.length :
+                queue && !queue.failed ? t("inSync") : t("pending")}>
+                {queue?.failed && <Note alert>{i18n.t("commonActions.error")}</Note>}
                 <Row>
                     <Action label={t("sync")} busy={busy} icon="refresh-outline" onPress={() => run(() => syncNow())} />
                     <Action label={t("devices")} disabled={busy} icon="phone-portrait-outline" onPress={() => run(devices)} />
