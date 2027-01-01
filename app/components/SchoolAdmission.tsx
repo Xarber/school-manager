@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +8,7 @@ import { useTheme } from "@/constants/useThemes";
 import { ApiError } from "@/utils/useSchoolApi";
 import { Action, Field, Note, Section } from "./SchoolControls";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
-import { SchoolAddressField } from "./SchoolDirectory";
+import { SchoolEntry, type SchoolNavigation } from "./SchoolDirectory";
 import { School, SchoolDirectory, schoolAddress } from "@/data/school";
 import i18n from "@/constants/i18n";
 
@@ -41,10 +41,10 @@ function AdmissionProgress({ stage }: { stage: Stage }) {
 type Enrollment = { joined: true } | { joined: false; review: true };
 type Discovery = { missing: true; domain: string } | { schoolId?: string; joined?: boolean };
 
-export function SchoolAdmission({ school, onJoined, children }: {
+export function SchoolAdmission({ school, onJoined, navigation }: {
     school?: School;
     onJoined: (id: string) => void;
-    children?: ReactNode;
+    navigation?: SchoolNavigation;
 }) {
     const { run, request, busy, error, clear } = useSchoolAction();
     const [email, setEmail] = useState("");
@@ -119,15 +119,12 @@ export function SchoolAdmission({ school, onJoined, children }: {
     });
 
     if (step === "address") return (
-        <>
-            <SchoolAddressField email={email} domain={school?.domain} missing={missing}
-                busy={busy} error={error} send={send} onChange={value => {
-                    clear();
-                    setMissing("");
-                    setEmail(value);
-                }} />
-            {children}
-        </>
+        <SchoolEntry navigation={navigation} email={email} domain={school?.domain} missing={missing}
+            busy={busy} error={error} send={send} onChange={value => {
+                clear();
+                setMissing("");
+                setEmail(value);
+            }} />
     );
 
     return (

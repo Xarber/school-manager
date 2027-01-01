@@ -4,7 +4,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { Action, Page, QueryStatus } from "@/components/SchoolControls";
 import SchoolHeader from "@/components/SchoolHeader";
-import { SchoolLinks } from "@/components/SchoolDirectory";
 import { SchoolAdmission } from "@/components/SchoolAdmission";
 import { CheckSchoolBadge, SchoolBadge } from "@/components/SchoolBadge";
 import SchoolEvents from "@/components/SchoolEvents";
@@ -77,10 +76,13 @@ function Directory() {
                 reload={refresh} add={setAdding} open={open} />
         );
         return (
-            <SchoolAdmission onJoined={id => { setSelected(id); setPage("events"); refresh(); }}>
-                <SchoolLinks schools={schools.data?.schools ?? []} open={open} checkBadge={() => setChecking(true)}
-                    manage={admin ? () => setManaging(true) : undefined} />
-            </SchoolAdmission>
+            <SchoolAdmission onJoined={id => { setSelected(id); setPage("events"); refresh(); }}
+                navigation={{
+                    schools: schools.data?.schools ?? [],
+                    open,
+                    checkBadge: () => setChecking(true),
+                    manage: admin ? () => setManaging(true) : undefined,
+                }} />
         );
     }
 

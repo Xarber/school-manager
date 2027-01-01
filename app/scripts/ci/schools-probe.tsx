@@ -8,7 +8,7 @@ import { File, Paths } from "expo-file-system";
 import { captureRef } from "react-native-view-shot";
 import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useTheme } from "@/constants/useThemes";
-import { SchoolAddressField, SchoolLinks } from "@/components/SchoolDirectory";
+import { SchoolEntry } from "@/components/SchoolDirectory";
 import { TextSizeProvider } from "@/components/Typography";
 import { imageBytes } from "@/data/screenshots";
 import { type School } from "@/data/school";
@@ -62,11 +62,12 @@ function Directory({ done }: { done: () => void }) {
             <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets removeClippedSubviews={false}>
                 <View ref={view} collapsable={false} style={{ maxWidth: 740, width: "100%", alignSelf: "center",
                     padding: 16, gap: 16, backgroundColor: theme.background }}>
-                    <SchoolAddressField email={dark ? "alex@campus.example" : email} onChange={setEmail}
-                        missing={dark ? "campus.example" : undefined} send={submit} />
-                    <SchoolLinks schools={schools} open={id => {
-                        if (dark && saved && id === campus.id) done();
-                    }} checkBadge={() => {}} />
+                    <SchoolEntry email={dark ? "alex@campus.example" : email} onChange={setEmail}
+                        missing={dark ? "campus.example" : undefined} send={submit} navigation={{
+                            schools,
+                            open: id => { if (dark && saved && id === campus.id) done(); },
+                            checkBadge: () => {},
+                        }} />
                 </View>
             </ScrollView>
         </SafeAreaView>

@@ -1449,7 +1449,7 @@ test("unknown school domains go to the administrator inbox without the personal 
     await button(office, en.commonActions.cancel).click();
     await confirm(office, school.dismissDomain, school.dismissNotice.replace("%{domain}", domain));
     await button(office, domain).waitFor({ state: "hidden" });
-    await button(office, /^Evergreen Academy, /).waitFor();
+    await button(office, "Evergreen Academy Sample City · school.example").waitFor();
 });
 
 test("school admission verifies only the school mailbox and lets a peer check a badge without joining", async t => {
@@ -1536,15 +1536,15 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     await button(page, school.documents).click();
     await accessibility(page, "School documents");
     await page.reload();
-    await button(page, /^Evergreen Academy, /).waitFor();
+    await button(page, "Evergreen Academy Sample City · school.example").waitFor();
     await saveExample(page, "school-list");
     await accessibility(page, "My schools");
 
     await button(office, school.all).click();
-    await button(office, /^Evergreen Academy, /).click();
+    await button(office, "Evergreen Academy Sample City · school.example").click();
     await confirm(office, school.appoint, school.appointInfo);
     await button(office, school.demote).waitFor();
-    await button(page, /^Evergreen Academy, /).click();
+    await button(page, "Evergreen Academy Sample City · school.example").click();
     await button(page, school.newEvent).click();
     await field(page, commonActions.title).fill("Science evening");
     await field(page, school.location).fill("Room 2");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type ComponentProps } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Typography";
@@ -23,8 +23,10 @@ function Link({ icon, title, detail, onPress }: LinkProps) {
     const theme = useTheme();
     const reduced = useReducedMotion();
     return (
+        // The browser reads the two visible lines together. Adding a comma
+        // changes the name used by voice control. Native readers pause here.
         <Pressable accessibilityRole="button" onPress={onPress}
-            accessibilityLabel={detail ? title + ", " + detail : title}
+            accessibilityLabel={Platform.OS === "web" ? undefined : detail ? title + ", " + detail : title}
             style={({ pressed }) => [styles.link, {
                 backgroundColor: pressed ? theme.background : "transparent",
                 transform: [{ scale: pressed && !reduced ? .985 : 1 }],
@@ -32,7 +34,7 @@ function Link({ icon, title, detail, onPress }: LinkProps) {
             <Ionicons aria-hidden accessible={false} color={theme.link} name={icon} size={23} />
             <View style={styles.label}>
                 <Text style={[styles.name, { color: theme.text }]}>{title}</Text>
-                {!!detail && <Text style={{ color: theme.text, fontSize: 15 }}>{detail}</Text>}
+                {!!detail && <Text style={{ color: theme.type === "dark" ? "#bec6d4" : "#49546a", fontSize: 15 }}>{detail}</Text>}
             </View>
             <Ionicons aria-hidden accessible={false} color={theme.link} name="chevron-forward" size={18} />
         </Pressable>
@@ -66,12 +68,13 @@ type AddressProps = {
 
 // This field never looks up partial addresses. The user submits the full
 // address once, either with the keyboard or with the visible action.
-export function SchoolAddressField({ email, domain, busy, error, missing, onChange, send }: AddressProps) {
+function SchoolAddressField({ title, email, domain, busy, error, missing, onChange, send }: AddressProps & { title: string }) {
+    const theme = useTheme();
     const [touched, setTouched] = useState(false);
     const valid = schoolAddress(email, domain);
     const invalid = touched && !!email.trim() && !valid;
     return (
-        <Section icon="mail-outline" title={i18n.t("badge.title")}>
+        <Section icon="mail-outline" title={title}>
             <Field testID="school-address" label={t("address")} value={email} onChangeText={value => {
                 setTouched(false);
                 onChange(value);
@@ -83,8 +86,14 @@ export function SchoolAddressField({ email, domain, busy, error, missing, onChan
                 }}
                 keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} />
             {missing ? (
-                <Reveal duration={150}>
-                    <Note alert>{i18n.t("school.reported", { domain: missing })}</Note>
+                <Reveal duration={150} style={[styles.warning, {
+                    backgroundColor: theme.type === "dark" ? "#302514" : "#fff3d9",
+                }]}>
+                    <Ionicons aria-hidden accessible={false} name="alert-circle-outline" size={21}
+                        color={theme.type === "dark" ? "#ffd386" : "#795000"} />
+                    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.message, {
+                        color: theme.type === "dark" ? "#ffe8b9" : "#5c3a04",
+                    }]}>{i18n.t("school.reported", { domain: missing })}</Text>
                 </Reveal>
             ) : (
                 <>
@@ -98,15 +107,18 @@ export function SchoolAddressField({ email, domain, busy, error, missing, onChan
     );
 }
 
-type LinksProps = {
+export type SchoolNavigation = {
     schools: School[];
     open: (id: string) => void;
     checkBadge: () => void;
     manage?: () => void;
 };
 
-export function SchoolLinks({ schools, open, checkBadge, manage }: LinksProps) {
+export function SchoolEntry({ navigation, ...props }: AddressProps & { navigation?: SchoolNavigation }) {
     const theme = useTheme();
+    if (!navigation) return <SchoolAddressField {...props} title={i18n.t("badge.title")} />;
+
+    const { schools, open, checkBadge, manage } = navigation;
     // Older servers can still return their whole directory during a rollout.
     const mine = schools.filter(school => school.joined && !school.suspended)
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -117,6 +129,7 @@ export function SchoolLinks({ schools, open, checkBadge, manage }: LinksProps) {
                     <SchoolList schools={mine} open={open} />
                 </Section>
             )}
+            <SchoolAddressField {...props} title={mine.length ? t("addAnother") : i18n.t("badge.title")} />
             <View style={[styles.tools, { backgroundColor: theme.card }]}>
                 <Link title={t("checkBadge")} icon="scan-outline" onPress={checkBadge} />
                 {manage && (
@@ -131,10 +144,12 @@ export function SchoolLinks({ schools, open, checkBadge, manage }: LinksProps) {
 }
 
 const styles = StyleSheet.create({
+    warning: { flexDirection: "row", alignItems: "flex-start", gap: 9, padding: 12, borderRadius: 12 },
+    message: { flex: 1, fontSize: 15, lineHeight: 21 },
     tools: { paddingHorizontal: 16, paddingVertical: 5, borderRadius: 16 },
     link: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingVertical: 11,
         marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 11 },
     label: { flex: 1, minWidth: 0, gap: 4 },
-    name: { fontSize: 17, fontWeight: "500", letterSpacing: -.2 },
+    name: { fontSize: 17, fontWeight: "600", letterSpacing: -.2 },
     line: { marginLeft: 35, height: StyleSheet.hairlineWidth },
 });
