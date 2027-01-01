@@ -17,6 +17,7 @@ import { capturePreview } from "@/utils/captureScreens";
 import { isDesktop } from "@/utils/desktop";
 import SampleScreen from "@/components/SampleScreen";
 import ChatProbe from "./chat-probe";
+import SchoolsProbe from "./schools-probe";
 import PickerProbe from "./picker-probe";
 
 const batch = (["en", "it"] as const).flatMap(locale =>
@@ -110,7 +111,7 @@ function DevicePreview() {
     }, [device, failed, fontError, index, item, ready]);
 
     if (failed) return <Text>Capture failed</Text>;
-    if (!item) return isDesktop ? <PickerProbe /> : <ChatProbe><PickerProbe /></ChatProbe>;
+    if (!item) return isDesktop ? <PickerProbe /> : <ChatProbe><SchoolsProbe><PickerProbe /></SchoolsProbe></ChatProbe>;
     if (!ready) return null;
     return (
         <ScrollView removeClippedSubviews={false}>

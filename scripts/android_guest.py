@@ -135,8 +135,8 @@ def text_samples(output):
             if re.fullmatch(r"\d{1,3}\.\d+(?: \d{1,3}\.\d+){5}", line)]
 
 
-def check_text_size(shell, read_draft, resume):
-    """Exercise a live resize on the disposable guest, before saving anything."""
+def check_text_size(shell, read_draft, resume, form="Lesson"):
+    """Exercise a live resize on a disposable device, before saving anything."""
     setting = ("system", "font_scale")
     previous = shell("settings", "get", *setting)
     if previous != "null" and not re.fullmatch(r"\d+(?:\.\d+)?", previous):
@@ -167,9 +167,9 @@ def check_text_size(shell, read_draft, resume):
             shell("settings", "put", *setting, previous)
     for _ in range(6):
         if read_draft() == original:
-            print(f"Lesson label and input heights (px) {original} → {current} → {original}", flush=True)
+            print(f"{form} label and input heights (px) {original} → {current} → {original}", flush=True)
             return
-    raise RuntimeError("The lesson did not return to the original text size")
+    raise RuntimeError(f"{form} did not return to the original text size")
 
 
 def open_deleted_subject(locate, visible, press):

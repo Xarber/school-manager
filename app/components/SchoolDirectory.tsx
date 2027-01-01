@@ -72,7 +72,7 @@ export function SchoolAddressField({ email, domain, busy, error, missing, onChan
     const invalid = touched && !!email.trim() && !valid;
     return (
         <Section icon="mail-outline" title={i18n.t("badge.title")}>
-            <Field label={t("address")} value={email} onChangeText={value => {
+            <Field testID="school-address" label={t("address")} value={email} onChangeText={value => {
                 setTouched(false);
                 onChange(value);
             }}

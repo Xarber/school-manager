@@ -56,6 +56,24 @@ final class IconUITests: XCTestCase {
         XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Post")
         post.tap()
 
+        XCTAssertTrue(app.staticTexts["Schools ready"].waitForExistence(timeout: 20))
+        let email = app.descendants(matching: .any)["school-address"].firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 10) && email.isHittable)
+        XCTAssertEqual(email.label, "Email istituzionale")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Not enrolled' OR label BEGINSWITH 'Suspended school'")).firstMatch.exists)
+        email.tap()
+        if !keyboard.waitForExistence(timeout: 8) && email.isHittable { email.tap() }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 15))
+        email.typeText("alex@campus.example\n")
+        XCTAssertTrue(app.staticTexts["Schools checked"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "@campus.example")).firstMatch.exists)
+        let school = app.buttons["Evergreen Academy, Verona · school.example"].firstMatch
+        XCTAssertTrue(school.waitForExistence(timeout: 10))
+        if !school.isHittable { app.swipeUp() }
+        XCTAssertTrue(school.isHittable)
+        school.tap()
+        print("School email accepted Return. The verified membership opened from the dark warning screen.")
+
         let check = app.buttons["Check launcher icon"].firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 20), "The capture preview is not ready")
         print("The keyboard stayed open for sending a message and posting a school reply")

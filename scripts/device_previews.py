@@ -67,6 +67,18 @@ def failed_preview(device, capture):
         print("No diagnostic screen:", type(error).__name__, file=sys.stderr)
 
 
+def school_images(device, read):
+    """Retain just the two native directory views from the isolated probe."""
+    validate_runner(os.environ, device)
+    for scheme in ("light", "dark"):
+        frame = read("schools-" + scheme + ".png")
+        if not frame.startswith(b"\x89PNG\r\n\x1a\n") or not 1024 < len(frame) <= 12_000_000:
+            raise RuntimeError(f"Missing or invalid {device} {scheme} directory capture")
+        target = Path(os.environ["RUNNER_TEMP"]) / f"{device}-schools-{scheme}.png"
+        with target.open("xb") as file:
+            file.write(frame)
+
+
 def check_media(manifest, directory):
     # Validate the image read back through the app's attachment adapter
     # against the independent capture, never a path supplied in the receipt.
@@ -278,6 +290,7 @@ def apple(device, bundle, *, launch_check=None):
 
             collect(device, read, directory, lambda: apple_frame(simctl, uid))
             exercise(uid, "IconUITests", "testConfirmAppearance")
+            school_images(device, read)
             result = wait_for(lambda: launcher.read_text() if launcher.is_file() else "",
                               "No alternate icon result from UIKit", 120)
             if result != "IconExams":
@@ -360,6 +373,55 @@ def chat_send(nodes, *, reply=False):
     return coordinates(send)
 
 
+def school_heights(nodes):
+    labels = {}
+    for node in nodes:
+        if node.get("package") != PACKAGE:
+            continue
+        label = node.get("content-desc") or node.get("text", "")
+        if label.startswith(("Not enrolled", "Suspended school")):
+            raise RuntimeError("Schools displayed an unverified membership")
+        if node.get("resource-id") == "school-address":
+            labels["field"] = node
+        elif node.get("text") == "Email istituzionale":
+            labels["title"] = node
+    if len(labels) != 2:
+        return None
+    return tuple(rectangle(labels[key])[3] - rectangle(labels[key])[1] for key in ("title", "field"))
+
+
+def school_checks(adb, element):
+    from android_guest import check_text_size
+
+    element("Schools ready")
+
+    def read_sizes():
+        return wait_for(lambda: school_heights(screen(adb)), "School email field or label missing", 20)
+
+    def shell(*args):
+        return adb("shell", *args).decode().strip()
+
+    check_text_size(shell, read_sizes, lambda: None, "School email")
+    shell("input", "tap", *element("school-address"))
+    shell("input", "text", "alex@campus.example")
+    element("alex@campus.example")
+    shell("input", "keyevent", "KEYCODE_ENTER")
+    element("Schools checked")
+    name = "Evergreen Academy, Verona · school.example"
+    for _ in range(4):
+        rows = [node for node in screen(adb) if node.get("package") == PACKAGE]
+        school = next((node for node in rows if node.get("content-desc") == name), None)
+        if school is not None:
+            shell("input", "tap", *coordinates(school))
+            return
+        view = next((node for node in rows if node.get("scrollable") == "true"), None)
+        if view is not None:
+            x, top, right, bottom = rectangle(view)
+            center = str((x + right) // 2)
+            shell("input", "swipe", center, str(bottom - 40), center, str((top + bottom) // 2), "360")
+    raise RuntimeError("Missing verified school after a report")
+
+
 def picker_checks(adb):
     """Tap controls found by their accessibility labels, independent of screen size."""
 
@@ -395,7 +457,9 @@ def picker_checks(adb):
     element("Reply ready")
     post = wait_for(lambda: chat_send(screen(adb), reply=True), "Missing active Post or keyboard edge", 25)
     adb("shell", "input", "tap", *post)
+    school_checks(adb, element)
     element("Ready")
+    print("School email accepted Return and the verified school opened in dark mode.", flush=True)
     print("School reply kept its mention and accepted text with the keyboard open.", flush=True)
 
     tap("Probe date")
@@ -519,6 +583,7 @@ def android(device, package, guest=False, *, launch_check=None):
             adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
             collect(device, read)
             picker_checks(adb)
+            school_images(device, read)
         except Exception:
             # Never collect the entire device log or a guest's screen.
             if emulator.poll() is None:

@@ -24,7 +24,7 @@ from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, ch
                          require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
                              app_container, create_emulator, failed_preview, installed_app, launch_preview, screen,
-                             rectangle, validate_runner, wake_emulator)
+                             rectangle, school_heights, school_images, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -478,6 +478,21 @@ Flags,IntendedVsync,FrameCompleted,
         self.assertEqual(performance_sample(Mock(return_value=""), PACKAGE, "Home"),
                          {"screen": "Home", "pssMiB": None, "frameTimes": None})
 
+    def test_school_controls_have_two_private_native_frames_outside_the_tour(self):
+        image = b"\x89PNG\r\n\x1a\n" + b"S" * 2048
+        with TemporaryDirectory() as output, patch.dict("os.environ", {"RUNNER_TEMP": output}), \
+                patch("device_previews.validate_runner") as guard:
+            with self.assertRaisesRegex(RuntimeError, "Missing or invalid"):
+                school_images("iphone", lambda name: b"error")
+            read = Mock(return_value=image)
+            school_images("iphone", read)
+            self.assertEqual(guard.call_args.args[1], "iphone")
+            self.assertEqual([call.args[0] for call in read.call_args_list], ["schools-light.png", "schools-dark.png"])
+            self.assertEqual(sorted(path.name for path in Path(output).iterdir()),
+                             ["iphone-schools-dark.png", "iphone-schools-light.png"])
+            with self.assertRaises(FileExistsError):
+                school_images("iphone", read)
+
     def test_preview_diagnostics_require_isolation_and_never_replace_a_capture(self):
         image = b"\x89PNG\r\n\x1a\n" + b"preview"
         capture = Mock(return_value=image)
@@ -669,10 +684,12 @@ Flags,IntendedVsync,FrameCompleted,
                 (documents / "launcher.txt").write_text("IconExams")
 
             with patch("device_previews.run", simulate), patch("device_previews.verify_installed_app"), \
+                    patch("device_previews.school_images") as schools, \
                     patch("device_previews.exercise", side_effect=confirm) as exercise, \
                     patch("device_previews.collect", side_effect=finish) as collect:
                 apple("ipad", Path("test.app"))
                 exercise.assert_called_once()
+                schools.assert_called_once()
                 with self.assertRaisesRegex(RuntimeError, "already contains"):
                     apple("ipad", Path("test.app"))
                 self.assertEqual(collect.call_count, 1)
@@ -727,6 +744,17 @@ Flags,IntendedVsync,FrameCompleted,
         for bounds in ("[0,0][0,0]", "[25,96][5,95]", "[0,0]", "[]", ""):
             with self.assertRaises(ValueError):
                 target(bounds)
+
+    def test_directory_checks_use_the_installed_form_and_reject_unverified_rows(self):
+        title = ElementTree.Element("node", package=PACKAGE, text="Email istituzionale", bounds="[0,50][600,94]")
+        field = ElementTree.Element("node", package=PACKAGE, bounds="[5,108][610,249]",
+                                    **{"resource-id": "school-address"})
+        self.assertIsNone(school_heights([title]))
+        self.assertEqual(school_heights([title, field]), (44, 141))
+        for name in ("Not enrolled", "Suspended school"):
+            row = ElementTree.Element("node", package=PACKAGE, **{"content-desc": name + ", Verona"})
+            with self.assertRaisesRegex(RuntimeError, "unverified"):
+                school_heights([title, field, row])
 
     def test_chat_send_must_clear_the_keyboard_on_the_active_app(self):
         state = ElementTree.Element("node", package=PACKAGE, text="Draft ready")
