@@ -9,7 +9,7 @@
         "feedRefresh", "webEntry", "privacy", "navigation", "tabs", "host", "feedback"
     ],
     "references": {
-        "delivery": ["63de60c", "a64645c", "5c0c0b9", "5d4f7a1", "9f95e09", "5488c45"],
+        "delivery": ["63de60c", "a64645c", "5c0c0b9", "5d4f7a1", "9f95e09", "5488c45", "febfc2a"],
         "reservations": ["31a6e82", "414d3ac"],
         "registerDelivery": ["2d04f8d"],
         "removal": ["ffd8cb5", "b358cf8", "28c0264", "26dc790", "414d3ac"],
