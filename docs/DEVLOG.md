@@ -104,3 +104,11 @@ Captured on 1 January 2027 at 390 × 844 in Chrome 159 on macOS, with the [isola
 ### Rechecking the guide after the calendar change
 
 On 1 January 2027 I replayed the twelve examples in Chrome 159 on macOS with the [new calendar and booking screen](https://github.com/Xarber/school-manager/actions/runs/53155199095) at `261ceadbb390ae4404a7b84d49c647a69c7d6054`. All twelve PNGs matched the files above byte for byte. The calendar shown in the [feature guide](FEATURES.md#visual-guide) comes from the separate onboarding gallery.
+
+### Keeping Confirm on the screen
+
+I could choose a new exam time in 4B on Android, but tapping Confirm once took me to the launcher. The button could stop underneath the system bar. I moved the whole scrolling area in from the edges. Then I tried it on the web with the same space reserved. The browser knew where the edges were. The app thought each one was zero.
+
+I checked the fix by moving the list and actually confirming the booking. I also changed the screen width while the sidebar was open. [The browser results](TESTING.md#browser-retest-at-5c44282) include the tablet case, where the button fit without scrolling.
+
+The [desktop class](screenshots/classroom-desktop.png) now comes from the [1 January 2027 export](https://github.com/Xarber/school-manager/actions/runs/53161971079) at `5c44282689d39eb9fefc1128cc6a601dfe1a2d03`, captured twice in Chrome 159 on macOS at 1366 × 830. The other eleven examples matched the earlier files byte for byte in the same run.
