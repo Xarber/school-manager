@@ -1426,7 +1426,7 @@
     {
       "id": "UADS-UI-105",
       "applicability": "required",
-      "state": "pending",
+      "state": "passed",
       "evidence": [
         "docs/TESTING.md",
         "app/assets/images/screenshots.json",
@@ -1435,17 +1435,20 @@
         "https://github.com/Xarber/school-manager/actions/runs/52436543443",
         "https://github.com/Xarber/school-manager/actions/runs/52436551864",
         "https://github.com/Xarber/school-manager/actions/runs/52436560698",
-        "https://github.com/Xarber/school-manager/actions/runs/52444236279"
+        "https://github.com/Xarber/school-manager/actions/runs/52444236279",
+        "https://github.com/Xarber/school-manager/actions/runs/53098182876",
+        "https://github.com/Xarber/school-manager/actions/runs/53098182866",
+        "https://github.com/Xarber/school-manager/actions/runs/53098182725",
+        "https://github.com/Xarber/school-manager/actions/runs/53103312162"
       ],
       "proof": {
-        "revision": "0dafd596a2f11f49febbba49111d81a6133fabca",
-        "measuredAt": "2026-12-29T06:56:49Z",
-        "platform": "iPhone and iPad simulators, Android phone and tablet emulators, desktop Linux and two Chrome sizes",
-        "method": "Verified four hosted ZIP checksums and all 196 individual PNGs against seven source archives. Reviewed the English and Italian light and dark views and ran the screenshot inventory.",
-        "scope": "56 images from 0dafd59, 140 from 344c2e2. Both revisions match the rendered inputs at 01d31f7. Zero stale or missing images. The packaged app tour is checked separately.",
-        "run": 52444236279
-      },
-      "reason": "The planner changes after 033503b require a fresh gallery. The prior 196 receipts remain intact until replacement."
+        "revision": "72a6056c05b88159e8602e2903be909642e4868a",
+        "run": 53103312162,
+        "platform": "iPhone, iPad, two Android emulators, desktop shell, desktop web and mobile web",
+        "measuredAt": "2027-01-01T07:37:06.000Z",
+        "scope": "56 simulator images from 72a6056 and 140 images from b5fd28a with matching client inputs. No missing or stale captures. Packaged tours are checked separately.",
+        "method": "Compare the seven archive digests, all PNG contents, source revisions, themes, languages and device classes. Inspect contact sheets and run the release freshness check."
+      }
     },
     {
       "id": "UADS-UI-106",

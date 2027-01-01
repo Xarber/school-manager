@@ -1998,3 +1998,23 @@ The [earlier launch failure](#apple-guest-launch-on-1-january-2027) remains reco
 SM-46, SM-63, SM-97 and SM-99. In [run 53098183206](https://github.com/Xarber/school-manager/actions/runs/53098183206) at `b5fd28a` the iPhone 17 on iOS 27.2 completed the system notice and UIKit readback in addition to the media and capture checks. The iPad A16 booted in 75.8 seconds and the installation command finished. The two attempts to locate the installed application timed out at 60 and 120 seconds. No iPad preview launched, so this run cannot supply both sets. The reason for the simulator delay is unknown.
 
 A failing controller test reproduced both timeouts. The controller now allows one restart only on an initially shut down simulator it has just booted, before starting the app. It verifies the installed application and embedded JavaScript again before proceeding. The tests cover the original device ID, one install, no retry on a device already running, a stalled data directory, a changed app after reboot, repeated failure and preservation of the first failure if cleanup times out. All 59 controller tests and five source checks passed locally. The timeout paths use simulated commands. Check the real simulator receipts separately.
+
+### Development gallery on 1 January 2027
+
+SM-19, SM-24, SM-44, SM-60, SM-63, SM-73, SM-97 and SM-99. The [Apple simulator job](https://github.com/Xarber/school-manager/actions/runs/53103312162) completed both devices at `72a6056c05b88159e8602e2903be909642e4868a` on iOS 27.2. The screenshots use the same rendered app inputs as the [five other sets](#sign-out-desktop-and-android-at-b5fd28a) at `b5fd28a18558c75f17b70c9d748e475790f59f11`. The intervening commits affected the separate server, documentation, compliance evidence and the external test driver. There was no change to the client or vendor files.
+
+| Capture | Run | Images | Changed images | Archive SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| Desktop WebKit | [53098182876](https://github.com/Xarber/school-manager/actions/runs/53098182876) | 28 | 0 | `61d802679e99b889d485e895c0a9fa72d53685becdea86d21cceaec3d268e13a` |
+| Desktop browser | [53098182866](https://github.com/Xarber/school-manager/actions/runs/53098182866) | 28 | 0 | `46e1a64255b084511b4fac4124440cd85256c356634bbd779a6b5f79446dc667` |
+| Mobile browser | [53098182866](https://github.com/Xarber/school-manager/actions/runs/53098182866) | 28 | 0 | `f1b8958293939a53adc566f234c79897cdd164333afbb022ef41862801ebf7de` |
+| Pixel 7 | [53098182725](https://github.com/Xarber/school-manager/actions/runs/53098182725) | 28 | 0 | `1ba07afa579c30c73165bdc54cb0f57009ff303069348bfd1c70fd98ecb35a5b` |
+| Pixel Tablet | [53098182725](https://github.com/Xarber/school-manager/actions/runs/53098182725) | 28 | 0 | `0c2274626a160fd9851cb2a07060628e4c595c59902cacfd3c769a0e7aed9a73` |
+| iPhone 17 | [53103312162](https://github.com/Xarber/school-manager/actions/runs/53103312162) | 28 | 28 | `8e43f6eb538a6749a405bf08c96f6fbe32d8d4cec18987ee63007650081c7a99` |
+| iPad A16 | [53103312162](https://github.com/Xarber/school-manager/actions/runs/53103312162) | 28 | 28 | `7093f3fdb6bd0aa87727cc7f2a0f3da31591dcdd2476efaaac5956228343b0b9` |
+
+Each set covers seven features in both languages and both appearances. All seven contact sheets were reviewed. The changed image count compares decoded pixels with the previous collection. The 56 Apple captures changed, and all 196 were regenerated with the same dimensions. The release check found zero stale and zero missing items. A separate comparison read each ZIP again, checked its digest, matched the 196 installed source PNGs byte for byte and verified each device, feature, theme, language, version and producing revision in the manifest.
+
+The iPhone and iPad read and converted local pictures of 260,478 and 164,152 bytes respectively, then removed the temporary copies. Audio and video advanced by 130 and 114 ms on iPhone, 136 and 114 ms on iPad. Each decoded a 128 × 72 frame. Both `testConfirmAppearance` cases typed into the chat and school reply fields, checked the visible keyboard against Send and Post, tapped them and acknowledged the icon notice. The external runner read the selected icon back from UIKit. The tests passed in 35.596 and 43.765 seconds respectively. Neither simulator needed the new restart path. The timeout recovery itself is covered by [controller tests](#ipad-container-lookup-before-launch).
+
+The [source workflow](https://github.com/Xarber/school-manager/actions/runs/53102976942) passed at `72a6056`. The app and server comparisons reported 92.39% and 90.76% changed lines and 87.62% and 82.80% changed branches. Packaged tours and physical-device behavior require separate checks.
