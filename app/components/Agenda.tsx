@@ -161,7 +161,8 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     return (
         <Section>
             <Pressable accessibilityRole="button" disabled={preview} onPress={openDay}
-                accessibilityLabel={[title, dateLabel, compact && !outstanding.length && detail, t("viewDay")].filter(Boolean).join(", ")}
+                accessibilityLabel={[title, dateLabel, compact && !outstanding.length && detail, t("viewDay")]
+                    .filter(Boolean).join(Platform.OS === "web" ? " " : ", ")}
                 style={({ pressed }) => [styles.day, pressed && styles.pressed]}>
                 <Ionicons aria-hidden accessible={false} name={icon} size={22} color={theme.link} />
                 <View style={{ flex: 1, gap: 4 }}>

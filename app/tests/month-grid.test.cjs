@@ -59,6 +59,19 @@ test("one dot per category, private work and accessible booking status", () => {
     assert.equal(open.dots[0].color, markers[0].color);
 });
 
+test("a booking calendar can show only seats without a linked class agenda", () => {
+    const markers = [
+        { key: "2027-01-31", label: "Closed", color: "#b22939" },
+        { key: "2027-02-01", label: "Your seat", color: "#145aa4" },
+    ];
+    const weeks = calendarDays(new Date(2027, 1, 21), { markers }, "light", dayKey);
+    assert.equal(weeks.length, 4);
+    assert.equal(weeks[0][0].label, "2027-02-01, Your seat");
+    assert.equal(weeks[0][0].dots[0].color, markers[1].color);
+    assert.equal(weeks.flat().filter(cell => cell.dots.length).length, 1);
+    assert.equal(weeks[0][1].label, "2027-02-02");
+});
+
 test("a large agenda reads only the displayed weeks, including both ends across the clock change", () => {
     let reads = 0;
     function lesson(date) {
