@@ -9,6 +9,8 @@ const burst = 16;
 const maxWait = 8_000;
 const records = /^https:\/\/id\.xcenter\.it\/v1\/apps\/[\w-]+\/data\//;
 const messageStart = new AsyncLocalStorage();
+const messageDeadline = started => started === undefined ? Infinity : started + 23_000;
+const storageBusy = () => Object.assign(new Error('Storage busy'), { status: 429 });
 
 // A classroom can open one thread together. Give service reads a little
 // more time in the local queue, but stop scheduling before the client's
@@ -82,7 +84,9 @@ function createStartQueue(admit) {
     });
 }
 
-function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now, wait = sleep } = {}) {
+function createRecordFetch({
+    send = (...args) => fetch(...args), now = Date.now, wait = sleep, schedule = setTimeout, cancel = clearTimeout,
+} = {}) {
     let next = -Infinity;
     let burstStarted = -Infinity;
     const start = createStartQueue(admit);
@@ -93,7 +97,7 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
         signal?.throwIfAborted();
         for (;;) {
             const time = now();
-            if (Math.max(next, time) > deadline) throw Object.assign(new Error('Storage busy'), { status: 429 });
+            if (Math.max(next, time) > deadline) throw storageBusy();
             if (next <= time) break;
             await wait(next - time, undefined, { signal });
         }
@@ -110,9 +114,10 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
         if (next <= queued - (burst - 1) * spacing) burstStarted = started ?? queued;
         const opening = started !== undefined && started >= burstStarted
             && started - burstStarted < burst * spacing;
-        const until = started !== undefined ? started + 23_000 : Infinity;
+        const until = messageDeadline(started);
         const deadline = Math.min(queued + maxWait, until);
         const initial = opening ? Math.min(queued + 10_000, until) : deadline;
+        if (group) group.latestStart = initial;
         for (let attempt = 0; ; attempt++) {
             try {
                 await start({
@@ -146,16 +151,38 @@ function createRecordFetch({ send = (...args) => fetch(...args), now = Date.now,
 
         const authorization = options.headers.Authorization;
         let group = waiting.get(url);
-        if (!group || group.authorization !== authorization || group.size === burst) {
-            group = { authorization, size: 0 };
+        if (!group || group.authorization !== authorization || group.readers.length === burst) {
+            group = { authorization, readers: [] };
             waiting.set(url, group);
             // Clone before anyone can consume the stream. An SDK caller
             // receives its own body and therefore its own decoded records.
             group.replies = request(url, options, started, group).then(response =>
-                Array.from({ length: group.size }, (_, i) => i ? response.clone() : response));
+                group.readers.map((active, i) => active && (i ? response.clone() : response)));
         }
-        const index = group.size++;
-        return (await group.replies)[index];
+        const until = messageDeadline(started);
+        if (until >= group.latestStart) {
+            const index = group.readers.push(true) - 1;
+            return (await group.replies)[index];
+        }
+
+        // A student who spent longer in the membership queue can reach
+        // this page after someone with more time left. Only that student
+        // should time out. Keep the shared request for the other readers.
+        const remaining = until - now();
+        if (remaining <= 0) throw storageBusy();
+        const index = group.readers.push(true) - 1;
+        let timer;
+        try {
+            const expired = new Promise((_, reject) => {
+                timer = schedule(() => {
+                    group.readers[index] = false;
+                    reject(storageBusy());
+                }, remaining);
+            });
+            return (await Promise.race([group.replies, expired]))[index];
+        } finally {
+            cancel(timer);
+        }
     };
 }
 

@@ -92,6 +92,36 @@ test("a failed page resumes from the cursor and manual refresh replaces a schedu
     assert.deepEqual(calls.map(c => c.explicit), [true, false, false, true, false, false, false, false]);
 });
 
+test("full queues spread first attempts and leave room for classmates after a successful read", async () => {
+    const { reader, calls, advance } = room(["capacity", "slow", "capacity", undefined]);
+    reader.setActive(true);
+    await settle();
+    await advance(84_999);
+    assert.equal(calls.length, 1);
+    await advance(1);
+    assert.equal(calls.length, 2);
+    await advance(119_999);
+    assert.equal(calls.length, 2);
+    await advance(1);
+    // The room already has a page. An ordinary retry is enough.
+    await advance(62_499);
+    assert.equal(calls.length, 3);
+    await advance(1);
+    await advance(15_000);
+    assert.deepEqual(calls.map(c => c.explicit), [true, true, false, false, false]);
+});
+
+test("a slower automatic refresh does not block a deliberate read or survive closing the room", async () => {
+    const { reader, calls, pending } = room(["slow", "slow"]);
+    reader.setActive(true);
+    await settle();
+    reader.refresh();
+    await settle();
+    assert.deepEqual(calls.map(c => c.explicit), [true, true]);
+    reader.setActive(false);
+    assert.equal(pending.size, 0);
+});
+
 test("late replies cannot restart a hidden or revoked room", async () => {
     const old = Promise.withResolvers();
     const fresh = Promise.withResolvers();

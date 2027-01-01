@@ -4,14 +4,16 @@ const assert = require('node:assert/strict');
 const { EventEmitter, once } = require('node:events');
 const { randomBytes } = require('node:crypto');
 const jwt = require('jsonwebtoken');
-const { createFeedQueue } = require('./feedQueue');
+const { createFeedQueue, slowPolling } = require('./feedQueue');
 const auth = require('./middleware/auth');
 const { createApp } = require('../index');
+const { fixture } = require('./testApi');
 
 process.env.JWT_SECRET = randomBytes(32).toString('hex');
 
 test('disconnected waiters leave in order and a response can only free one place', async () => {
-    const enter = createFeedQueue();
+    let time = 0;
+    const enter = createFeedQueue({ now: () => time });
     const active = Array.from({ length: 16 }, () => new EventEmitter());
     for (const [i, response] of active.entries()) assert.equal(await enter(i, response), true);
 
@@ -21,7 +23,11 @@ test('disconnected waiters leave in order and a response can only free one place
         if (ok) started.push(i);
         return ok;
     }));
+    assert.equal(enter.recovering(), false);
     assert.equal(await enter(49, new EventEmitter()), false);
+    assert.equal(enter.recovering(), true);
+    assert.equal(slowPolling({ locals: { enterFeed: enter } }), true);
+    assert.equal(slowPolling({ locals: {} }), undefined);
     waiting[0].emit('close');
     assert.equal(await promises[0], false);
     active[0].emit('finish');
@@ -37,6 +43,13 @@ test('disconnected waiters leave in order and a response can only free one place
         response.emit('finish');
         assert.equal(response.listenerCount('close') + response.listenerCount('finish'), 0);
     }
+    // Let clients that were refused get their next turn. No timer or
+    // per-student history should survive the recovery window.
+    time += 119_999;
+    assert.equal(enter.recovering(), true);
+    time++;
+    assert.equal(enter.recovering(), false);
+    assert.equal(slowPolling({ locals: { enterFeed: enter } }), undefined);
 });
 
 test('one account cannot occupy the queue across several tabs or keep a slot after leaving', async () => {
@@ -50,6 +63,35 @@ test('one account cannot occupy the queue across several tabs or keep a slot aft
     assert.equal(await enter('owner', tabs[4]), true);
     for (const response of [...tabs, other]) response.emit('finish');
     assert.equal(await enter('owner', { destroyed: true }), false);
+    assert.equal(enter.recovering(), false);
+});
+
+test('only admitted shared pages carry the recovery hint, with roster checks on every read', async t => {
+    let enter;
+    const { classroom, add } = await fixture(t, { onFeed: queue => { enter = queue; } });
+    const { classid, alice, bob } = await classroom();
+    const outsider = await add('other');
+    const page = { kind: 'classFeed', target: classid };
+    const initial = await alice.request('chat/messages', page);
+    assert.equal('slowPolling' in initial, false);
+
+    // Fill the service queue without requesting any actual school data.
+    const readers = Array.from({ length: 64 }, () => new EventEmitter());
+    const admissions = readers.map((connection, i) => enter(i, connection));
+    try {
+        assert.equal(await enter('overflow', new EventEmitter()), false);
+    } finally {
+        for (const reader of readers.reverse()) reader.emit('close');
+        await Promise.all(admissions);
+    }
+
+    const repeated = await alice.request('chat/messages', page);
+    assert.deepEqual(repeated, { ...initial, slowPolling: true });
+    const denied = await outsider.request('chat/messages', page, 403);
+    assert.equal('slowPolling' in denied, false);
+    alice.friends.add(bob.subject);
+    const direct = await alice.request('chat/messages', { kind: 'direct', target: bob.subject });
+    assert.equal('slowPolling' in direct, false);
 });
 
 function signed(expiresIn) {
@@ -96,12 +138,15 @@ test('only signed school and class requests queue, with session checks after adm
     } } };
     const app = createApp({ identity: { service }, authenticate(req, res, next) {
         const enter = res.locals.enterFeed;
-        if (enter) res.locals.enterFeed = (owner, connection) => {
-            entered.push(owner);
-            if (entered.length === 1) return false;
-            expired = true;
-            return enter(owner, connection);
-        };
+        if (enter) {
+            res.locals.enterFeed = (owner, connection) => {
+                entered.push(owner);
+                if (entered.length === 1) return false;
+                expired = true;
+                return enter(owner, connection);
+            };
+            res.locals.enterFeed.recovering = () => true;
+        }
         return auth(req, res, next);
     } });
     const server = app.listen(0, '127.0.0.1');
@@ -119,7 +164,9 @@ test('only signed school and class requests queue, with session checks after adm
     assert.deepEqual(entered, []);
     const busy = await read('school');
     assert.equal(busy.status, 503);
-    assert.equal((await busy.json()).code, 'STORAGE_BUSY');
+    const refusal = await busy.json();
+    assert.equal(refusal.code, 'STORAGE_BUSY');
+    assert.equal(refusal.slowPolling, true);
     assert.deepEqual(lookups, []);
     assert.equal((await read('class')).status, 401);
     assert.deepEqual(lookups, ['principals', 'sessions-student']);

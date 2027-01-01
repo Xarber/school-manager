@@ -7,7 +7,7 @@ const { createApp } = require('../index');
 
 // Call the real Express routers over loopback. Only the identity provider,
 // the mail destination and the data containers are replaced.
-async function fixture(t) {
+async function fixture(t, { onFeed } = {}) {
     const service = container();
     const actors = new Map();
     const mailbox = [];
@@ -15,6 +15,7 @@ async function fixture(t) {
         authenticate: async (req, res, next) => {
             const actor = actors.get(req.get('X-Test-Account'));
             if (!actor) return next();
+            if (res.locals.enterFeed) onFeed?.(res.locals.enterFeed);
             const principal = await get(service, 'principals', actor.id);
             if (principal.data.disabled) return res.sendStatus(403);
             req.provider = { principal, subject: actor.subject, client: actor.client, service };

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-type Result = "busy" | "retry" | void;
+// A slow page was delivered. A capacity refusal still needs another read.
+type Result = "slow" | "capacity" | "busy" | "retry" | void;
 type Read = (explicit: boolean, signal: AbortSignal) => Promise<Result>;
 
 // One reader per focused conversation. A long request owns its slot until
@@ -11,6 +12,7 @@ export function chatRefresh(read: Read) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let failures = 0;
     let retryAt = 0;
+    let hasPage = false;
 
     function pause() {
         clearTimeout(timer);
@@ -23,31 +25,34 @@ export function chatRefresh(read: Read) {
         clearTimeout(timer);
         const controller = new AbortController();
         pending = controller;
-        let failure: Result;
+        let result: Result;
         try {
-            failure = await read(explicit, controller.signal);
+            result = await read(explicit, controller.signal);
         } catch {
             // A transport that rejects before reporting a status must not
             // leave the reader permanently marked as pending.
-            failure = "retry";
+            result = "retry";
         }
         if (controller.signal.aborted) return;
         pending = undefined;
 
-        if (failure) {
-            // Spread retries after an outage. A busy service needs at least
-            // one full rate-limit window before the next automatic read.
-            const minimum = failure === "busy" ? 60_000 : 30_000;
-            const delay = Math.min(120_000, minimum * 2 ** failures);
-            failures = Math.min(2, failures + 1);
-            const wait = delay + Math.floor(Math.random() * 5_000);
-            retryAt = Date.now() + wait;
-            timer = setTimeout(() => void run(explicit), wait);
-        } else {
+        if (!result || result === "slow") {
+            hasPage = true;
             failures = 0;
             retryAt = 0;
-            timer = setTimeout(() => void run(false), 15_000);
+            timer = setTimeout(() => void run(false), result === "slow" ? 120_000 : 15_000);
+            return;
         }
+
+        // A whole school can open a post together. Spread first-page
+        // retries across the quiet interval before existing readers poll.
+        const minimum = result === "retry" ? 30_000 : 60_000;
+        const delay = Math.min(120_000, minimum * 2 ** failures);
+        const spread = result === "capacity" && !hasPage ? 50_000 : 5_000;
+        failures = Math.min(2, failures + 1);
+        const wait = delay + Math.floor(Math.random() * spread);
+        retryAt = Date.now() + wait;
+        timer = setTimeout(() => void run(explicit), wait);
     }
 
     return {
@@ -62,6 +67,7 @@ export function chatRefresh(read: Read) {
         },
         deny() {
             denied = true;
+            hasPage = false;
             pause();
         },
         refresh() {

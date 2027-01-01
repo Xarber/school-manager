@@ -151,6 +151,8 @@ Each route checks current access and prepares its own response. The group closes
 
 ### Feed admission
 
+An overflow records a single expiry time in the worker. The optional slow polling flag reports temporary pressure without identifying a class, user or queue length. A per-account refusal alone cannot trigger it. A signed-in client could ignore this hint. The server still enforces the request limits, separate membership checks and shared storage budget. A reader that joins a queued request late can time out independently. Its timer is cleared on settlement and no response is cloned for it after it leaves.
+
 A simultaneous classroom refresh could reserve every storage start for session checks and leave the first students waiting for their memberships. A single client could also fill an unbounded line of waiting connections. For class and school timeline reads, `server/db/feedQueue.js` bounds active, pending and per-account requests. The queue lives in one worker. Its map uses only the signed opaque principal and a count. No token, message or permission result is copied into it. Ordinary request data lives until the response ends or the client disconnects.
 
 Only the timeline route installs the admission function. Authentication rejects invalid signatures and issuers before reserving a place. A permit grants no access. Check token expiry after waiting and read the authoritative session and current membership before returning a page. An abandoned waiter releases its position without contacting storage. A disconnect after dispatch frees the slot but does not guarantee cancellation of already-issued provider reads. The existing transport limiter still controls actual starts. Large groups and multiple workers can still exhaust upstream capacity.

@@ -129,7 +129,7 @@ test("chat refresh finds replies after page one without unbounded polling or rev
     const reply = { ...first, id: "2", createdAt: 24 };
     const pages = [
         { messages: [first], nextCursor: "1" },
-        { messages: [reply], nextCursor: "2" },
+        { messages: [reply], nextCursor: "2", slowPolling: true },
         { messages: [removed], nextCursor: "3" },
         { messages: [first], nextCursor: null },
     ];
@@ -138,7 +138,9 @@ test("chat refresh finds replies after page one without unbounded polling or rev
     const recent = await readMessages(read);
     assert.deepEqual(requested, [undefined, "1", "2"]);
     assert.deepEqual([...recent.messages], [reply, removed]);
+    assert.equal(recent.slowPolling, true);
     const poll = await readMessages(read, recent.cursor, 1);
+    assert.equal(poll.slowPolling, false);
     assert.equal(requested[3], "3");
     assert.equal(poll.cursor, undefined);
     assert.equal((await readMessages(read, undefined, 1)).cursor, "1");

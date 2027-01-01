@@ -37,9 +37,9 @@ async function simulateFeed(latency) {
     }
 
     const wait = delay => new Promise(resolve => schedule(resolve, delay));
-    const enter = createFeedQueue({ schedule, cancel });
+    const enter = createFeedQueue({ schedule, cancel, now });
     const load = createRecordFetch({
-        now, wait,
+        now, wait, schedule, cancel,
         send: async url => {
             calls.push({ time, url });
             await wait(latency);
@@ -85,7 +85,7 @@ async function simulateFeed(latency) {
         return time - start;
     }
 
-    return { schedule, cancel, now, read, homework, drain, calls };
+    return { schedule, cancel, now, read, homework, drain, calls, recovering: enter.recovering };
 }
 
 module.exports = { simulateFeed };

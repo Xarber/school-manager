@@ -6,6 +6,7 @@ const { hasLegacyDatabase } = require('../principals');
 const { RequestError } = require('../records');
 const { receiveToken, deliverToken, browserRequest } = require('../webSession');
 const { readPrivate } = require('../privateData');
+const { slowPolling } = require('../feedQueue');
 
 module.exports = async (req, res, next) => {
     if (req.user) return next();
@@ -28,7 +29,9 @@ module.exports = async (req, res, next) => {
             if (res.locals?.enterFeed) {
                 if (!await res.locals.enterFeed(decoded.principal, res)) {
                     if (res.destroyed) return;
-                    return res.status(503).json({ code: 'STORAGE_BUSY', error: 'The feed is busy. Try again shortly.' });
+                    return res.status(503).json({
+                        code: 'STORAGE_BUSY', error: 'The feed is busy. Try again shortly.', slowPolling: slowPolling(res),
+                    });
                 }
                 if (res.destroyed) return;
                 if (decoded.exp !== undefined && decoded.exp <= Date.now() / 1000) return next();

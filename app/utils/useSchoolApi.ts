@@ -9,7 +9,7 @@ import type { LocalMedia } from "@/data/chatMedia";
 import { apiFetch } from "./apiFetch";
 
 export class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string) {
+    constructor(message: string, readonly status: number, readonly code?: string, readonly slowPolling = false) {
         super(message);
     }
 }
@@ -71,7 +71,8 @@ export function useSchoolApi(scope: AccountScope = "xcenter", format: "json" | "
         if (!response.ok || (!binary && !result?.success)) {
             const message = result?.code === "MAINTENANCE" ? i18n.t("hosting.maintenance")
                 : scope === "legacySecurity" ? i18n.t("commonActions.unavailable") : result?.error;
-            throw new ApiError(message || i18n.t("commonActions.error"), response.status, result?.code);
+            throw new ApiError(message || i18n.t("commonActions.error"), response.status, result?.code,
+                response.status === 503 && result?.code === "STORAGE_BUSY" && result.slowPolling === true);
         }
         return result as T;
     }, [token, serverPath, xcenter, origin, scope, format]);

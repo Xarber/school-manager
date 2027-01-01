@@ -1777,3 +1777,13 @@ The [1 January browser run](https://github.com/Xarber/school-manager/actions/run
 ### Android assistant description
 
 Both the [capture run](https://github.com/Xarber/school-manager/actions/runs/53080416501) and [guest run](https://github.com/Xarber/school-manager/actions/runs/53080416665) at `4895b87` reached the KSP task. Android resource linking then stopped at `@xml/app_metadata`. The plugin now writes the application resource separately from the generated service. Five assistant tests and focused lint passed. The new test follows the manifest reference with Expo's XML reader, resolves English and Italian text, repeats generation and checks that unrelated XML survives a conflict. Packaging and assistant discovery are distinct checks.
+
+### Opening shared feeds during a school rush
+
+SM-48 and SM-88, 1 January 2027. Run `node --test scripts/feed-load.test.js` in `server` with both workspaces installed. The app timer, admission queue, storage scheduler and real SDK run against a simulated clock and an in-memory provider. No traffic goes to the live service. Each run represents five minutes of one-page reads, including separate school membership checks and periodic calendar reads. It cannot predict latency on a real network or with long histories.
+
+The original fixed refresh interval left 644 of 4,100 simulated readers without a page across 40 trials. Slowing all successful readers based on elapsed time alone broke the existing 40- and 64-student throughput checks. Limiting the change to a full queue preserved both checks. A stricter repeat caught a shared request at 25,456 ms. A reader could borrow a longer deadline after its own membership lookup. A regression now checks that only this reader expires and that a single fetch still serves everyone else.
+
+With the correction, all 4,100 first pages arrived within 134,950 ms across the 40 trials. The four repeatable random sequences cover groups of 64 to 128, mixed and single feeds, and simulated provider delays of 75 to 300 ms. There were 65,319 storage reads and 3,606 unsuccessful attempts, down from 83,486 reads and 6,097 unsuccessful attempts (including client timeouts) in the initial comparison. All 6,000 homework lookups succeeded and the 95th percentile stayed under 750 ms in every trial. This is a recovery exercise. A wait of over two minutes can still occur at saturation.
+
+The separate 40 and 64 student cases retained 600 and 672 successful reads respectively. Both 128-student cases with a 300 ms delay served everyone by 126,900 ms with a homework 95th percentile of 599 ms. All 41 focused server and load checks passed. The app tests cover manual refresh, suspension, page cursors, refusal parsing and ordinary retry timing.

@@ -95,6 +95,37 @@ const group = 'b'.repeat(24);
 const feed = root + 'school-chat-' + school;
 const read = { method: 'GET', headers: { Authorization: 'Bearer sample' }, credentials: 'omit', redirect: 'error' };
 
+test('a late joiner keeps its own deadline without cancelling another reader or cloning a discarded body', async () => {
+    const time = 30_000;
+    const timers = new Map();
+    const reply = Promise.withResolvers();
+    const response = Response.json({ revision: 3 });
+    const clone = response.clone.bind(response);
+    let clones = 0;
+    response.clone = () => { clones++; return clone(); };
+    let calls = 0;
+    const fetchRecord = createRecordFetch({
+        now: () => time,
+        schedule(fn, ms) { timers.set(fn, ms); return fn; },
+        cancel: fn => timers.delete(fn),
+        send: () => { calls++; return reply.promise; },
+    });
+    const page = age => withMessageBudget(() => fetchRecord(feed, read, 'service'), () => time - age);
+    const fresh = page(0);
+    const lastSecond = page(22_000);
+    const waiting = page(20_000);
+    const tooLate = page(24_000);
+    assert.deepEqual([...timers.values()], [1000, 3000]);
+    timers.keys().next().value();
+    await Promise.all([assert.rejects(lastSecond, { status: 429 }), assert.rejects(tooLate, { status: 429 })]);
+    reply.resolve(response);
+    const replies = await Promise.all([fresh, waiting]);
+    assert.equal(calls, 1);
+    assert.equal(clones, 1);
+    assert.equal(timers.size, 0);
+    assert.deepEqual(await Promise.all(replies.map(item => item.json())), [{ revision: 3 }, { revision: 3 }]);
+});
+
 test('a concurrent class reads one copy per waiting group through the service SDK', async () => {
     const { createServiceClient } = await import('@xcenter-id/server');
     const { send, calls } = provider([]);

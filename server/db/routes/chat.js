@@ -10,6 +10,7 @@ const { eventFields, visibleEvents } = require('../schoolEvents');
 const { readPrivate } = require('../privateData');
 const { hash } = require('../xcenter');
 const { limit } = require('../middleware/limits');
+const { slowPolling } = require('../feedQueue');
 
 const router = express.Router();
 const user = req => req.user.userinfo_id;
@@ -83,7 +84,7 @@ function eventFor(req, record, canPublish) {
     };
 }
 
-router.post('/messages', limit(90, 60_000, user), endpoint(async req => {
+router.post('/messages', limit(90, 60_000, user), endpoint(async (req, res) => {
     const { collection, moderator, canPublish } = await thread(req);
     const cursor = z.string().max(2048).optional().parse(req.body.cursor);
     const result = await req.provider.service.records.list(collection, { cursor });
@@ -95,7 +96,10 @@ router.post('/messages', limit(90, 60_000, user), endpoint(async req => {
         const current = await visibleEvents(req.provider.service, req.body.target);
         events = current.map(entry => eventFor(req, entry, canPublish));
     }
-    return { messages, events, sharing: { ...capabilities(), canPublish: Boolean(canPublish) }, nextCursor: result.nextCursor };
+    return {
+        messages, events, sharing: { ...capabilities(), canPublish: Boolean(canPublish) },
+        nextCursor: result.nextCursor, slowPolling: slowPolling(res),
+    };
 }));
 
 // Rich sends have their own route. Older servers must never accept only a

@@ -59,7 +59,13 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
     return messages;
 }
 
-export type MessagePage = { messages: ChatMessage[]; nextCursor?: string | null; sharing?: Sharing; events?: ChatMessage[] };
+export type MessagePage = {
+    messages: ChatMessage[];
+    nextCursor?: string | null;
+    sharing?: Sharing;
+    events?: ChatMessage[];
+    slowPolling?: boolean;
+};
 type Preview = Pick<ChatMessage, "id" | "revision" | "mine" | "text" | "username" | "removed"> & { mediaKind?: string };
 export type ThreadState = {
     draft: string;
@@ -181,15 +187,17 @@ export function grouped(item: ChatMessage, neighbour?: ChatMessage) {
 // page. Bound explicit reads, then carry on from the cursor on the next poll.
 export async function readMessages(read: (cursor?: string) => Promise<MessagePage>, start?: string, pages = 3) {
     let cursor = start;
+    let slowPolling = false;
     const messages: ChatMessage[] = [];
     const seen = new Set<string>();
     for (let index = 0; index < pages; index++) {
         if (cursor) seen.add(cursor);
         const page = await read(cursor);
+        if (page.slowPolling === true) slowPolling = true;
         messages.push(...page.messages);
         cursor = page.nextCursor || undefined;
         if (!cursor) break;
         if (seen.has(cursor)) throw new Error("Repeated conversation cursor");
     }
-    return { messages: mergeMessages([], messages), cursor };
+    return { messages: mergeMessages([], messages), cursor, slowPolling };
 }

@@ -119,6 +119,20 @@ test("class changes cancel older reads and a disabled request cannot expose earl
     assert.equal(f.requests.length, 3);
 });
 
+test("only an explicit full queue signal can spread first page retries", async t => {
+    const f = school();
+    await f.ready;
+    const view = await mount(t, () => f.schoolApi.useSchoolApi());
+    for (const [status, code, slowPolling, expected] of [
+        [503, "STORAGE_BUSY", true, true], [503, "STORAGE_BUSY", undefined, false],
+        [429, "STORAGE_BUSY", true, false], [503, "MAINTENANCE", true, false], [503, "STORAGE_BUSY", "true", false],
+    ]) {
+        f.respond = () => json({ code, slowPolling }, status);
+        await assert.rejects(view.current("chat/messages", {}), error =>
+            error.status === status && error.code === code && error.slowPolling === expected);
+    }
+});
+
 test("action locks, file uploads, retries, expired credentials and incorrect servers are handled safely", async t => {
     const f = school();
     await f.ready;

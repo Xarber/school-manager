@@ -148,6 +148,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                     : previous === undefined || previous === start ? page.cursor : previous);
                 setFailure("");
                 setBlocked(false);
+                if (page.slowPolling) return "slow";
             } catch (cause) {
                 if (signal.aborted || generation.current !== request) return;
                 if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
@@ -157,6 +158,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                 const busy = cause instanceof ApiError && [429, 503].includes(cause.status);
                 const offline = cause instanceof ApiError && !cause.status;
                 setFailure(busy ? t("busy") : offline ? i18n.t("accountSync.queueHint") : messageFor(cause));
+                if (busy && cause.slowPolling) return "capacity";
                 return busy ? "busy" : "retry";
             } finally {
                 if (!signal.aborted) setLoading(false);

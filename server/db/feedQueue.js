@@ -7,16 +7,23 @@ const waitingLimit = 48;
 // Leave 6.5 seconds of the local request budget for the last group.
 const waitMs = 16_500;
 
-function createFeedQueue({ schedule = setTimeout, cancel = clearTimeout } = {}) {
+function createFeedQueue({ schedule = setTimeout, cancel = clearTimeout, now = Date.now } = {}) {
     const owners = new Map();
     const waiting = new Set();
     let active = 0;
+    let recoverUntil = 0;
 
     // Called after verifying the token. Sharing a slot never shares a
     // session, membership decision or response with the previous reader.
-    return function enter(owner, response) {
+    function enter(owner, response) {
         const count = owners.get(owner) || 0;
-        if (response.destroyed || count >= 4 || waiting.size >= waitingLimit) return false;
+        if (response.destroyed || count >= 4) return false;
+        if (waiting.size >= waitingLimit) {
+            // Give refused readers a chance to open their first page before
+            // the next wave of automatic refreshes. One timestamp per process.
+            recoverUntil = now() + 120_000;
+            return false;
+        }
         owners.set(owner, count + 1);
 
         return new Promise(resolve => {
@@ -53,7 +60,15 @@ function createFeedQueue({ schedule = setTimeout, cancel = clearTimeout } = {}) 
                 timer = schedule(leave, waitMs);
             }
         });
-    };
+    }
+
+    enter.recovering = () => now() < recoverUntil;
+    return enter;
 }
 
-module.exports = { createFeedQueue };
+// Omit the hint on ordinary responses, including direct conversations.
+function slowPolling(res) {
+    return res.locals?.enterFeed?.recovering?.() || undefined;
+}
+
+module.exports = { createFeedQueue, slowPolling };
