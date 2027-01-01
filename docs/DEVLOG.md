@@ -65,7 +65,7 @@ A message can also be waiting to go out. You can still change your mind. In the 
 
 ## Browser examples
 
-The seven browser examples below use fictional records from the isolated [browser lab](TESTING.md#guide-images-from-the-browser-lab). They were captured on 1 January 2027 from the [web export](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` in Chrome 159 on macOS, at the viewport sizes shown. The phone views show mobile web.
+The seven browser examples below use fictional records from the isolated [browser lab](TESTING.md#guide-images-from-the-browser-lab). They were captured on 1 January 2027 from the [web export](https://github.com/Xarber/school-manager/actions/runs/53088660651) at `f2b1454f4ba52e3a00b551b77373fd35895fb3aa` in Chrome 159 on macOS, at the viewport sizes shown. The phone views show mobile web. The browser lab checked the seven examples again after the sidebar and offline queue changes. All seven files matched the fresh captures from [6b9c29d](https://github.com/Xarber/school-manager/actions/runs/53092095378) byte for byte.
 
 | Screen | Viewport |
 | --- | --- |

@@ -374,6 +374,42 @@ test("permanent removal needs an archived class, its name and a final confirmati
     assert.equal(await button(office, management.restore).count(), 0);
 });
 
+test("archiving a school keeps members until an administrator confirms permanent removal", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { alice, teacher, classid } = env.group;
+    const office = await signIn(env, env.admin, mobile);
+    const erase = management.erase;
+    const school = async () => (await alice.request("schools", null)).schools.find(item => item.id === env.schoolId);
+    const original = await school();
+    assert.ok(original.joined);
+
+    await button(office, /^Family, access/).click();
+    await button(office, management.adminTitle).click();
+    // Profile also has a Schools row while the new screen slides in.
+    await text(office, management.chooseList).waitFor();
+    await button(office, management.schools).click();
+    await button(office, management.archive).waitFor();
+    assert.equal(await button(office, erase.review).count(), 0);
+    await confirm(office, management.archive, management.archivePrompt);
+    await button(office, erase.review).waitFor();
+    assert.equal(await school(), undefined);
+    await confirm(office, management.restore, management.restorePrompt);
+    await button(office, management.archive).waitFor();
+    assert.deepEqual(await school(), original);
+
+    await confirm(office, management.archive, management.archivePrompt);
+    await button(office, erase.review).click();
+    await text(office, erase.schools).waitFor();
+    await field(office, prompt(erase.type, original.name)).fill(original.name);
+    await accessibility(office, "Review permanent school removal");
+    await confirm(office, erase.confirm, erase.prompt);
+    await text(office, management.empty).waitFor();
+
+    assert.equal(await school(), undefined);
+    await env.admin.request("schools/create", { name: original.name, domain: original.domain }, 409);
+    assert.equal((await teacher.request("classes/get", { classid })).success, true);
+});
+
 test("an administrator must confirm an appearance assignment and cannot lock a second user", async t => {
     const env = await lab(t, directory);
     const office = await signIn(env, env.admin);

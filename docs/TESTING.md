@@ -1871,3 +1871,49 @@ SM-70 and SM-93. At 1060 × 500 on the same export, doubling just the text in th
 SM-82 and SM-94. In a disposable Chrome 159 profile on macOS, sign in as the sample teacher at `033503b` and leave the account sheet open. Activate the `f2b1454` web update in a second tab. Create a class offline there. Close the second tab, reconnect, choose **Sync now** in the old tab and then reload it. The original browser test observed one POST to `/api/classes/update` returning 400. The new app then had no created class. No live account or API was used.
 
 Two tests failed before correcting the stored key. TypeScript, focused lint and all 99 tests across sync, tab storage, media, managed records, personal work and study passed after the change. The album test also confirms that reading an older entry alone does not write storage. A separate comparison loaded the two Git revisions of `data/outbox.ts` with `tests/load.cjs`. For each of three server and owner combinations the queue held five creations beside five edits. Before the fix the old module attempted 15 creations. After the fix it handled only its 15 edits and left all 15 creations for the updated client, each on its correct add route. Retest the two built exports before changing the development alias.
+
+### Two versions open at once, 1 January 2027
+
+SM-70, SM-82, SM-93 and SM-94. [Source checks](https://github.com/Xarber/school-manager/actions/runs/53091641808) for `6b9c29d5e304e61f23893e3e238fae232f359581` passed 382 app and 147 server tests. Changed lines and branches against `b92291c` measured 92.37% and 87.63% on the app, 90.76% and 82.80% on the server. Both dependency audits returned no findings.
+
+The [web preview](https://github.com/Xarber/school-manager/actions/runs/53092095378) passed 88 browser tests, including subject removal and recovery, timetable priority and offline delivery. The initial JavaScript was 1,246,531 bytes gzipped. The lab recorded LCP of 572 ms, INP of 48 ms and CLS of 0.0030. The offline shell used 18 requests.
+
+A separate Chrome 159 profile on macOS ran the earlier two-tab procedure with `033503b` and the downloaded preview. The old tab submitted nothing. After reload the new app made one request to `/api/classes/add`, received 200 and showed one new class. An extra sync added nothing. Two tabs with separate messages also recovered after an offline reload. Two linked photos arrived in order when the parent existed and waited for review after the parent was removed. A teacher used the cached subject, notice, lesson and homework forms. Both the teacher and a class member saw exactly one new record of each type. All records and sign-ins were fixtures.
+
+At 1060 × 500 the sidebar was 232 px wide at normal size and 272 px with text alone at 150% and 200%. All seven labels fit in both languages and both themes. The lowest calculated contrast using text colors and sampled backgrounds from the running app was 5.41 to 1 in light mode and 8.89 to 1 in dark mode across 84 samples. Enter opened all five tabs and Appearance. Moving between 1059 and 1060 px kept the same route. The seven [guide screenshots](DEVLOG.md#browser-examples) matched the new captures exactly. The first click or tap opened the attachment menu once in all 48 class and school cases across six widths. Both empty and filled editors kept their contents.
+
+### Returning to a lesson on both Apple simulators
+
+SM-73, SM-77 and SM-91. The [guest workflow](https://github.com/Xarber/school-manager/actions/runs/53088660331) on `f2b1454` used Xcode 27.1. The iPhone 17 and iPad A16 both completed `testReopenLocalLesson`, in 209.867 s and 197.282 s respectively. The test reopens the lesson, checks the edited title, removes and restores work, and verifies the newer homework is still there.
+
+The [media and keyboard run](https://github.com/Xarber/school-manager/actions/runs/53088661424) on iOS 27.2 completed on both simulators. Each produced 28 captures, decoded the video frame and advanced the audio and video playheads by 143 and 115 ms. The JPEG conversions yielded 260,478 bytes on iPhone and 164,152 on iPad. Both cleaned up, kept Send and Post reachable with the keyboard open and read the selected icon back. These results cover the simulator previews, independently of the final development packages.
+
+### Busy classrooms in a running browser
+
+SM-48 and SM-88. The built client at `6b9c29d` ran in three visible Chrome 159 pages using separate sample sessions on the same isolated API. To repeat the check, record the wall time of each room's outgoing `chat/messages` requests. On the first successful responses for chat and school, include `slowPolling: true`. For class posts, return a single 503 with `code: "STORAGE_BUSY"` and the same hint. Allow subsequent reads to complete normally. This injects a response in the test browser. It sends no production traffic.
+
+The first refresh took 120.017 s in class chat and 120.005 s in the school feed. Both kept a typed draft. The class posts tab displayed the busy message without the private response details, retried after 101.338 s and loaded the class page. The next interval on each page was between 15.010 and 15.015 s. All three kept working without a manual refresh. These observations measure the time between requests, including the intentional wait, and say nothing about live response latency.
+
+### Android phone and tablet on the new gallery
+
+SM-19, SM-42 and SM-63. The [Android run](https://github.com/Xarber/school-manager/actions/runs/53092095285) used a Pixel 7 and Pixel Tablet emulator on API 35 at `6b9c29d`. Both finished picker cancellation, retry, confirmation, rotation, background return and launcher changes. Both created 28 captures, kept the mention in a school reply, and accepted a message with the keyboard open. Invia cleared the keyboard by 21 px on the phone and 16 px on the tablet. Pubblica cleared it by 712 and 142 px.
+
+The JPEG checks converted 143,290 and 73,408 bytes and cleaned up the temporary files. Both devices decoded a 128 × 72 frame. The audio and video playheads moved 193 and 112 ms on the phone and 170 and 125 ms on the tablet. The standalone device package is a separate check.
+
+### Development rollout checks on 1 January 2027
+
+At 05:28 UTC the landing page's release selector read the public repository and identified one compatible stable release, 1.0.5. The Android and iOS download headers matched the respective 200,815,689 and 36,565,197 bytes. The release metadata digests matched the previously recorded files. The [AltSource](https://github.com/Xarber/school-manager/releases/download/0.0/apps.json) matched the iOS file, build 1, minimum iOS 16.4 and seven privacy entries. The repository and AltDirect answered. Both README links decoded correctly, and the two banner images on the existing development site matched the project files. This checked links and metadata without installing a package or changing distribution.
+
+The shared API on `ec17c2a` reported no error, fatal or critical application logs from deployment through 05:29 UTC. From 03:53 to 05:28 UTC the highest of 20 five-minute memory samples was 91.04 MiB against a 512 MiB limit. Render supplied no HTTP count or latency samples for that interval. Live throughput and error rates remain unmeasured.
+
+At 05:34 UTC the public site's index and its three initial scripts matched the stored public client. The first comparison counted lazy chunks as startup files, so the final check reads the script list from the index. All 169 local file digests matched their receipt. All 39 web script files also matched the original hashes and the saved callback deployment.
+
+Running `node --test scripts/ci/previous-client.test.js` in `app` let that unmodified client sign in through an isolated mailbox, open its existing class, reload after a simulated handoff and show the changed lesson and its teacher. The API and vendor trees at `6b9c29d` exactly match deployed commit `ec17c2a`. This trial used local sample identities and no production write.
+
+### School recovery and removal in the browser
+
+1 January 2027, 05:45 UTC. Chromium on macOS ran the `6b9c29d` web export with a disposable school, local mailbox, isolated database and the API's removal switch on. No production record was changed. The first rehearsal clicked Schools on the outgoing Profile page. Waiting for the Administration list chooser makes the two destinations unambiguous.
+
+An administrator entered a school name and left the city blank. The form rejected both a missing domain and an entire email address. A domain alone worked. The administrator did not become a member automatically. A student joined with both proofs. Archiving hid the school and restoring it brought back the same membership. An incorrect name blocked removal. Cancelling the last confirmation made no request to begin. Confirming once started removal once and two batches completed it. A new school could not claim the retired domain. An unrelated class was still accessible.
+
+The permanent test in `scripts/ci/browser-classroom.test.js` repeats the archive, restore, school warning, removal, reserved domain and class checks with the populated sample school. Run the two browser suites with `--test-name-pattern='permanent removal|school admission requires'` against a built site. All three cases passed, including the class warning and school admission tests. ESLint passed on the updated file. Axe left contrast for manual assessment. The badge field outline measured 4.33 to 1 in light mode and 8.05 to 1 in dark mode.
