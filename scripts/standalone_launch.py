@@ -39,13 +39,40 @@ def retained_package(directory, env):
     return device, package
 
 
+def school_snapshot(nodes):
+    """Only accept the School Manager preview from this emulator's launcher."""
+    def launcher(kind):
+        return [node for node in nodes if node.get("package") == "com.android.launcher3"
+                and node.get("resource-id") == "com.android.launcher3:id/" + kind]
+
+    # Android 15 names the parent task. Android 16 names the snapshot.
+    # Use the actual child relationship, never the order of the cards.
+    children = {child for task in launcher("task") if task.get("content-desc") == "School Manager"
+                for child in task}
+    matches = [node for node in launcher("snapshot")
+               if node.get("content-desc") == "School Manager" or (not node.get("content-desc") and node in children)]
+    if len(matches) != 1:
+        return None
+
+    bounds = rectangle(matches[0])
+    for panel in launcher("overview_panel"):
+        left, _, right, _ = rectangle(panel)
+        if bounds[0] == left:
+            return bounds, "left"
+        if bounds[2] == right:
+            return bounds, "right"
+    return bounds, None
+
+
 def android_overview(adb, check_return):
     """Inspect both a live task and the snapshot after Home on the isolated launcher."""
-    def card():
-        for node in screen(adb):
-            if (node.get("package") == "com.android.launcher3" and node.get("content-desc") == "School Manager"
-                    and node.get("resource-id", "").endswith(":id/snapshot")):
-                return rectangle(node)
+    def inspect():
+        return wait_for(lambda: school_snapshot(screen(adb)), "School Manager missing from Recents", 30)
+
+    def check_frame(bounds):
+        frame = adb("exec-out", "screencap", "-p", timeout=15)
+        subprocess.run(["node", APP / "scripts/ci/task-preview.js", *map(str, bounds)],
+                       input=frame, check=True, timeout=15)
 
     def key(name):
         adb("shell", "input", "keyevent", name)
@@ -59,10 +86,23 @@ def android_overview(adb, check_return):
             wait_for(lambda: any(n.get("package") == "com.android.launcher3" for n in screen(adb)),
                      "Missing test launcher", 30)
         key("KEYCODE_APP_SWITCH")
-        x, y, right, bottom = wait_for(card, "School Manager missing from Recents", 30)
-        frame = adb("exec-out", "screencap", "-p", timeout=15)
-        subprocess.run(["node", APP / "scripts/ci/task-preview.js", *map(str, (x, y, right, bottom))],
-                       input=frame, check=True, timeout=15)
+        bounds, clipped = inspect()
+        check_frame(bounds)
+        if clipped:
+            # The first visit can land beside Clear all. Check the exposed
+            # portion before sliding the same card fully into view.
+            x, y, right, bottom = bounds
+            middle = str((y + bottom) // 2)
+            inset = (right - x) // 8
+            start, end = x + inset, right - inset
+            if clipped == "right":
+                start, end = end, start
+            adb("shell", "input", "swipe", str(start), middle, str(end), middle, "360")
+            bounds, clipped = inspect()
+            if clipped:
+                raise RuntimeError("School Manager preview is still clipped")
+            check_frame(bounds)
+        x, y, right, bottom = bounds
         adb("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
         check_return()
         print("Verified covered", mode, "task and return to the guest screen", flush=True)

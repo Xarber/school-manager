@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
 from simulator_ui import exercise as simulator_test, host_architecture, test_passed as guest_passed
-from standalone_launch import android_home, android_overview, retained_package
+from standalone_launch import android_home, android_overview, retained_package, school_snapshot
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
@@ -368,6 +368,40 @@ Flags,IntendedVsync,FrameCompleted,
                 package.write_bytes(b"replacement")
                 with self.assertRaisesRegex(RuntimeError, "checksum"):
                     retained_package(root, settings)
+
+    @patch("standalone_launch.subprocess.run")
+    @patch("standalone_launch.screen")
+    def test_android_15_labels_the_task_and_can_leave_the_snapshot_partly_offscreen(self, screen, inspect):
+        def overview(left, right, label="School Manager"):
+            panel = ElementTree.Element("node", package="com.android.launcher3", bounds="[0,0][1080,2400]",
+                                        **{"resource-id": "com.android.launcher3:id/overview_panel"})
+            task = ElementTree.SubElement(panel, "node", package="com.android.launcher3",
+                                          **{"resource-id": "com.android.launcher3:id/task", "content-desc": label})
+            snapshot = ElementTree.SubElement(task, "node", package="com.android.launcher3",
+                                              bounds=f"[{left},316][{right},1947]",
+                                              **{"resource-id": "com.android.launcher3:id/snapshot", "content-desc": ""})
+            return [panel, task, snapshot]
+
+        edge = overview(467, 1080)
+        middle = overview(173, 907)
+        other = overview(0, 100, "Calendar")
+        self.assertIsNone(school_snapshot(other))
+        self.assertIsNone(school_snapshot(edge + middle))
+        self.assertIsNone(school_snapshot(edge[:2] + other[2:]))
+        self.assertEqual(school_snapshot(overview(0, 680))[1], "left")
+        self.assertEqual(school_snapshot(edge)[1], "right")
+        screen.side_effect = [other + edge, middle, other, middle]
+        adb = Mock(side_effect=lambda *args, **kw: b"frame" if "screencap" in args else b"1")
+        returned = Mock()
+        android_overview(adb, returned)
+        self.assertEqual(returned.call_count, 2)
+        self.assertEqual([call.args[0][-4:] for call in inspect.call_args_list], [
+            ["467", "316", "1080", "1947"],
+            ["173", "316", "907", "1947"],
+            ["173", "316", "907", "1947"],
+        ])
+        self.assertEqual(sum(call.args[2] == "swipe" for call in adb.call_args_list
+                             if call.args[:2] == ("shell", "input")), 1)
 
     @patch("standalone_launch.subprocess.run")
     @patch("standalone_launch.screen")
