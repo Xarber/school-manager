@@ -6,15 +6,16 @@
         "plan", "book", "identity", "sampleClass", "local", "teachers", "classroom", "timetable", "recovery", "progress",
         "parents", "school", "talk", "library", "searchWork", "study", "calendar", "personalize",
         "delivery", "reservations", "registerDelivery", "relatedNotes", "assistants", "removal",
-        "webEntry", "privacy", "navigation", "tabs", "host", "feedback"
+        "feedRefresh", "webEntry", "privacy", "navigation", "tabs", "host", "feedback"
     ],
     "references": {
         "delivery": ["63de60c", "a64645c", "5c0c0b9", "5d4f7a1", "9f95e09"],
         "reservations": ["31a6e82"],
         "registerDelivery": ["2d04f8d"],
-        "removal": ["ffd8cb5", "b358cf8", "28c0264"],
+        "removal": ["ffd8cb5", "b358cf8", "28c0264", "26dc790"],
         "relatedNotes": ["f471199"],
-        "assistants": ["241da01"],
+        "assistants": ["241da01", "4895b87", "825d004"],
+        "feedRefresh": ["317c1e2"],
         "plan": ["f0ea92f", "d6b7af7"],
         "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50", "d89b4b4", "837abee"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a", "4faabc2", "0f249f9", "6f5ec4e", "ea9e967", "ab0e99b", "ff4d652", "0056ec4", "40b6331", "f948ad0", "c153b2d", "85d3e00"],

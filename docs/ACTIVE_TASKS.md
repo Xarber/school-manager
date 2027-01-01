@@ -989,3 +989,11 @@ SM-79 through SM-86 have source changes on testing, except SM-83 which the owner
 The next checks need the actual client. Capture desktop, web, Android and Apple galleries from one revision after source checks pass. Exercise both guest flows and the new browser cases, including the seven optional guide images at `6aa8aaa`. Review captures before importing. If any test fails, fix the affected scope and check the gate again. Then verify the final packages, the locally built unsigned iOS file and the development web deployment. No OTA, stable or beta publication. The owner reconfirmed SSD access for the local IPA and device checks.
 
 **Android rerun gate.** SM-87 fixes plugin resolution only. The existing Apple, desktop and browser jobs can continue independently. No other actionable change was known at this point. Repeat Android capture and guest recovery after source validation. Recheck this decision if another job exposes a defect.
+
+### 1 January 2027 · Retest after the guest and load runs
+
+SM-81, SM-87 and SM-88. The first browser run reached 83 passes and found two controls with the same name. The next Android run reached resource linking. `26dc790` and `825d004` address these results. The [Apple gallery](https://github.com/Xarber/school-manager/actions/runs/53079572436) and [desktop gallery](https://github.com/Xarber/school-manager/actions/runs/53079572447) completed. The separate Apple guest flow is still running. Keep that evidence for diagnosis.
+
+At `317c1e2` the new scheduling and deadline checks passed. The API can roll back to the currently live `7bf740a` with its two scoped feature switches unchanged. Check the real handshake, old client and protected endpoints before and after the pinned update. The two API revisions accept the same client requests.
+
+The corrections affect capture inputs. The earlier galleries cannot satisfy this refresh. No separate unblocked implementation remains in the reviewed roadmap, local task notes, Ideas file or queue. Once source checks pass, repeat all seven gallery sets and both guest flows. Avoid duplicate Apple guest jobs while the first is running. Reconcile again if that result or staging exposes a regression. The final package matrix, development deployment and local unsigned build depend on accepted captures.

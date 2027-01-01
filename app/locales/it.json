@@ -211,6 +211,10 @@
             "title": "Chat e post di classe",
             "description": "Rispondi ai post di classe, sfoglia gli album, invia file e vocali in chat e consulta avvisi ed eventi della scuola."
         },
+        "feedRefresh": {
+            "title": "Quando tutti aprono un post",
+            "description": "Se ci sono molte richieste, gli aggiornamenti automatici rallentano per dare spazio ai compagni. Puoi sempre aggiornare a mano."
+        },
         "library": {
             "title": "Materiali condivisi",
             "description": "Trova i link di una materia, ripristina quelli eliminati e usa i PDF condivisi per prepararti alla lezione."

@@ -211,6 +211,10 @@
             "title": "Chat and class posts",
             "description": "Reply to class posts, browse photo albums, send files and voice messages in chat, and see school notices and events."
         },
+        "feedRefresh": {
+            "title": "When everyone opens a post",
+            "description": "Busy feeds refresh less often to give classmates a chance to join. You can still refresh by hand."
+        },
         "library": {
             "title": "Shared resources",
             "description": "Find subject links, recover a deleted link and use shared PDFs to prepare for class."
