@@ -14,6 +14,13 @@ test("school addresses match a single institutional domain and the QR never open
     }
 });
 
+test("school checks name only the verified member and use the same label for transfer review", () => {
+    const { schoolPerson } = load("data/school.ts");
+    const person = { name: "Alex", surname: "Chen", username: "alex", email: "private@school.example" };
+    assert.equal(schoolPerson(person), "Alex Chen @alex");
+    assert.equal(schoolPerson({ ...person, username: undefined }), "Alex Chen");
+});
+
 test("the visible message and school post prompts remain usable voice labels while typing", () => {
     for (const OS of ["web", "ios", "android"]) {
         const { draftLabel } = load("components/ChatIdentity.tsx", new Map(), {
@@ -78,14 +85,17 @@ test("school panels follow the current membership and never grant membership thr
     const staff = { joined: true, staff: true };
     assert.equal(schoolPanel(staff), "events");
     assert.equal(schoolPanel(staff, "office"), "office");
+    assert.equal(schoolPanel(staff, "badge"), "badge");
+    assert.equal(schoolPanel({ joined: true, staff: false }, "badge"), "badge");
     assert.equal(schoolPanel(staff, "documents"), "documents");
     assert.equal(schoolPanel({ joined: true, staff: false }, "office"), "events");
     const office = { joined: false, staff: true };
     assert.equal(schoolPanel(office, "documents"), "office");
     assert.equal(schoolPanel(office, "join"), "join");
+    assert.equal(schoolPanel(office, "badge"), "office");
     assert.equal(schoolPanel({ joined: false, staff: false }, "events"), "join");
     const suspended = { joined: false, suspended: true, staff: false };
-    for (const screen of ["join", "events", "documents", "office"]) assert.equal(schoolPanel(suspended, screen), undefined);
+    for (const screen of ["join", "events", "documents", "office", "badge"]) assert.equal(schoolPanel(suspended, screen), undefined);
 });
 
 test("a conversation groups only adjacent messages from the same person on one day", () => {

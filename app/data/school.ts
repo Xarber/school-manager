@@ -10,13 +10,15 @@ export type School = {
 };
 
 export type SchoolDirectory = { schools: School[]; admin: boolean };
-export type SchoolPanel = "events" | "office" | "documents" | "join";
+export type SchoolPanel = "events" | "office" | "documents" | "join" | "badge";
 
 // Keep the last section only while it is still accessible. Office access
 // alone never makes events, documents or conversations available.
 export function schoolPanel(school: School, previous?: SchoolPanel): SchoolPanel | undefined {
     if (previous === "office" && school.staff) return "office";
-    if (school.joined && !school.suspended) return previous === "documents" ? "documents" : "events";
+    if (school.joined && !school.suspended) {
+        return previous === "documents" || previous === "badge" ? previous : "events";
+    }
     if (previous === "join" && !school.suspended) return "join";
     if (school.staff) return "office";
     return school.suspended ? undefined : "join";
@@ -31,4 +33,10 @@ export function schoolAddress(address: string, domain: string) {
 
 export function validSchoolCode(value: string) {
     return /^[a-zA-Z0-9_-]{24}$/.test(value);
+}
+
+export type SchoolPerson = { name: string; surname: string; username?: string };
+
+export function schoolPerson({ name, surname, username }: SchoolPerson) {
+    return [name, surname, username && "@" + username].filter(Boolean).join(" ");
 }

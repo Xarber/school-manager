@@ -1,21 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Image, StyleSheet, View } from "react-native";
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import Reveal from "./Reveal";
 import { useTheme } from "@/constants/useThemes";
 import { ApiError } from "@/utils/useSchoolApi";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import { useFocusEffect } from "expo-router";
-import { Action, Field, Note, Row, Section } from "./SchoolControls";
+import { Action, Field, Note, Section } from "./SchoolControls";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
-import { School, SchoolDirectory, schoolAddress, validSchoolCode } from "@/data/school";
+import { School, SchoolDirectory, schoolAddress } from "@/data/school";
 import i18n from "@/constants/i18n";
-import { prepareBadgeReader } from "@/utils/prepareBadgeReader";
 
 const t = (key: string) => i18n.t("school." + key);
 
-const steps = ["address", "email", "qr"] as const;
+const steps = ["address", "email"] as const;
 type Stage = typeof steps[number];
 
 function AdmissionProgress({ stage }: { stage: Stage }) {
@@ -25,7 +23,7 @@ function AdmissionProgress({ stage }: { stage: Stage }) {
         <View style={styles.progress}>
             <View style={styles.align}>
                 <Ionicons aria-hidden accessible={false} color={theme.link} size={22}
-                    name={stage === "qr" ? "qr-code" : stage === "email" ? "mail-open-outline" : "at-outline"} />
+                    name={stage === "email" ? "mail-open-outline" : "at-outline"} />
                 <Text accessibilityLiveRegion="polite" style={[styles.stage, { color: theme.text }]}>
                     {i18n.t("badge." + stage)} · {i18n.t("badge.step", { step: current })}
                 </Text>
@@ -39,119 +37,61 @@ function AdmissionProgress({ stage }: { stage: Stage }) {
     );
 }
 
-function Scanner({ submit, primary }: { submit: (code: string) => void; primary: boolean }) {
-    const [, request] = useCameraPermissions();
-    const [open, setOpen] = useState(false);
-    const [message, setMessage] = useState("");
-    const active = useRef(false);
-    const attempt = useRef(0);
-    const [opening, setOpening] = useState(false);
-
-    useFocusEffect(useCallback(() => {
-        const listener = AppState.addEventListener("change", stage => {
-            if (stage !== "active") {
-                if (stage === "background") {
-                    attempt.current++;
-                    setOpening(false);
-                }
-                active.current = false;
-                setOpen(false);
-            }
-        });
-        return () => {
-            attempt.current++;
-            active.current = false;
-            setOpen(false);
-            setOpening(false);
-            listener.remove();
-        };
-    }, []));
-
-    const scan = async () => {
-        const current = ++attempt.current;
-        let failure = "cameraFailed";
-        setOpening(true);
-        setMessage("");
-        try {
-            const access = await request();
-            if (current !== attempt.current) return;
-            if (!access.granted) return setMessage(t("cameraFailed"));
-            failure = "readerFailed";
-            await prepareBadgeReader();
-            if (current !== attempt.current) return;
-            active.current = true;
-            setOpen(true);
-        } catch {
-            if (current === attempt.current) setMessage(t(failure));
-        } finally {
-            if (current === attempt.current) setOpening(false);
-        }
-    };
-    const close = () => { active.current = false; setOpen(false); };
-
-    return (
-        <View style={{ gap: 8 }}>
-            {open ? (
-                <>
-                    <CameraView style={styles.reader} facing="back" mode="picture" mute
-                        barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-                        onMountError={() => { close(); setMessage(t("cameraFailed")); }}
-                        onBarcodeScanned={event => {
-                            if (!active.current) return;
-                            close();
-                            if (validSchoolCode(event.data)) submit(event.data);
-                            else setMessage(t("invalidQR"));
-                        }} />
-                    <Action label={i18n.t("commonActions.cancel")} onPress={close} />
-                </>
-            ) : <Action label={t("scan")} icon="scan-outline" primary={primary} busy={opening} onPress={scan} />}
-            {!!message && <Note alert>{message}</Note>}
-        </View>
-    );
-}
+type Enrollment = { joined: true } | { joined: false; review: true };
 
 export function SchoolAdmission({ school, onJoined }: { school: School; onJoined: () => void }) {
     const { run, request, busy, error, clear } = useSchoolAction();
     const [email, setEmail] = useState("");
     const [otp, setOtp] = useState("");
-    const [code, setCode] = useState("");
-    const [reviewCode, setReviewCode] = useState(false);
+    const [recover, setRecover] = useState(false);
+    const [review, setReview] = useState(false);
     const [step, setStep] = useState<Stage>("address");
     const schoolId = school.id;
     const address = email.trim().toLowerCase();
     const validAddress = schoolAddress(address, school.domain);
-    const ready = validSchoolCode(code.trim());
-    const editCode = (value: string) => {
-        clear();
-        setReviewCode(false);
-        setCode(value);
-    };
 
     const send = () => run(async () => {
         await request("schools/email", { schoolId, email: address });
         setOtp("");
+        setRecover(false);
+        setReview(false);
         setStep("email");
     }, cause => cause.status === 429 ? t("limited") : undefined);
+
     const verify = () => run(async () => {
-        await request("schools/verify-email", { schoolId, email: address, otp });
-        setOtp("");
-        setStep("qr");
-    }, cause => cause.status === 403 ? t("invalidOTP") : undefined);
-    const join = () => run(async () => {
-        try {
-            await request("schools/join", { schoolId, code: code.trim() });
-        } catch (cause) {
-            // A successful join consumes the badge. Recover a lost reply
-            // by reading only this account's membership, never by resending.
-            if (cause instanceof ApiError && cause.status > 0 && cause.status < 500) throw cause;
-            const current = await request<SchoolDirectory>("schools?schoolId=" + encodeURIComponent(schoolId), null)
-                .catch(() => undefined);
-            if (!current?.schools.some(item => item.id === schoolId && item.joined && !item.suspended)) throw cause;
+        const body = { schoolId, email: address };
+        const finish = (result: Enrollment) => {
+            setOtp("");
+            setRecover(false);
+            if (result.joined) onJoined();
+            else setReview(true);
+        };
+        if (!recover) {
+            try {
+                finish(await request<Enrollment>("schools/enroll", { ...body, otp }));
+                return;
+            } catch (cause) {
+                if (cause instanceof ApiError && cause.status > 0 && cause.status < 500 && cause.status !== 429) throw cause;
+                setRecover(true);
+                if (cause instanceof ApiError && cause.status === 429) throw cause;
+            }
         }
-        setCode("");
-        onJoined();
-    }, cause => cause.status === 409 ? t("taken") : cause.status === 403 ? t("expired")
-        : cause.status === 429 ? t("limited") : undefined);
+
+        // A lost response can mean the school already has our membership.
+        // Resume only the verified request, never replay a one-time code.
+        const current = await request<SchoolDirectory>("schools?schoolId=" + encodeURIComponent(schoolId), null);
+        if (current.schools.some(item => item.id === schoolId && item.joined && !item.suspended)) {
+            onJoined();
+            return;
+        }
+        finish(await request<Enrollment>("schools/enroll", { ...body, resume: true }));
+    }, cause => {
+        if (cause.status === 403 || cause.status === 409) {
+            setRecover(false);
+            return t(cause.status === 403 ? "invalidOTP" : "taken");
+        }
+        if (cause.status === 429) return t("limited");
+    });
 
     return (
         <Section icon="shield-checkmark-outline" title={i18n.t("badge.title")}>
@@ -168,105 +108,27 @@ export function SchoolAdmission({ school, onJoined }: { school: School; onJoined
             ) : (
                 <>
                     <Note strong>{address}</Note>
-                    {step === "email" ? (
-                        <Reveal key="email" duration={150} style={styles.form}>
-                            <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setOtp(value.replace(/\D/g, "")); }}
-                                returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
-                                keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
-                            <Action label={t("check")} icon="checkmark-circle-outline" primary onPress={verify}
-                                busy={busy} disabled={otp.length !== 6} />
-                            <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
+                    {review ? (
+                        <Reveal key="review" duration={150} style={styles.form} accessibilityLiveRegion="polite">
+                            <Note strong>{t("reviewSent")}</Note>
+                            <Note>{t("reviewWait")}</Note>
                         </Reveal>
                     ) : (
-                        <Reveal key="qr" duration={150} style={styles.form}>
-                            <Note>{t("qrInstructions")}</Note>
-                            {!busy && <Scanner submit={editCode} primary={!ready} />}
-                            <Field label={t("manual")} autoCapitalize="none" autoCorrect={false}
-                                value={code} onChangeText={editCode} editable={!busy} returnKeyType="done"
-                                onBlur={() => setReviewCode(true)}
-                                onSubmitEditing={() => { if (ready) void join(); else setReviewCode(true); }} />
-                            {reviewCode && !!code.trim() && !ready && <Note alert>{t("invalidQR")}</Note>}
-                            <Action label={t("join")} primary icon="school-outline" onPress={join}
-                                disabled={!ready} busy={busy} />
+                        <Reveal key="email" duration={150} style={styles.form}>
+                            <Field label={t("otp")} value={otp} onChangeText={value => { clear(); setRecover(false); setOtp(value.replace(/\D/g, "")); }}
+                                returnKeyType="done" onSubmitEditing={() => { if (otp.length === 6) void verify(); }}
+                                keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} editable={!busy} />
+                            <Note>{t("reviewNotice")}</Note>
+                            <Action label={t(recover ? "resume" : "check")} icon="checkmark-circle-outline" primary onPress={verify}
+                                busy={busy} disabled={otp.length !== 6} />
                         </Reveal>
                     )}
+                    <Action label={t("resend")} icon="refresh-outline" onPress={send} disabled={busy} />
                     <Action label={t("restart")} plain icon="arrow-undo-outline" disabled={busy} onPress={() => {
-                        editCode(""); setOtp(""); setStep("address");
+                        clear(); setRecover(false); setReview(false); setOtp(""); setStep("address");
                     }} />
                 </>
             )}
-            {!!error && <Note alert>{error}</Note>}
-        </Section>
-    );
-}
-
-type Ticket = { qr: string; code: string; expiresIn: number };
-
-export function IssueSchoolCode({ schoolId }: { schoolId: string }) {
-    const { request, run, busy, error } = useSchoolAction();
-    const [ticket, setTicket] = useState<Ticket & { until: number }>();
-    const [remaining, setRemaining] = useState(0);
-    const [expired, setExpired] = useState(false);
-    const generation = useRef(0);
-    const theme = useTheme();
-
-    const hide = useCallback(() => {
-        generation.current++;
-        setTicket(undefined);
-        setRemaining(0);
-        setExpired(false);
-    }, []);
-
-    useFocusEffect(useCallback(() => {
-        const listener = AppState.addEventListener("change", stage => {
-            if (stage !== "active") hide();
-        });
-        return () => { listener.remove(); hide(); };
-    }, [hide]));
-
-    useEffect(() => {
-        if (!ticket) return;
-        const tick = () => {
-            const left = Math.max(0, Math.ceil((ticket.until - Date.now()) / 1000));
-            setRemaining(left);
-            if (!left) { setTicket(undefined); setExpired(true); }
-        };
-        const timer = setInterval(tick, 1000);
-        return () => clearInterval(timer);
-    }, [ticket]);
-
-    const issue = () => run(async () => {
-        const attempt = ++generation.current;
-        const started = Date.now();
-        setExpired(false);
-        const result = await request<Ticket>("schools/verification-code", { schoolId });
-        if (attempt !== generation.current || AppState.currentState !== "active") return;
-        const until = started + Math.min(result.expiresIn, 60) * 1000;
-        if (until <= Date.now()) { setExpired(true); return; }
-        setRemaining(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
-        setTicket({ ...result, until });
-    });
-    return (
-        <Section title={t("admit")} icon="qr-code-outline">
-            <Note>{t("admitInfo")}</Note>
-            {ticket && remaining > 0 && (
-                <Reveal duration={150} style={[styles.ticket, { backgroundColor: theme.background }]}>
-                    <View style={styles.align}>
-                        <Ionicons aria-hidden accessible={false} name="time-outline" color={theme.link} size={20} />
-                        <Text style={[styles.counter, { color: theme.text }]}>
-                            {i18n.t("school.remaining", { seconds: remaining })}
-                        </Text>
-                    </View>
-                    <Image accessibilityRole="image" source={{ uri: ticket.qr }} resizeMode="contain" accessibilityLabel={t("qr")}
-                        style={styles.qr} />
-                    <Text selectable style={[styles.code, { color: theme.text }]}>{ticket.code}</Text>
-                </Reveal>
-            )}
-            {expired && <Note alert>{i18n.t("badge.expired")}</Note>}
-            <Row>
-                {ticket ? <Action label={t("hide")} icon="eye-off-outline" onPress={hide} />
-                    : <Action label={t("generate")} icon="qr-code-outline" onPress={issue} busy={busy} primary />}
-            </Row>
             {!!error && <Note alert>{error}</Note>}
         </Section>
     );
@@ -278,9 +140,4 @@ const styles = StyleSheet.create({
     align: { flexDirection: "row", alignItems: "center", gap: 8 },
     line: { height: 4, flex: 1, borderRadius: 2 },
     stage: { flexShrink: 1, fontSize: 15, fontWeight: "600" },
-    reader: { width: "100%", height: 245, borderRadius: 16, overflow: "hidden" },
-    ticket: { alignItems: "center", padding: 14, gap: 12, borderRadius: 18 },
-    counter: { fontVariant: ["tabular-nums"], fontWeight: "600", fontSize: 16 },
-    qr: { width: "100%", aspectRatio: 1, maxWidth: 265, backgroundColor: "#fff", borderRadius: 16 },
-    code: { textAlign: "center", fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

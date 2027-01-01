@@ -22,14 +22,14 @@ type Props = {
 const t = (key: string) => i18n.t("school." + key);
 const icons: Record<SchoolPanel | "feed", ComponentProps<typeof Ionicons>["name"]> = {
     feed: "newspaper-outline", events: "calendar-outline", documents: "folder-outline",
-    office: "people-outline", join: "shield-checkmark-outline",
+    office: "people-outline", badge: "qr-code-outline", join: "shield-checkmark-outline",
 };
 
 export default function SchoolHeader({ school, current, select, back, feed, refresh, loading }: Props) {
     const { theme, field, surface, muted } = useChatColors();
     const reduced = useReducedMotion();
     const sections: (SchoolPanel | "feed")[] = [];
-    if (school.joined) sections.push("events", "feed", "documents");
+    if (school.joined && !school.suspended) sections.push("events", "feed", "documents", "badge");
     else if (!school.suspended && school.staff) sections.push("join");
     if (school.staff) sections.push("office");
 

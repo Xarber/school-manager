@@ -41,7 +41,7 @@ test("only deliberate local actions can open the school or its disposable inbox"
     assert.deepEqual(actions, ["join", "mail", "reset"]);
 });
 
-// Feed the office's rendered code through a synthetic camera stream. Do
+// Feed a student's rendered badge through a synthetic camera stream. Do
 // not ask for camera access, stub the decoder or print either challenge.
 async function useBadge(page, image) {
     await page.evaluate(async src => {
@@ -96,12 +96,13 @@ async function useBadge(page, image) {
         await button(page, school.scan).click();
         await text(page, school.readerFailed).waitFor();
         assert.ok(await page.evaluate(() => window.readerRequests > 0));
+        await button(page, school.typeCode).click();
         assert.ok(await field(page, school.manual).isEditable());
         assert.ok(!(await field(page, school.manual).inputValue()));
         assert.equal(await page.locator("video").count(), 0);
+        await button(page, school.useCamera).click();
         await button(page, school.scan).click();
-        await page.waitForFunction(label => !!document.querySelector('input[aria-label="' + label + '"]')?.value,
-            school.manual, { timeout: 8000 });
+        await text(page, school.confirmed).waitFor({ timeout: 8000 });
     } catch (error) {
         // Never log a challenge, email, image or field value.
         const state = await page.evaluate(() => {
@@ -116,11 +117,11 @@ async function useBadge(page, image) {
     }
 }
 
-test("the school office admits a second student by email and an actual QR image", async t => {
+test("one student joins by email and another checks the rendered QR with a synthetic camera", async t => {
     const guide = walkthrough(directory, true);
     t.after(() => guide.reset());
-    const [page, office] = await Promise.all([guide.open("join"), guide.open("office")]);
-    assert.notEqual(page.context(), office.context());
+    const [page, peer] = await Promise.all([guide.open("join"), guide.open("student")]);
+    assert.notEqual(page.context(), peer.context());
     assert.equal(await guide.open("join"), page);
     assert.ok(!guide.mailbox());
     await field(page, school.address).fill("second@school.example");
@@ -128,33 +129,35 @@ test("the school office admits a second student by email and an actual QR image"
     await field(page, school.otp).waitFor();
     await field(page, school.otp).fill(guide.mailbox());
     await button(page, school.check).click();
-    await field(page, school.manual).waitFor();
-    assert.equal(await button(page, school.feed).count(), 0);
-    const issue = office.waitForResponse(response => response.url().endsWith("/schools/verification-code"));
-    await button(office, school.generate).click();
+    await text(page, "Art gallery visit").first().waitFor();
+    await button(page, school.badge).click();
+    const issue = page.waitForResponse(response => response.url().endsWith("/schools/badge"));
+    await button(page, school.generate).click();
     const ticket = await (await issue).json();
     assert.equal(ticket.expiresIn, 60);
-    await office.getByRole("img", { name: school.qr }).waitFor();
-    await office.waitForFunction(() => Array.from(document.images)
+    await page.getByRole("img", { name: school.qr }).waitFor();
+    await page.waitForFunction(() => Array.from(document.images)
         .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 400));
 
+    await peer.goto(new URL("/profile/schools", peer.url()).href);
+    await button(peer, school.checkBadge).click();
     const readers = [];
-    page.on("request", req => {
+    peer.on("request", req => {
         const url = new URL(req.url());
         if (url.pathname.endsWith(".wasm")) readers.push(url.origin);
     });
-    // Check the source after a successful scan. An assertion in a finally
-    // block can otherwise mask a permission error or stream failure.
-    await useBadge(page, ticket.qr);
+    await useBadge(peer, ticket.qr);
     assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
         "The QR decoder must load locally. Observed origins " + readers.join(", "));
-    assert.ok(await field(page, school.manual).inputValue() === ticket.code);
-    await button(office, school.hide).click();
-    assert.equal(await office.getByRole("img", { name: school.qr }).count(), 0);
-    await button(page, school.join).click();
-    await text(page, "Art gallery visit").first().waitFor();
+    await peer.getByText(/@second/).waitFor();
+    await peer.getByText(/Evergreen Academy · school\.example/).waitFor();
+    assert.equal(await peer.locator("video").count(), 0);
+    await button(peer, school.all).click();
+    assert.equal(await text(peer, school.confirmed).count(), 0);
+    await button(page, school.hide).click();
+    assert.equal(await page.getByRole("img", { name: school.qr }).count(), 0);
     await button(page, school.feed).click();
     await page.getByText(/^The gallery visit form/).first().waitFor();
     await guide.reset();
-    assert.ok(page.isClosed() && office.isClosed() && !guide.mailbox());
+    assert.ok(page.isClosed() && peer.isClosed() && !guide.mailbox());
 });

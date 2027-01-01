@@ -42,9 +42,7 @@ async function enroll({ group, admin, mailbox, base }) {
     for (const actor of [teacher, alice]) {
         const email = actor.subject + "@school.example";
         await actor.request("schools/email", { schoolId, email });
-        await actor.request("schools/verify-email", { schoolId, email, otp: sampleMail(mailbox, email) });
-        const { code } = await admin.request("schools/verification-code", { schoolId });
-        await actor.request("schools/join", { schoolId, code });
+        await actor.request("schools/enroll", { schoolId, email, otp: sampleMail(mailbox, email) });
         if (actor === teacher) {
             const [member] = (await admin.request("schools/members", { schoolId })).data;
             await admin.request("schools/member", {
@@ -52,7 +50,7 @@ async function enroll({ group, admin, mailbox, base }) {
             });
         }
     }
-    // Leave the second student outside the school to try both checks.
+    // Leave the second student outside the school to try email verification and then present a badge.
     mailbox.length = 0;
     const date = new Date();
     date.setUTCDate(date.getUTCDate() + 10);

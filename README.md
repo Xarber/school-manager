@@ -71,7 +71,8 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Rearrange bookings | Open **Manage bookings → Manage seats** to fill available seats, swap two students, move a group or copy a list. Students can find **My bookings** in the lesson filters. |
 | Reserve individual work | In the class details, teachers can manage **Priority students**. Choose **Priority students only** when assigning homework, a lesson or an exam. An early booking window can instead give priority students a head start in an exam open to the class. |
 | Delete or restore something | In **Registry → Subjects**, choose the trash icon next to a subject. For a class, open its page. For assignments, open the editor. Confirm the named delete action. Teachers can restore from **Deleted items** or **Deleted classes**. Students can leave a class without removing it for everyone. |
-| Join a school | Under **Profile → Schools**, verify your unique institutional email and use the school office’s one-minute QR code or its manual equivalent. |
+| Join a school | In **Profile → Schools**, choose your school and enter the six digits sent to your school email. That address belongs to your X-Center ID. Moving it to another account requires administrator approval. |
+| Show or check a school badge | Open your school and choose **My badge → Show my badge**. Someone else can open **Profile → Schools → Check a badge** and scan it once within a minute. |
 | Create a school | As an app administrator, open **Profile → Schools → Create school**. Enter the school’s name and the part of its email addresses after `@`. Add the city if useful. |
 | Read or post a school update | Open **Profile → Schools → School feed** or choose your school in **Messages**. Reply starts a post with an editable @mention. All school members can read it. |
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
@@ -93,7 +94,7 @@ The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entrie
 | Exams | Timetable suggestions, seat limits, early and restricted access, draws, swaps, cancellations, exclusions and reminders | Multi-device booking and notifications |
 | Accounts | X-Center ID, account overview, session revocation, provider passkeys and security keys, legacy migration | Physical security keys, native sign-in and reconciliation of remaining accounts |
 | Teaching | Team teaching, grade targets including grade pairs, attendance, teacher approvals and family access | Role changes in running clients |
-| Schools | Email and QR admission, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
+| Schools | Email enrollment, in-person badges, events, forms, resources, school and app administration, feedback | Live mail, camera and file transfers |
 | Conversations | Class posts, school updates, chat, teacher moderation and friend import | Real friend consent and delivery between devices |
 | Search and study | Local search and suggestions, study journal, grade review with related class notes, document summaries, progressive exercises and PDF export | Compatible on-device models, printing and sharing |
 | Device integration | Calendar export, opt-in reminders, [assistant actions](docs/EXPERIENCE.md#assistant-actions), app shortcuts, lock, themes and matching icons | Native pickers, launchers, calendar permissions and signed updates |

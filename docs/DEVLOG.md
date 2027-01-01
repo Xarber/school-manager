@@ -21,9 +21,15 @@ In [sample class 4B](https://schoolmanager--development.expo.app/sample-class), 
 
 ## A badge that worked only halfway
 
-Joining a school needs both a verified school email and a short-lived code from the office. What happens if the connection drops after the school accepts the student but before the membership appears on their profile?
+The earlier enrollment screen asked for a verified school email and a short-lived code from the office. What happens if the connection drops after the school accepts the student but before the membership appears on their profile?
 
 The [enrollment fix](https://github.com/Xarber/school-manager/commit/92a7f1c803c96918b9510012255107e07455bf0b) lets the same student finish the interrupted step. It keeps the original proof and expiration. A second student cannot reuse that badge. The [test notes](TESTING.md) cover interruptions, the one-minute window and a camera feed with a synthetic badge.
+
+### 1 January 2027 · Two students and a QR code
+
+A student who can read their school email can now join at home. The QR code makes more sense once they’re back at school. One student opens **My badge** and another scans it to check the school and name. The code lasts a minute.
+
+Reusing an address took more care. What if the school assigns last year’s address to a new student? An administrator can now review both names before moving it. In one test the first student lost their connection after confirming the email, before appearing in the roster. The reviewer got a missing record error. The [fix](https://github.com/Xarber/school-manager/commit/186befae8b54caaad448319331b9ed46106551ad) records the old membership as closed even in that gap. A late reply can’t reopen it.
 
 ## Why the photo test missed a blank screen
 

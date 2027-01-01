@@ -5,6 +5,7 @@ import i18n from "@/constants/i18n";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
 import SchoolHeader from "@/components/SchoolHeader";
 import { SchoolAdmission } from "@/components/SchoolAdmission";
+import { CheckSchoolBadge, SchoolBadge } from "@/components/SchoolBadge";
 import SchoolEvents from "@/components/SchoolEvents";
 import { CreateSchool, SchoolOffice } from "@/components/SchoolOffice";
 import ResourceLibrary from "@/components/ResourceLibrary";
@@ -18,6 +19,7 @@ function Directory() {
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState(schoolId);
     const schools = useSchoolQuery<SchoolDirectory>(selected ? "schools?schoolId=" + encodeURIComponent(selected) : "schools");
+    const [checking, setChecking] = useState(false);
     const [adding, setAdding] = useState(false);
     const [page, setPage] = useState<SchoolPanel>();
     const match = schools.data?.schools.find(item => item.id === selected);
@@ -40,6 +42,7 @@ function Directory() {
         return () => subscription.remove();
     }, [selected, refresh]));
 
+    if (checking) return <CheckSchoolBadge back={() => setChecking(false)} />;
     if (!schools.data && !school) return (
         <>
             <QueryStatus query={schools} />
@@ -61,6 +64,7 @@ function Directory() {
                 <Section title={t("title")} icon="school-outline">
                     <Field label={t("find")} value={query} onChangeText={setQuery} autoCorrect={false} />
                     <Row>
+                        <Action label={t("checkBadge")} icon="scan-outline" onPress={() => setChecking(true)} />
                         <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={schools.reload} />
                         {admin && <Action label={t("create")} icon="add-circle-outline" primary onPress={() => setAdding(true)} />}
                     </Row>
@@ -87,6 +91,7 @@ function Directory() {
                 })} />
             {current === "join" && !school.joined && <SchoolAdmission school={school}
                 onJoined={() => { schools.reload(); setPage("events"); }} />}
+            {current === "badge" && school.joined && <SchoolBadge key={school.id} schoolId={school.id} />}
             {current === "events" && school.joined && <SchoolEvents key={school.id} school={school} />}
             {current === "documents" && school.joined && (
                 <ResourceLibrary key={school.id} schoolId={school.id} canEdit={school.canPublish} refreshSchool={refresh} />

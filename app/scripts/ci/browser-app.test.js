@@ -1408,7 +1408,7 @@ async function publishPost(page, shortcut = false, route = "send") {
         input.getAttribute("aria-label") === label && input.value === ""), en.schoolPost.placeholder);
 }
 
-test("school admission requires the school's email domain, a verified email and a fresh office code", async t => {
+test("school admission verifies only the school mailbox and lets a peer check a badge without joining", async t => {
     const env = await lab(t, directory);
     const { school, library, commonActions } = en;
     const office = await signIn(env, env.admin);
@@ -1420,49 +1420,64 @@ test("school admission requires the school's email domain, a verified email and 
     const creating = office.waitForResponse(response => response.url().endsWith("/api/schools/create"));
     await button(office, school.create).click();
     const { id: schoolId } = await (await creating).json();
-    await button(office, school.generate).waitFor();
+    await button(office, school.transfers).waitFor();
     assert.equal(await button(office, school.feed).count(), 0);
     const page = await signIn(env, env.group.alice, mobile);
     await page.goto(env.site + "/profile/schools");
     await button(page, school.verify).click();
     await field(page, school.address).fill("first@other.example");
     assert.ok(await button(page, school.send).isDisabled());
-    assert.equal(await button(page, school.join).count(), 0);
+    assert.equal(await button(page, school.check).count(), 0);
     await field(page, school.address).fill("first@school.example");
     await button(page, school.send).click();
     await field(page, school.otp).waitFor();
     assert.equal(env.mailbox.length, 1);
-    // Both proofs belong to this isolated process. Never include them in
-    // assertions, traces or screenshots.
+    // The code stays inside the isolated process. Never put it in traces.
     await field(page, school.otp).fill(env.mailbox[0].text.match(/\b\d{6}\b/)[0]);
-    await button(page, school.check).click();
-    await field(page, school.manual).waitFor();
-    assert.ok(await button(page, school.join).isDisabled());
-    const manual = field(page, school.manual);
+    await text(page, school.reviewNotice).waitFor();
+    await accessibility(page, "School email verification");
+    await loseReceipt(page, env.api + "/api/schools/enroll", async () => {
+        await button(page, school.check).click();
+        await button(page, school.events).waitFor();
+    });
+    const peer = await signIn(env, env.group.bob, mobile);
+    await peer.goto(env.site + "/profile/schools");
+    await button(peer, school.checkBadge).click();
+    await button(peer, school.typeCode).click();
+    const manual = field(peer, school.manual);
     const outlines = {};
     for (const colorScheme of ["dark", "light"]) {
-        await page.emulateMedia({ colorScheme });
-        await page.waitForFunction(({ label, background }) => {
+        await peer.emulateMedia({ colorScheme });
+        await peer.waitForFunction(({ label, background }) => {
             const input = document.querySelector('input[aria-label="' + label + '"]');
             return input && getComputedStyle(input).backgroundColor === background;
         }, { label: school.manual, background: colorScheme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)" });
-        outlines[colorScheme] = (await fieldContrast(page, manual)).toFixed(2);
+        outlines[colorScheme] = (await fieldContrast(peer, manual)).toFixed(2);
     }
     console.log("School badge input minimum contrast", outlines);
     await manual.fill("unfinished");
-    assert.equal(await text(page, school.invalidQR).count(), 0);
+    assert.equal(await text(peer, school.invalidQR).count(), 0);
     await manual.press("Tab");
-    await text(page, school.invalidQR).waitFor();
-    assert.ok(await button(page, school.join).isDisabled());
-    const ticket = await env.admin.request("schools/verification-code", { schoolId });
+    await text(peer, school.invalidQR).waitFor();
+    assert.ok(await button(peer, school.validate).isDisabled());
+    const ticket = await env.group.alice.request("schools/badge", { schoolId });
     assert.equal(ticket.expiresIn, 60);
-    await field(page, school.manual).fill(ticket.code);
-    assert.equal(await text(page, school.invalidQR).count(), 0);
-    await accessibility(page, "School badge confirmation");
-    await loseReceipt(page, env.api + "/api/schools/join", async () => {
-        await button(page, school.join).click();
-        await button(page, school.events).waitFor();
-    });
+    await field(peer, school.manual).fill(ticket.code);
+    assert.equal(await text(peer, school.invalidQR).count(), 0);
+    await accessibility(peer, "School badge confirmation");
+    await button(peer, school.validate).click();
+    await text(peer, school.confirmed).waitFor();
+    await peer.getByText(/@first/).waitFor();
+    await accessibility(peer, "School badge result");
+    await button(peer, school.checkAnother).click();
+    await button(peer, school.typeCode).click();
+    await field(peer, school.manual).fill(ticket.code);
+    await button(peer, school.validate).click();
+    await text(peer, school.expired).waitFor();
+    await button(peer, school.all).click();
+    await button(peer, school.verify).waitFor();
+    assert.equal(await button(peer, school.open).count(), 0);
+
     await button(page, school.documents).click();
     await accessibility(page, "School documents");
     await page.reload();
@@ -1507,7 +1522,7 @@ test("school admission requires the school's email domain, a verified email and 
     await button(office, school.enable).waitFor();
     await button(page, commonActions.refresh).click();
     await text(page, school.suspended).waitFor();
-    for (const name of [school.feed, school.verify, school.office, /^Parent consent /]) {
+    for (const name of [school.feed, school.badge, school.verify, school.office, /^Parent consent /]) {
         assert.equal(await button(page, name).count(), 0);
     }
     await confirm(office, school.enable, school.enableInfo);
@@ -1515,6 +1530,60 @@ test("school admission requires the school's email domain, a verified email and 
     await button(page, commonActions.refresh).click();
     await button(page, /^Parent consent /).waitFor();
     assert.equal(await button(page, library.add).count(), 0);
+});
+
+test("an email transfer needs an independent administrator and a second proof after approval", async t => {
+    const env = await lab(t, directory);
+    const { school } = en;
+    const { id: schoolId } = await env.admin.request("schools/create", {
+        name: "Evergreen Academy", city: "Sample City", domain: "school.example",
+    });
+    const email = "shared@school.example";
+    const code = () => env.mailbox.at(-1).text.match(/\b\d{6}\b/)[0];
+    await env.group.alice.request("schools/email", { schoolId, email });
+    await env.group.alice.request("schools/enroll", { schoolId, email, otp: code() });
+
+    const page = await signIn(env, env.group.bob, mobile);
+    await page.goto(env.site + "/profile/schools");
+    await button(page, school.verify).click();
+    await field(page, school.address).fill(email);
+    await button(page, school.send).click();
+    await field(page, school.otp).waitFor();
+    await field(page, school.otp).fill(code());
+    await button(page, school.check).click();
+    await text(page, school.reviewSent).waitFor();
+    assert.equal(await button(page, school.events).count(), 0);
+
+    const office = await signIn(env, env.admin, mobile);
+    await office.goto(env.site + "/profile/schools?schoolId=" + schoolId);
+    await button(office, school.transfers).click();
+    await office.getByText(/@first/).waitFor();
+    await office.getByText(/@second/).waitFor();
+    await layout(office, "Review email transfers");
+    await accessibility(office, "Review email transfers");
+    await confirm(office, school.approveTransfer, school.approveInfo);
+    await text(office, school.noTransfers).waitFor();
+    for (const actor of [env.group.alice, env.group.bob]) await actor.request("schools/events", { schoolId }, 403);
+    await button(page, school.resend).click();
+    await field(page, school.otp).waitFor();
+    await field(page, school.otp).fill(code());
+    // Simulate storage throttling *after* the one-time code was consumed.
+    // The member can finish later without entering a second code.
+    const records = env.group.bob.client.records;
+    const save = records.put;
+    records.put = async (...args) => {
+        if (args[0] === "schools") throw Object.assign(new Error("Busy"), { status: 429 });
+        return save(...args);
+    };
+    try {
+        await button(page, school.check).click();
+        await text(page, school.limited).waitFor();
+    } finally {
+        records.put = save;
+    }
+    await button(page, school.resume).click();
+    await button(page, school.events).waitFor();
+    await env.group.alice.request("schools/events", { schoolId }, 403);
 });
 
 test("the download cards use verified package links and explain stale or unavailable releases", async t => {
