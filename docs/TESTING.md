@@ -2497,3 +2497,26 @@ The [comparison procedure](#pixel-comparison-before-the-calendar-update) used th
 | Six Android Settings swipes | 337 | 8 | 17.000 ms | 35.57 ms | 46.17 MiB |
 
 Two first frames and all twelve second frames were late on tab changes. The repeatable 16.7 ms target still fails on this emulator. No physical GPU, peak-memory or battery result is inferred.
+
+### Posts and Notices on the development website
+
+1 January 2027, SM-125–128. [Source checks](https://github.com/Xarber/school-manager/actions/runs/53181821707) and [98 browser cases](https://github.com/Xarber/school-manager/actions/runs/53182151289) passed at `a7949d474dbf8f0215430a7e562fd8d56f9f9d04`. The latter used the exported app, isolated accounts and test storage. The Chromium loopback sample measured LCP of 648 ms, INP of 48 ms and CLS of 0.0030. Initial JavaScript was 1,152,819 bytes compressed. These timings describe the lab run only.
+
+- An empty school or class feed editor stays below the list. Spaces alone do not enable Post. Typing reveals the audience and action. Clearing the draft restores the original position. A reply reached by scrolling keeps the list in place, focuses the field and allows keyboard navigation to attachments and Post.
+- With a simulated 125 px of visible height, the audience, draft and action remain above the keyboard in both rooms. This measures the browser viewport response. Native keyboard evidence is separate.
+- A student opens Notices in a second class without changing the address or Home selection. A draft survives a trip to Posts and back. A classmate cannot read the response. A teacher sees it, then adds and removes a separate test notice. The independent Registry notice screen remains available.
+- Opening Today from Home works again after picking another date in Calendar. Switching tabs normally keeps the chosen date.
+
+The [desktop run](https://github.com/Xarber/school-manager/actions/runs/53182152118) and the two web sizes each returned 28 captures. Four chat and four feed captures changed per size. The 20 other PNGs in each group matched the previous set byte for byte.
+
+### Narrow writing space
+
+SM-129, 1 January. On the `a7949d4` export, a 320 × 576 viewport with 194 px visible above the keyboard exposed a shortcoming in the original visibility check. Measured inside the field, subtracting its left and right padding, there were 27 CSS px for an English draft. The longer Italian audience and action left zero usable pixels with the counter showing. The app retained the text. A 3,955-character draft in both feeds confirmed the problem.
+
+The [updated regression](../app/scripts/ci/browser-app.test.js) needs at least 120 px for actual typing. It checks both feeds, the remaining count, the audience, focus and Post while the viewport changes. The composer measures its own room, including a split inbox. The short school header keeps its Back and Refresh controls. The focused DOM check covers a change in room width without changing the window or replacing the input.
+
+In Chrome 159 on macOS, the first export also passed six light and six dark screen checks across class posts, school posts, two active composers and the private notice. In each theme the text scan measured 151 painted samples. The lowest observed contrast ratios were 5.44 in light mode and 6.45 in dark mode. The visible-name review flags were icon glyphs with corresponding named buttons, including Back, Refresh, attachment and post menus. This does not establish screen reader support on physical devices.
+
+The Italian keyboard experiment initially checked an exact text match immediately after Ctrl-Enter. The text area itself matched. Waiting for the new article before inspecting the cleared field confirmed delivery in both rooms. Separate search, event, private response and tab checks passed. All submissions used isolated accounts.
+
+The new compact layout passed TypeScript, focused lint, 36 focused tests and the 403-test app suite. The [first Android run](https://github.com/Xarber/school-manager/actions/runs/53182152322) exercised school and class typing and notice return on the phone and tablet. The new narrow layout needs fresh browser and device runs.

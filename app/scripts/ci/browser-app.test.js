@@ -2606,7 +2606,7 @@ test("replying from further down the feed keeps the keyboard in the editor", asy
     assert.ok(await button(page, post.post).evaluate(control => document.activeElement === control));
 });
 
-test("the school and class audience, draft and Post stay together above a landscape keyboard", async t => {
+test("the school and class audience, draft and Post fit above tall and landscape keyboards", async t => {
     const env = await lab(t, directory, { sample: true });
     const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
     const { schoolPost: post } = en;
@@ -2616,33 +2616,45 @@ test("the school and class audience, draft and Post stay together above a landsc
         if (isClass) await button(page, en.chat.postsTab).click();
         const editor = field(page, isClass ? post.classPlaceholder : post.placeholder);
         await editor.waitFor();
-        await page.setViewportSize({ width: 736, height: 360 });
         const draft = "The last bus leaves at five.\n".repeat(135);
         await editor.fill(draft);
 
-        // The browser keeps the full layout size when keys cover the bottom.
-        // Leave only 125 px, including the toolbar, then dismiss the keyboard.
-        await page.evaluate(() => {
-            Object.defineProperty(visualViewport, "height", { configurable: true, value: 125 });
-            visualViewport.dispatchEvent(new Event("resize"));
-        });
         const submit = button(page, post.post);
-        await page.waitForFunction(label => {
-            const button = document.querySelector('[aria-label="' + label + '"]');
-            return button?.getBoundingClientRect().bottom <= visualViewport.height;
-        }, post.post, { timeout: 5000 });
-        for (const control of [text(page, isClass ? post.classAudience : post.audience), editor, submit]) {
-            const box = await control.boundingBox();
-            assert.ok(box && box.y > 0 && box.y + box.height <= 125);
+        const audience = text(page, isClass ? post.classAudience : post.audience);
+        const remaining = text(page, String(4000 - draft.length));
+        // Rotate with the keyboard up. The full page is taller than the
+        // visual viewport, even when the keyboard covers most of the room.
+        for (const [width, height, visible] of [[736, 360, 125], [320, 576, 194], [375, 640, 230]]) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate(value => {
+                Object.defineProperty(visualViewport, "height", { configurable: true, value });
+                visualViewport.dispatchEvent(new Event("resize"));
+            }, visible);
+            await page.waitForFunction(label => {
+                const button = document.querySelector('[aria-label="' + label + '"]');
+                return button?.getBoundingClientRect().bottom <= visualViewport.height;
+            }, post.post, { timeout: 5000 });
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            for (const control of [audience, editor, remaining, submit]) {
+                const box = await control.boundingBox();
+                assert.ok(box && box.y > 0 && box.y + box.height <= visible && box.x >= 0 && box.x + box.width <= width);
+            }
+            // Padding and the attachment button used to consume the entire
+            // text area even though its rounded container was still visible.
+            const space = await editor.evaluate(input => {
+                const style = getComputedStyle(input);
+                return input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            });
+            assert.ok(space >= 120, `${space} px left to write at ${width} px`);
+            assert.ok(await editor.evaluate(input => document.activeElement === input));
+            await layout(page, isClass ? "Short class editor" : "Short school editor");
         }
-        assert.ok(await editor.evaluate(input => document.activeElement === input));
-        await layout(page, isClass ? "Landscape class editor" : "Landscape school editor");
         await page.evaluate(() => {
             delete visualViewport.height;
             visualViewport.dispatchEvent(new Event("resize"));
         });
         await page.waitForFunction(label =>
-            document.querySelector('[aria-label="' + label + '"]')?.getBoundingClientRect().top > 125, post.post);
+            document.querySelector('[aria-label="' + label + '"]')?.getBoundingClientRect().top > 230, post.post);
         assert.equal(await editor.inputValue(), draft);
     }
 });

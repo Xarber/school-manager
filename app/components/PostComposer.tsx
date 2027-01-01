@@ -17,6 +17,7 @@ type Props = {
     author?: string;
     classPost?: boolean;
     availableHeight?: number;
+    availableWidth?: number;
     value: string;
     onChange: (value: string) => void;
     onPost: () => void;
@@ -28,7 +29,7 @@ type Props = {
     disabled?: boolean;
 };
 
-export default function PostComposer({ editor, author, availableHeight, value, onChange, onPost, busy, readOnly,
+export default function PostComposer({ editor, author, availableHeight, availableWidth, value, onChange, onPost, busy, readOnly,
     tools, tray, attached, disabled: waiting, classPost }: Props) {
     const { theme, field, muted } = useChatColors();
     const [focused, setFocused] = useState(false);
@@ -36,19 +37,24 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     const reduced = useReducedMotion();
     const hasContent = Boolean(value.trim() || attached);
     const expanded = focused || !!tray || hasContent;
-    const compact = width / fontScale < 360;
+    const roomWidth = Math.min(width, availableWidth ?? width) / fontScale;
+    const compact = roomWidth < 360;
     const disabled = busy || readOnly || waiting || !hasContent;
     const remaining = postLimit - value.length;
 
-    // The room can have less than one line left under a landscape keyboard.
-    // Keep the same input mounted when switching between the two layouts.
+    // Keep the same input mounted when a keyboard leaves just one row.
     const inline = availableHeight !== undefined && availableHeight < 170 * fontScale;
+
+    // A tall keyboard can also leave a short room in portrait. Reserve
+    // the whole row for typing and posting, even in a split inbox.
+    const labelAbove = inline && roomWidth < 520;
+    const labelBeside = inline && !labelAbove;
     const lineHeight = Math.max(46, 22 * fontScale + 22);
     const space = Math.min(height, availableHeight ?? height);
     const inputHeight = !inline && expanded ? Math.max(lineHeight, Math.min(82 * fontScale, space * .24)) : lineHeight;
     const audienceLabel = t(classPost ? "classAudience" : "audience");
     const audience = (
-        <View style={[styles.audience, inline ? styles.side : styles.grow]}>
+        <View style={[styles.audience, !inline && styles.grow, labelAbove && styles.caption, labelBeside && styles.side]}>
             <Ionicons aria-hidden accessible={false} color={muted} name="people-outline" size={17} />
             <Text style={{ color: muted, fontSize: 13, flexShrink: 1 }}>{audienceLabel}</Text>
         </View>
@@ -57,7 +63,7 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     const post = hasContent && !readOnly && (
         <Pressable accessibilityRole="button" disabled={disabled} accessibilityLabel={t("post")}
             accessibilityState={{ disabled, busy }} onPress={onPost}
-            style={({ pressed }) => [styles.submit, {
+            style={({ pressed }) => [styles.submit, labelAbove && styles.tightSubmit, {
                 backgroundColor: disabled ? field : theme.primary,
                 opacity: pressed ? .85 : 1,
                 transform: [{ scale: pressed && !reduced ? .97 : 1 }],
@@ -68,15 +74,22 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     );
 
     return (
-        <View style={[styles.container, inline && styles.short]}>
+        <View style={[styles.container, inline && styles.short, labelAbove && styles.narrow]}>
             {tray && (
                 <ScrollView style={styles.panel} keyboardShouldPersistTaps="handled" nestedScrollEnabled
                     contentContainerStyle={styles.contents}>
                     {tray}
                 </ScrollView>
             )}
+            {labelAbove && expanded && (
+                <View style={styles.summary}>
+                    {audience}
+                    {count}
+                </View>
+            )}
             <View style={[styles.row, inline && styles.inline]}>
-                {inline ? audience : !compact && (
+                {labelBeside && expanded && audience}
+                {!inline && !compact && (
                     <View style={styles.leading}>
                         <Avatar title={author || ""} size={42} />
                     </View>
@@ -98,7 +111,7 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                         style={[styles.input, !tools && styles.end, { color: theme.text, height: inputHeight }]} />
                     {tools}
                 </View>
-                {inline && count}
+                {labelBeside && count}
                 {inline && post}
             </View>
             {expanded && !inline && (
@@ -117,6 +130,8 @@ const styles = StyleSheet.create({
     panel: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
     contents: { gap: 6 },
     short: { paddingVertical: 3, paddingHorizontal: 10, gap: 2 },
+    narrow: { paddingVertical: 1 },
+    summary: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
     row: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
     leading: { paddingTop: 3 },
     inline: { alignItems: "center", gap: 7 },
@@ -129,5 +144,7 @@ const styles = StyleSheet.create({
     audience: { flexDirection: "row", alignItems: "center", gap: 7 },
     grow: { flex: 1, minWidth: 90, minHeight: 32 },
     side: { width: "32%", maxWidth: 155, gap: 5 },
+    caption: { flex: 1, minWidth: 0, gap: 5 },
     submit: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, justifyContent: "center", alignItems: "center" },
+    tightSubmit: { paddingHorizontal: 12 },
 });

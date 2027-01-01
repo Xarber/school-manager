@@ -88,15 +88,18 @@ type HeaderProps = {
     backLabel?: string;
     refresh: () => void;
     classTabs?: boolean;
+    compact?: boolean;
 };
 
-export function ChatHeader({ conversation, back, backLabel, refresh, classTabs }: HeaderProps) {
+export function ChatHeader({ conversation, back, backLabel, refresh, classTabs, compact }: HeaderProps) {
     const { line } = useChatColors();
     return (
         <View style={!classTabs && { borderBottomColor: line, borderBottomWidth: StyleSheet.hairlineWidth }}>
-            <View style={[styles.toolbar, { maxWidth: classTabs || conversation.kind === "school" ? 680 : 840 }]}>
+            <View style={[styles.toolbar, compact && styles.compact, {
+                maxWidth: classTabs || conversation.kind === "school" ? 680 : 840,
+            }]}>
                 <ChatControl label={backLabel ?? t("all")} icon="chevron-back" onPress={back} />
-                <ChatHeading conversation={conversation} titleOnly={classTabs} />
+                <ChatHeading conversation={conversation} titleOnly={classTabs || compact} />
                 <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
             </View>
         </View>
@@ -152,6 +155,7 @@ const styles = StyleSheet.create({
     tab: { flex: 1, minHeight: 46, padding: 6, justifyContent: "center", alignItems: "center" },
     indicator: { position: "absolute", bottom: 0, width: 42, height: 3, borderRadius: 2 },
     toolbar: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 4, padding: 5 },
+    compact: { paddingVertical: 0 },
     center: { alignItems: "center", justifyContent: "center" },
     control: { width: 46, minHeight: 46 },
     circle: { width: 38, height: 38, borderRadius: 19 },

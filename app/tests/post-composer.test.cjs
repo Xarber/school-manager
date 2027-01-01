@@ -79,6 +79,28 @@ test("class drafts have one stable editor and publish only when ready", async t 
     assert.equal(submit().disabled, true);
 });
 
+test("the audience and counter leave the writing row on narrow screens without replacing the input", async t => {
+    const { input, submit, props, render, screen } = await compose(t, {
+        value: "x".repeat(3955), availableHeight: 92, tools: React.createElement("button", null, "Photo"),
+    });
+    screen.width = 1024;
+    const editor = input();
+    const row = () => editor.parentElement.parentElement;
+    const label = en.schoolPost.audience;
+    for (const width of [320, 680, 375]) {
+        props.availableWidth = width;
+        await render();
+        assert.equal(input(), editor);
+        assert.equal(editor.value, props.value);
+        assert.ok(row().contains(submit()));
+        assert.ok(row().textContent.includes("Photo"));
+        assert.ok(document.body.textContent.includes(label));
+        assert.ok(document.body.textContent.includes("45"));
+        assert.equal(row().textContent.includes(label), width === 680);
+        assert.equal(row().textContent.includes("45"), width === 680);
+    }
+});
+
 test("school photos can be posted without text and the sample preview cannot publish", async t => {
     const { input, submit, props, render } = await compose(t, { tray: React.createElement("div", null, "Media") });
     assert.equal(input().placeholder, en.schoolPost.placeholder);

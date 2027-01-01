@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentRef, ReactElement, RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AppState, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { AppState, FlatList, type LayoutRectangle, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -61,7 +61,7 @@ export function SchoolTimeline({
 }: Props & { author?: string; now: number }) {
     const editor = useRef<ComponentRef<typeof TextInput>>(null);
     const [full, setFull] = useState(false);
-    const [availableHeight, setAvailableHeight] = useState<number>();
+    const [room, setRoom] = useState<LayoutRectangle>();
     const { muted, theme, field } = useChatColors();
     const { visible, changed } = useVisibleMedia();
     const [filter, setFilter] = useState<FeedFilter>("all");
@@ -98,7 +98,7 @@ export function SchoolTimeline({
     // Measure the whole room. The list shrinks when the composer grows, so
     // using the list's height here would cause a loop on short screens.
     return (
-        <View style={styles.list} onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)}>
+        <View style={styles.list} onLayout={event => setRoom(event.nativeEvent.layout)}>
             <FlatList ref={list} data={shown} keyExtractor={messageKey} style={styles.list}
                 onViewableItemsChanged={changed} extraData={visible}
                 keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode}
@@ -138,7 +138,8 @@ export function SchoolTimeline({
                 )}
                 ListFooterComponent={selected === "events" ? undefined : more} />
             {!blocked && (
-                <PostComposer editor={editor} author={author} value={draft} onChange={change} availableHeight={availableHeight}
+                <PostComposer editor={editor} author={author} value={draft} onChange={change}
+                    availableHeight={room?.height} availableWidth={room?.width}
                     classPost={!!reply} busy={busy} tools={tools} attached={attached} disabled={disabled || parent?.removed}
                     tray={full || reference || tray ? (
                         <>

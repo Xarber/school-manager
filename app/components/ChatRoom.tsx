@@ -248,18 +248,20 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     }, report), [run, api, kind, target, report, update]);
 
     const change = useCallback((value: string) => update({ draft: value, draftId: undefined }), [update]);
+    const refreshRoom = () => {
+        clear();
+        refresh();
+    };
     const warning = error || (failure !== "offline" && failure?.message);
     const more = cursor ? <Action label={feed ? i18n.t("schoolPost.morePosts") : t("older")}
         onPress={previousPage} busy={busy} /> : undefined;
 
     return (
         <MediaContext.Provider value={mediaAccess}>
-            <ChatViewport onCompactChange={feed && classTab ? setShort : undefined}>
+            <ChatViewport onCompactChange={feed ? setShort : undefined}>
                 {!(short && feed && classTab) && (
-                    <ChatHeader classTabs={!!classTab} conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
-                        clear();
-                        reader.current?.refresh();
-                    }} />
+                    <ChatHeader classTabs={!!classTab} compact={short && feed} conversation={conversation}
+                        back={back} backLabel={backLabel} refresh={refreshRoom} />
                 )}
                 {classTab && <ClassTabs active={kind === "classFeed" ? "posts" : "chat"} change={classTab} />}
                 <View style={[styles.content, feed && styles.feed]}>
