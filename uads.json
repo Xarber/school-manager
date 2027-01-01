@@ -755,15 +755,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/52423337892",
         "https://github.com/Xarber/school-manager/actions/runs/52431345632",
         "https://github.com/Xarber/school-manager/actions/runs/53112650905",
-        "https://github.com/Xarber/school-manager/actions/runs/53112650866"
+        "https://github.com/Xarber/school-manager/actions/runs/53112650866",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688073",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688035",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688121"
       ],
       "proof": {
-        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
-        "run": 53112650905,
-        "platform": "Chrome 159 on macOS, Linux and Android emulator",
-        "measuredAt": "2027-01-01T09:00:55.000Z",
-        "scope": "Verified hosted navigation, sample subjects, reload, offline scheduling and reset without writes. Apple installed web checks tracked separately.",
-        "method": "Checked staged and live hashes and account returns. Loaded a fresh mobile browser, disconnected, required a service worker response and checked restored behavior."
+        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
+        "measuredAt": "2027-01-01T13:41:45.850Z",
+        "run": 53139688073,
+        "platform": "Chrome on macOS, Linux and Android emulator, Safari on iPhone and iPad simulators",
+        "method": "Matched staged and active scripts, opened a fresh sample class offline and tested installation and reopening from launchers without the server.",
+        "scope": "Development website for build 334. All 93 browser checks passed. Installed Android and Apple web apps reopened offline. Physical installation remains separate."
       }
     },
     {
@@ -834,15 +837,17 @@
         "https://github.com/Xarber/school-manager/actions/runs/52436543443",
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
         "https://github.com/Xarber/school-manager/actions/runs/53112650905",
-        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688021",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688073"
       ],
       "proof": {
-        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
-        "run": 53112651265,
-        "platform": "Web, Android API 35, iPhone Simulator",
-        "measuredAt": "2027-01-01T09:00:55.000Z",
-        "scope": "Build 312 passed both native tours, Back, sample class reset and guest reopen. The hosted web export passed 91 checks. Physical installation remains separate.",
-        "method": "Checked 196 current source captures and all embedded image sets against the downloaded development artifacts. Reopened the saved packages offline."
+        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
+        "measuredAt": "2027-01-01T13:41:45.850Z",
+        "run": 53139688021,
+        "platform": "Web, Tauri, Android API 35 and 36 emulators and iPhone and iPad simulators",
+        "method": "Validated 196 captures from 60c97ba. Compared Apple PNG digests and decoded Android pixels with the source files, then checked all 84 web and desktop captures.",
+        "scope": "Build 334 passed the packaged guest tours and reopening. The browser and seven capture sets passed. Physical device verification is separate."
       }
     },
     {
@@ -1598,9 +1603,11 @@
       "state": "blocked",
       "evidence": [
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
-        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688021",
+        "docs/TESTING.md"
       ],
-      "reason": "All four formats passed on development build 312. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
+      "reason": "All four formats passed on development build 334. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
     },
     {
       "id": "UADS-DIST-101",

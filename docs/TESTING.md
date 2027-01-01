@@ -14,7 +14,7 @@
 | [School feed](https://schoolmanager--development.expo.app/profile/schools) | Choose a verified school. In an isolated school, try Reply and check the editable mention. Publishing is visible to the school. Without membership, use the [feed preview](FEATURES.md#visual-guide). |
 | Android pickers | In the disposable class, open, cancel and reopen each date, time and file picker. Rotate and return from the background. A cancelled choice should leave the old value intact. Confirming should change it once. |
 
-See the [build 312 test results and checksums](#development-build-312). [Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
+See the [build 334 test results and checksums](#development-build-334). [Testing packages](RELEASES.md#standalone-test-builds) share the app identifier with ordinary installations. Use a separate test device or simulator. Keep the existing app and its data intact. Record the platform, OS, revision and steps for any failure. Leave names, messages, sign-in links, codes and school records out of reports.
 
 ## Source checks
 
@@ -2204,3 +2204,21 @@ GitHub could not assign a macOS runner to [the Apple job](https://github.com/Xar
 The SSD copy matched build 321 before updating 23 inputs. All 158 pods matched. Xcode archived for iPhoneOS on the SSD at 12:47:24 UTC. The packaged app is unsigned ARM64, minimum iOS 16.4, SDK 27.1, version 1.1.0, build 334, development channel, OTA disabled. The ZIP, package validator, embedded identity and all 56 Apple screenshots passed. Four checked server values were absent from the inspected bundle. This is a limited check. The local IPA requires signing before installation. It has not been installed on a physical device.
 
 `SchoolManager-1.1.0-testing-334-956ee29185bc-ios-unsigned-local.ipa` is 42,876,159 bytes. SHA-256 `c58ec8e126106176f2d1ce1478077ccb38abfc6849cb8a4eac22a728b15889c5` matched before and after the exclusive copy to iCloud Downloads/IPAs. iCloud reported uploaded with no outstanding conflict. Removed the temporary compiler link after checking its identity. Build 321 was preserved. The hosted jobs have separate evidence and were not used for this copy.
+
+### Development build 334
+
+1 January 2027. Version 1.1.0, testing revision `956ee29185bcde25ee24ecd7fdbac4a36875ac1b`. [Source checks](https://github.com/Xarber/school-manager/actions/runs/53139369150) and [all four package jobs](https://github.com/Xarber/school-manager/actions/runs/53139688021) passed. Downloaded the four archives to the external drive. Each matched the workflow's outer digest, exact revision file, inner SHA-256 and ZIP integrity check.
+
+| Package | Artifact | File SHA-256 |
+| --- | --- | --- |
+| iOS Simulator | [18402078772](https://github.com/Xarber/school-manager/actions/runs/53139688021) | `da717d700c20f0cc19e2efa28968c95ca1e6cee84cd40c8c7b3a2d0dd79ed51b` |
+| Unsigned device IPA | [18401859951](https://github.com/Xarber/school-manager/actions/runs/53139688021) | `1440229b3e7d7548de3af9a05d9b69abbfd3331cc269fd1391fd5c176ac21790` |
+| Android universal APK | [18402258345](https://github.com/Xarber/school-manager/actions/runs/53139688021) | `8874ce834ee0360a072f4f9d9567e89f364d374856d642dc8ab69321e5584a77` |
+| Android App Bundle | [18403386121](https://github.com/Xarber/school-manager/actions/runs/53139688021) | `6c8ddb117b81688a24d84a4a2051bc43da926239f8345a2f5ea93926c5e511f0` |
+
+- Local validation used `scripts/native_packages.py` against the embedded platform, build, revision, application ID and channel. Both Apple archives include ARM64, minimum iOS 16.4, disabled OTA and the two language tables. The unsigned device IPA has no application signature or provisioning profile. The iPhone simulator reopened the guest class from the standalone archive.
+- APK and AAB target minimum API 24 and have all four architectures and the testing certificate. The certificate check warns about SHA1withRSA. These builds cannot establish release signing continuity. On the hosted Android emulator, first display took 2,544 and 2,220 ms. Task privacy covers, returning to the class, the sample reset, guest reopening and all three tour steps passed.
+- Checked all 56 matching images per package. The Apple PNGs matched byte for byte. Android repackaged the PNGs, so the first byte comparison failed. Matching width, height and SHA-256 of decoded RGBA pixels covered all 56 in both Android formats. Checked 36 localized strings, 14 route and service markers and the absence of four known server values in the inspected data per package.
+- [Browser](https://github.com/Xarber/school-manager/actions/runs/53139688073) passed 93/93. Chromium on loopback measured 932 ms LCP, 24 ms INP, 0.003 CLS and 1,250,291 bytes of initial compressed JavaScript. [Android Chrome](https://github.com/Xarber/school-manager/actions/runs/53139688035) opened the installed window online and offline from its launcher. [Safari on iPhone and iPad simulators](https://github.com/Xarber/school-manager/actions/runs/53139688121) installed the app and opened the offline agenda after backgrounding and after force quit with the server stopped.
+
+The [local device IPA](#local-device-build-334) is a separate compilation. The hosted artifacts expire and are for testing. Physical devices, production signing, a real school mailbox and cross-account transfer remain separate checks.
