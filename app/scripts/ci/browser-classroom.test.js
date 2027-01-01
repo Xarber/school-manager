@@ -300,6 +300,77 @@ test("a notice changed while offline never inherits a student's earlier decision
     assert.deepEqual(replies.map(row => row.state), [false]);
 });
 
+test("a class post and a private notice reconnect to different readers without leaving the class", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { teacher, alice, bob, classid } = env.group;
+    const { chat, schoolPost, registry: { comunications: { reply } } } = require("../../locales/en.json");
+    const messages = async kind => (await bob.request("chat/messages", { kind, target: classid })).messages;
+    const originalChat = await messages("class");
+    const { message } = await teacher.request("chat/send", {
+        kind: "classFeed", target: classid, id: crypto.randomUUID(), text: "Please bring your art supplies.",
+    });
+    const { data: comunicationid } = await teacher.request("classes/comunications/add", {
+        classid, title: "Attendance slip", content: "Can you join us?", requiresConfirmation: true, confirmationType: "message",
+    });
+    const responses = async actor => (await actor.request("classes/comunications/get", { comunicationid })).data.responses;
+
+    const page = await signIn(env, alice, mobile, { hasTouch: true, isMobile: true });
+    await page.goto(env.site + "/profile/class/all");
+    await button(page, /^Group 4/).click();
+    const conversation = button(page, profile.class.chat);
+    await conversation.waitFor();
+    const roster = page.url();
+    await conversation.click();
+    const notices = button(page, chat.noticesTab);
+    const slip = button(page, /^Attendance slip/);
+    const answer = field(page, reply.message);
+    await notices.click();
+    await slip.click();
+    await answer.waitFor();
+    const room = page.url();
+    assert.equal(new URL(room).searchParams.get("classId"), classid);
+
+    // Open the notice online so that its revision is available for the
+    // offline reply. Both writes must stay local until the same reconnect.
+    const shared = "I have enough markers for everyone.";
+    const privateReply = "I'll join after my appointment.";
+    await button(page, chat.postsTab).click();
+    await button(page, schoolPost.reply + " · @" + teacher.subject).click();
+    await field(page, schoolPost.classPlaceholder).fill(shared);
+    await page.context().setOffline(true);
+    await button(page, schoolPost.post).click();
+    await button(page, accountSync.waiting + " · 1").click();
+    await text(page, shared).waitFor();
+    await notices.click();
+    await slip.click();
+    await text(page, reply.offline).waitFor();
+    await answer.fill(privateReply);
+    await button(page, reply.send).click();
+    await text(page, accountSync.waiting).waitFor();
+    assert.equal((await messages("classFeed")).length, 1);
+    assert.deepEqual(await responses(teacher), []);
+
+    const sent = page.waitForResponse(response => response.url() === env.api + "/api/chat/send" &&
+        response.request().method() === "POST");
+    await page.context().setOffline(false);
+    assert.equal((await sent).status(), 200);
+    await text(page, accountSync.waiting).waitFor({ state: "hidden" });
+    await text(page, privateReply).waitFor();
+    assert.deepEqual((await responses(teacher)).map(item => item.message), [privateReply]);
+    assert.deepEqual(await responses(bob), []);
+    const posts = await messages("classFeed");
+    assert.equal(posts.length, 2);
+    assert.equal(posts.find(item => item.text === shared).replyTo, message.id);
+    assert.deepEqual(await messages("class"), originalChat);
+
+    await button(page, chat.backToNotices).click();
+    await text(page, privateReply).waitFor({ state: "hidden" });
+    assert.equal(page.url(), room);
+    await button(page, commonActions.back).click();
+    await conversation.waitFor();
+    assert.equal(page.url(), roster);
+});
+
 test("a class with a lost response survives reload and syncs once with the same ID", async t => {
     const env = await lab(t, directory);
     const { teacher, classid } = env.group;
