@@ -112,10 +112,10 @@ test("the visible message and school post prompts remain usable voice labels whi
             "react/jsx-runtime": require("react/jsx-runtime"),
             "react-native": { Platform: { OS }, StyleSheet: { create: styles => styles } },
             "@expo/vector-icons": {}, "react-native-reanimated": {},
-            "@/constants/i18n": {}, "@/constants/useThemes": {}, "@/data/chat": {}, "./Loading": {},
+            "@/components/Typography": {}, "@/constants/i18n": {}, "@/constants/useThemes": {}, "@/data/chat": {}, "./Loading": {},
         });
         for (const language of [require("../locales/en.json"), require("../locales/it.json")]) {
-            for (const prompt of [language.chat.message, language.schoolPost.placeholder]) {
+            for (const prompt of [language.chat.message, language.schoolPost.placeholder, language.schoolPost.classPlaceholder]) {
                 const empty = draftLabel(prompt, "");
                 assert.equal(empty.placeholder, prompt);
                 assert.equal(empty.accessibilityLabel, OS === "ios" ? undefined : prompt);

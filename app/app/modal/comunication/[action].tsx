@@ -4,7 +4,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { DataManager, useDBitem, type ComunicationData } from "@/data/datamanager";
-import { useRoster } from "@/data/useRegister";
+import { recordIds, useLinkedRecords } from "@/data/linkedRecords";
+import { useUserData } from "@/data/UserDataContext";
+import { useClassRoles } from "@/data/useRegister";
 import { Action, Field, Note, Page, Section } from "@/components/SchoolControls";
 import { Choice } from "@/components/OptionList";
 import DateField from "@/components/DateField";
@@ -67,10 +69,16 @@ function WriteNotice({ classid, name }: { classid: string; name: string }) {
 
 export default function NoticeEditor() {
     const { classid, action } = useLocalSearchParams<{ classid: string; action: string }>();
-    const roster = useRoster();
+    const user = useUserData();
+    // A teacher can open the editor from any of their class rooms.
+    // Resolve only the requested membership, never an arbitrary route ID.
+    const known = action === "create" && recordIds(user.data.classes).includes(classid);
+    const group = useLinkedRecords(DataManager.classData, "classid", known ? [classid] : []);
+    const roster = useClassRoles(group.map[classid] ?? DataManager.classData.default);
     return (
         <Page title={t("stack.title")} managed>
-            {roster.loading ? <Loading /> : roster.teacher && action === "create" && roster.classid === classid
+            {group.loaders}
+            {user.loading || group.loading ? <Loading /> : known && roster.teacher && roster.classid === classid
                 ? <WriteNotice key={classid} classid={classid} name={roster.name} />
                 : <Note alert>{i18n.t("commonActions.chooseClass")}</Note>}
         </Page>

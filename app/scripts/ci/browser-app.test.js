@@ -1316,7 +1316,91 @@ test("classmates can reply in Posts without mixing chat drafts or private notice
     await button(student, chat.chatTab).click();
     await text(student, chat.empty).waitFor();
     await button(student, chat.noticesTab).click();
-    await student.waitForURL(/\/registry\/comunications\/all/);
+    await text(student, en.registry.comunications.warn.nocomunications.text).waitFor({ timeout: 5500 });
+    assert.equal(new URL(student.url()).pathname, "/profile/chat");
+    await button(student, chat.chatTab).click();
+    assert.equal(await field(student, chat.message).inputValue(), "Only in chat");
+});
+
+test("Notices stays in the selected conversation and keeps replies private", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, bob, classid } = env.group;
+    const { chat, registry: { comunications: notices } } = en;
+    const { data: second } = await teacher.request("classes/add", { name: "Group 5" });
+    const invite = await teacher.request("invitation/add", {
+        targetid: second, for: "class", joinAs: "student", maxUsage: 2,
+    });
+    for (const student of [alice, bob]) await student.request("invitation/update", { code: invite.data });
+
+    const active = async actor => (await actor.request("account/get", {})).data.settings.activeClassId;
+    const initial = await active(alice);
+    const other = initial === classid ? second : classid;
+    const title = "Friday workshop";
+    const { data: id } = await teacher.request("classes/comunications/add", {
+        classid: other, title, content: "Meet outside the lab.", requiresConfirmation: true, confirmationType: "message",
+    });
+    await teacher.request("classes/comunications/add", {
+        classid: initial, title: "Other group", content: "Room 3",
+    });
+    const root = env.site + "/profile/chat?classId=" + other;
+    const openNotice = async (actor, size) => {
+        const page = await signIn(env, actor, size);
+        await page.goto(root);
+        await button(page, chat.noticesTab).click({ timeout: 6000 });
+        const row = button(page, /^Friday workshop/);
+        await row.waitFor({ timeout: 6000 });
+        assert.equal(await button(page, /^Other group/).count(), 0);
+        assert.equal(page.url(), root);
+        await row.click();
+        await text(page, "Meet outside the lab.").waitFor();
+        return page;
+    };
+    const student = await openNotice(alice, mobile);
+    assert.equal(await button(student, notices.create.title).count(), 0);
+    const answer = "I can bring the material.";
+    const message = field(student, notices.reply.message);
+    await message.waitFor();
+    await accessibility(student, "Private notice in a second class");
+    await saveExample(student, "class-notices");
+    await message.fill(answer);
+    await button(student, chat.postsTab).click();
+    assert.equal(await field(student, en.schoolPost.classPlaceholder).inputValue(), "");
+    await button(student, chat.noticesTab).click();
+    await button(student, /^Friday workshop/).click();
+    assert.equal(await message.inputValue(), answer);
+    await button(student, notices.reply.send).click();
+    await text(student, answer).waitFor();
+    await button(student, chat.backToNotices).click();
+    await text(student, "Meet outside the lab.").waitFor({ state: "hidden" });
+    await button(student, chat.chatTab).click();
+    await field(student, chat.message).waitFor();
+    assert.equal(student.url(), root);
+    assert.equal(await active(alice), initial);
+
+    const peer = await openNotice(bob, desktop);
+    await field(peer, notices.reply.message).waitFor();
+    assert.equal(await text(peer, answer).count(), 0);
+    const instructor = await openNotice(teacher, mobile);
+    await text(instructor, answer).waitFor();
+    await text(instructor, notices.responses.title).waitFor();
+    assert.equal((await teacher.request("classes/comunications/get", { comunicationid: id })).data.responses.length, 1);
+    const compose = en.modal.comunication.create;
+    const name = "Field trip";
+    const before = await active(teacher);
+    await button(instructor, notices.create.title).click();
+    await field(instructor, compose.input.name.title).fill(name);
+    await field(instructor, compose.input.description.title).fill("Bring a sketchbook.");
+    await button(instructor, compose.confirm).click();
+    const trip = button(instructor, /^Field trip/);
+    await trip.waitFor();
+    assert.equal(instructor.url(), root);
+    await trip.click();
+    await text(instructor, "Bring a sketchbook.").waitFor();
+    await confirm(instructor, en.trash.comunications, en.trash.itemPrompt.replace("%{name}", name));
+    await trip.waitFor({ state: "hidden" });
+    await button(instructor, /^Friday workshop/).waitFor();
+    assert.equal(instructor.url(), root);
+    assert.equal(await active(teacher), before);
 });
 
 test("a busy conversation keeps its draft during a manual retry", async t => {

@@ -52,6 +52,31 @@ test("Account Overview refreshes profile and photo, masks protected information 
     assert.equal(view.current.profile, null);
 });
 
+test("the open notice board uses the selected class roster without changing Home", async t => {
+    const f = school();
+    await f.ready;
+    const { useRoster, useClassRoles } = f.read("data/useRegister.ts");
+    const other = { _id: "class-b", teachers: [{ _id: "student" }], students: [] };
+    const view = await mount(t, () => ({ home: useRoster(), open: useClassRoles(other) }));
+    assert.ok(view.current.home.student && !view.current.home.teacher);
+    assert.ok(view.current.open.teacher && !view.current.open.student);
+    other.teachers = [];
+    await view.render();
+    assert.ok(!view.current.open.student && !view.current.open.teacher);
+    other.students = ["student"];
+    await view.render();
+    assert.ok(view.current.open.student && !view.current.open.teacher);
+    other._id = f.keys.classData.offline;
+    await view.render();
+    assert.equal(view.current.open.student, false);
+    other._id = "class-b";
+    await f.changeAccount(guest);
+    await view.render();
+    assert.equal(view.current.open.student, false);
+    assert.equal(f.group._id, "class-a");
+    assert.equal(f.requests.length, 0);
+});
+
 test("only students cache their own grades, with a stale marker and immediate removal on access denial", async t => {
     const f = school();
     await f.ready;

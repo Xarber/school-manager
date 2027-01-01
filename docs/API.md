@@ -207,7 +207,7 @@ The connection check reports `chatUploadsEnabled` separately from `uploadsEnable
 
 ### Class posts
 
-The class inbox row opens Chat. Choose Posts to read or publish inside the same current roster. The active class also links to the register's Notices screen. Its private responses never appear in either conversation.
+The class inbox row opens Chat. Choose Posts to read or publish inside the same current roster. Notices reads the selected class’s board through the same endpoints as Registry. The email account, active class setting and chat identity stay unchanged. Its private responses never appear in either conversation.
 
 Use the existing chat routes with `kind: "classFeed"` and the class ID as `target`. This selects `class-posts-<id>`. Text and albums can include a server-issued post ID as `replyTo`. A missing or moderated parent returns HTTP 409 with `REPLY_UNAVAILABLE`. The client can clear the reference and keep the draft. Only the ID is stored. The inline excerpt is resolved from current posts, with a fallback for older pages or removed records. Class posts never publish school events or announcements.
 

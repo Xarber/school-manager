@@ -3,6 +3,7 @@ import { useRecords } from "./recordDemand";
 import { useClassSource } from "./ClassContext";
 import { useUserData } from "./UserDataContext";
 import { Member, rosterMembers } from "./register";
+import type { ClassData } from "./datamanager";
 
 type MemberReference = string | { _id: string } | null | undefined;
 type Directory = {
@@ -15,15 +16,13 @@ type Directory = {
 
 const ClassmateDataContext = createContext<Directory | null>(null);
 
-export function ClassmateDataProvider({ children }: { children: React.ReactNode }) {
+export function useClassDirectory({ students, teachers }: ClassData) {
     const user = useUserData();
-    const current = useClassSource();
     const self = user.data.userInfo?._id;
-    const { students, teachers } = current.data;
 
     // Lessons and notices refer to people by ID. They share the same
     // display names and never need a separate lookup for each classmate.
-    const directory = useMemo(() => {
+    return useMemo(() => {
         const members = rosterMembers([...students, ...teachers]);
         const byId = new Map(members.map(person => [person._id, person]));
         const classmates = members.filter(person => person._id !== self);
@@ -34,7 +33,11 @@ export function ClassmateDataProvider({ children }: { children: React.ReactNode 
         };
         return { classmates, classmateMap, findMember };
     }, [students, teachers, self]);
+}
 
+export function ClassmateDataProvider({ children }: { children: React.ReactNode }) {
+    const current = useClassSource();
+    const directory = useClassDirectory(current.data);
     return (
         <ClassmateDataContext.Provider value={{ ...directory, reload: current.load, loading: current.loading }}>
             {children}

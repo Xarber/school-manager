@@ -5,23 +5,30 @@ import { ApiError, messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { useAccountData } from "./AccountDataContext";
 import { useUserData } from "./UserDataContext";
 import { useClassData } from "./ClassContext";
-import { DataManager } from "./datamanager";
+import { DataManager, type ClassData } from "./datamanager";
 import { recordIds } from "./linkedRecords";
 import { cacheKeyFor } from "./outbox";
 import type { Attendance, Grade, Member } from "./register";
 
-export function useRoster() {
+// A conversation can belong to a different class from the one on Home.
+// Always derive permissions from the roster that owns the open record.
+export function useClassRoles(group: ClassData) {
     const { data: account } = useAccountData();
     const { data: user } = useUserData();
-    const { data: group, loading } = useClassData();
     const classid: string = group._id;
     const self: string = user.userInfo?._id;
     const local = classid === DataManager.classData.offline;
     const ready = !!(account.active && account.xcenter && classid && self && !local);
     const teacher = ready && recordIds(group.teachers).includes(self);
     const student = ready && recordIds(group.students).includes(self);
+    return { classid, self, teacher, student, local, name: group.name };
+}
+
+export function useRoster() {
+    const { data: group, loading } = useClassData();
+    const roles = useClassRoles(group);
     const students: Member[] = group.students.filter((member: Member) => !!member?._id);
-    return { classid, self, teacher, student, students, loading, local, name: group.name as string };
+    return { ...roles, students, loading };
 }
 
 type RecordSet = { grades: Grade[]; attendance: Attendance[] };

@@ -2448,3 +2448,9 @@ The new heading test failed before the change. All 14 agenda view and activity t
 1 January, SM-126. On an empty composer, the 363 browser export rendered an extra disabled Post button at 375 × 720. The new browser case failed as expected before the change. It checks both scopes, whitespace, the attachment menu, keeping the writing width and hiding the action after clearing a draft.
 
 The field and attachment control now stay together as text changes. A short landscape keyboard still gets a single-row layout. A test input using React DOM's keyboard polyfill threw during a simulated key press. Passing the same native key shape as the component accepts fixed the test setup. The browser test still uses a real Tab key. All 45 composer, school and media unit tests, targeted lint and TypeScript passed. Check the corrected export on both screen widths, refresh the feed captures and repeat the native keyboard check.
+
+### Class notices in Messages
+
+On 1 January the previous development export at `97b8ab0` navigated from the class conversation to `/registry/comunications/all`. A second class did not offer the tab at all. The new reader reuses the Registry controls inside the selected room. Private messages keep their own draft across class tabs.
+
+The focused school and managed hook run passed 33 tests, including role changes between two different classes, local class and sign-out. Type checking and focused lint passed. The browser regression opens a second class, checks the URL and active class, moves between the tabs, delivers a private response, checks the classmate and teacher views and creates and removes a separate fixture notice. Run it against the next testing export. All records belong to the isolated browser lab.

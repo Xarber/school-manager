@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ComponentProps } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import { useReducedMotion } from "react-native-reanimated";
 import i18n from "@/constants/i18n";
@@ -86,20 +87,23 @@ type HeaderProps = {
     back: () => void;
     backLabel?: string;
     refresh: () => void;
+    classTabs?: boolean;
 };
 
-export function ChatHeader({ conversation, back, backLabel, refresh }: HeaderProps) {
+export function ChatHeader({ conversation, back, backLabel, refresh, classTabs }: HeaderProps) {
     const { line } = useChatColors();
     return (
-        <View style={[styles.toolbar, { borderBottomColor: line }]}>
-            <ChatControl label={backLabel ?? t("all")} icon="chevron-back" onPress={back} />
-            <ChatHeading conversation={conversation} />
-            <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
+        <View style={!classTabs && { borderBottomColor: line, borderBottomWidth: StyleSheet.hairlineWidth }}>
+            <View style={[styles.toolbar, { maxWidth: classTabs || conversation.kind === "school" ? 680 : 840 }]}>
+                <ChatControl label={backLabel ?? t("all")} icon="chevron-back" onPress={back} />
+                <ChatHeading conversation={conversation} titleOnly={classTabs} />
+                <ChatControl label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
+            </View>
         </View>
     );
 }
 
-function ChatHeading({ conversation }: { conversation: Conversation }) {
+function ChatHeading({ conversation, titleOnly }: { conversation: Conversation; titleOnly?: boolean }) {
     const { theme, muted } = useChatColors();
     return (
         <View style={styles.identity}>
@@ -107,44 +111,47 @@ function ChatHeading({ conversation }: { conversation: Conversation }) {
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text accessibilityRole="header" numberOfLines={1}
                     style={{ color: theme.text, fontSize: 17, fontWeight: "700" }}>{conversation.title}</Text>
-                <Text numberOfLines={1} style={{ color: muted, fontSize: 13 }}>{t(conversation.kind)}</Text>
+                {!titleOnly && <Text numberOfLines={1} style={{ color: muted, fontSize: 13 }}>{t(conversation.kind)}</Text>}
             </View>
         </View>
     );
 }
 
+export type ClassSection = "chat" | "posts" | "notices";
 type ClassTabsProps = {
-    posts: boolean;
-    change: (posts: boolean) => void;
-    notices?: () => void;
+    active: ClassSection;
+    change: (tab: ClassSection) => void;
 };
 
-export function ClassTabs({ posts, change, notices }: ClassTabsProps) {
+export function ClassTabs({ active, change }: ClassTabsProps) {
     const { theme, field, muted, line } = useChatColors();
-    const section = (key: string, onPress: () => void, selected = false) => (
-        <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}
-            style={({ pressed }) => [styles.tab, {
-                backgroundColor: pressed ? field : "transparent",
-                borderBottomColor: selected ? theme.link : "transparent",
-            }]}>
-            <Text style={{ color: selected ? theme.link : muted, fontSize: 15, fontWeight: "600", textAlign: "center" }}>
-                {t(key)}
-            </Text>
-        </Pressable>
-    );
+    const section = (tab: ClassSection) => {
+        const selected = tab === active;
+        return (
+            <Pressable onPress={() => change(tab)} accessibilityRole="button"
+                accessibilityState={{ selected }} aria-pressed={selected}
+                style={({ pressed }) => [styles.tab, { backgroundColor: pressed ? field : "transparent" }]}>
+                <Text style={{ color: selected ? theme.link : muted, fontSize: 15, fontWeight: "600", textAlign: "center" }}>
+                    {t(tab + "Tab")}
+                </Text>
+                {selected && <View style={[styles.indicator, { backgroundColor: theme.link }]} />}
+            </Pressable>
+        );
+    };
     return (
         <View style={[styles.tabs, { borderBottomColor: line }]}>
-            {section("chatTab", () => change(false), !posts)}
-            {section("postsTab", () => change(true), posts)}
-            {notices && section("noticesTab", notices)}
+            {section("chat")}
+            {section("posts")}
+            {section("notices")}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     tabs: { flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 680, borderBottomWidth: StyleSheet.hairlineWidth },
-    tab: { flex: 1, minHeight: 44, padding: 5, justifyContent: "center", borderBottomWidth: 2 },
-    toolbar: { flexDirection: "row", alignItems: "center", gap: 4, padding: 5, borderBottomWidth: StyleSheet.hairlineWidth },
+    tab: { flex: 1, minHeight: 46, padding: 6, justifyContent: "center", alignItems: "center" },
+    indicator: { position: "absolute", bottom: 0, width: 42, height: 3, borderRadius: 2 },
+    toolbar: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 4, padding: 5 },
     center: { alignItems: "center", justifyContent: "center" },
     control: { width: 46, minHeight: 46 },
     circle: { width: 38, height: 38, borderRadius: 19 },

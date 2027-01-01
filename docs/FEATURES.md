@@ -174,7 +174,7 @@ Find a subject or an assignment. Open a shared PDF with selectable text to study
 
 **Profile → Messages → your class → Posts**
 
-Choose **Reply** under a post. Start with a picture or type a message first. The whole class can read the reply. For a private reply to a teacher, use **Notices** in the active class. While disconnected, check **Waiting to send** before leaving the account.
+Choose **Reply** under a post. Start with a picture or type a message first. The whole class can read the reply. For a private reply to a teacher, open **Notices** beside **Posts** in any of your classes. Expand a title to read it and respond in place. Teachers can create and remove notices there. While disconnected, check **Waiting to send** before leaving the account.
 
 <img src="screenshots/class-posts.png" width="820" alt="A class post and a reply that quotes its parent" />
 

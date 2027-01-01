@@ -52,10 +52,10 @@ function useTrashAction(classid?: string) {
 type RecordInfo = { _id: string; _revision?: number; editedAt: number; isExam?: boolean };
 type RemovalProps = {
     classid: string; subjectid?: string; kind: ItemKind; name: string; record: RecordInfo;
-    leave?: boolean; disabled?: boolean; children?: ReactNode;
+    leave?: boolean; disabled?: boolean; children?: ReactNode; onRemoved?: () => void;
 };
 
-export function DeleteRecord({ classid, subjectid, kind, record, name, leave, disabled, children }: RemovalProps) {
+export function DeleteRecord({ classid, subjectid, kind, record, name, leave, disabled, children, onRemoved }: RemovalProps) {
     const action = useTrashAction(classid);
     const group = kind === "classes";
     const label = leave ? "leave" : record.isExam ? "exam" : kind;
@@ -67,6 +67,7 @@ export function DeleteRecord({ classid, subjectid, kind, record, name, leave, di
         if (revision === undefined) return;
         const target = { id: record._id, kind, name, subjectid, _revision: revision };
         return action.change(target, leave ? "leave" : "delete", () => {
+            if (onRemoved) return onRemoved();
             if (beside) return;
             if (router.canGoBack()) router.back();
             else router.replace(group ? "/profile" : "/registry");

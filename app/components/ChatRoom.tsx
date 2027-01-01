@@ -14,7 +14,7 @@ import { ApiError, messageFor, useOfflineDelivery, useSchoolApi } from "@/utils/
 import { PendingDeliveries } from "./PendingDeliveries";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Action, Note } from "./SchoolControls";
-import { Avatar, ChatHeader, ClassTabs, useChatColors } from "./ChatIdentity";
+import { Avatar, ChatHeader, ClassTabs, type ClassSection, useChatColors } from "./ChatIdentity";
 import ChatComposer from "./ChatComposer";
 import { useVisibleMedia } from "./ChatAttachments";
 import { LoadMedia, MediaContext } from "./useAttachmentPreview";
@@ -30,12 +30,11 @@ type Props = {
     back: () => void;
     backLabel: string;
     state?: ThreadState;
-    classTab?: (classId?: string) => void;
-    notices?: () => void;
+    classTab?: (section: ClassSection) => void;
     update: (change: ThreadChange, receipt?: string) => void;
 };
 
-export default function ChatRoom({ conversation, back, backLabel, state, update, classTab, notices }: Props) {
+export default function ChatRoom({ conversation, back, backLabel, state, update, classTab }: Props) {
     const { kind, target, title } = conversation;
     const feed = kind === "school" || kind === "classFeed";
     const replyTo = kind === "classFeed" ? state?.replyTo : undefined;
@@ -255,12 +254,11 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     return (
         <MediaContext.Provider value={mediaAccess}>
             <ChatViewport>
-                <ChatHeader conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
+                <ChatHeader classTabs={!!classTab} conversation={conversation} back={back} backLabel={backLabel} refresh={() => {
                     clear();
                     reader.current?.refresh();
                 }} />
-                {classTab && <ClassTabs posts={kind === "classFeed"} notices={notices}
-                    change={show => classTab(show ? target : undefined)} />}
+                {classTab && <ClassTabs active={kind === "classFeed" ? "posts" : "chat"} change={classTab} />}
                 <View style={[styles.content, feed && styles.feed]}>
                     {!!warning && <View style={styles.warning}><Note alert>{warning}</Note></View>}
                     {!blocked && <PendingDeliveries kind={kind} target={target} onChange={refresh}

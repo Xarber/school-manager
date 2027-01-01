@@ -225,3 +225,9 @@ A classroom often appears to the service as a single network address. All signed
 - The network and account counters are local to the API process. They retain the key, count and window end in memory. The next request after expiry starts a fresh window. Keys are replaced on reuse or collected under load. A restart resets these counters. The separate mailbox limit survives restarts.
 
 More distinct accounts can start together. A group can still consume the hourly allowance early and delay other students. Watch for unusual 429s and mail volume after deployment. Keep the per-address and per-account protections independent of network size. The [OWASP resource consumption guidance](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/) covers outbound costs. [Shared classroom tests](TESTING.md#joining-together-on-school-wi-fi) use an isolated inbox.
+
+### Class notices inside Messages
+
+The inbox uses only IDs in the signed-in user’s class list. Opening a second class never grants the active class’s teacher permissions. The editor resolves its own membership again. Server-side reads, deletion and response submission keep their existing roster and revision checks. Neither the selected class ID nor an expanded row establishes authority.
+
+A message in progress is held in memory by the account-scoped Messages screen, keyed by class, notice and revision. It never enters the public thread, inbox excerpt or post composer. An answer leaves that store on confirmed submission or handoff to the existing private offline queue. A teacher changing a notice cannot carry the previous draft into the new revision. The isolated two-class browser scenario covers the exposure risk, including a classmate who must not see the answer.

@@ -6,7 +6,9 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Action, Note, Page, QueryStatus } from "@/components/SchoolControls";
-import { useChatColors } from "@/components/ChatIdentity";
+import { type ClassSection, useChatColors } from "@/components/ChatIdentity";
+import ClassNoticeRoom from "@/components/ClassNoticeRoom";
+import { useNoticeDrafts } from "@/components/ClassNotices";
 import ChatInbox from "@/components/ChatInbox";
 import { retainDrafts } from "@/data/chatMedia";
 import ChatRoom from "@/components/ChatRoom";
@@ -26,7 +28,8 @@ type Target = { schoolId?: string; classId?: string };
 
 function Chats({ schoolId, classId }: Target) {
     const [selected, setSelected] = useState<Conversation>();
-    const [postClass, setPostClass] = useState<string>();
+    const [section, setSection] = useState<ClassSection>("chat");
+    const noticeDrafts = useNoticeDrafts();
     const [fromDirectory, setFromDirectory] = useState(Boolean(schoolId || classId));
     const { data: user, loading } = useUserData();
     const [search, setSearch] = useState("");
@@ -71,12 +74,12 @@ function Chats({ schoolId, classId }: Target) {
     if (fromDirectory && entry && !selected) setSelected(entry);
     // Keep a single inbox row per class. Switching tabs remounts the
     // reader and composer, each with its own attachments and retry key.
-    const room: Conversation | undefined = entry?.kind === "class" && entry.target === postClass
+    const room: Conversation | undefined = entry?.kind === "class" && section === "posts"
         ? { ...entry, kind: "classFeed" } : entry;
     const key = room && threadKey(room);
     const open = useCallback((item: Conversation) => {
         setSelected(item);
-        setPostClass(undefined);
+        setSection("chat");
     }, []);
     const showInbox = useCallback(() => {
         setSelected(undefined);
@@ -121,6 +124,7 @@ function Chats({ schoolId, classId }: Target) {
 
     const split = !fromDirectory && (width - left - right) / fontScale >= 820;
     const showList = split || !room;
+    const backLabel = fromDirectory ? i18n.t("commonActions.back") : t("all");
     const pending = schools.loading || classes.loading || friends.loading;
 
     return (
@@ -142,12 +146,13 @@ function Chats({ schoolId, classId }: Target) {
                         </>} />
                 </View>
             )}
-            {room && key ? (
+            {room?.kind === "class" && section === "notices" ? (
+                <ClassNoticeRoom key={room.target} conversation={room} back={back} backLabel={backLabel}
+                    change={setSection} drafts={noticeDrafts}
+                    group={classIds.includes(room.target) ? classes.records.find(item => item._id === room.target) : undefined} />
+            ) : room && key ? (
                 <ChatRoom key={key} conversation={room} back={back} state={activity.get(key)} update={update}
-                    classTab={entry?.kind === "class" ? setPostClass : undefined}
-                    notices={entry?.kind === "class" && entry.target === user.settings?.activeClassId
-                        ? () => router.push("/registry/comunications/all", { withAnchor: true }) : undefined}
-                    backLabel={fromDirectory ? i18n.t("commonActions.back") : t("all")} />
+                    classTab={entry?.kind === "class" ? setSection : undefined} backLabel={backLabel} />
             ) : split && (
                 <View style={styles.empty}>
                     <Ionicons name="chatbubbles-outline" aria-hidden accessible={false} color={muted} size={42} />

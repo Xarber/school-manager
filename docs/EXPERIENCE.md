@@ -232,7 +232,7 @@ React Native Web adds a scroll snap wrapper for each page. A full-screen page ta
 
 ### Class posts
 
-Select your class in **Messages**. Use **Chat** for the conversation and **Posts** for a class update with replies. Switching tabs keeps the two drafts separate. In your active class, **Notices** opens the register's teacher notices. A reply there goes to the teacher. Replies under Posts are visible to the class.
+Select your class in **Messages**. Use **Chat** for the conversation and **Posts** for a class update with replies. Switching tabs keeps the two drafts separate. Use **Notices** to read teacher notices without leaving this class. Tap a title to open or close it. Back closes the open notice first. An unsent message stays in this screen when you change tabs. Only the teachers of this class can read your response. Replies under Posts are visible to the class.
 
 A post can include a photo or album. The class roster controls access. A teacher can remove a post. Replies refer to their parent by ID, so a teacher removing the parent also removes the quoted text. If a parent disappears before a reply is sent, the service refuses it and the author can review the draft.
 
