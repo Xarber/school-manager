@@ -34,6 +34,8 @@ Each school address belongs to a single X-Center ID. Verifying one that is alrea
 
 **My badge → Show my badge** creates a single-use QR code for one minute. To check someone else's badge, open **Profile → Schools → Check a badge**. Scan the code or choose **Enter code instead**. The result shows the member’s name, username, school and the time of the check. It disappears when you leave or after one minute. Anyone signed in, including a student from a different school, can check a badge. This never enrolls the person scanning it.
 
+The code below the QR has six groups of four characters. Spaces are optional when typing it. Keep capital letters, dashes and underscores exactly as shown. Press Return or the verification button. If the badge has already been checked or has expired, ask the person to show a new one.
+
 <p>
   <img src="screenshots/school-check.png" width="230" alt="Joining Evergreen Academy with the six digits sent to a fictional school address" />
   <img src="screenshots/school-badge.png" width="230" alt="A member selects My badge and can choose Show my badge" />

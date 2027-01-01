@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Image, StyleSheet, View } from "react-native";
+import { AppState, Image, Platform, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Typography";
 import { Ionicons } from "@expo/vector-icons";
 import Reveal from "./Reveal";
 import { useTheme } from "@/constants/useThemes";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
-import { Action, Field, Note, Row, Section } from "./SchoolControls";
+import BadgeCodeField from "./BadgeCodeField";
+import Loading from "./Loading";
+import { Action, Note, Row, Section } from "./SchoolControls";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
-import { validSchoolCode, schoolPerson, type SchoolPerson } from "@/data/school";
+import { badgeGroups, validSchoolCode, schoolPerson, type SchoolPerson } from "@/data/school";
 import i18n from "@/constants/i18n";
 import { prepareBadgeReader } from "@/utils/prepareBadgeReader";
 
@@ -98,16 +100,11 @@ export function CheckSchoolBadge({ back }: { back: () => void }) {
     const { request, run, busy, error, clear } = useSchoolAction();
     const [receipt, setReceipt] = useState<Receipt>();
     const [manual, setManual] = useState(false);
-    const [code, setCode] = useState("");
-    const [touched, setTouched] = useState(false);
     const generation = useRef(0);
-    const ready = validSchoolCode(code.trim());
 
     const reset = useCallback(() => {
         generation.current++;
         setReceipt(undefined);
-        setCode("");
-        setTouched(false);
         setManual(false);
     }, []);
 
@@ -126,8 +123,6 @@ export function CheckSchoolBadge({ back }: { back: () => void }) {
 
     const check = (value: string) => run(async () => {
         const attempt = ++generation.current;
-        setCode("");
-        setTouched(false);
         const result = await request<Receipt>("schools/check-badge", { code: value });
         if (attempt === generation.current && AppState.currentState === "active") setReceipt(result);
     }, cause => [403, 404, 409].includes(cause.status) ? t("expired") : cause.status === 429 ? t("limited") : undefined);
@@ -145,24 +140,13 @@ export function CheckSchoolBadge({ back }: { back: () => void }) {
             ) : (
                 <>
                     <Note>{t("qrInstructions")}</Note>
-                    {manual && (
-                        <Reveal duration={150} style={styles.form}>
-                            <Field label={t("manual")} autoCapitalize="none" autoCorrect={false}
-                                value={code} editable={!busy} returnKeyType="done"
-                                onChangeText={value => { clear(); setCode(value); setTouched(false); }}
-                                onBlur={() => setTouched(true)}
-                                onSubmitEditing={() => { if (ready) void check(code.trim()); else setTouched(true); }} />
-                            {touched && !!code.trim() && !ready && <Note alert>{t("invalidQR")}</Note>}
-                        </Reveal>
-                    )}
-                    {manual || busy ? (
-                        <Action label={t("validate")} primary icon="checkmark-circle-outline"
-                            onPress={() => check(code.trim())} disabled={!ready} busy={busy} />
-                    ) : <Scanner submit={check} />}
+                    {manual ? <BadgeCodeField busy={busy} clear={clear} submit={check} />
+                        : busy ? <Loading accessibilityLabel={t("validate")} />
+                        : <Scanner submit={check} />}
                     {!!error && <Note alert>{error}</Note>}
                     <Action label={t(manual ? "useCamera" : "typeCode")} plain disabled={busy}
                         icon={manual ? "camera-outline" : "keypad-outline"}
-                        onPress={() => { clear(); setCode(""); setTouched(false); setManual(!manual); }} />
+                        onPress={() => { clear(); setManual(!manual); }} />
                 </>
             )}
             <Action label={t("all")} icon="chevron-back" plain onPress={back} />
@@ -211,6 +195,10 @@ export function SchoolBadge({ schoolId }: { schoolId: string }) {
         setExpired(false);
         const result = await request<Ticket>("schools/badge", { schoolId });
         if (attempt !== generation.current || AppState.currentState !== "active") return;
+        if (!validSchoolCode(result.code) || !Number.isFinite(result.expiresIn) ||
+            typeof result.qr !== "string" || !result.qr.startsWith("data:image/png;base64,")) {
+            throw new Error("Invalid badge response");
+        }
         const until = started + Math.min(result.expiresIn, 60) * 1000;
         if (until <= Date.now()) { setExpired(true); return; }
         setRemaining(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
@@ -229,7 +217,7 @@ export function SchoolBadge({ schoolId }: { schoolId: string }) {
                     </View>
                     <Image accessibilityRole="image" source={{ uri: ticket.qr }} resizeMode="contain" accessibilityLabel={t("qr")}
                         style={styles.qr} />
-                    <Text selectable style={[styles.code, { color: theme.text }]}>{ticket.code}</Text>
+                    <Text selectable style={[styles.code, { color: theme.text }]}>{badgeGroups(ticket.code)}</Text>
                 </Reveal>
             )}
             {expired && <Note alert>{i18n.t("badge.expired")}</Note>}
@@ -247,7 +235,8 @@ const styles = StyleSheet.create({
     align: { flexDirection: "row", alignItems: "center", gap: 8 },
     reader: { width: "100%", height: 245, borderRadius: 16, overflow: "hidden" },
     ticket: { alignItems: "center", padding: 14, gap: 12, borderRadius: 18 },
-    counter: { fontVariant: ["tabular-nums"], fontWeight: "600", fontSize: 16 },
+    counter: { flexShrink: 1, fontVariant: ["tabular-nums"], fontWeight: "600", fontSize: 16 },
     qr: { width: "100%", aspectRatio: 1, maxWidth: 265, backgroundColor: "#fff", borderRadius: 16 },
-    code: { textAlign: "center", fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
+    code: { textAlign: "center", maxWidth: "100%", fontSize: 17, fontWeight: "600",
+        fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
 });

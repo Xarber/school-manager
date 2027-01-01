@@ -38,7 +38,17 @@ export function schoolAddress(address: string, domain?: string) {
 }
 
 export function validSchoolCode(value: string) {
-    return /^[a-zA-Z0-9_-]{24}$/.test(value);
+    return typeof value === "string" && /^[a-zA-Z0-9_-]{24}$/.test(value);
+}
+
+// Only the manual entry form allows spaces. Keep the opaque QR payload
+// case sensitive and preserve both '-' and '_' when copying the groups.
+export function badgeInput(value: string) {
+    return value.replace(/[ \t\r\n]/g, "");
+}
+
+export function badgeGroups(code: string) {
+    return validSchoolCode(code) ? code.match(/.{4}/g)!.join(" ") : "";
 }
 
 export type SchoolPerson = { name: string; surname: string; username?: string };

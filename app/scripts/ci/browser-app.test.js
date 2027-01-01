@@ -1517,10 +1517,11 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     assert.ok(await button(peer, school.validate).isDisabled());
     const ticket = await env.group.alice.request("schools/badge", { schoolId });
     assert.equal(ticket.expiresIn, 60);
-    await field(peer, school.manual).fill(ticket.code);
+    const grouped = ticket.code.match(/.{4}/g).join(" ");
+    await field(peer, school.manual).fill(grouped);
     assert.equal(await text(peer, school.invalidQR).count(), 0);
     await accessibility(peer, "School badge confirmation");
-    await button(peer, school.validate).click();
+    await manual.press("Enter");
     await text(peer, school.confirmed).waitFor();
     await peer.getByText(/@first/).waitFor();
     await accessibility(peer, "School badge result");
@@ -1529,6 +1530,7 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     await field(peer, school.manual).fill(ticket.code);
     await button(peer, school.validate).click();
     await text(peer, school.expired).waitFor();
+    assert.equal(await manual.inputValue(), "");
     await button(peer, school.all).click();
     await field(peer, school.address).waitFor();
     assert.equal(await text(peer, "Evergreen Academy").count(), 0);

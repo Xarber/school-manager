@@ -80,8 +80,17 @@ final class IconUITests: XCTestCase {
         school.tap()
         print("School email accepted Return. The verified membership opened from the dark warning screen.")
 
+        let code = app.descendants(matching: .any)["school-badge-code"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 15))
+        XCTAssertEqual(code.label, "Codice sotto il QR")
+        code.tap()
+        if !keyboard.waitForExistence(timeout: 8) && code.isHittable { code.tap() }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 15))
+        code.typeText("scuo la01 clas se02 prov a003\n")
+
         let check = app.buttons["Check launcher icon"].firstMatch
-        XCTAssertTrue(check.waitForExistence(timeout: 20), "The capture preview is not ready")
+        XCTAssertTrue(check.waitForExistence(timeout: 20), "The grouped school badge code did not submit")
+        print("Manual school badge entry submitted on Return with groups preserved.")
         print("The keyboard stayed open for sending a message and posting a school reply")
         check.tap()
 

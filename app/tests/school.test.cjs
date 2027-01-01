@@ -43,6 +43,62 @@ test("school addresses match a single institutional domain and the QR never open
     }
 });
 
+test("only typed school badge codes accept spaces without changing case or punctuation", () => {
+    const { validSchoolCode, badgeInput, badgeGroups } = load("data/school.ts");
+    const code = "A-b_1Z".repeat(4);
+    const display = badgeGroups(code);
+    assert.equal(display, "A-b_ 1ZA- b_1Z A-b_ 1ZA- b_1Z");
+    assert.equal(validSchoolCode(display), false);
+    assert.equal(validSchoolCode([code]), false);
+    assert.equal(badgeGroups("not a badge"), "");
+    assert.equal(badgeInput(display), code);
+    assert.equal(badgeInput(" \t" + display.replaceAll(" ", "\r\n")), code);
+    for (const other of [code + "x", code.slice(1), code.replace("-", "−"), code + "\u200f", "https://" + code]) {
+        assert.equal(validSchoolCode(badgeInput(other)), false);
+    }
+});
+
+test("the badge editor uses the submitted text and clears a used code before showing the result", async t => {
+    const React = require("react");
+    const mount = require("./render.cjs");
+    const submissions = [];
+    let field;
+    let busy = false;
+    const { default: BadgeCodeField } = load("components/BadgeCodeField.tsx", undefined, {
+        react: React, "react/jsx-runtime": require("react/jsx-runtime"),
+        "@/constants/i18n": { t: key => key },
+        "@/data/school": load("data/school.ts"),
+        "./Reveal": ({ children }) => children,
+        "./SchoolControls": {
+            Field: props => { field = props; return React.createElement("input"); },
+            Action: ({ disabled, onPress }) => React.createElement("button", { disabled, onClick: onPress }),
+            Note: ({ children }) => React.createElement("span", null, children),
+        },
+    });
+    const view = await mount(t, () => null, () => React.createElement(BadgeCodeField,
+        { busy, clear() {}, submit: value => submissions.push(value) }));
+    const send = text => view.act(() => field.onSubmitEditing({ nativeEvent: { text } }));
+    const code = "A-b_1Z".repeat(4);
+    const original = document.querySelector("input");
+    assert.equal(field.value, undefined);
+    assert.equal(field.autoComplete, "off");
+    await send("short");
+    assert.ok(document.body.textContent.includes("school.invalidQR"));
+    await view.act(() => field.onChangeText(code.slice(0, -1)));
+    assert.ok(document.querySelector("button").disabled);
+    await send(code);
+    assert.deepEqual(submissions, [code]);
+    assert.notEqual(document.querySelector("input"), original);
+    assert.ok(document.querySelector("button").disabled);
+    await view.act(() => field.onChangeText(code));
+    await view.act(() => document.querySelector("button").click());
+    assert.deepEqual(submissions, [code, code]);
+    busy = true;
+    await view.render();
+    await send(code);
+    assert.equal(submissions.length, 2);
+});
+
 test("school checks name only the verified member and use the same label for transfer review", () => {
     const { schoolPerson } = load("data/school.ts");
     const person = { name: "Alex", surname: "Chen", username: "alex", email: "private@school.example" };

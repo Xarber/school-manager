@@ -62,7 +62,7 @@ async function useBadge(page, image) {
         const draw = () => {
             drawing.fillStyle = "white";
             drawing.fillRect(0, 0, canvas.width, canvas.height);
-            drawing.drawImage(badge, 40, 40);
+            drawing.drawImage(badge, (canvas.width - badge.width) / 2, (canvas.height - badge.height) / 2);
         };
         draw();
         navigator.mediaDevices.getUserMedia = async () => {
@@ -135,10 +135,14 @@ test("one student joins by email and another checks the rendered QR with a synth
     await button(page, school.generate).click();
     const ticket = await (await issue).json();
     assert.equal(ticket.expiresIn, 60);
-    await page.getByRole("img", { name: school.qr }).waitFor();
+    const qr = page.getByRole("img", { name: school.qr });
+    await qr.waitFor();
     await page.waitForFunction(() => Array.from(document.images)
         .some(img => img.src.startsWith("data:image/png") && img.naturalWidth === 400));
 
+    // Read the screen, including resizing and corner clipping. The capture
+    // contains a disposable ticket and stays entirely in process memory.
+    const pixels = await qr.screenshot({ scale: "css", animations: "disabled" });
     await peer.goto(new URL("/profile/schools", peer.url()).href);
     await button(peer, school.checkBadge).click();
     const readers = [];
@@ -146,7 +150,7 @@ test("one student joins by email and another checks the rendered QR with a synth
         const url = new URL(req.url());
         if (url.pathname.endsWith(".wasm")) readers.push(url.origin);
     });
-    await useBadge(peer, ticket.qr);
+    await useBadge(peer, "data:image/png;base64," + pixels.toString("base64"));
     assert.ok(readers.length && readers.every(origin => origin === "https://school.test"),
         "The QR decoder must load locally. Observed origins " + readers.join(", "));
     await peer.getByText(/@second/).waitFor();

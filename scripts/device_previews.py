@@ -413,6 +413,9 @@ def school_checks(adb, element):
         school = next((node for node in rows if node.get("content-desc") == name), None)
         if school is not None:
             shell("input", "tap", *coordinates(school))
+            shell("input", "tap", *element("school-badge-code"))
+            shell("input", "text", "scuola01classe02prova003")
+            shell("input", "keyevent", "KEYCODE_ENTER")
             return
         view = next((node for node in rows if node.get("scrollable") == "true"), None)
         if view is not None:

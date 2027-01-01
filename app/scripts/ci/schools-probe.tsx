@@ -9,6 +9,7 @@ import { captureRef } from "react-native-view-shot";
 import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useTheme } from "@/constants/useThemes";
 import { SchoolEntry } from "@/components/SchoolDirectory";
+import BadgeCodeField from "@/components/BadgeCodeField";
 import { TextSizeProvider } from "@/components/Typography";
 import { imageBytes } from "@/data/screenshots";
 import { type School } from "@/data/school";
@@ -75,13 +76,21 @@ function Directory({ done }: { done: () => void }) {
 }
 
 export default function SchoolsProbe({ children }: PropsWithChildren) {
-    const [step, setStep] = useState<"light" | "dark" | "done">("light");
+    const [step, setStep] = useState<"light" | "dark" | "badge" | "done">("light");
     if (step === "done") return children;
     return (
         <SafeAreaProvider>
             <TextSizeProvider>
-                <SurfaceTheme scheme={step}>
-                    <Directory key={step} done={() => setStep(step === "light" ? "dark" : "done")} />
+                <SurfaceTheme scheme={step === "light" ? "light" : "dark"}>
+                    {step === "badge" ? (
+                        <SafeAreaView style={{ flex: 1, backgroundColor: "#000", padding: 20 }}>
+                            <BadgeCodeField busy={false} clear={() => {}} submit={code => {
+                                if (code !== "scuola01classe02prova003") return;
+                                Keyboard.dismiss();
+                                setStep("done");
+                            }} />
+                        </SafeAreaView>
+                    ) : <Directory key={step} done={() => setStep(step === "light" ? "dark" : "badge")} />}
                 </SurfaceTheme>
             </TextSizeProvider>
         </SafeAreaProvider>
