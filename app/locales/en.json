@@ -165,7 +165,7 @@
         },
         "sampleClass": {
             "title": "Try class 4B",
-            "description": "Add a lesson, move an oral exam or write a practice post without signing in. Press Space to tick off homework. The class resets when you leave."
+            "description": "Move an oral exam without signing in. On phones, the confirmation stays clear of the navigation bar. Press Space to tick off homework. The class resets when you leave."
         },
         "local": {
             "title": "An offline class",

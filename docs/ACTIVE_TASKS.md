@@ -1138,3 +1138,9 @@ The 91/93 browser result introduced SM-117 ahead of packaging. With the heading 
 ### 1 January · Browser appearance check
 
 SM-118 changes the browser test only. SM-117 passed the two failed journeys. Reuse verified 71ea664 captures where the application inputs match exactly. Repeat the web suite and collect fresh Apple previews at the corrected revision. The running guest tests exercise the same native title, date, detail and action in the same order. Keep any unrelated failures open until separately tested.
+
+### 1 January · Safe scrolling in 4B
+
+SM-119 takes priority over packaging after the Android sample tap. `e3e2c3d` keeps the controls inside the viewport. The new [regression checks](TESTING.md#sample-booking-and-the-bottom-navigation-bar) require actual app exports. The sample, strings and notes changed, so refresh all seven layouts at the tested revision. Review the [earlier membership and guest evidence](TESTING.md#native-guest-and-membership-checks-on-1-january) separately. Keep the 334 testing website and IPA until the new delivery has been checked.
+
+Independent changes and preparation are complete for SM-114 to SM-119. Run the guest checks and captures on testing after source validation. SM-116 packaging depends on those results. SM-113 measurement needs the new APK. Real devices, live mail, signing and release gates are unchanged. No OTA, store submission or release branch is involved.

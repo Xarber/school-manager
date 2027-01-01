@@ -17,6 +17,7 @@ final class GuestUITests: XCTestCase {
 
         tap(app, "Continue")
         tap(app, "Skip")
+        checkSampleClass(app)
         checkCalendar(app)
         create(app, after: addSubject, field: "Subject Name", text: "Geometry")
         tap(app, addWork)
@@ -105,6 +106,43 @@ final class GuestUITests: XCTestCase {
         tap(app, "Edit")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.value as? String, expected)
+    }
+
+    // The sample uses the same seat picker as a real class. Moving the
+    // booking must work on a phone even when the time needs scrolling.
+    @MainActor
+    private func checkSampleClass(_ app: XCUIApplication) {
+        let open = app.buttons["Try a sample class"].firstMatch
+        reveal(open, in: app, name: "Try a sample class", aboveTabs: true)
+        open.tap()
+
+        let controls = app.descendants(matching: .any)
+        let assignment = controls.matching(NSPredicate(format: "label BEGINSWITH %@", "Exercises 8 to 12")).firstMatch
+        reveal(assignment, in: app, name: "Sample homework")
+        assignment.tap()
+        XCTAssertTrue(app.staticTexts["Homework done · 1 of 2"].firstMatch.waitForExistence(timeout: 10))
+        tap(app, "Scheduled exams")
+
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Seats available")).firstMatch
+        reveal(day, in: app, name: "Open exam day")
+        XCTAssertTrue(day.label.contains("15"))
+        day.tap()
+        let time = controls.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+            "15", "Seats taken")).firstMatch
+        reveal(time, in: app, name: "Available exam time")
+        time.tap()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Confirm ")).firstMatch
+        reveal(book, in: app, name: "Confirm the new date")
+        book.tap()
+        let moved = controls.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@",
+            "Your booking", "15")).firstMatch
+        XCTAssertTrue(moved.waitForExistence(timeout: 15))
+
+        tap(app, "Close sample")
+        reveal(open, in: app, name: "Reopen the sample", aboveTabs: true)
+        open.tap()
+        XCTAssertTrue(app.staticTexts["Homework done · 0 of 2"].firstMatch.waitForExistence(timeout: 15))
+        tap(app, "Close sample")
     }
 
     // The test starts with an empty guest. Pick the fifteenth because it

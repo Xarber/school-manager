@@ -212,6 +212,23 @@ def reveal_control(nodes, width, height, attempt):
     return ("input", "swipe", x, start, x, end, "540")
 
 
+def sample_booking(tap, node_for):
+    """Scroll to the new time, then verify the sample resets on close."""
+    tap("Try a sample class", scroll=True)
+    tap(re.compile(r"^Exercises 8 to 12\b"), scroll=True)
+    node_for("Homework done · 1 of 2")
+    tap("Scheduled exams", scroll=True)
+    tap(re.compile(r"\b15\b.*2027.*Seats available"), scroll=True)
+    tap(re.compile(r"\b15\b.*2027.*Seats taken"), scroll=True)
+    tap(re.compile(r"^Confirm .*\b15\b.*2027"), scroll=True)
+    node_for(re.compile(r"^Your booking .*\b15\b.*2027"), scroll=True)
+    tap("Close sample", scroll=True)
+    tap("Try a sample class", scroll=True)
+    node_for("Homework done · 0 of 2")
+    tap("Close sample")
+    print("Sample homework, exam confirmation and reset passed.", flush=True)
+
+
 def exercise(adb, package, screen, coordinates, rectangle):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
@@ -300,6 +317,7 @@ def exercise(adb, package, screen, coordinates, rectangle):
     tap("Skip")
     node_for("Add subject")
     note("Home", activity)
+    sample_booking(tap, node_for)
     tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
     node_for("Next month")
     today = node_for(re.compile(r"^Today, .+\b\d{4}$"), scroll=True)

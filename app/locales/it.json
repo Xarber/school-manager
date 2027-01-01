@@ -165,7 +165,7 @@
         },
         "sampleClass": {
             "title": "Prova la 4B",
-            "description": "Aggiungi una lezione, sposta un’interrogazione o scrivi un post di prova senza accedere. Premi la barra spaziatrice per spuntare i compiti. Quando esci, la classe torna come prima."
+            "description": "Sposta un’interrogazione senza accedere. Sul telefono il pulsante di conferma resta sopra la barra di navigazione. Premi la barra spaziatrice per spuntare i compiti. Quando esci, la classe torna come prima."
         },
         "local": {
             "title": "Una classe offline",
