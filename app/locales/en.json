@@ -2040,6 +2040,7 @@
         "reason": "School and teaching role",
         "apply": "Request teacher access",
         "adminTitle": "Administration",
+        "refreshList": "Refresh list",
         "scope": "Manage access and review requests. Class content stays with class members.",
         "requests": "Teacher requests",
         "accounts": "Accounts",

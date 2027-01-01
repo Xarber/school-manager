@@ -76,7 +76,7 @@ function Directory({ kind }: { kind: Kind }) {
                 <Row>
                     <Action label={i18n.t("commonActions.search")} icon="search-outline" primary onPress={filter}
                         disabled={list.loading || busy} />
-                    <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={list.reload}
+                    <Action label={t("refreshList")} icon="refresh-outline" onPress={list.reload}
                         disabled={list.loading || busy} />
                 </Row>
                 {!!notice && <Note strong>{notice}</Note>}

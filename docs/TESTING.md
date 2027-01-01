@@ -1769,3 +1769,7 @@ At `7bf740a`, [source CI](https://github.com/Xarber/school-manager/actions/runs/
 On 1 January 2027, [Android captures](https://github.com/Xarber/school-manager/actions/runs/53079572615) and [guest recovery](https://github.com/Xarber/school-manager/actions/runs/53079572417) at `26c3bc1` failed while resolving the classpath for KSP 2.2.10-2.0.2. Gradle reported that the app buildscript defined no repositories. The configuration added in `241da01` now follows the installed expo-updates 58.0.25 buildscript and declares Maven Central for plugin resolution.
 
 The regression failed on the old generator. All four assistant checks passed with the correction against Expo's actual Android template, including a second prebuild and upgrading an existing generated block. Focused lint passed. No plugin versions or runtime dependencies changed. Verify compilation and the generated assistant metadata separately.
+
+### Refreshing a directory after removal
+
+The [1 January browser run](https://github.com/Xarber/school-manager/actions/runs/53079572354) passed 83 cases. In the archived class case the fixture reached an empty list after confirmation, then the test could not distinguish the role and directory buttons. Administration now says **Refresh list** or **Aggiorna elenco**. The test waits for a successful second class directory response and checks both the returned data and the refreshed view. Type checking and focused lint passed. Run the full browser case against the new export. This test uses an isolated administrator and disposable class.

@@ -358,7 +358,15 @@ test("permanent removal needs an archived class, its name and a final confirmati
     await name.fill("Group 4");
     await confirm(office, erase.confirm, erase.prompt);
     await text(office, management.empty).waitFor();
-    await button(office, commonActions.refresh).click();
+
+    // The role and the directory have independent refresh controls. Make
+    // sure the class is absent on a second read, even after a fresh load.
+    const refreshed = office.waitForResponse(response => response.url() === env.api + "/api/management/directory"
+        && response.request().method() === "POST" && response.request().postDataJSON().kind === "classes");
+    await button(office, management.refreshList).click();
+    const response = await refreshed;
+    assert.equal(response.status(), 200);
+    assert.deepEqual((await response.json()).data, []);
     await text(office, management.empty).waitFor();
     assert.equal(await button(office, management.restore).count(), 0);
 });
