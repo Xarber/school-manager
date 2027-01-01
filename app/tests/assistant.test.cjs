@@ -30,21 +30,29 @@ test("only recent public launcher requests can pass from Siri to the router", ()
     }
 });
 
-function assertLinkedCatalogs(project) {
+function assertLinkedTables(project) {
     const target = project.getTarget("com.apple.product-type.application").uuid;
     const resources = project.pbxResourcesBuildPhaseObj(target).files;
     const builds = project.pbxBuildFileSection();
     const files = project.pbxFileReferenceSection();
+    assert.ok(resources.every(item => !item.comment.endsWith(".xcstrings in Resources")));
 
-    for (const name of ["AppShortcuts", "Localizable"]) {
-        const file = project.hasFile("HelloWorld/" + name + ".xcstrings");
-        assert.equal(file.lastKnownFileType, "text.json.xcstrings");
-        const links = resources.filter(({ value }) => files[builds[value]?.fileRef] === file);
+    for (const name of ["AppShortcuts.strings", "Localizable.strings"]) {
+        const id = project.findPBXVariantGroupKey({ name });
+        assert.ok(id, "Missing language group for " + name);
+        const links = resources.filter(({ value }) => builds[value]?.fileRef === id);
         assert.equal(links.length, 1, name + " must be compiled once by the app target");
+        const group = project.getPBXVariantGroupByKey(id);
+        assert.equal(group.children.length, 2);
+        for (const language of ["en", "it"]) {
+            const file = group.children.map(item => files[item.value]).find(item => item.name === language);
+            assert.equal(file, project.hasFile("HelloWorld/" + language + ".lproj/" + name));
+            assert.ok(project.hasKnownRegion(language));
+        }
     }
 }
 
-test("Expo links each shortcut and its English and Italian phrases once", () => {
+test("Expo links both shortcut languages once on an iOS 16.4 target", () => {
     const project = xcode.project("template");
     project.hash = parse(template("ios/HelloWorld.xcodeproj/project.pbxproj"));
     plugin.linkApple(project, "HelloWorld");
@@ -52,41 +60,56 @@ test("Expo links each shortcut and its English and Italian phrases once", () => 
     plugin.linkApple(project, "HelloWorld");
     assert.equal(project.writeSync(), first);
     project.hash = parse(first);
-    assertLinkedCatalogs(project);
+    assertLinkedTables(project);
     assert.match(first, /SchoolIntents\.swift in Sources/);
+});
+
+test("both iOS 16 shortcut tables match the four protected actions and retain edits", t => {
+    const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sm-shortcuts-"));
+    t.after(() => fs.rmSync(root, { force: true, recursive: true }));
+    plugin.installApple(root);
+    plugin.installApple(root);
     const swift = source("SchoolIntents.swift");
     const names = [...swift.matchAll(/requestSchoolAction\("([a-z]+)"\)/g)].map(match => match[1]);
     assert.deepEqual(names.sort(), [...shortcutIds].sort());
     assert.equal(swift.match(/\.requiresAuthentication/g).length, names.length);
-    for (const [name, values] of [["AppShortcuts", plugin.shortcutPhrases], ["Localizable", plugin.titles]]) {
-        const catalog = JSON.parse(plugin.catalog(values));
-        assert.equal(Object.keys(catalog.strings).length, names.length);
-        for (const [en, data] of Object.entries(catalog.strings)) {
-            const it = data.localizations.it.stringUnit.value;
-            assert.notEqual(en, it);
-            if (name === "AppShortcuts") assert.ok(it.includes("${applicationName}"));
-            assert.ok(swift.includes(en.replace("${applicationName}", "\\(.applicationName)")));
+
+    for (const [table, values] of [["AppShortcuts", plugin.shortcutPhrases], ["Localizable", plugin.titles]]) {
+        assert.equal(Object.keys(values).length, names.length);
+        assert.equal(fs.existsSync(path.join(root, table + ".xcstrings")), false);
+        for (const lang of ["en", "it"]) {
+            const file = fs.readFileSync(path.join(root, lang + ".lproj", table + ".strings"), "utf8");
+            for (const [en, it] of Object.entries(values)) {
+                assert.notEqual(en, it);
+                if (table === "AppShortcuts") assert.ok(it.includes("${applicationName}"));
+                assert.ok(swift.includes(en.replace("${applicationName}", "\\(.applicationName)")));
+                assert.ok(file.includes('"' + en + '" = "' + (lang === "it" ? it : en) + '";'));
+            }
         }
     }
+
+    const file = path.join(root, "it.lproj", "AppShortcuts.strings");
+    fs.writeFileSync(file, "custom");
+    assert.throws(() => plugin.installApple(root), /Review existing/);
+    assert.equal(fs.readFileSync(file, "utf8"), "custom");
 });
 
-test("prebuild repairs catalogs referenced before and after CocoaPods drops a broken resource link", () => {
+test("incremental prebuild detaches the old catalogs even if CocoaPods removed a build link", () => {
     const project = xcode.project("template");
     project.hash = parse(template("ios/HelloWorld.xcodeproj/project.pbxproj"));
-    plugin.linkApple(project, "HelloWorld");
-    const resources = project.pbxResourcesBuildPhaseObj();
-    const builds = project.pbxBuildFileSection();
-    const original = resources.files.length;
-    for (const entry of resources.files.filter(item => item.comment.endsWith(".xcstrings in Resources"))) {
-        delete builds[entry.value];
-        delete builds[entry.value + "_comment"];
+    const { XcodeUtils } = require("expo/config-plugins").IOSConfig;
+    for (const table of ["AppShortcuts", "Localizable"]) {
+        XcodeUtils.addResourceFileToGroup({
+            project, groupName: "HelloWorld", filepath: "HelloWorld/" + table + ".xcstrings",
+            isBuildFile: table === "AppShortcuts",
+        });
     }
-    resources.files = resources.files.filter(item => item.comment !== "Localizable.xcstrings in Resources");
-    assert.equal(resources.files.length, original - 1);
+    const original = project.pbxResourcesBuildPhaseObj().files.length;
     project.hash = parse(project.writeSync());
     plugin.linkApple(project, "HelloWorld");
+    project.hash = parse(project.writeSync());
     plugin.linkApple(project, "HelloWorld");
-    assertLinkedCatalogs(project);
+    assertLinkedTables(project);
     assert.equal(project.pbxResourcesBuildPhaseObj().files.length, original);
 });
 

@@ -19,12 +19,16 @@ const titles = {
     "Open school search": "Apri la ricerca",
 };
 
-function catalog(values) {
-    const unit = value => ({ stringUnit: { state: "translated", value } });
-    const strings = Object.fromEntries(Object.entries(values).map(([en, it]) => [
-        en, { extractionState: "manual", localizations: { en: unit(en), it: unit(it) } },
-    ]));
-    return JSON.stringify({ sourceLanguage: "en", strings, version: "1.0" }, null, 2) + "\n";
+// Xcode requires AppShortcuts.strings for apps supporting iOS 16.
+// Keep phrases and titles in the same two language directories.
+const tables = { AppShortcuts: shortcutPhrases, Localizable: titles };
+const languages = ["en", "it"];
+
+function strings(values, language) {
+    return Object.entries(values).map(([en, it]) => {
+        const value = language === "it" ? it : en;
+        return JSON.stringify(en) + " = " + JSON.stringify(value) + ";\n";
+    }).join("");
 }
 
 function installSource(directory, source) {
@@ -35,49 +39,70 @@ function installSource(directory, source) {
     if (next !== previous) fs.writeFileSync(file, next);
 }
 
-// Earlier prebuilds added a resource without its PBXBuildFile. CocoaPods
-// removes that dangling link, so an incremental prebuild can see either state.
-function relinkCatalog(project, file, name) {
-    const target = project.getTarget("com.apple.product-type.application").uuid;
-    const resources = project.pbxResourcesBuildPhaseObj(target).files;
-    const builds = project.pbxBuildFileSection();
-    const references = project.pbxFileReferenceSection();
-    const fileRef = Object.keys(references).find(id => references[id] === file);
-    if (!fileRef) throw new Error("Missing file reference for " + name);
-    if (resources.some(({ value }) => builds[value]?.fileRef === fileRef)) return;
+// Detach only the generated catalogs from the app's Resources phase.
+// Leave the previous files on disk for anyone with a local translation.
+function detachCatalog(project, resources, groupName, table) {
+    const name = table + ".xcstrings";
+    const file = project.hasFile(path.join(groupName, name));
+    if (!file) return;
 
-    const orphan = resources.find(item => !builds[item.value] && item.comment === name + " in Resources");
-    const uuid = orphan?.value ?? project.generateUuid();
-    const resource = { target, uuid, fileRef, basename: name, group: "Resources" };
-    project.addToPbxBuildFileSection(resource);
-    if (!orphan) project.addToPbxResourcesBuildPhase(resource);
+    const references = project.pbxFileReferenceSection();
+    const builds = project.pbxBuildFileSection();
+    resources.files = resources.files.filter(({ value, comment }) => {
+        const build = builds[value];
+        // Some earlier prebuilds wrote the phase entry without its build file.
+        if (!build) return comment !== name + " in Resources";
+        if (references[build.fileRef] !== file) return true;
+        delete builds[value];
+        delete builds[value + "_comment"];
+        return false;
+    });
 }
 
 function linkApple(project, groupName) {
-    const add = name => ({ filepath: path.join(groupName, name), groupName, project });
-    const source = add("SchoolIntents.swift");
-    if (!project.hasFile(source.filepath)) IOSConfig.XcodeUtils.addBuildSourceFileToGroup(source);
+    const source = path.join(groupName, "SchoolIntents.swift");
+    if (!project.hasFile(source)) {
+        IOSConfig.XcodeUtils.addBuildSourceFileToGroup({ filepath: source, groupName, project });
+    }
 
-    for (const name of ["AppShortcuts.xcstrings", "Localizable.xcstrings"]) {
-        const resource = add(name);
-        const existing = project.hasFile(resource.filepath);
-        if (existing) relinkCatalog(project, existing, name);
-        else IOSConfig.XcodeUtils.addResourceFileToGroup({ ...resource, isBuildFile: true });
-        // The bundled node-xcode predates string catalogs.
-        const file = project.hasFile(resource.filepath);
-        if (!file) throw new Error("Missing " + name);
-        file.lastKnownFileType = "text.json.xcstrings";
+    const target = project.getTarget("com.apple.product-type.application").uuid;
+    const resources = project.pbxResourcesBuildPhaseObj(target);
+    const group = project.pbxGroupByName(groupName);
+    for (const table of Object.keys(tables)) {
+        detachCatalog(project, resources, groupName, table);
+        const name = table + ".strings";
+        let fileRef = project.findPBXVariantGroupKey({ name });
+        if (!fileRef) {
+            fileRef = project.pbxCreateVariantGroup(name);
+            group.children.push({ value: fileRef, comment: name });
+            const resource = { target, uuid: project.generateUuid(), fileRef, basename: name, group: "Resources" };
+            project.addToPbxBuildFileSection(resource);
+            project.addToPbxResourcesBuildPhase(resource);
+        }
+
+        // A single build entry owns both language variants.
+        for (const language of languages) {
+            project.addKnownRegion(language);
+            const file = path.join(groupName, language + ".lproj", name);
+            if (project.hasFile(file)) continue;
+            const entry = project.addFile(file, fileRef);
+            project.pbxFileReferenceSection()[entry.fileRef].name = language;
+        }
     }
     return project;
 }
 
 function installApple(directory) {
     installSource(directory, "SchoolIntents.swift");
-    for (const [table, values] of [["AppShortcuts", shortcutPhrases], ["Localizable", titles]]) {
-        const file = path.join(directory, table + ".xcstrings");
-        const next = catalog(values);
-        if (!fs.existsSync(file)) fs.writeFileSync(file, next);
-        else if (fs.readFileSync(file, "utf8") !== next) throw new Error("Review existing " + table + " translations");
+    for (const language of languages) {
+        const folder = path.join(directory, language + ".lproj");
+        fs.mkdirSync(folder, { recursive: true });
+        for (const [table, values] of Object.entries(tables)) {
+            const file = path.join(folder, table + ".strings");
+            const next = strings(values, language);
+            if (!fs.existsSync(file)) fs.writeFileSync(file, next);
+            else if (fs.readFileSync(file, "utf8") !== next) throw new Error("Review existing " + file);
+        }
     }
 }
 
@@ -181,5 +206,5 @@ function withSchoolAssistants(config) {
 }
 
 module.exports = Object.assign(withSchoolAssistants, {
-    androidService, installAndroidMetadata, gradle, linkApple, catalog, shortcutPhrases, titles, installApple,
+    androidService, installAndroidMetadata, gradle, linkApple, shortcutPhrases, titles, installApple,
 });
