@@ -1774,15 +1774,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52428646913",
         "https://github.com/Xarber/school-manager/actions/runs/52432892423",
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
-        "https://github.com/Xarber/school-manager/actions/runs/53112651265"
+        "https://github.com/Xarber/school-manager/actions/runs/53112651265",
+        "https://github.com/Xarber/school-manager/actions/runs/53139688021"
       ],
       "proof": {
-        "revision": "19012cd96d6c6798a22c0b7ed4e77674881968d1",
-        "run": 53112651265,
+        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
+        "run": 53139688021,
         "platform": "Android 16 ARM emulator with Apple M4 host graphics",
-        "measuredAt": "2027-01-01T09:20:04.000Z",
-        "scope": "14 of 408 navigation frames missed their deadlines. The median of medians was 16.94 ms. All 12 destination captures fit 250 ms. Activity display took 445, 365 and 384 ms.",
-        "method": "Compare approved testing APKs 226 and 312 on one guest installation using frame statistics, screenshots, memory samples, launcher actions and cold restarts."
+        "measuredAt": "2027-01-01T13:47:57.000Z",
+        "scope": "Build 334 missed 13 of 384 navigation frame deadlines with a 16.95 ms median of medians. Scrolling measured 17.01 ms for the app and 17.03 ms for Android Settings.",
+        "method": "Compare approved testing APKs 312 and 334 on the same offline Pixel. Measure 12 tab switches each, then six swipes per settings list. Separate submission and completion."
       },
       "reason": "The Android 16 emulator still exceeded 16.7 ms per frame. Check physical graphics timing and peak memory independently."
     },

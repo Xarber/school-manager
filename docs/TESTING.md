@@ -2233,3 +2233,26 @@ The [local device IPA](#local-device-build-334) is a separate compilation. The h
 | Visible weeks | 195 | 42 | 0.175 ms |
 
 All 42 dates matched on label, dot order and color. The benchmark measures date preparation only. Mobile drawing and interaction have separate budgets. `app/tests/month-grid.test.cjs` counts reads with 14,400 entries outside the window and three inside, including the first and last instants of the displayed weeks. The mounted test in `app/tests/activities.test.cjs` covers the two arrows, adjustable heading, gesture direction, large text, changing language, local selection and reuse of the formatted month. The 52 focused client checks passed. Device testing follows in the development jobs.
+
+### Pixel comparison before the calendar update
+
+SM-113, UADS-QA-104. 1 January 2027, 13:45–13:48 UTC. Android 16 ARM emulated Pixel 7, 60 Hz with Apple M4 host graphics, 1080 × 2400 pixels, system font scale 1.0, airplane mode. The same offline guest upgraded in place. The saved homework and study session remained visible. After a warm-up, each version opened Calendar, Profile, Registry and Home three times. Reset frame statistics before each transition and read them after settling. The swipe comparison used six alternating vertical gestures on the app's Settings list and the Android Settings list.
+
+| Screen | Trials | Frames over deadline | Median of trial medians | Largest trial p95 | Peak sampled PSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 312 tabs | 12 | 14/384 | 16.965 ms | 17.47 ms | 129.04 MiB |
+| 334 tabs | 12 | 13/384 | 16.95 ms | 17.40 ms | 128.93 MiB |
+| 334 Settings | 6 | 13/384 | 17.01 ms | 20.60 ms | 141.74 MiB |
+| Android Settings | 6 | 7/346 | 17.03 ms | 36.10 ms | 46.16 MiB |
+
+For [334](https://github.com/Xarber/school-manager/actions/runs/53139688021), the tab sample reached command submission at a median 1.531 ms from intended vsync and at most 4.342 ms. GPU completion ranged from 16.747 to 17.734 ms. The second frame missed its deadline on each switch. One first frame missed as well. Durations above the 16.7 ms budget and misses of Android's per-frame deadline are different measures. Most deadlines spanned two intervals. See [FrameMetrics](https://developer.android.com/reference/android/view/FrameMetrics) for the distinction. The control also exceeded 16.7 ms. Physical rendering remains unmeasured.
+
+At 175% text size the Calendar tab label clipped, the month grid kept its original type size and some activity names included icon glyphs in the accessible name. The temporary font change was undone before shutdown. The updated guest scripts check the Home shortcut, month controls and day selection. Keep the same performance targets on the next APK.
+
+### Calendar and badge source checks
+
+SM-113 to SM-115, 1 January 2027, 14:13 UTC. The calendar model, agenda labels, offline profile and badge entry are in `ddfe4fc`, `b44cdd5`, `4197a96` and `e557313`. The English and Italian draft notes in `aa9e5fe` retain the existing three highlights. Scope includes UADS-UI-018, UADS-QA-022, UADS-QA-023, UADS-QA-042 and the separate failed UADS-QA-104 budget.
+
+- All 397 app tests passed on Node 24. Compared with `ab0e16c`, 20 of 20 instrumented changed lines and 18 of 18 branches ran in agenda, month and school data. This excludes view code. Used the repository coverage tool with its root and temporary output paths redirected for a separate SSD report. The regular CI check uses its configured release baseline.
+- TypeScript and focused lint passed. The first client run was unable to write the generated alternate icon names under the read-only test setup. Scoped the retry to that one generated type, checked equal checksums before and after the suite and kept all temporary coverage files on the SSD.
+- The release data check found 33 details. The source check covered 1,002 tracked paths and both lockfiles. The 8 manifest tests, 63 device tool tests, 13 package tool tests and 5 source checks passed. The initial screenshot check correctly marked 196 assets for recapture. These source results do not prove native taps, live email, camera use or delivery.
