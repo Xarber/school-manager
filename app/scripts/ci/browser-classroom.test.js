@@ -371,6 +371,55 @@ test("a class post and a private notice reconnect to different readers without l
     assert.equal(page.url(), roster);
 });
 
+test("a tall keyboard leaves the private answer, cursor and class tabs in view", async t => {
+    const env = await lab(t, directory, { sample: true });
+    const { teacher, alice, classid } = env.group;
+    const { chat, registry: { comunications: { reply } } } = require("../../locales/en.json");
+    await teacher.request("classes/comunications/add", {
+        classid, title: "Friday visit", content: "Will you come with us?", requiresConfirmation: true, confirmationType: "message",
+    });
+
+    const page = await signIn(env, alice, mobile, { hasTouch: true, isMobile: true });
+    await page.goto(env.site + "/profile/chat?classId=" + classid);
+    const notices = button(page, chat.noticesTab);
+    await notices.click();
+    await button(page, /^Friday visit/).click();
+    const answer = field(page, reply.message);
+    const draft = "I'll take the bus.";
+    await answer.fill(draft);
+    await answer.evaluate(input => input.setSelectionRange(5, 9));
+
+    // The board shrinks after focus. Checking its textarea's height alone
+    // misses clipping by the scroll view, which once left just 14 px.
+    for (const [width, height, visible] of [[320, 568, 240], [896, 414, 125]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(value => {
+            Object.defineProperty(visualViewport, "height", { configurable: true, value });
+            visualViewport.dispatchEvent(new Event("resize"));
+        }, visible);
+        await page.waitForFunction(() => {
+            const field = document.activeElement;
+            if (!(field instanceof HTMLTextAreaElement)) return false;
+            const { x, y, width, height, bottom } = field.getBoundingClientRect();
+            const middle = x + width / 2;
+            return height >= 44 && bottom <= visualViewport.height &&
+                document.elementFromPoint(middle, y + 2) === field &&
+                document.elementFromPoint(middle, bottom - 2) === field;
+        }, null, { timeout: 5000 });
+        const tab = await notices.boundingBox();
+        assert.ok(tab && tab.y >= 0 && tab.y + tab.height < visible);
+        assert.deepEqual(await answer.evaluate(input => [input.value, input.selectionStart, input.selectionEnd]), [draft, 5, 9]);
+        await page.evaluate(() => {
+            delete visualViewport.height;
+            visualViewport.dispatchEvent(new Event("resize"));
+        });
+        await button(page, chat.backToNotices).waitFor();
+    }
+    await button(page, chat.backToNotices).click();
+    await button(page, /^Friday visit/).click();
+    assert.equal(await answer.inputValue(), draft);
+});
+
 test("a class with a lost response survives reload and syncs once with the same ID", async t => {
     const env = await lab(t, directory);
     const { teacher, classid } = env.group;

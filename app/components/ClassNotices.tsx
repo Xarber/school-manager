@@ -21,7 +21,13 @@ import Reveal from "./Reveal";
 
 const t = (key: string) => i18n.t("registry.comunications." + key);
 type Reader = ReturnType<typeof useClassRoles> & Pick<ReturnType<typeof useClassDirectory>, "findMember">;
-type NoticeProps = { notice: ComunicationData; reader: Reader; refresh: () => void; drafts?: NoticeDrafts };
+type NoticeProps = {
+    notice: ComunicationData;
+    reader: Reader;
+    refresh: () => void;
+    drafts?: NoticeDrafts;
+    compact?: boolean;
+};
 
 // Keep unsent replies in the account's Messages screen. Nothing from this
 // store belongs in a group post, inbox preview or another notice revision.
@@ -57,7 +63,7 @@ function Reply({ reply, member }: { reply: ComunicationResponse; member?: Member
     );
 }
 
-function Replies({ notice, refresh, reader, drafts }: NoticeProps) {
+function Replies({ notice, refresh, reader, drafts, compact }: NoticeProps) {
     const id = notice._id;
     const { self, teacher, student, findMember } = reader;
     const { serverReachable } = useNetworkContext();
@@ -116,7 +122,7 @@ function Replies({ notice, refresh, reader, drafts }: NoticeProps) {
                 <>
                     {writing ? (
                         <Field multiline value={message} editable={!busy} label={t("reply.message")}
-                            onChangeText={setMessage} maxLength={300} />
+                            onChangeText={setMessage} maxLength={300} style={compact && { minHeight: 52, height: 52 }} />
                     ) : (
                         <Choice value={choice} disabled={busy} change={setChoice} title={t("reply.choose")} options={[
                             { value: "accept", title: t("reply.accept") },
@@ -133,7 +139,7 @@ function Replies({ notice, refresh, reader, drafts }: NoticeProps) {
     );
 }
 
-export function NoticeDetail({ notice, reader, refresh, drafts, close }: NoticeProps & { close?: () => void }) {
+export function NoticeDetail({ notice, reader, refresh, drafts, compact, close }: NoticeProps & { close?: () => void }) {
     const { teacher, classid, findMember } = reader;
     const sender = findMember(notice.sender) || (typeof notice.sender === "object" ? notice.sender : null);
     const body = (
@@ -153,7 +159,7 @@ export function NoticeDetail({ notice, reader, refresh, drafts, close }: NoticeP
             )}
             {notice.requiresConfirmation && (
                 <Replies key={notice._id + ":" + notice._revision} notice={notice} reader={reader}
-                    refresh={refresh} drafts={drafts} />
+                    refresh={refresh} drafts={drafts} compact={compact} />
             )}
             {teacher && <DeleteRecord classid={classid} kind="comunications" name={notice.title}
                 record={notice} onRemoved={close} />}
@@ -166,6 +172,7 @@ type ListProps = {
     reader: Reader;
     refresh: () => void;
     expanded?: string;
+    compact?: boolean;
     drafts?: NoticeDrafts;
     expand?: (id?: string) => void;
 };
@@ -181,7 +188,7 @@ function CreateNotice({ classid }: { classid: string }) {
 
 // Registry has addressable detail pages. In Messages, open the same notice
 // under its title so search, scroll position and the class tabs stay put.
-export function NoticeList({ entries, reader, refresh, expanded, expand, drafts }: ListProps) {
+export function NoticeList({ entries, reader, refresh, expanded, expand, drafts, compact }: ListProps) {
     const [query, setQuery] = useState("");
     const { classid, teacher, name } = reader;
     const visible = searchNotices(entries, query);
@@ -205,7 +212,8 @@ export function NoticeList({ entries, reader, refresh, expanded, expand, drafts 
                                 : router.push({ pathname: "/registry/comunications/[id]", params: { id: post._id } })} />
                         {expand && open && (
                             <Reveal style={{ gap: 12, paddingVertical: 8 }}>
-                                <NoticeDetail notice={post} reader={reader} refresh={refresh} close={() => expand()} drafts={drafts} />
+                                <NoticeDetail notice={post} reader={reader} refresh={refresh} close={() => expand()}
+                                    drafts={drafts} compact={compact} />
                             </Reveal>
                         )}
                     </View>
