@@ -2466,3 +2466,34 @@ The first focused run passed 56 school, composer, media and sample-class tests. 
 The preview client mounts the production timeline in each mode and the student notice list with a fixed class, no online provider and no real submissions. The controller reads the empty field’s position, confirms Publish is absent, types into the draft and compares the button’s lower edge with the software keyboard. It also checks that the notice can open in the class and the draft is still there after changing tabs. Only the test target writes the extra captures. A missing, malformed or duplicate native capture fails collection.
 
 On 1 January all 402 client tests and 64 device tooling tests passed. TypeScript, focused lint and both Apple UI test files passed static checks. The command-line toolchain could not find a simulator SDK, so the Swift check used the iOS Simulator SDK and XCTest frameworks inside Xcode on the external drive. The hosted runs exercise the actual controls.
+
+### Development build 359
+
+1 January 2027. Version 1.1.0, testing revision `f2c1aa26f456748be322329ce301a0dee3509a83`. All four [native jobs](https://github.com/Xarber/school-manager/actions/runs/53171365006) passed. The hosted archives and the files inside matched their recorded hashes. The local unsigned build has [separate provenance](#local-device-build-359).
+
+| Package | Artifact | File SHA-256 |
+| --- | --- | --- |
+| Simulator app | [18415008766](https://github.com/Xarber/school-manager/actions/runs/53171365006/artifacts/18415008766) | `d80744a050783dc78ee7e9614fdbcc53207fe77da53050f541545e86b95d21ab` |
+| Unsigned device IPA | [18414684514](https://github.com/Xarber/school-manager/actions/runs/53171365006/artifacts/18414684514) | `495e0a300df208423b578096e45f3beeea73ab25b3f10b0658bb0d2097d372d9` |
+| Universal APK | [18414533551](https://github.com/Xarber/school-manager/actions/runs/53171365006/artifacts/18414533551) | `838e094457dd33b37647c39537c668afe971ed09cd16fb120881e1a138b91c87` |
+| Android App Bundle | [18414754333](https://github.com/Xarber/school-manager/actions/runs/53171365006/artifacts/18414754333) | `5786138277a00a45bccc5cfbc15304b4a2157fa7af8c4814dc9b41fb0c5cb835` |
+
+Both Apple packages target arm64 and iOS 16.4 or newer. The device package is unsigned. The universal APK and the AAB target Android API 24 and include arm64-v8a, armeabi-v7a, x86 and x86_64. The testing certificates match. Java warned about SHA1withRSA in the Android test certificate. Neither Android file is a release candidate. Each bundle contains the expected 56 screenshots, verified by decoded pixels where the Android packer rewrote the PNG. The 48 translated labels and 14 client markers matched and the four checked server values were absent.
+
+The hosted iOS Simulator guest flow took 52.897 seconds. On the hosted Android emulator the tour and cold reopen reached first display in 1,926 and 1,842 ms. Their frame medians were 95.36 and 102.66 ms with 60/75 and 22/27 deadlines missed. The two PSS samples were 140.20 and 140.25 MiB. Keep these software-rendered measurements separate from the host GPU comparison.
+
+### Pixel after the calendar update
+
+On 1 January the original offline Android 16 ARM Pixel 7 emulator upgraded in place from 334 to 359. Launch took 424 ms and retained the guest’s homework and study work. At 175% text and 360 dp with 200% text the week could move to both Monday and Sunday. Portrait, landscape and tab changes passed. The 4B booking, date, close and reopen gestures now landed inside the app. A new [return to Today problem](#returning-from-home-to-the-same-date) was reproduced independently.
+
+A personal exam, grade goal of 8.5 and homework details survived a force-stop. Only those test records were then removed. The isolated 4B grade target, practice sheet, class message, school post and return to a draft worked. Closing 4B cleared its changes.
+
+The [comparison procedure](#pixel-comparison-before-the-calendar-update) used the same Apple M4 host graphics, 60 Hz and airplane mode. Each navigation trial included the entire transition. The twelve destination checks settled within the measured upper bounds of 126.37–132.912 ms. The median time to submit the frame was 1.467 ms with a 4.94 ms maximum. The GPU completion median was 16.949 ms.
+
+| 359 on Pixel | Frames | Late | Median of trial medians | Worst trial p95 | Highest sampled PSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 12 tab switches | 384 | 14 | 16.955 ms | 17.56 ms | 140.88 MiB |
+| Six Settings swipes | 381 | 13 | 16.995 ms | 20.21 ms | 142.29 MiB |
+| Six Android Settings swipes | 337 | 8 | 17.000 ms | 35.57 ms | 46.17 MiB |
+
+Two first frames and all twelve second frames were late on tab changes. The repeatable 16.7 ms target still fails on this emulator. No physical GPU, peak-memory or battery result is inferred.

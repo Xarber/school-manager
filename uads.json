@@ -1616,9 +1616,10 @@
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
         "https://github.com/Xarber/school-manager/actions/runs/53112651265",
         "https://github.com/Xarber/school-manager/actions/runs/53139688021",
-        "docs/TESTING.md"
+        "docs/TESTING.md",
+        "https://github.com/Xarber/school-manager/actions/runs/53171365006"
       ],
-      "reason": "All four formats passed on development build 334. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
+      "reason": "All four formats passed on development build 359. Android uses a test key. Production signing, release toolchain verification and physical-device approval remain outstanding."
     },
     {
       "id": "UADS-DIST-101",
@@ -1786,15 +1787,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52432892423",
         "https://github.com/Xarber/school-manager/actions/runs/52469235119",
         "https://github.com/Xarber/school-manager/actions/runs/53112651265",
-        "https://github.com/Xarber/school-manager/actions/runs/53139688021"
+        "https://github.com/Xarber/school-manager/actions/runs/53139688021",
+        "https://github.com/Xarber/school-manager/actions/runs/53171365006"
       ],
       "proof": {
-        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
-        "run": 53139688021,
+        "revision": "f2c1aa26f456748be322329ce301a0dee3509a83",
+        "run": 53171365006,
         "platform": "Android 16 ARM emulator with Apple M4 host graphics",
-        "measuredAt": "2027-01-01T13:47:57.000Z",
-        "scope": "Build 334 missed 13 of 384 navigation frame deadlines with a 16.95 ms median of medians. Scrolling measured 17.01 ms for the app and 17.03 ms for Android Settings.",
-        "method": "Compare approved testing APKs 312 and 334 on the same offline Pixel. Measure 12 tab switches each, then six swipes per settings list. Separate submission and completion."
+        "measuredAt": "2027-01-01T18:00:43.000Z",
+        "scope": "Build 359 missed 14 of 384 tab deadlines. The median of medians was 16.955 ms, Settings swipes 16.995 ms and Android Settings 17.000 ms.",
+        "method": "Compare approved testing APKs 334 and 359 on the same offline Pixel. Measure 12 tab switches and six swipes per settings list. Separate submission and completion."
       },
       "reason": "The Android 16 emulator still exceeded 16.7 ms per frame. Check physical graphics timing and peak memory independently."
     },
