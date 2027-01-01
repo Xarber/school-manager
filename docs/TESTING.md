@@ -1713,3 +1713,7 @@ The managed queue uses a separate submission entry per UUID. The original owner 
 ### Pending messages and media on 1 January 2027
 
 SM-82, UADS-DATA-012, UADS-SEC-021 and UADS-QA-023. The 70 existing sync, chat media, record, managed hook and cross-tab checks passed. Five new cases in `app/tests/pending-media.test.cjs` exercise the real queue with isolated storage, including a moved native app container, partial writes, missing parts, an interrupted cleanup, lost response, two owners using the same ID and a stale send callback. TypeScript and targeted lint passed. The browser cases in `browser-app.test.js` cover retry, cancellation during a disconnect and a restarted album upload. These require the next export. Device persistence, native file selection and actual delivery remain separate checks.
+
+### Notice decisions on 1 January 2027
+
+SM-82, UADS-DATA-012 and UADS-SEC-043. The managed server suite passed 16 tests including two concurrent submissions, the prior client route, a changed decision, stale version, different student and filtered reply details. Eight managed app hook tests passed including a mismatched receipt and queue refresh after cancellation. TypeScript and targeted lint passed. The mobile browser scenario changes a fictional school trip after an offline answer. It is pending the next export.

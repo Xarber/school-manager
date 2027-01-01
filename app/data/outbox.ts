@@ -74,9 +74,16 @@ const creations = new Set([
 ]);
 const messagePath = "/api/chat/send";
 const publicationPath = "/api/chat/publish";
+export const replyPath = "/api/classes/comunications/responses/submit";
 
 export function canSubmit(path: string, body: Fields, attachments?: PendingFile[]) {
     if (!body || (attachments !== undefined && (path !== publicationPath || !validFiles(attachments)))) return false;
+    if (path === replyPath) {
+        if (typeof body.comunicationid !== "string" || !body.comunicationid ||
+            !Number.isSafeInteger(body._revision) || Number(body._revision) < 1) return false;
+        if (typeof body.state === "boolean") return body.message === undefined;
+        return body.state === undefined && typeof body.message === "string" && !!body.message.trim() && body.message.length <= 300;
+    }
     if (creations.has(path)) {
         if (body.priorityOnly || body.isScheduled || body.booking || body.material || body.files) return false;
         if (body.audience !== undefined && (!Array.isArray(body.audience) || body.audience.length)) return false;
@@ -125,6 +132,9 @@ export async function queueSubmission(account: StoredAccount, path: string, body
                     throw new Error("This submission changed.");
                 }
                 return;
+            }
+            if (path === replyPath && items.some(item => item.path === path && item.body.comunicationid === body.comunicationid)) {
+                throw new Error("A response is already waiting.");
             }
             if (attachments && files) await stageFiles(queueKey(account), id, files);
             items.push({ key, id, path, body: payload, changedAt: Date.now(), revision: 0, submission: true, attachments });

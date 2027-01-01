@@ -1214,7 +1214,10 @@
                 "send": "Send",
                 "choose": "Choose a response",
                 "failed": "Couldn’t send your reply. Check your connection and try again.",
-                "once": "Only your teachers can read your reply. You can send it once."
+                "once": "Only your teachers can read your reply. You can send it once.",
+                "earlier": "Reply to an earlier version of this notice",
+                "offline": "Your reply will go to your teachers when you reconnect, only if the notice is unchanged and you haven’t already replied.",
+                "changed": "The notice changed or a reply was already recorded. Check the current notice before responding."
             },
             "responses": {
                 "title": "All Responses",

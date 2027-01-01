@@ -2,12 +2,28 @@
 import { router } from "expo-router";
 import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
-import { ownerScope } from "@/data/outbox";
-import { Action, Note, Section } from "./SchoolControls";
+import { cancelSubmission, Change, ownerScope } from "@/data/outbox";
+import { useSchoolAction } from "@/utils/useSchoolQuery";
+import { Action, ConfirmAction, Note, Section } from "./SchoolControls";
 
 export function useCanQueue() {
     const { data } = useAccountData();
     return !!data.xcenter && !!ownerScope(data);
+}
+
+export function PendingRequest({ item, description, conflict }: { item: Change; description: string; conflict: string }) {
+    const { data } = useAccountData();
+    const { run, busy, error } = useSchoolAction();
+    const label = item.issue === "conflict" ? conflict : i18n.t("accountSync." + (item.issue || "waiting"));
+    return (
+        <>
+            <Note strong alert={!!item.issue}>{label}</Note>
+            <Note>{description}</Note>
+            {!!error && <Note alert>{error}</Note>}
+            <ConfirmAction label={i18n.t("accountSync.cancelSend")} prompt={i18n.t("accountSync.cancelWarning")}
+                danger busy={busy} onPress={() => run(() => cancelSubmission(data, item.id))} />
+        </>
+    );
 }
 
 export default function QueuedWork() {

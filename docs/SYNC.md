@@ -48,6 +48,10 @@ A change ID identifies a particular unsent draft. The local `_pendingId` is excl
 
 The class and classwork editors give each submission a retry ID. Ordinary classes, subjects, lessons, homework and notices retain this ID and their fields on the device after a connection loss. Wait for the saved confirmation before closing the editor. The server checks the same account, role, class, subject and validated content. It resumes missing links without adding a second assignment or sending duplicate class announcements. A successful replay refreshes the directory once for the batch. Restricted assignments and schedule creation still require connectivity. The separate offline class stays local.
 
+## Notice replies
+
+A student can respond to a downloaded notice while offline. The queue retains only the notice ID, its displayed revision, the student's own answer and the delivery ID. The full set of replies is still online-only. A later edit to the notice or an answer already recorded elsewhere stops delivery. Check the current version and cancel the outstanding attempt before responding again. A cancellation never changes an answer already received.
+
 ## Pending messages and attachments
 
 Pressing Send in an open conversation queues the author's work if the service cannot confirm delivery. This covers direct and class messages, class posts and their reply references, school posts, announcements and events. Unsubmitted drafts live in the current screen. The inbox never downloads a message archive for offline use. Live checks still govern friendship, class membership, access to the school, moderation and staff privileges.

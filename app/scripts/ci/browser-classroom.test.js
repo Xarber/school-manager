@@ -200,6 +200,37 @@ test("teacher approval unlocks class creation in the same session and keeps exis
     await button(applicant, /^Group 4/).waitFor();
 });
 
+test("a notice changed while offline never inherits a student's earlier decision", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid } = env.group;
+    const { reply } = require("../../locales/en.json").registry.comunications;
+    const root = "classes/comunications/";
+    const fields = { classid, title: "Day trip", content: "Friday", requiresConfirmation: true };
+    const { data: comunicationid } = await teacher.request(root + "add", fields);
+    const original = (await teacher.request(root + "get", { comunicationid })).data;
+    const student = await signIn(env, alice, mobile);
+    await student.goto(env.site + "/registry/comunications/" + comunicationid);
+    await text(student, reply.once).waitFor();
+    await student.context().setOffline(true);
+    await text(student, reply.offline).waitFor();
+    await text(student, reply.accept).click();
+    await button(student, reply.send).click();
+    await text(student, accountSync.waiting).waitFor();
+    await teacher.request(root + "update", {
+        ...fields, comunicationid, content: "Monday", _revision: original._revision,
+    });
+    await student.context().setOffline(false);
+    await text(student, reply.changed).waitFor();
+    assert.deepEqual((await teacher.request(root + "get", { comunicationid })).data.responses, []);
+    await confirm(student, accountSync.cancelSend, accountSync.cancelWarning);
+    await text(student, "Monday").waitFor();
+    await text(student, reply.reject).click();
+    await button(student, reply.send).click();
+    await text(student, require("../../locales/en.json").registry.comunications.responses.rejected).waitFor();
+    const replies = (await teacher.request(root + "get", { comunicationid })).data.responses;
+    assert.deepEqual(replies.map(row => row.state), [false]);
+});
+
 test("a class with a lost response survives reload and syncs once with the same ID", async t => {
     const env = await lab(t, directory);
     const { teacher, classid } = env.group;

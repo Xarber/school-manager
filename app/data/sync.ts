@@ -10,7 +10,7 @@ import { dbpaths } from "./db";
 import { devMode } from "./devMode";
 import { attachPublication } from "./chatMedia";
 import { readFiles } from "./submissionFiles";
-import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, submissionPath, SyncState } from "./outbox";
+import { cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges, protectLegacyQueue, replyPath, submissionPath, SyncState } from "./outbox";
 
 const taskName = "db-sync-task";
 const prefix = devMode ? "@app:dev" : "@app";
@@ -100,6 +100,7 @@ export async function sendChange(edit: Change, token: string, owner: string) {
     });
     const result = await response.json().catch(() => ({}));
     if (edit.submission) {
+        if (route === replyPath) return { status: response.status, accepted: result?.success === true && result.receipt === edit.id };
         const id = message ? result?.message?.id : result?.data;
         return { status: response.status, accepted: result?.success === true && typeof id === "string" && !!id };
     }

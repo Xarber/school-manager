@@ -236,3 +236,41 @@ test("legacy security can only read and manage its own keys and sessions on the 
     assert.equal(view.current.keys.data, undefined);
     assert.equal(f.requests.length, 6);
 });
+
+test("pending notice replies stay private, reject a second answer and wait for their own receipt", async t => {
+    const f = school();
+    await f.ready;
+    const { randomUUID } = require("node:crypto");
+    const { usePendingSubmission } = f.read("data/usePendingChanges.ts");
+    const { replyPath, queueSubmission, pendingChanges, cancelSubmission } = f.outbox;
+    const id = randomUUID();
+    const body = { comunicationid: "notice-a", _revision: 2, state: false };
+    let refreshed = 0;
+    const reload = () => refreshed++;
+    const view = await mount(t, () => usePendingSubmission(replyPath, "comunicationid", body.comunicationid, reload));
+    const queue = (fields, key = randomUUID()) => queueSubmission(f.account, replyPath, fields, key);
+    for (const invalid of [{ _revision: 0 }, { comunicationid: "" }, { message: "extra" }, { state: "yes" }]) {
+        await assert.rejects(queue({ ...body, ...invalid }));
+    }
+
+    await view.act(() => queue(body, id));
+    assert.equal(view.current.item.body.state, false);
+    await assert.rejects(queue({ ...body, state: true }));
+    f.respond = request => {
+        assert.equal(request.path, replyPath);
+        assert.deepEqual(request.body, { ...body, _mutation: id });
+        return json({ data: "student", receipt: randomUUID() });
+    };
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal((await pendingChanges(f.account)).length, 1);
+    f.respond = () => json({ data: "student", receipt: id });
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal(view.current.item, undefined);
+    assert.equal(refreshed, 1);
+    await view.act(() => queue({ ...body, state: undefined, message: "Library" }));
+    f.respond = () => json({ code: "NOTICE_CHANGED" }, 409);
+    await view.act(() => f.sync.syncNow(false));
+    assert.equal(view.current.item.issue, "conflict");
+    await view.act(() => cancelSubmission(f.account, view.current.item.id));
+    assert.equal(refreshed, 2);
+});

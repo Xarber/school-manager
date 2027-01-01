@@ -1,13 +1,16 @@
 import Loading from "@/components/Loading";
 import { DeleteRecord } from "@/components/ClassTrash";
 import { useState } from "react";
+import { randomUUID } from "expo-crypto";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Action, Field, Note, Page, QueryStatus, Row, Section } from "@/components/SchoolControls";
 import { Choice, OptionLine } from "@/components/OptionList";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
-import { useCanQueue } from "@/components/QueuedWork";
+import { PendingRequest, useCanQueue } from "@/components/QueuedWork";
+import { replyPath } from "@/data/outbox";
+import { usePendingSubmission } from "@/data/usePendingChanges";
 import type { ComunicationData, ComunicationResponse } from "@/data/datamanager";
 import { useClassmateData } from "@/data/ClassmateDataContext";
 import { useClassData } from "@/data/ClassContext";
@@ -16,6 +19,7 @@ import { noticeDate, repliesFor, searchNotices } from "@/data/notices";
 import { Member, memberLabel } from "@/data/register";
 import { useRoster } from "@/data/useRegister";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
+import { useOfflineDelivery } from "@/utils/useSchoolApi";
 
 const t = (key: string) => i18n.t("registry.comunications." + key);
 
@@ -31,30 +35,63 @@ function Reply({ reply, member }: { reply: ComunicationResponse; member?: Member
     return (
         <View style={{ gap: 4 }}>
             {author && <Note strong>{memberLabel(author)}</Note>}
+            {reply.previousVersion && <Note strong>{t("reply.earlier")}</Note>}
             <Note>{reply.message || t(reply.state ? "responses.accepted" : "responses.rejected")}</Note>
         </View>
     );
 }
 
-function Replies({ id }: { id: string }) {
+function Replies({ notice, refresh }: { notice: ComunicationData; refresh: () => void }) {
+    const id = notice._id;
     const { self, teacher, student } = useRoster();
     const { findMember } = useClassmateData();
-    const query = useSchoolQuery<{ data: ComunicationData }>("classes/comunications/get", { comunicationid: id });
+    const { serverReachable } = useNetworkContext();
+    const offline = serverReachable === false && !teacher && student && !!notice._revision;
+    const query = useSchoolQuery<{ data: ComunicationData }>("classes/comunications/get", { comunicationid: id }, !offline);
+    const pending = usePendingSubmission(replyPath, "comunicationid", id, query.reload);
+    const queue = useOfflineDelivery();
     const { run, request, error, busy } = useSchoolAction();
     const [message, setMessage] = useState("");
     const [choice, setChoice] = useState<"" | "accept" | "reject">("");
-    const post = query.data?.data;
+    const post = offline ? notice : query.data?.data;
+    if (pending.item) {
+        const { body } = pending.item;
+        const answer = typeof body.message === "string" ? body.message : t(body.state ? "reply.accept" : "reply.reject");
+        return (
+            <Section icon="time-outline" title={t("reply.title")}>
+                <PendingRequest item={pending.item} description={answer} conflict={t("reply.changed")} />
+            </Section>
+        );
+    }
     if (query.error || query.loading || !post) return <QueryStatus query={query} />;
+    if (post._revision !== notice._revision) {
+        return (
+            <Section>
+                <Note alert>{t("reply.changed")}</Note>
+                <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />
+            </Section>
+        );
+    }
     if (!post.requiresConfirmation) return null;
     const replies = repliesFor(post, self, teacher);
     const writing = post.confirmationType === "message";
     const submit = () => run(async () => {
-        await request("classes/comunications/responses/add", {
-            comunicationid: id, ...(writing ? { message: message.trim() } : { state: choice === "accept" }),
-        });
+        const mutation = randomUUID();
+        const path = replyPath.slice(5);
+        const fields = { comunicationid: id, _revision: notice._revision,
+            ...(writing ? { message: message.trim() } : { state: choice === "accept" }) };
+        try {
+            await request(path, { ...fields, _mutation: mutation });
+        } catch (cause) {
+            await queue(cause, path, fields, mutation);
+        }
+        setMessage("");
+        setChoice("");
         query.reload();
     }, cause => {
         if (cause.status === 409) query.reload();
+        if (cause.code === "NOTICE_CHANGED") return t("reply.changed");
+        if (!cause.status) return cause.message;
         return t("reply.failed");
     });
 
@@ -74,9 +111,9 @@ function Replies({ id }: { id: string }) {
                             { value: "reject", title: t("reply.reject") },
                         ]} />
                     )}
-                    <Note>{t("reply.once")}</Note>
-                    {!!error && <Note alert>{error}</Note>}
-                    <Action label={t("reply.send")} disabled={writing ? !message.trim() : !choice}
+                    <Note>{t(offline ? "reply.offline" : "reply.once")}</Note>
+                    {(!!error || pending.failed) && <Note alert>{error || i18n.t("commonActions.error")}</Note>}
+                    <Action label={t("reply.send")} disabled={!pending.ready || (writing ? !message.trim() : !choice)}
                         primary icon="send-outline" busy={busy} onPress={submit} />
                 </>
             )}
@@ -149,7 +186,7 @@ export default function Noticeboard() {
                         {sender && <Note strong>{memberLabel(sender)}</Note>}
                         <Note>{post.content}</Note>
                     </Section>
-                    {post.requiresConfirmation && <Replies key={id} id={id} />}
+                    {post.requiresConfirmation && <Replies key={id + ":" + post._revision} notice={post} refresh={reload} />}
                     {teacher && <DeleteRecord classid={classid} kind="comunications" name={post.title} record={post} />}
                 </>
             ) : <Note alert>{t("warn.notfound.text")}</Note>}

@@ -188,24 +188,49 @@ async function showPost(req, entry, teacher) {
     const collection = 'responses-' + entry.id;
     const responses = teacher ? await all(service, collection)
         : [await readPrivate(service, collection, req.user.userinfo_id)].filter(Boolean);
-    data.responses = await Promise.all(responses.map(async response => ({
-        ...response.data, user: await memberName(service, response.data.user),
-    })));
+    data.responses = await Promise.all(responses.map(async response => {
+        const { submission, noticeRevision, ...fields } = response.data;
+        return {
+            ...fields, user: await memberName(service, fields.user),
+            ...(noticeRevision && noticeRevision !== entry.revision && { previousVersion: true }),
+        };
+    }));
     return data;
 }
 
-router.post('/classes/comunications/responses/add', endpoint(async req => {
+async function replyToNotice(req, versioned) {
     const { item, teacher } = await itemAccess(req, 'comunications', req.body.comunicationid);
-    requireValue(!teacher && item.data.requiresConfirmation, 403);
+    requireValue(!teacher && !req.user.parent && item.data.requiresConfirmation, 403);
+    const submission = versioned ? z.uuid().parse(req.body._mutation) : undefined;
+    if (versioned) {
+        requireValue(req.body._revision === item.revision, 409, 'Review the updated notice.', 'NOTICE_CHANGED');
+    }
     const user = req.user.userinfo_id;
     const message = text(req.body.message, 300, true);
     if (item.data.confirmationType === 'message') requireValue(message && req.body.state !== true);
     else requireValue(typeof req.body.state === 'boolean' && !message);
-    await create(req.provider.service, 'responses-' + item.id, user, {
-        _id: objectId(), user, material: [], state: req.body.state === true, message, ...dates(),
-    });
-    return { data: user };
-}));
+    const state = req.body.state === true;
+    const service = req.provider.service;
+    const collection = 'responses-' + item.id;
+    const response = {
+        _id: objectId(), user, material: [], state, message, ...dates(), noticeRevision: item.revision,
+    };
+    if (!versioned) {
+        await create(service, collection, user, response);
+        return { data: user };
+    }
+
+    // One slot per member, shared with earlier clients. A lost receipt may
+    // confirm only the same response to the same version of this notice.
+    const { data } = await ensure(service, collection, user, () => ({ ...response, submission }));
+    requireValue(data.submission === submission && data.noticeRevision === item.revision &&
+        data.message === message && data.state === state, 409, 'This notice already has a response.');
+    return { data: user, receipt: submission };
+}
+
+router.post('/classes/comunications/responses/add', endpoint(req => replyToNotice(req, false)));
+// Old services must reject a queued response instead of ignoring its revision.
+router.post('/classes/comunications/responses/submit', endpoint(req => replyToNotice(req, true)));
 
 async function listItems(req, kind) {
     if (kind === 'materials') return listMaterials(req);

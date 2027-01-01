@@ -6,7 +6,8 @@ import i18n from "@/constants/i18n";
 import { useAccountData } from "@/data/AccountDataContext";
 import type { Conversation } from "@/data/chat";
 import { fileSize } from "@/data/chatMedia";
-import { cancelSubmission, Change, onQueueChange, pendingChanges, queueKey } from "@/data/outbox";
+import { cancelSubmission, Change } from "@/data/outbox";
+import { usePendingChanges } from "@/data/usePendingChanges";
 import { syncNow } from "@/data/sync";
 import { useSchoolAction } from "@/utils/useSchoolQuery";
 import { Text, useWindowDimensions } from "./Typography";
@@ -15,29 +16,6 @@ import { Action, ConfirmAction, Note } from "./SchoolControls";
 import Reveal from "./Reveal";
 
 const t = (key: string) => i18n.t("accountSync." + key);
-
-export function usePendingChanges() {
-    const { data: account } = useAccountData();
-    const [state, setState] = useState<{ owner: string; changes: Change[]; failed?: boolean }>();
-
-    useEffect(() => {
-        let version = 0;
-        const owner = queueKey(account);
-        const read = async () => {
-            const request = ++version;
-            try {
-                const changes = await pendingChanges(account);
-                if (request === version) setState({ owner, changes });
-            } catch {
-                if (request === version) setState({ owner, changes: [], failed: true });
-            }
-        };
-        void read();
-        const stop = onQueueChange(read);
-        return () => { version++; stop(); };
-    }, [account]);
-    return state?.owner === queueKey(account) ? state : undefined;
-}
 
 // Only the author's own unsent content belongs here. Neither a room title
 // nor another member's profile or quoted message goes into the local queue.

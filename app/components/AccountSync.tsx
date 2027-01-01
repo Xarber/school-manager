@@ -7,8 +7,9 @@ import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { useUserData } from "@/data/UserDataContext";
-import { cancelSubmission, Change, enabledFor, Fields, resolveChange, SyncState } from "@/data/outbox";
-import { DeliveryDetails, usePendingChanges } from "./PendingDeliveries";
+import { cancelSubmission, Change, enabledFor, Fields, replyPath, resolveChange, SyncState } from "@/data/outbox";
+import { usePendingChanges } from "@/data/usePendingChanges";
+import { DeliveryDetails } from "./PendingDeliveries";
 import { refreshData, syncNow } from "@/data/sync";
 import { messageFor, useSchoolApi } from "@/utils/useSchoolApi";
 import { Action, ConfirmAction, Note, Row, Section } from "./SchoolControls";
@@ -36,6 +37,13 @@ function details(data: Fields) {
             data.completed && i18n.t("planner.completed"), data.removed && i18n.t("commonActions.remove")];
     return values.filter(value => typeof value === "number" || (typeof value === "string" && value))
         .join(" · ") || (data.editedAt ? new Date(Number(data.editedAt)).toLocaleString() : "—");
+}
+
+function description(change: Change) {
+    if (change.path !== replyPath) return details(change.body);
+    const { message, state } = change.body;
+    const answer = typeof message === "string" ? message : i18n.t("registry.comunications.reply." + (state ? "accept" : "reject"));
+    return i18n.t("registry.comunications.reply.title") + " · " + answer;
 }
 
 function ChangeReview({ change, disabled }: { change: Change; disabled: boolean }) {
@@ -85,7 +93,7 @@ function ChangeReview({ change, disabled }: { change: Change; disabled: boolean 
                     <Note strong>{i18n.t("chat." + change.body.kind)}</Note>
                     <DeliveryDetails item={change} />
                 </>
-            ) : <Note>{details(change.body)}</Note>}
+            ) : <Note>{description(change)}</Note>}
             {!!error && <Note alert>{error}</Note>}
             {change.submission && (
                 <ConfirmAction label={t("cancelSend")} prompt={t("cancelWarning")} danger disabled={busy} onPress={() => finish(false)} />

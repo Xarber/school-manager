@@ -259,7 +259,7 @@ const defaultComunicationResponseData = {
     addedAt: '' as string,
     editedAt: 0 as number
 };
-export type ComunicationResponse = typeof defaultComunicationResponseData;
+export type ComunicationResponse = typeof defaultComunicationResponseData & { previousVersion?: boolean };
 
 const defaultComunicationData = {
     _id: "" as string,

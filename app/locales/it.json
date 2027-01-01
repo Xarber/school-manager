@@ -1214,7 +1214,10 @@
                 "send": "Invia",
                 "choose": "Scegli una risposta",
                 "failed": "Impossibile inviare la risposta. Controlla la connessione e riprova.",
-                "once": "Solo i docenti della classe possono leggere la tua risposta. Puoi inviarla una sola volta."
+                "once": "Solo i docenti della classe possono leggere la tua risposta. Puoi inviarla una sola volta.",
+                "earlier": "Risposta a una versione precedente della comunicazione",
+                "offline": "Al ritorno della connessione invieremo la risposta ai docenti solo se la comunicazione è invariata e non hai già risposto.",
+                "changed": "La comunicazione è cambiata o hai già risposto. Controlla la versione attuale prima di rispondere."
             },
             "responses": {
                 "title": "Risposte",

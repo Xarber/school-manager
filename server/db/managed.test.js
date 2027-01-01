@@ -82,6 +82,40 @@ test('grade, attendance and communication responses stay private within a class'
     assert.equal((await bob.request('classes/comunications/get', { comunicationid: decision })).data.responses[0].state, false);
 });
 
+test('a queued notice response is tied to one student, answer and displayed version', async t => {
+    const { classroom } = await fixture(t);
+    const { teacher, alice, bob, classid } = await classroom();
+    const fields = { classid, title: 'Field trip', content: 'Friday', requiresConfirmation: true };
+    const root = 'classes/comunications/';
+    const { data: comunicationid } = await teacher.request(root + 'add', fields);
+    const { data: notice } = await alice.request(root + 'get', { comunicationid, summary: true });
+    const reply = { comunicationid, _mutation: randomUUID(), _revision: notice._revision, state: true };
+    const path = root + 'responses/submit';
+    await teacher.request(path, reply, 403);
+    await alice.request(path, { ...reply, _revision: undefined }, 409);
+    await alice.request(path, { ...reply, _mutation: 'invalid' }, 400);
+    const attempts = await Promise.all([alice.request(path, reply), alice.request(path, reply)]);
+    for (const result of attempts) assert.equal(result.receipt, reply._mutation);
+    await alice.request(path, { ...reply, state: false }, 409);
+    await alice.request(path, { ...reply, _mutation: randomUUID() }, 409);
+    await alice.request(root + 'responses/add', { comunicationid, state: true }, 409);
+    const detail = await teacher.request(root + 'get', { comunicationid });
+    assert.equal(detail.data.responses.length, 1);
+    assert.ok(!JSON.stringify(detail).includes(reply._mutation));
+    assert.ok(!detail.data.responses[0].previousVersion);
+
+    await teacher.request(root + 'update', { ...fields, content: 'Monday', comunicationid, _revision: notice._revision });
+    const changed = await bob.request(path, reply, 409);
+    assert.equal(changed.code, 'NOTICE_CHANGED');
+    const latest = (await bob.request(root + 'get', { comunicationid })).data;
+    assert.deepEqual(latest.responses, []);
+    assert.equal((await teacher.request(root + 'get', { comunicationid })).data.responses[0].previousVersion, true);
+    await bob.request(path, { ...reply, state: false, _revision: latest._revision });
+    const own = (await bob.request(root + 'get', { comunicationid })).data.responses;
+    assert.equal(own.length, 1);
+    assert.equal(own[0].state, false);
+});
+
 test('a private assignment is retry-safe, conflict checked and never returned to a peer', async t => {
     const { add, service } = await fixture(t);
     const alice = await add('first');
