@@ -129,9 +129,13 @@ export function Action({ label, onPress, icon, primary, plain, danger, disabled,
     );
 }
 
-type ConfirmProps = ActionProps & { prompt: string; beside?: { content: ReactNode; label: string } };
+type ConfirmProps = ActionProps & {
+    prompt: string;
+    beside?: { content: ReactNode; label: string };
+    dismissReview?: () => void;
+};
 
-export function ConfirmAction({ prompt, beside, ...props }: ConfirmProps) {
+export function ConfirmAction({ prompt, beside, dismissReview, ...props }: ConfirmProps) {
     const [confirm, setConfirm] = useState(false);
     // Keep an inline action separate from the row's own touch target.
     // Confirmation replaces the row so the full prompt has room to wrap.
@@ -143,7 +147,16 @@ export function ConfirmAction({ prompt, beside, ...props }: ConfirmProps) {
             </Row>
         );
     }
-    if (!confirm) return <Action {...props} onPress={() => setConfirm(true)} />;
+    if (!confirm) {
+        const action = <Action {...props} onPress={() => setConfirm(true)} />;
+        if (!dismissReview) return action;
+        return (
+            <Row>
+                <Action label={i18n.t("commonActions.cancel")} disabled={props.busy} onPress={dismissReview} />
+                {action}
+            </Row>
+        );
+    }
     return (
         <Reveal style={styles.confirm} accessibilityLiveRegion="polite">
             <Note strong>{prompt}</Note>

@@ -341,6 +341,18 @@ test("permanent removal needs an archived class, its name and a final confirmati
     assert.ok(await button(office, erase.confirm).isDisabled());
     await name.fill("Group 4");
     await accessibility(office, "Review permanent removal");
+    assert.equal(await button(office, management.restore).count(), 0);
+    await button(office, erase.confirm).click();
+    await text(office, erase.prompt).waitFor();
+    const cancel = button(office, commonActions.cancel);
+    assert.equal(await cancel.count(), 1);
+    await cancel.click();
+    assert.equal(await name.inputValue(), "Group 4");
+    await cancel.click();
+    await button(office, management.restore).waitFor();
+    await button(office, erase.review).click();
+    assert.equal(await name.inputValue(), "");
+    await name.fill("Group 4");
     await confirm(office, erase.confirm, erase.prompt);
     await text(office, management.empty).waitFor();
     await button(office, commonActions.refresh).click();

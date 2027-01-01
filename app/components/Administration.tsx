@@ -103,15 +103,17 @@ function Directory({ kind }: { kind: Kind }) {
                             })}
                         </Disclosure>
                     )}
-                    <Row>
-                        {actions(kind, entry).map(action => (
-                            <ConfirmAction key={action} label={t(action)} prompt={t(action + "Prompt")}
-                                disabled={list.loading || busy} danger={["reject", "disable", "archive"].includes(action)}
-                                onPress={() => update(entry, action)} />
-                        ))}
-                    </Row>
-                    {(kind === "classes" || kind === "schools") && entry.archived && entry.canErase && (
-                        <ArchiveRemoval kind={kind} entry={entry} disabled={list.loading || busy} onChange={list.reload} />
+                    {(kind === "classes" || kind === "schools") && entry.archived && entry.canErase ? (
+                        <ArchiveRemoval kind={kind} entry={entry} disabled={list.loading || busy}
+                            restore={() => update(entry, "restore")} onChange={list.reload} />
+                    ) : (
+                        <Row>
+                            {actions(kind, entry).map(action => (
+                                <ConfirmAction key={action} label={t(action)} prompt={t(action + "Prompt")}
+                                    disabled={list.loading || busy} danger={["reject", "disable", "archive"].includes(action)}
+                                    onPress={() => update(entry, action)} />
+                            ))}
+                        </Row>
                     )}
                 </Section>
             ))}

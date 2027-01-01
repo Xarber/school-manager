@@ -224,6 +224,12 @@ Type in **What’s happening?** and select **Post**. The field keeps that access
 
 The existing school conversation, permissions, retry keys and draft isolation also apply to this view. `SchoolFeed` uses the real account's own cached username only for the editor initials. `SchoolPost` draws each author from the message itself. No additional profile lookup or contact import is necessary.
 
+### Removing an archived school or class
+
+In Administration, first archive the school or class. You can still restore it at this point. Choose **Review permanent removal** to check what will be lost. Type its exact name and choose **Delete permanently**. Cancelling the final question goes back to the review. Cancelling the review clears the name and brings back **Restore**.
+
+**Confirming starts an irreversible removal.** Leaving the screen stops further requests. A batch that is already running can finish. Reopen the directory and select **Continue deletion** if work remains. Classroom and school records are separate from personal copies, backups and the original migration source. See [the removal procedure](API.md#permanent-removal-of-an-archived-entry).
+
 ## Apple Handoff on provisioned builds
 
 The normal unsigned build, Expo Go, Android, Tauri and browser versions have no Handoff setting. A provisioned standalone iOS app can opt in from Settings → Apple Handoff. The preference belongs to this device and starts off. Handoff suggests the current section on another Apple device. It does not copy an editor, account, selected date or lesson. The destination applies its own login, app lock and class selection.
