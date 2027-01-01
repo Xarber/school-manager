@@ -6,7 +6,7 @@ const { z } = require('zod');
 const { hash, seal } = require('../xcenter');
 const { codeDigest } = require('../mail');
 const { readPrivate } = require('../privateData');
-const { limit } = require('../middleware/limits');
+const { limit, schoolEmailLimit } = require('../middleware/limits');
 const { eventFields, calendarEntry, visibleEvents } = require('../schoolEvents');
 const { removeWithMedia } = require('../chatMedia');
 const { schoolMail } = require('../schoolMail');
@@ -62,7 +62,7 @@ router.post('/create', endpoint(async req => {
 
 // A signed-in X-Center ID email can be personal. A separate challenge
 // proves the institutional address without changing the login identity.
-router.post('/email', limit(5, 15 * 60_000, perPerson), limit(30, 15 * 60_000), endpoint(async req => {
+router.post('/email', schoolEmailLimit(perPerson), endpoint(async req => {
     const { service } = req.provider;
     const discover = req.body.schoolId === undefined;
     let school;

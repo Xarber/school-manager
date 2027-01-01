@@ -946,7 +946,8 @@
         "server/db/schoolEnrollment.js",
         "server/db/expiry.test.js",
         "server/db/erasure.test.js",
-        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443",
+        "server/db/schoolLimits.test.js"
       ],
       "proof": {
         "revision": "9ac683475584bf733be51b29934600c660b62be9",

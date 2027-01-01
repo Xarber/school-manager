@@ -2329,3 +2329,11 @@ Traced the bar overlap to `c17ced0`. That initial sample class route included th
 The sample now wraps the scrolling view in `SafeAreaView` from the installed react-native-safe-area-context 5.11.1. The [browser regression](../app/scripts/ci/browser-app.test.js) supplies both insets to Chromium, checks the scroll bounds partway down the page and confirms the new time by touch. The [Android](../scripts/android_guest.py) and [Apple](../scripts/GuestUITests.swift) guest walkthroughs use the app's buttons to tick off homework, reschedule to the 15th and verify the practice changes disappear on reopening.
 
 Source checks for `e3e2c3d` and the new test drivers passed. The two sample suites passed 9 checks and the complete client suite passed 398. TypeScript, focused lint, the simulator Swift parser, 63 preview tool tests and the release history and data checks passed. Parsing the driver does not run the app.
+
+### Joining together on school Wi-Fi
+
+SM-120, UADS-SEC-043, UADS-QA-042. On 1 January 2027 the earlier code at `1bed818` returned 30 successes and two 429s in each of two runs with 32 different accounts on one loopback address. One run used a registered school and one an unlisted domain. With the new limits, all 32 earned access only after returning their own codes. All 32 in the second run got a warning, with one anonymous report and no mail. The real Express routes used simulated storage, an in-memory mailbox and separate account containers. No external delivery was attempted.
+
+[Six regression checks](../server/db/schoolLimits.test.js) passed, including repeated requests, quarter-hour and hourly resets, network changes, the shared three-message limit for older and current clients, and admission at the 50,000-key limit. The complete server suite passed 166/166, ESLint passed and five feed load tests passed. The full inbox checks run again before deployment.
+
+On the same Mac with Node 24.14.0, adding 1,024 new keys after 4,096 live ones in the general request limiter took a median 16.812 ms before and 0.121 ms after the change. Eleven alternating samples followed one warm-up per version. The limiter now stops at the first unexpired entry instead of inspecting all active counters. This measures the in-memory operation only.
