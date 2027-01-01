@@ -142,7 +142,34 @@ final class GuestUITests: XCTestCase {
         reveal(open, in: app, name: "Reopen the sample", aboveTabs: true)
         open.tap()
         XCTAssertTrue(app.staticTexts["Homework done · 0 of 2"].firstMatch.waitForExistence(timeout: 15))
+        checkSamplePosts(app)
         tap(app, "Close sample")
+    }
+
+    @MainActor
+    private func checkSamplePosts(_ app: XCUIApplication) {
+        let editor = app.descendants(matching: .any)["school-post-draft"].firstMatch
+        tap(app, "Class chat")
+        tap(app, "Posts")
+        // A scroll to the editor would conceal a field below the last post.
+        XCTAssertTrue(editor.waitForExistence(timeout: 15))
+        XCTAssertTrue(editor.isHittable && editor.frame.minY > app.frame.midY)
+        editor.tap()
+        editor.typeText("3721")
+        tap(app, "Notices")
+        let notice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Measuring frequency")).firstMatch
+        reveal(notice, in: app, name: "Physics notice")
+        notice.tap()
+        let content = "Tomorrow’s physics lesson is in Lab 2. Bring your notebook and a pencil."
+        XCTAssertTrue(app.staticTexts[content].firstMatch.waitForExistence(timeout: 15))
+        tap(app, "Posts")
+        XCTAssertTrue(editor.waitForExistence(timeout: 15))
+        XCTAssertEqual(editor.value as? String, "3721")
+        tap(app, "Back to class")
+        tap(app, "School feed")
+        XCTAssertTrue(editor.waitForExistence(timeout: 15))
+        XCTAssertTrue(editor.isHittable && editor.frame.minY > app.frame.midY)
+        XCTAssertFalse(app.buttons["Post"].firstMatch.exists)
     }
 
     // The test starts with an empty guest. Pick the fifteenth because it

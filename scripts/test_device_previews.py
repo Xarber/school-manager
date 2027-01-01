@@ -17,7 +17,7 @@ from standalone_launch import android_home, android_overview, retained_package, 
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import (check_agenda, check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib,
+from android_guest import (check_agenda, check_sample_posts, check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib,
                            open_deleted_subject, performance_sample, require_disposable, reveal_control, text_samples)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
@@ -814,6 +814,26 @@ Flags,IntendedVsync,FrameCompleted,
         samples = "raw line\n1.75 1.75 1.75 63.0 64.3 64.0\n5.0 25.0\n1.0 1.0 1.0 41.0 41.0 0.0 extra"
         self.assertEqual(text_samples(samples), [(1.75, 1.75, 1.75, 63.0, 64.3, 64.0)])
         self.assertEqual(text_samples(""), [])
+
+    def test_sample_editors_are_checked_before_typing_or_scrolling_the_feed(self):
+        def replay(first, last):
+            tap, enter, find = Mock(), Mock(), Mock()
+            find.side_effect = [
+                ElementTree.Element("node", {"bounds": first}), None, None,
+                ElementTree.Element("node", {"bounds": last}),
+            ]
+            check_sample_posts(tap, find, enter, rectangle, 2400)
+            enter.assert_called_once_with("Post to your class", "DemoDraft")
+            find.assert_any_call("DemoDraft", field=True)
+            find.assert_called_with("What’s happening?", field=True)
+            tap.assert_any_call("Notices")
+
+        low = "[150,2070][1040,2180]"
+        replay(low, low)
+        with self.assertRaisesRegex(RuntimeError, "bottom"):
+            replay("[150,310][1040,420]", low)
+        with self.assertRaisesRegex(RuntimeError, "bottom"):
+            replay(low, "[150,2330][1040,2440]")
 
     def test_guest_agenda_rechecks_the_same_day_in_a_fresh_android_tree(self):
         today = "Today, 1 January 2027"

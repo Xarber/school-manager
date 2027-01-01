@@ -212,7 +212,29 @@ def reveal_control(nodes, width, height, attempt):
     return ("input", "swipe", x, start, x, end, "540")
 
 
-def sample_booking(tap, node_for):
+def check_sample_posts(tap, node_for, enter, rectangle, height):
+    """Look for the composer before any focus or scroll can bring it into view."""
+    def editor(name):
+        _, top, _, bottom = rectangle(node_for(name, field=True))
+        if not height / 2 < top < bottom <= height:
+            raise RuntimeError("The sample post field was not at the bottom of the screen")
+
+    tap("Class chat", scroll=True)
+    tap("Posts")
+    editor("Post to your class")
+    enter("Post to your class", "DemoDraft")
+    tap("Notices")
+    tap(re.compile(r"^Measuring frequency\b"))
+    node_for("Tomorrow’s physics lesson is in Lab 2. Bring your notebook and a pencil.")
+    tap("Posts")
+    node_for("DemoDraft", field=True)
+    tap("Back to class")
+    tap("School feed", scroll=True)
+    editor("What’s happening?")
+    print("Sample post fields visible and draft retained after reading a notice.", flush=True)
+
+
+def sample_booking(tap, node_for, enter, rectangle, height):
     """Scroll to the new time, then verify the sample resets on close."""
     tap("Try a sample class", scroll=True)
     tap(re.compile(r"^Exercises 8 to 12\b"), scroll=True)
@@ -225,6 +247,7 @@ def sample_booking(tap, node_for):
     tap("Close sample", scroll=True)
     tap("Try a sample class", scroll=True)
     node_for("Homework done · 0 of 2")
+    check_sample_posts(tap, node_for, enter, rectangle, height)
     tap("Close sample")
     print("Sample homework, exam confirmation and reset passed.", flush=True)
 
@@ -346,7 +369,7 @@ def exercise(adb, package, screen, coordinates, rectangle):
     tap("Skip")
     node_for("Add subject")
     note("Home", activity)
-    sample_booking(tap, node_for)
+    sample_booking(tap, node_for, enter, rectangle, height)
     check_agenda(tap, node_for)
     tap("Add subject")
     enter("Subject Name", "Geometry")
