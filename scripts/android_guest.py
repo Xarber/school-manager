@@ -229,6 +229,35 @@ def sample_booking(tap, node_for):
     print("Sample homework, exam confirmation and reset passed.", flush=True)
 
 
+def check_agenda(tap, node_for):
+    """Pick a different day, then repeat the same Home shortcut."""
+    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
+    node_for("Next month")
+    today = node_for(re.compile(r"^Today, .+\b\d{4}$"), scroll=True)
+    today_label = today.get("content-desc")
+    if not today_label or today.get("selected") != "true":
+        raise RuntimeError("The agenda did not open the selected day")
+    # The fifteenth never appears in the overflow from an adjacent month.
+    middle = re.compile(r"\b15\b.*\b\d{4}$")
+    first = node_for(middle, scroll=True).get("content-desc")
+    tap("Next month")
+    following = node_for(middle, scroll=True).get("content-desc")
+    if not first or not following or first == following:
+        raise RuntimeError("The month control did not change the visible dates")
+    tap(following)
+    if node_for(following).get("selected") != "true":
+        raise RuntimeError("The date selection is missing")
+    tap("Previous month")
+    node_for(first, scroll=True)
+    tap("Home")
+    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
+    node_for("Next month")
+    if node_for(today_label, scroll=True).get("selected") != "true":
+        raise RuntimeError("The repeated shortcut kept the other month's selection")
+    tap("Home")
+    print("Agenda shortcut, month paging, date selection and return to today passed.", flush=True)
+
+
 def exercise(adb, package, screen, coordinates, rectangle):
     def shell(*args):
         return adb("shell", *args).decode(errors="replace").strip()
@@ -318,30 +347,7 @@ def exercise(adb, package, screen, coordinates, rectangle):
     node_for("Add subject")
     note("Home", activity)
     sample_booking(tap, node_for)
-    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
-    node_for("Next month")
-    today = node_for(re.compile(r"^Today, .+\b\d{4}$"), scroll=True)
-    if today.get("selected") != "true":
-        raise RuntimeError("The agenda did not open the selected day")
-    # The fifteenth never appears in the overflow from an adjacent month.
-    middle = re.compile(r"\b15\b.*\b\d{4}$")
-    first = node_for(middle, scroll=True).get("content-desc")
-    tap("Next month")
-    following = node_for(middle, scroll=True).get("content-desc")
-    if not first or not following or first == following:
-        raise RuntimeError("The month control did not change the visible dates")
-    tap(following)
-    if node_for(following).get("selected") != "true":
-        raise RuntimeError("The date selection is missing")
-    tap("Previous month")
-    node_for(first, scroll=True)
-    tap("Home")
-    tap(re.compile(r"^Today, .+Open in Calendar$"), scroll=True)
-    node_for("Next month")
-    if node_for(today["content-desc"], scroll=True).get("selected") != "true":
-        raise RuntimeError("The repeated shortcut kept the other month's selection")
-    tap("Home")
-    print("Agenda shortcut, month paging, date selection and return to today passed.", flush=True)
+    check_agenda(tap, node_for)
     tap("Add subject")
     enter("Subject Name", "Geometry")
     tap("Create", scroll=True)

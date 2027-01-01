@@ -17,8 +17,8 @@ from standalone_launch import android_home, android_overview, retained_package, 
 from installation_preview import has_manifest, serve
 from safari_pwa import check as safari
 from ios_guest import check as guest, guest_plan
-from android_guest import (check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib, open_deleted_subject,
-                           performance_sample, require_disposable, reveal_control, text_samples)
+from android_guest import (check_agenda, check_text_size, elapsed_ms, frame_summary, lesson_heights, match_node, memory_mib,
+                           open_deleted_subject, performance_sample, require_disposable, reveal_control, text_samples)
 from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, check_window, disconnect,
                          find_on_launcher, installation_action, installation_state, open_for_install,
                          require_phone, school_icon, startup_dialog, web_packages)
@@ -814,6 +814,32 @@ Flags,IntendedVsync,FrameCompleted,
         samples = "raw line\n1.75 1.75 1.75 63.0 64.3 64.0\n5.0 25.0\n1.0 1.0 1.0 41.0 41.0 0.0 extra"
         self.assertEqual(text_samples(samples), [(1.75, 1.75, 1.75, 63.0, 64.3, 64.0)])
         self.assertEqual(text_samples(""), [])
+
+    def test_guest_agenda_rechecks_the_same_day_in_a_fresh_android_tree(self):
+        today = "Today, 1 January 2027"
+        other = "15 February 2027"
+
+        def replay(selected):
+            screens = iter([
+                ("Next month", False), (today, True), ("15 January 2027", False),
+                (other, False), (other, True), ("15 January 2027", False),
+                ("Next month", False), (today, selected),
+            ])
+
+            def find(label, **options):
+                name, active = next(screens)
+                item = ElementTree.Element("node", {"content-desc": name, "selected": str(active).lower()})
+                self.assertIs(match_node([item], label), item)
+                return item
+
+            taps = Mock()
+            check_agenda(taps, find)
+            taps.assert_any_call(other)
+            self.assertEqual(taps.call_args.args, ("Home",))
+
+        replay(True)
+        with self.assertRaisesRegex(RuntimeError, "repeated shortcut"):
+            replay(False)
 
     def test_guest_scroll_reverses_for_a_missed_restore_control(self):
         nodes = [ElementTree.Element("node", scrollable="true")]

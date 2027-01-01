@@ -2520,3 +2520,9 @@ In Chrome 159 on macOS, the first export also passed six light and six dark scre
 The Italian keyboard experiment initially checked an exact text match immediately after Ctrl-Enter. The text area itself matched. Waiting for the new article before inspecting the cleared field confirmed delivery in both rooms. Separate search, event, private response and tab checks passed. All submissions used isolated accounts.
 
 The new compact layout passed TypeScript, focused lint, 36 focused tests and the 403-test app suite. The [first Android run](https://github.com/Xarber/school-manager/actions/runs/53182152322) exercised school and class typing and notice return on the phone and tablet. The new narrow layout needs fresh browser and device runs.
+
+### Android guest calendar driver
+
+SM-130, 1 January. The [guest workflow](https://github.com/Xarber/school-manager/actions/runs/53182151586) reached the second Today visit after sample homework, the exam and reset. The driver read a UI XML element with a string index and raised `TypeError: element indices must be integers`. That run provides no verdict on the repeated shortcut.
+
+`check_agenda` now reads the date label using the element's attribute getter and locates it again in the new screen tree. The new controller test reproduced the exception, then passed with the correction. It accepts a fresh selected element and rejects a stale selection. All 65 controller tests passed with `python3 -B -m unittest test_device_previews` from `scripts/`. The device run remains separate.
