@@ -3,17 +3,17 @@
 ![React Native](https://img.shields.io/badge/React%20Native-0.88.2-green)
 ![License](https://img.shields.io/badge/license-AGPL%203.0-purple)
 
-**[Try class 4B](https://schoolmanager--development.expo.app/sample-class)** · [Open the development app](https://schoolmanager--development.expo.app/) · [Read the devlog](docs/DEVLOG.md)
+**[Try class 4B](https://schoolmanager.expo.app/sample-class)** · [Open School Manager](https://schoolmanager.expo.app/) · [Read the devlog](docs/DEVLOG.md)
 
 School Manager started as a student project. It puts the timetable, homework and exams in one calendar. If your teacher opens bookings for an oral exam, you can pick a time when the class already has that subject.
 
-You can try the **1.1.0 development version** on a phone or computer without an account. In 4B, tick off *Exercises 8 to 12*, open **Scheduled exams** and move the physics exam to another open day. Check **Calendar** to see where it landed. Messages, posts and bookings in 4B are practice only. Closing or refreshing the sample discards your changes.
+You can try **School Manager 1.1.0** on a phone or computer without an account. In 4B, tick off *Exercises 8 to 12*, open **Scheduled exams** and move the physics exam to another open day. Check **Calendar** to see where it landed. Messages, posts and bookings in 4B are practice only. Closing or refreshing the sample discards your changes.
 
 Want to keep your own timetable? [Start an offline class](#plan-a-week-without-an-account). To work with classmates, [join a shared class](#join-a-class-or-bring-your-old-account).
 
 ## Published downloads
 
-The [published web app](https://schoolmanager.expo.app/) and these downloads can be older than the development version above.
+The [web app](https://schoolmanager.expo.app/) works on a phone or computer. Check the version on each download. The [testing site](https://schoolmanager--development.expo.app/) can have changes that haven't shipped yet.
 
 <a href="https://altdirect.app/?url=https%3A%2F%2Fgithub.com%2FXarber%2Fschool-manager%2Freleases%2Fdownload%2F0.0%2Fapps.json">
   <img src="app/public/images/altdirect.png" alt="Add School Manager to AltStore" width="168" />
@@ -24,11 +24,13 @@ The [published web app](https://schoolmanager.expo.app/) and these downloads can
 
 [Public downloads](https://github.com/Xarber/school-manager/releases) · [AltSource](https://github.com/Xarber/school-manager/releases/download/0.0/apps.json) · [Obtainium instructions](https://wiki.obtainium.imranr.dev/deep_links/)
 
-On Android you can install the web app from your browser. If a browser blocks the Obtainium link, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The archived Android 1.0.5 build carries a debug signature and is for testing only. The unsigned IPA needs a compatible signing method.
+On Android you can install the web app from your browser. If a browser blocks the Obtainium link, add the [repository URL](https://github.com/Xarber/school-manager) in Obtainium. The unsigned IPA needs a compatible signing method.
+
+**Using Android 1.0.5?** That APK used a debug key. Android requires a fresh install for the new signature. Copy any work you keep only on your phone before uninstalling. You can use the web app while you still have the old APK.
 
 ## Try School Manager
 
-[![Class 4B on desktop with Monday’s physics lesson and two homework assignments](docs/screenshots/classroom-desktop.png)](https://schoolmanager--development.expo.app/sample-class)
+[![Class 4B on desktop with Monday’s physics lesson and two homework assignments](docs/screenshots/classroom-desktop.png)](https://schoolmanager.expo.app/sample-class)
 
 *The sample class in a desktop browser. [See it on a phone in Italian](docs/screenshots/classroom-phone.png) or [see how a booking works offline](docs/DEVLOG.md#two-students-one-seat).*
 
@@ -38,7 +40,7 @@ On Android you can install the web app from your browser. If a browser blocks th
 
 ### Plan a week without an account
 
-1. Open the [development app](https://schoolmanager--development.expo.app/). On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
+1. Open the [web app](https://schoolmanager.expo.app/). On the first visit, choose **Open web app**. You can skip the introduction. On mobile, use the tabs along the bottom. On a large screen, use the sidebar.
 2. On **Home**, choose **Add subject**. Try Mathematics or Music. You can also add subjects from **Registry**.
 3. Expand **Add a lesson, homework or exam**. Select **Add lesson** or **Add homework**, choose the subject, and set a date. Mark a lesson as an exam for a fixed test date.
 4. Tap **Today** or **Tomorrow** on Home to open that date in **Calendar**. Pick a deadline and mark the homework complete. **Registry → My planner** keeps your own homework and exams separate from the teacher’s work.
@@ -78,7 +80,7 @@ If you still sign in through the previous version, choose **Migrate an existing 
 | Chat with a friend or class | Open **Profile → Messages**. Import your X-Center ID friends for direct messages or choose one of your classes. |
 | Post for the whole class | Select [**Posts**](docs/screenshots/class-posts-phone.png) in the class conversation. Classmates can reply and teachers can moderate. For a private answer, open [**Notices**](docs/screenshots/class-notices.png) beside it and select the teacher’s notice. |
 | Find something I sent offline | Reopen the conversation and expand **Waiting to send**. Check [what the app can save offline](docs/SYNC.md) before clearing any app data. |
-| Try posting before joining a school | Open [4B](https://schoolmanager--development.expo.app/sample-class) and choose **Class chat → Posts**. Reply to Lea, switch to **Notices** and come back to your draft. **School feed** has a separate conversation about the concert. Only you can see your changes. |
+| Try posting before joining a school | Open [4B](https://schoolmanager.expo.app/sample-class) and choose **Class chat → Posts**. Reply to Lea, switch to **Notices** and come back to your draft. **School feed** has a separate conversation about the concert. Only you can see your changes. |
 | Share progress at home | Use **Family access** with a separate adult account. The student approves each shared class and can withdraw access. |
 | Study after a test | In **Search → Your study journal → Topics to revisit**, select a grade and **Open study tools**. Expand **Related class notes** to add a passage to your draft. |
 
@@ -88,7 +90,7 @@ See the [guide to booking, offline use and recovery](docs/EXPERIENCE.md). For pr
 
 The [original roadmap checklist](docs/FEATURES.md) maps all 27 unfinished entries to screens, code and remaining checks. See the [verification record](docs/TESTING.md) and [remaining work](docs/ACTIVE_TASKS.md) for what has actually run on each platform.
 
-| Area | Available in development | Still to check before release |
+| Area | In School Manager | Checks that need devices or accounts |
 | --- | --- | --- |
 | Daily work | Local class, shared subjects, assignments, notice replies, filters, timetable, personal planner and completion history | Offline recovery and account changes on devices |
 | Exams | Timetable suggestions, seat limits, early and restricted access, draws, swaps, cancellations, exclusions and reminders | Multi-device booking and notifications |

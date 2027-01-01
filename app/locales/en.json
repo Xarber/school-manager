@@ -60,6 +60,7 @@
             "sign": "For iOS and iPadOS %{minimum} or later. Sign the app before installing it on your device.",
             "debug": "This older APK uses a debug signature. Use it for testing only. It cannot update a production installation.",
             "universal": "Universal APK for direct installation on compatible Android devices.",
+            "olderAndroid": "Using Android 1.0.5? Copy your offline work before removing it. This APK has a different signature and needs a fresh install.",
             "download": "Download",
             "alt": "Add School Manager to AltStore",
             "obtainium": "Add School Manager to Obtainium",
@@ -169,7 +170,7 @@
         },
         "local": {
             "title": "An offline class",
-            "description": "Add subjects, set up a timetable and track schoolwork on this device without signing in."
+            "description": "Open your existing offline class or start one without signing in. Add subjects, set a timetable and track schoolwork on this device."
         },
         "teachers": {
             "title": "Team teaching",

@@ -54,6 +54,7 @@ function Packages({ build }: { build: Published }) {
                         <p>
                             {apple && i18n.t("introduction.landing.sign", { minimum })}
                             {!apple && (file.debug ? t("debug") : t("universal"))}
+                            {!apple && !file.debug && <> <strong>{t("olderAndroid")}</strong></>}
                         </p>
                         <a className="sm-download" href={file.url}>
                             <Ionicons aria-hidden color="currentColor" name="download-outline" size={18} />

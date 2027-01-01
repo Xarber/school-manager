@@ -2002,6 +2002,32 @@ test("the download cards use verified package links and explain stale or unavail
     await page.reload();
     await text(page, labels.unavailable).waitFor();
     assert.equal(await links.count(), 0);
+
+    // Test a release signed with the managed key. The 1.0.5 APK cannot
+    // be replaced in place, so show the data warning before downloading.
+    const { describe } = require("./generate-release-notes");
+    const { context, fileName } = require("./build-context");
+    const revision = "a".repeat(40);
+    const info = context("master", revision, stable.commit, { GITHUB_RUN_NUMBER: "87" });
+    const artifacts = Object.fromEntries(info.formats.map((kind, index) => [kind, {
+        name: fileName(info, kind), size: 8000 + index, sha256: String(index).repeat(64),
+    }]));
+    Object.assign(artifacts.apk, { universal: true, minSdk: 24, certificate: "b".repeat(64) });
+    Object.assign(artifacts.ipa, { unsigned: true, minimum: "16.4" });
+    catalog.unshift({
+        ...good, tag_name: info.tag, body: describe(info, { revision, build: info.number, artifacts }),
+        assets: Object.values(artifacts).map(file => ({
+            name: file.name, state: "uploaded", digest: "sha256:" + file.sha256, size: file.size,
+            browser_download_url: repository + "/releases/download/" + info.tag + "/" + file.name,
+        })),
+    });
+    offline = false;
+    await page.setViewportSize(mobile);
+    await page.reload();
+    await text(page, labels.olderAndroid).waitFor();
+    assert.equal(await text(page, labels.debug).count(), 0);
+    assert.equal(await links.count(), 2);
+    await accessibility(page, "Android signing change");
 });
 
 test("Chrome accepts the installable manifest and offers its own installation event", async t => {

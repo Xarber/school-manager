@@ -57,6 +57,8 @@ function describe(info, validation) {
         assert.match(manifest.android.certificate, /^[0-9a-f]{64}$/);
         assert.ok(manifest.android.minSdk >= 21 && manifest.ios.minimum);
         description.push("Use the universal APK for Android. The app bundle is intended for store distribution.",
+            "", "**Upgrading from Android 1.0.5?** Copy your offline work before removing the old app. " +
+            "This APK has a different signing key and needs a fresh install.",
             "", "<!-- school-manager-release-v1", JSON.stringify(manifest).replaceAll("<", "\\u003c")
                 .replaceAll(">", "\\u003e"), "-->");
     }

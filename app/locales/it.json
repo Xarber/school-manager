@@ -60,6 +60,7 @@
             "sign": "Per iOS e iPadOS %{minimum} o successivi. Firma l’app prima di installarla sul dispositivo.",
             "debug": "Questo APK precedente ha una firma di debug. Usalo solo per le prove. Non può aggiornare un’installazione di produzione.",
             "universal": "APK universale da installare direttamente sui dispositivi Android compatibili.",
+            "olderAndroid": "Usi la versione 1.0.5 per Android? Copia i dati offline prima di disinstallarla. La firma è cambiata e questo APK richiede una nuova installazione.",
             "download": "Scarica",
             "alt": "Aggiungi School Manager ad AltStore",
             "obtainium": "Aggiungi School Manager a Obtainium",
@@ -169,7 +170,7 @@
         },
         "local": {
             "title": "Una classe offline",
-            "description": "Aggiungi materie, definisci l’orario e gestisci i compiti sul dispositivo anche senza accedere."
+            "description": "Riapri la tua classe offline o creane una senza accedere. Aggiungi materie, definisci l’orario e gestisci i compiti sul dispositivo."
         },
         "teachers": {
             "title": "Più docenti per materia",

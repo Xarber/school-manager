@@ -109,6 +109,7 @@ test("stable and preview receipts feed the actual release reader, malformed pack
                 browser_download_url: repository + "/releases/download/" + info.tag + "/" + file.name,
             })),
         };
+        assert.equal(release.body.includes("Copy your offline work"), branch !== "development");
         const current = publishedRelease(release);
         if (branch === "development") assert.equal(current, null);
         else {
