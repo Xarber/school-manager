@@ -237,3 +237,11 @@ The [development site](https://schoolmanager--development.expo.app/profile/schoo
 The alias still served the earlier export for several minutes after the host accepted the switch. At 11:37 UTC both the index (SHA-256 `ce704ee59bcd3db2c0e31e92d7cda3494aa383ecfcfa1300598479ca79432a48`) and the three loaded scripts matched the staged bytes. A new Chrome session opened the guest class, then read the agenda offline. The API error check found no matching errors. An existing installation can use **Profile → Settings → Updates and history → Update and reload** and confirm. Keep local drafts and browser storage intact.
 
 To undo this switch, move only the development alias back to `smtest53123228394r1`, check the previous index and scripts, then verify the guest and signed-in paths. The current API supports both clients. Never erase school memberships or transfer records to revert a web deployment.
+
+## Development website at 60c97ba
+
+The [development Schools page](https://schoolmanager--development.expo.app/profile/schools) serves [smtest53133371713r1](https://schoolmanager--smtest53133371713r1.expo.app/profile/schools) from [the tested export](https://github.com/Xarber/school-manager/actions/runs/53133371713), commit `60c97ba0b13f632281147fca5ecdf26cb7d4099a`. The following commit `ab02f5a` changed documentation only. The site uses the unchanged API at `1bed818`.
+
+On 1 January 2027 the staged and active files were compared to the same 243-file export. The index hash was `312a4571295150445b490335008f38a58d36fd0600afd05d734438eb978add79`. Both versions passed the fresh guest session and offline sample checks. The host accepted the change at 11:54 UTC. The public development address initially served the previous index. At 12:01 UTC the index and loaded scripts matched the new copy. No new API errors appeared in the checked log range.
+
+For rollback, restore only the development alias to `smtest53130459001r1`. Its staged index matched the previous live site immediately before the switch. Check the index, loaded scripts, guest session and sign-in after the revert. Account data needs no conversion.
