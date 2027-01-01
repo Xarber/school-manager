@@ -1757,7 +1757,9 @@ SM-79 through SM-86. The 1.1 development draft keeps three highlights. Its 30 ch
 
 ### Guide images from the browser lab
 
-To capture the guide examples, set `SCHOOL_GUIDE_CAPTURE` to an absolute, empty, writable directory outside the checkout for one `npm run test:web` in `app`. Use the same `SCHOOL_EXPORT` and browser configuration as the ordinary browser suite. The optional helper only runs at seven named checkpoints on `https://school.test`. It waits for fonts, checks viewport width and writes a new PNG at CSS resolution. It refuses to overwrite an existing file. Normal test runs save no images.
+To capture the guide examples, set `SCHOOL_GUIDE_CAPTURE` to an absolute, empty, writable directory outside the checkout for one `npm run test:web` in `app`. Use the same `SCHOOL_EXPORT` and browser configuration as the ordinary browser suite. The optional helper only runs at ten named checkpoints on `https://school.test`. It waits for fonts, checks viewport width and writes a new PNG at CSS resolution. It refuses to overwrite an existing file. Normal test runs save no images.
+
+The school admission test captures the empty six-digit field, the badge before generation and the scanner before permission is requested. Keep these calls ahead of code entry and camera access. Use only the isolated mail and school fixtures.
 
 Inspect the images before adding any to the [development notes](DEVLOG.md). Record the export revision, date, viewport, fixture and browser there. The examples demonstrate individual interactions. The onboarding gallery has its own manifest and separate native capture requirements.
 
@@ -2134,3 +2136,9 @@ For a separate navigation check, the emulator stamped the tap and the first scre
 SM-05, SM-43, SM-106. Server `186befa`, app `044dd0d`, 1 January 2027. In isolated databases, 23 tests across `schools`, `expiry` and `erasure` passed. The first transfer implementation let a stale request identifier through and returned 404 when an address had been reserved without a roster entry. Both regression cases now pass. The tests cover old office clients, case folding, incorrect and reused proofs, parallel enrollment, independent approval, denial, expiry, self-review, school boundaries, interrupted writes, stale reviewer decisions and fresh verification after transfer. A disabled owner, school archival, suspension, a second scan or scanning your own badge all fail. An ordinary student can check another student's membership without receiving the email or access.
 
 The published client login and class handoff test passed against the new API in isolated Chrome. All 23 school, badge-reader and release unit tests passed. TypeScript and focused lint checks passed. Rendered English and Italian messages at 320, 390 and 1100 px in Chrome, including a 100-character school name. The six cases showed a single code, stayed within the viewport and loaded no external resource. Checked the Italian phone layout visually. No live mail, administrator handover or school erasure was attempted. The new browser flows, deployment, physical cameras and actual email clients need separate evidence.
+
+### Changing the tour from phone to desktop
+
+SM-107, 1 January 2027. The [first run](https://github.com/Xarber/school-manager/actions/runs/53118831507) passed 91 of 92 tests including enrollment and transfer review. The only failure measured the introduction image immediately after resizing. A delayed swap on the saved build 312 export reproduced a 608 × 227 frame with a 0 × 0 image. The test had decoded the previous image. A separate run also saw an interrupted decode.
+
+The test now waits for the expected phone or desktop asset. It decodes and measures the same element, retaining the original two-pixel tolerance, keyboard checks and short-window assertions. Isolated Chromium passed 48 cycles through the three sizes plus ten cycles with the desktop request delayed. All 28 sample and preview checks passed. The full hosted browser run must still pass before the website is used.

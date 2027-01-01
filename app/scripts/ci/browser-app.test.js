@@ -413,11 +413,15 @@ test("the tour keeps image proportions, keyboard scrolling and navigation on sma
         const image = page.getByRole("img", { name: en.samples.agenda, exact: true });
         await image.waitFor();
         assert.equal(await image.count(), 1);
-        assert.equal(await image.locator("img").getAttribute("alt"), "");
-        await image.locator("img").evaluate(node => node.decode());
-        const delta = await image.evaluate(node => {
-            const img = node.querySelector("img");
-            return Math.abs(node.clientHeight - node.clientWidth * img.naturalHeight / img.naturalWidth);
+        // A resize can finish decoding the phone image as the desktop frame
+        // replaces it. Wait for the matching asset and measure that same image.
+        const device = page.viewportSize().width >= 820 ? "webDesktop" : "webMobile";
+        const asset = image.locator(`img[src*="tour-agenda-${device}-"]`);
+        assert.equal(await asset.getAttribute("alt"), "");
+        const delta = await asset.evaluate(async img => {
+            await img.decode();
+            const frame = img.closest('[role="img"]');
+            return Math.abs(frame.clientHeight - frame.clientWidth * img.naturalHeight / img.naturalWidth);
         });
         assert.ok(delta < 2, "The preview frame must match the captured image ratio");
     }
@@ -1432,6 +1436,7 @@ test("school admission verifies only the school mailbox and lets a peer check a 
     await button(page, school.send).click();
     await field(page, school.otp).waitFor();
     assert.equal(env.mailbox.length, 1);
+    await saveExample(page, "school-check");
     // The code stays inside the isolated process. Never put it in traces.
     await field(page, school.otp).fill(env.mailbox[0].text.match(/\b\d{6}\b/)[0]);
     await text(page, school.reviewNotice).waitFor();
@@ -1440,9 +1445,14 @@ test("school admission verifies only the school mailbox and lets a peer check a 
         await button(page, school.check).click();
         await button(page, school.events).waitFor();
     });
+    await button(page, school.badge).click();
+    await button(page, school.generate).waitFor();
+    await saveExample(page, "school-badge");
     const peer = await signIn(env, env.group.bob, mobile);
     await peer.goto(env.site + "/profile/schools");
     await button(peer, school.checkBadge).click();
+    await button(peer, school.typeCode).waitFor();
+    await saveExample(peer, "school-scan");
     await button(peer, school.typeCode).click();
     const manual = field(peer, school.manual);
     const outlines = {};
