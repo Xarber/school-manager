@@ -8,8 +8,21 @@ const { people } = require('./schoolEnrollment');
 
 const reports = 'school-domain-reports';
 const month = 30 * 24 * 60 * 60_000;
+const pendingReports = new WeakMap();
 
-async function reportDomain(service, domain) {
+function reportDomain({ app, provider }, domain) {
+    // A class often submits one missing domain together. Only the anonymous
+    // write is identical. Resolve the school independently on every request.
+    if (!pendingReports.has(app)) pendingReports.set(app, new Map());
+    const pending = pendingReports.get(app);
+    if (!pending.has(domain)) {
+        const write = saveReport(provider.service, domain).finally(() => pending.delete(domain));
+        pending.set(domain, write);
+    }
+    return pending.get(domain);
+}
+
+async function saveReport(service, domain) {
     // One record per domain even if a whole class tries to join. Keep
     // names, addresses, account IDs and mail challenges out of this inbox.
     const now = Date.now();

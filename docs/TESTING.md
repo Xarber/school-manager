@@ -2337,3 +2337,11 @@ SM-120, UADS-SEC-043, UADS-QA-042. On 1 January 2027 the earlier code at `1bed81
 [Six regression checks](../server/db/schoolLimits.test.js) passed, including repeated requests, quarter-hour and hourly resets, network changes, the shared three-message limit for older and current clients, and admission at the 50,000-key limit. The complete server suite passed 166/166, ESLint passed and five feed load tests passed. The full inbox checks run again before deployment.
 
 On the same Mac with Node 24.14.0, adding 1,024 new keys after 4,096 live ones in the general request limiter took a median 16.812 ms before and 0.121 ms after the change. Eleven alternating samples followed one warm-up per version. The limiter now stops at the first unexpired entry instead of inspecting all active counters. This measures the in-memory operation only.
+
+### Reporting one missing domain together
+
+SM-121, UADS-SEC-043, UADS-QA-042. On 1 January 2027, 32 fully overlapping calls to the anonymous report operation made 63 reads and 32 write attempts at `5708250`, storing one report. Repeating the same memory-only trial after sharing the pending operation made one read and one write. Requests for distinct domains or applications stayed separate. A failed write rejected every waiting caller, and retrying stored the report.
+
+The loopback Express test with 2 ms of simulated storage latency used six reads and one write for the report. Some calls arrived after the first write had finished. It still returned the warning to all 32 callers. The known-school trial enrolled all 32. The eight [limit and report checks](../server/db/schoolLimits.test.js), 168 server tests, lint and five feed load tests passed. A separate local coverage run at `5708250` exercised all 39 changed statements and 34 branches in the limits and school route since `1bed818`.
+
+Using the saved development export `956ee29` with its original tests and locale, Chrome passed first sign-in, account details and imported friends, unknown-domain reporting, admission with a peer badge and an administrator-approved transfer against the updated server. Mail, service records and identities were isolated.

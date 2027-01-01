@@ -72,7 +72,7 @@ router.post('/email', schoolEmailLimit(perPerson), endpoint(async req => {
         requireValue(!/\s/.test(input) && normalizeAddress(input, domain), 400);
         school = await readPrivate(service, 'schools', hash(domain));
         if (!school) {
-            await reportDomain(service, domain);
+            await reportDomain(req, domain);
             return { missing: true, domain };
         }
         requireValue(!school.data.archived, 404, 'School unavailable.');

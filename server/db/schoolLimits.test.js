@@ -3,9 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { fixture } = require('./testApi');
+const { container } = require('./testContainer');
 const { get } = require('./records');
 const { hash } = require('./xcenter');
 const { limit, schoolEmailLimit } = require('./middleware/limits');
+const { reportDomain } = require('./schoolDirectory');
 
 process.env.JWT_SECRET = randomBytes(32).toString('hex');
 
@@ -106,6 +108,43 @@ test('one class at an unlisted school sees the same warning and sends one anonym
     const report = await get(service, 'school-domain-reports', hash(domain));
     assert.equal(report.revision, 1);
     assert.deepEqual(Object.keys(report.data).sort(), ['domain', 'expiresAt', 'reportedAt', 'requestId']);
+});
+
+test('only overlapping reports in the same application share a storage operation', async t => {
+    const app = {};
+    const service = container();
+    const other = container();
+    const domain = 'new.school.example';
+    const reads = t.mock.method(service.records, 'get');
+    const writes = t.mock.method(service.records, 'put');
+    const submit = name => reportDomain({ app, provider: { service } }, name);
+    await Promise.all([
+        ...Array.from({ length: 32 }, () => submit(domain)),
+        reportDomain({ app: {}, provider: { service: other } }, domain),
+    ]);
+    assert.equal(reads.mock.callCount(), 1);
+    assert.equal(writes.mock.callCount(), 1);
+    assert.equal(service.store.size, 1);
+    assert.equal(other.store.size, 1);
+
+    await Promise.all([submit(domain), submit('another.example')]);
+    assert.equal(reads.mock.callCount(), 3);
+    assert.equal(writes.mock.callCount(), 2);
+    assert.equal(service.store.size, 2);
+});
+
+test('a failed report warns every caller and a retry reaches storage', async t => {
+    const service = container();
+    const app = {};
+    const submit = () => reportDomain({ app, provider: { service } }, 'school.example');
+    const writes = t.mock.method(service.records, 'put');
+    writes.mock.mockImplementationOnce(async () => { throw new Error('Inbox unavailable'); });
+    await Promise.all([assert.rejects(submit(), /Inbox unavailable/), assert.rejects(submit(), /Inbox unavailable/)]);
+    assert.equal(writes.mock.callCount(), 1);
+    assert.equal(service.store.size, 0);
+    await submit();
+    assert.equal(writes.mock.callCount(), 2);
+    assert.equal(service.store.size, 1);
 });
 
 test('changing accounts or using an older client cannot increase the allowance for one mailbox', async t => {
