@@ -122,6 +122,38 @@ test("deletion and recovery retain progress and refuse stale saves, unknown link
     assert.deepEqual(editable().homework, [id]);
 });
 
+test("a guest can restore a deleted lesson after adding homework and restarting", async () => {
+    const storage = new Map();
+    const first = offlineBin(storage);
+    const subjectid = await first.createLocalClassItem("subject", { name: "Geometry" }, stores);
+    const id = await first.createLocalClassItem("lesson", { subjectid, title: "Triangles" }, stores);
+    const lesson = JSON.parse(storage.get("lesson:" + id));
+    const key = "subject:" + subjectid;
+    const subject = () => JSON.parse(storage.get(key));
+
+    // The parent changes between deletion and recovery in the native guest flow.
+    const second = offlineBin(storage);
+    const target = { kind: "lessons", id, subjectid, name: lesson.title, _revision: lesson.editedAt };
+    assert.equal(await second.changeLocalTrash(stores, target), undefined);
+    const homework = await second.createLocalClassItem("homework", { subjectid, title: "Angles" }, stores);
+    assert.deepEqual(subject().lessons, []);
+
+    const third = offlineBin(storage);
+    const removed = await third.localTrash(stores);
+    assert.equal(removed.length, 1);
+    assert.equal(removed[0].id, id);
+    const changes = [];
+    const stop = third.watchLocalClass(changed => changes.push(changed));
+    assert.equal(await third.changeLocalTrash(stores, removed[0], true), undefined);
+    stop();
+    assert.deepEqual(changes, [key]);
+    assert.equal((await third.localTrash(stores)).length, 0);
+    assert.equal((await offlineBin(storage).localTrash(stores)).length, 0);
+    assert.deepEqual(subject().lessons, [id]);
+    assert.deepEqual(subject().homework, [homework]);
+    assert.deepEqual(JSON.parse(storage.get("lesson:" + id)), lesson);
+});
+
 test("restoring an offline class preserves the replacement class, even after restarting", async () => {
     const storage = new Map();
     const local = offlineBin(storage);

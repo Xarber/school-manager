@@ -67,9 +67,16 @@ final class GuestUITests: XCTestCase {
         tap(app, "Deleted items")
         XCTAssertTrue(app.staticTexts[topic].firstMatch.waitForExistence(timeout: 15))
         confirm(app, "Restore", message: "Restore “Triangles” with its original access settings")
-        XCTAssertTrue(app.staticTexts["Nothing to restore."].firstMatch.waitForExistence(timeout: 15))
+        // Check the final snapshot even if the simulator's waiter expired
+        // while the list was reloading. Never repeat the confirmation.
+        let empty = app.staticTexts["Nothing to restore."].firstMatch
+        _ = empty.waitForExistence(timeout: 20)
+        let restored = empty.exists && !app.buttons["Restore"].firstMatch.exists
+        let details = restored ? "" : recoveryState(app)
         tap(app, "Home")
         XCTAssertTrue(homework.waitForExistence(timeout: 20))
+        let onAgenda = lesson.waitForExistence(timeout: 20)
+        XCTAssertTrue(restored && onAgenda, "Restored on Home: \(onAgenda). Deleted items empty: \(restored). \(details)")
         reveal(lesson, in: app, name: topic)
         lesson.tap()
         tap(app, "Edit")
@@ -127,11 +134,31 @@ final class GuestUITests: XCTestCase {
     }
 
     @MainActor
+    private func recoveryState(_ app: XCUIApplication) -> String {
+        // This temporary target contains only the isolated guest's own work.
+        let state = app.state
+        guard state == .runningForeground else { return "App state \(state.rawValue)" }
+        let labels = app.staticTexts.allElementsBoundByAccessibilityElement.suffix(6).map { $0.label }
+        return "Before leaving Deleted items: \(labels)"
+    }
+
+    @MainActor
     private func confirm(_ app: XCUIApplication, _ label: String, message: String) {
         tap(app, label)
         let warning = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", message)).firstMatch
         XCTAssertTrue(warning.waitForExistence(timeout: 10), "Missing confirmation for " + label)
-        tap(app, label)
+        let button = app.buttons[label].firstMatch
+        reveal(button, in: app, name: label)
+        // A partially visible button can be hittable when the centre is
+        // behind the phone's floating tabs. Bring the whole row into view.
+        let home = app.buttons["Home"].firstMatch
+        if home.exists && home.isHittable && home.frame.minY > app.frame.midY && button.frame.maxY > home.frame.minY {
+            app.swipeUp()
+            XCTAssertTrue(button.isEnabled && button.isHittable, "Confirmation out of reach: " + label)
+        }
+        button.tap()
+        _ = warning.waitForNonExistence(timeout: 10)
+        XCTAssertFalse(warning.exists, "The confirmation stayed open after tapping " + label)
     }
 
     @MainActor
