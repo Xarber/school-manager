@@ -211,6 +211,10 @@
             "title": "Chat and class posts",
             "description": "Reply to class posts, browse photo albums, send files and voice messages in chat, and see school notices and events."
         },
+        "feedEditor": {
+            "title": "Posts and class notices",
+            "description": "Write at the bottom of either feed. Open Notices beside Posts to reply privately to your teachers without leaving the class."
+        },
         "feedRefresh": {
             "title": "When everyone opens a post",
             "description": "Busy feeds refresh less often to give classmates a chance to join. You can still refresh by hand."
@@ -225,7 +229,7 @@
         },
         "dayView": {
             "title": "From Home to Calendar",
-            "description": "Tap the class name to switch classes or a day to see its schedule. Dates follow your phone’s text size."
+            "description": "Tap the class name to switch classes. Today takes you back to today’s schedule even after browsing other dates. Dates follow your phone’s text size."
         },
         "calendar": {
             "title": "Calendar and reminders",

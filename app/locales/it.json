@@ -211,6 +211,10 @@
             "title": "Chat e post di classe",
             "description": "Rispondi ai post di classe, sfoglia gli album, invia file e vocali in chat e consulta avvisi ed eventi della scuola."
         },
+        "feedEditor": {
+            "title": "Post e avvisi di classe",
+            "description": "Scrivi in fondo ai post della classe o della scuola. Apri Avvisi accanto a Post per rispondere in privato ai docenti senza uscire dalla classe."
+        },
         "feedRefresh": {
             "title": "Quando tutti aprono un post",
             "description": "Se ci sono molte richieste, gli aggiornamenti automatici rallentano per dare spazio ai compagni. Puoi sempre aggiornare a mano."
@@ -225,7 +229,7 @@
         },
         "dayView": {
             "title": "Dalla Home al calendario",
-            "description": "Tocca il nome della classe per cambiarla o un giorno per vedere gli impegni. Le date seguono la dimensione del testo del telefono."
+            "description": "Tocca il nome della classe per cambiarla. Con Oggi torni agli impegni del giorno anche dopo aver consultato altre date. Le date seguono la dimensione del testo del telefono."
         },
         "calendar": {
             "title": "Calendario e promemoria",

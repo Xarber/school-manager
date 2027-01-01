@@ -4,7 +4,7 @@
     "highlights": ["plan", "book", "identity"],
     "details": [
         "plan", "book", "identity", "sampleClass", "local", "teachers", "classroom", "timetable", "recovery", "progress",
-        "parents", "school", "talk", "library", "searchWork", "study", "dayView", "calendar", "personalize",
+        "parents", "school", "talk", "feedEditor", "library", "searchWork", "study", "dayView", "calendar", "personalize",
         "delivery", "reservations", "registerDelivery", "relatedNotes", "assistants", "removal",
         "feedRefresh", "webEntry", "privacy", "signOut", "navigation", "tabs", "host", "feedback"
     ],
@@ -17,7 +17,8 @@
         "assistants": ["241da01", "4895b87", "825d004"],
         "feedRefresh": ["317c1e2"],
         "plan": ["f0ea92f", "d6b7af7"],
-        "dayView": ["ddfe4fc", "b44cdd5", "71ea664"],
+        "dayView": ["ddfe4fc", "b44cdd5", "71ea664", "6ea4ed6"],
+        "feedEditor": ["287db8b", "8e06a36", "a39dc59"],
         "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50", "d89b4b4", "837abee"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a", "4faabc2", "0f249f9", "6f5ec4e", "ea9e967", "ab0e99b", "ff4d652", "0056ec4", "40b6331", "f948ad0", "c153b2d", "85d3e00"],
         "local": ["c3537dc", "f70356a"],
