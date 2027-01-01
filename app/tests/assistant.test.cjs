@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { XML } = require("expo/config-plugins");
 const xcode = require("xcode");
 const { parse } = require("xcode/lib/parser/pbxproj");
 const load = require("./load.cjs");
@@ -65,6 +66,34 @@ test("fresh and existing Android projects resolve the KSP build plugin", () => {
     assert.ok(header.includes("rootProject.kspVersion"));
     assert.equal(plugin.gradle(generated.replace(repositories, "")), generated);
     assert.equal(plugin.gradle(generated), generated);
+});
+
+test("the manifest resolves the assistant description in both Android locales", async t => {
+    const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sm-assistant-"));
+    t.after(() => fs.rmSync(root, { force: true, recursive: true }));
+    const app = { $: { "android:name": ".MainApplication" } };
+    plugin.androidService({ manifest: { application: [app] } });
+    const resource = app.property[0].$["android:resource"];
+    const file = path.join(root, resource.slice(1) + ".xml");
+    plugin.installAndroidMetadata(root);
+    plugin.installAndroidMetadata(root);
+    const metadata = (await XML.readXMLAsync({ path: file })).AppFunctionAppMetadata.$;
+    assert.equal(metadata["xmlns:app"], "http://schemas.android.com/apk/res-auto");
+    assert.ok(metadata["app:instructions"].includes("School Manager"));
+    const label = metadata["app:displayDescription"];
+    assert.ok(label.startsWith("@string/"));
+    const descriptions = [];
+    for (const dir of ["values", "values-it"]) {
+        const resource = await XML.readXMLAsync({ path: path.join(root, dir, "school_assistant.xml") });
+        const strings = resource.resources.string;
+        const value = strings.find(entry => "@string/" + entry.$.name === label);
+        assert.ok(value?._.trim());
+        descriptions.push(value._);
+    }
+    assert.notEqual(descriptions[0], descriptions[1]);
+    fs.writeFileSync(file, "<other/>");
+    assert.throws(() => plugin.installAndroidMetadata(root), /Unmanaged/);
+    assert.equal(fs.readFileSync(file, "utf8"), "<other/>");
 });
 
 test("the Android assistant service is protected and exposes only immutable launcher destinations", () => {

@@ -1773,3 +1773,7 @@ The regression failed on the old generator. All four assistant checks passed wit
 ### Refreshing a directory after removal
 
 The [1 January browser run](https://github.com/Xarber/school-manager/actions/runs/53079572354) passed 83 cases. In the archived class case the fixture reached an empty list after confirmation, then the test could not distinguish the role and directory buttons. Administration now says **Refresh list** or **Aggiorna elenco**. The test waits for a successful second class directory response and checks both the returned data and the refreshed view. Type checking and focused lint passed. Run the full browser case against the new export. This test uses an isolated administrator and disposable class.
+
+### Android assistant description
+
+Both the [capture run](https://github.com/Xarber/school-manager/actions/runs/53080416501) and [guest run](https://github.com/Xarber/school-manager/actions/runs/53080416665) at `4895b87` reached the KSP task. Android resource linking then stopped at `@xml/app_metadata`. The plugin now writes the application resource separately from the generated service. Five assistant tests and focused lint passed. The new test follows the manifest reference with Expo's XML reader, resolves English and Italian text, repeats generation and checks that unrelated XML survives a conflict. Packaging and assistant discovery are distinct checks.

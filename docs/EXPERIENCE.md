@@ -64,7 +64,7 @@ On iPhone and iPad, the [App Shortcuts](https://developer.apple.com/documentatio
 
 Android exposes [AppFunctions](https://developer.android.com/ai/appfunctions) on compatible devices. Each function returns an immutable action targeting this app. The user can open it in the foreground. An assistant with platform permission can discover the actions. Gemini discovery also requires Connected Apps enrollment and approval. The development build alone cannot enable that access.
 
-The Expo plugin `app/plugins/withSchoolAssistants.js` adds the Swift source and English and Italian catalogs to the app target. Android uses Jetpack AppFunctions 1.0.0 and Expo's KSP version. The four IDs use the same allowlist as the launcher in `app/data/shortcuts.ts`. Preserve the existing app identifier, check the installed quick actions adapter before changing it, and rebuild for native changes.
+The Expo plugin `app/plugins/withSchoolAssistants.js` adds the Swift source and English and Italian catalogs to the app target. Android uses Jetpack AppFunctions 1.0.0 and Expo's KSP version. KSP generates the [service and schema](https://developer.android.com/ai/appfunctions/add-appfunctions). The plugin writes the [application metadata](https://developer.android.com/reference/kotlin/androidx/appfunctions/metadata/AppFunctionAppMetadata) under `res/xml` and the description under `values` and `values-it`. The four IDs use the same allowlist as the launcher in `app/data/shortcuts.ts`. Preserve the existing app identifier, check the installed quick actions adapter before changing it, and rebuild for native changes.
 
 ## Calendar and reminders
 
