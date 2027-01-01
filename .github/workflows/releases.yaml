@@ -73,6 +73,7 @@ jobs:
       changed: ${{ steps.info.outputs.versionChanged }}
       mode: ${{ steps.info.outputs.mode }}
       android: ${{ steps.info.outputs.android }}
+      protectedSigning: ${{ steps.info.outputs.mode == 'local' && (github.ref_name == 'beta' || github.ref_name == 'master') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -201,7 +202,7 @@ jobs:
         env:
           FORMAT: ${{ matrix.format }}
         run: |
-          npx expo prebuild --clean --platform android
+          npx expo prebuild --clean --platform android --no-install
           if [ "$APP_CHANNEL" = development ]; then
             task=assembleDebug
           else
@@ -209,12 +210,75 @@ jobs:
             if [ "$FORMAT" = apk ]; then task=assembleRelease; else task=bundleRelease; fi
           fi
           cd android
-          ./gradlew ":app:$task" --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
+          ./gradlew ":app:$task" --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
       - name: Package development client
         if: needs.prepare.outputs.mode == 'local' && github.ref_name == 'development'
         run: python3 -B ../scripts/sign_android.py apk
-      - name: Sign release with the existing key
-        if: needs.prepare.outputs.mode == 'local' && github.ref_name != 'development'
+      - name: Sign alpha with its separately configured credentials
+        if: needs.prepare.outputs.mode == 'local' && github.ref_name == 'alpha'
+        env:
+          FORMAT: ${{ matrix.format }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 -B ../scripts/sign_android.py "$FORMAT"
+      - name: Hand off only the unsigned package
+        if: needs.prepare.outputs.protectedSigning == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-android-${{ github.sha }}-${{ matrix.format }}
+          path: app/android/app/build/outputs/${{ matrix.format == 'apk' && 'apk' || 'bundle' }}/release/*.${{ matrix.format }}
+          overwrite: true
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.prepare.outputs.protectedSigning == 'false'
+        with:
+          name: package-${{ github.sha }}-${{ matrix.format }}
+          path: app/.ci/artifacts/*
+          overwrite: true
+          if-no-files-found: error
+
+  # Never install dependencies or execute Gradle on a runner that can sign.
+  sign_android:
+    needs: [prepare, android]
+    if: needs.prepare.outputs.protectedSigning == 'true'
+    environment: school-manager-signing
+    name: Sign Android ${{ matrix.format }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        format: ${{ fromJSON(needs.prepare.outputs.android) }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-context-${{ github.sha }}
+          path: app/constants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-android-${{ github.sha }}-${{ matrix.format }}
+          path: app/android/app/build/outputs/${{ matrix.format == 'apk' && 'apk' || 'bundle' }}/release
+      - run: node scripts/ci/package-native.js "$FORMAT"
+        env:
+          FORMAT: ${{ matrix.format }}
+      - name: Sign with the managed release identity
         env:
           FORMAT: ${{ matrix.format }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -232,7 +296,7 @@ jobs:
   unsigned_ios:
     needs: [prepare, web]
     if: needs.prepare.outputs.changed == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 120
     defaults:
       run:
@@ -265,7 +329,7 @@ jobs:
           npx expo prebuild --clean --platform ios
           config=Release
           if [ "$APP_CHANNEL" = development ]; then config=Debug; fi
-          xcodebuild archive \
+          xcodebuild archive -quiet \
             -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
             -configuration "$config" -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/SchoolManager.xcarchive" \
@@ -275,7 +339,7 @@ jobs:
           if codesign --verify "$source" 2>/dev/null; then echo 'Unexpectedly signed app'; exit 1; fi
           mkdir -p "$RUNNER_TEMP/Payload"
           ditto "$source" "$RUNNER_TEMP/Payload/SchoolManager.app"
-          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/Payload" "$CANDIDATE"
+          ditto -c -k --keepParent "$RUNNER_TEMP/Payload" "$CANDIDATE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ github.sha }}-unsigned-ios
@@ -286,7 +350,7 @@ jobs:
   simulator:
     needs: [prepare, web]
     if: needs.prepare.outputs.changed == 'true'
-    runs-on: ${{ needs.prepare.outputs.mode == 'cloud' && 'ubuntu-latest' || 'xcode-27' }}
+    runs-on: ${{ needs.prepare.outputs.mode == 'cloud' && 'ubuntu-latest' || 'macos-26' }}
     timeout-minutes: 120
     defaults:
       run:
@@ -312,13 +376,28 @@ jobs:
       - run: npm ci
       - run: node scripts/ci/package-native.js simulator
       - name: Prepare simulator profile
+        if: needs.prepare.outputs.mode == 'cloud' || github.ref_name == 'development'
         uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
         with:
           eas-version: '28.5.0'
           token: ${{ secrets.EXPO_TOKEN }}
-      - name: Build standalone simulator archive
-        if: needs.prepare.outputs.mode == 'local'
+      - name: Build the development simulator client
+        if: needs.prepare.outputs.mode == 'local' && github.ref_name == 'development'
         run: eas build --local --platform ios --profile "$EAS_PROFILE" --output "$CANDIDATE" --non-interactive
+      - name: Compile the standalone simulator app
+        if: needs.prepare.outputs.mode == 'local' && github.ref_name != 'development'
+        run: |
+          node scripts/ci/apple-scan.js
+          npx expo prebuild --clean --platform ios
+          xcodebuild build -quiet -configuration Release -sdk iphonesimulator \
+            -workspace ios/SchoolManager.xcworkspace -scheme SchoolManager \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=-
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/SchoolManager.app"
+          xcrun lipo "$app/SchoolManager" -verify_arch arm64
+          codesign --verify --deep --strict "$app"
+          test -s "$app/main.jsbundle"
+          COPYFILE_DISABLE=1 tar -czf "$CANDIDATE" -C "$(dirname "$app")" SchoolManager.app
       - name: Build simulator archive in EAS
         if: needs.prepare.outputs.mode == 'cloud'
         run: node scripts/ci/start-builds.js
@@ -330,7 +409,12 @@ jobs:
           if-no-files-found: error
 
   validate:
-    needs: [prepare, android, unsigned_ios, simulator]
+    needs: [prepare, android, sign_android, unsigned_ios, simulator]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.android.result == 'success' &&
+      needs.unsigned_ios.result == 'success' && needs.simulator.result == 'success' &&
+      ((needs.prepare.outputs.protectedSigning == 'true' && needs.sign_android.result == 'success') ||
+       (needs.prepare.outputs.protectedSigning == 'false' && needs.sign_android.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

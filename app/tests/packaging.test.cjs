@@ -27,8 +27,8 @@ test("the Apple build adjusts only the pinned scan timeout and rejects unexpecte
     assert.throws(() => extendScan(source + " ", version), /Unexpected Apple scanner/);
 });
 
-test("all four hosted Apple prebuild paths run the scanner adjustment first", () => {
-    for (const [workflow, count] of [["releases.yaml", 1], ["device-previews.yml", 2], ["testing-packages.yml", 1]]) {
+test("all hosted Apple prebuild paths run the scanner adjustment first", () => {
+    for (const [workflow, count] of [["releases.yaml", 2], ["device-previews.yml", 2], ["testing-packages.yml", 1]]) {
         const source = fs.readFileSync(path.resolve(__dirname, "../../.github/workflows", workflow), "utf8");
         const calls = source.match(/node scripts\/ci\/apple-scan\.js/g) || [];
         const paired = source.match(/node scripts\/ci\/apple-scan\.js\s+npx expo prebuild (?:--clean )?--platform ios/g) || [];
@@ -36,6 +36,20 @@ test("all four hosted Apple prebuild paths run the scanner adjustment first", ()
         assert.equal(paired.length, count, workflow);
         assert.equal(source.match(/npx expo prebuild (?:--clean )?--platform ios/g).length, count);
     }
+});
+
+test("release signing uses a fresh runner and is required before validation", () => {
+    const workflow = fs.readFileSync(path.resolve(__dirname, "../../.github/workflows/releases.yaml"), "utf8");
+    const job = name => workflow.split("\n  " + name + ":\n")[1].split(/\n  \w+:\n/)[0];
+    assert.match(job("prepare"), /protectedSigning: .*mode == 'local'.*'beta'.*'master'/);
+    assert.match(job("android"), /unsigned-android-.*matrix.format/);
+    assert.match(job("sign_android"), /environment: school-manager-signing/);
+    assert.match(job("sign_android"), /unsigned-android-.*matrix.format/);
+    assert.match(job("sign_android"), /sign_android\.py "\$FORMAT"/);
+    assert.doesNotMatch(job("sign_android"), /npm ci|npx |gradlew|expo\/expo-github-action/);
+    assert.match(job("validate"), /protectedSigning == 'true' && needs.sign_android.result == 'success'/);
+    assert.match(job("validate"), /pattern: package-/);
+    assert.doesNotMatch(job("validate") + job("draft"), /unsigned-android-/);
 });
 
 test("the web preview uses its own run number and preserves the delivery identifier", () => {
