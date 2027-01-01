@@ -19,7 +19,17 @@ final class SafariUITests: XCTestCase {
                 if action.exists && action.isHittable { action.tap() }
             }
         }
-        if !open.exists && browser.webViews.count == 0 { browser.open(page) }
+        // The Start Page can expose several web views of its own. Safari
+        // sometimes drops the initial URL while dismissing its welcome sheet.
+        if !open.waitForExistence(timeout: 5) {
+            let startPage = browser.descendants(matching: .any).matching(NSPredicate(
+                format: "label IN %@", ["Start Page", "Customize Start Page"]
+            )).firstMatch
+            if browser.webViews.count == 0 || startPage.exists {
+                try trace(browser, "reopen after Safari setup")
+                browser.open(page)
+            }
+        }
         try expect(open, "landing page", app: browser, seconds: 45)
 
         let items = browser.descendants(matching: .any)
