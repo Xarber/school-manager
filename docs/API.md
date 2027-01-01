@@ -180,6 +180,8 @@ The template has no student or subject links. Deleting a template never clears a
 
 ### Saved appearances
 
+The first sign-in with a new X-Center ID account saves `language: "system"` in the user's preferences. Each device chooses its own language until the user selects English or Italian. The legacy schema still defaults to English. Migration copies the stored value, and reconnecting leaves the private record in place. A partial `account/update` that omits the language keeps the current choice.
+
 The optional `settings.savedThemes` array is part of the revisioned private preferences record. The current service returns an empty list for new accounts. Older clients that omit the list on update leave it unchanged. An explicit empty list removes all saved definitions without affecting the active colors. Each record contains exactly `name`, `theme`, `accent` and `tintBackground`. Names must be unique after trimming, canonical normalization and case folding. Limit the list to twelve and each name to 36 characters without control or formatting characters. Only the four ordinary bases and a six-digit RGB accent (or empty default) are accepted. This preference cannot grant, override or revoke administrative assignments.
 
 ### Interrupted sign-in

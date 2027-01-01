@@ -2,6 +2,27 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fixture } = require('./testApi');
 
+test('new accounts follow the device language until a student chooses one', async t => {
+    const { add } = await fixture(t);
+    const student = await add('language');
+    const profile = async () => (await student.request('account/get')).data;
+    const first = await profile();
+    assert.equal(first.settings.language, 'system');
+    const saved = await student.client.records.get('preferences', 'settings');
+    assert.equal(saved.data.language, 'system');
+
+    for (const language of ['it', 'en', 'system']) {
+        const current = await profile();
+        await student.request('account/update', {
+            _revision: current._revision, settings: { ...current.settings, language },
+        });
+        const selected = await profile();
+        assert.equal(selected.settings.language, language);
+        await student.request('account/update', { _revision: selected._revision, settings: { theme: 'dark' } });
+        assert.equal((await profile()).settings.language, language);
+    }
+});
+
 test('custom appearance is private, revisioned and survives edits from an older client', async t => {
     const { add } = await fixture(t);
     const owner = await add('appearance');

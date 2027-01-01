@@ -68,7 +68,8 @@ router.post('/account/update', endpoint(async req => {
         savedThemes: savedThemes.optional(),
         tintBackground: z.boolean().optional(),
     }).passthrough().parse(req.body.settings);
-    // Keep an older device from erasing newer appearance preferences.
+    // Keep an older device from erasing preferences it did not send.
+    settings.language ??= current.data.language;
     settings.accent ??= current.data.accent;
     settings.tintBackground ??= current.data.tintBackground;
     settings.savedThemes ??= current.data.savedThemes;

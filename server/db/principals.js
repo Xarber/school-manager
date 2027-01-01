@@ -52,7 +52,9 @@ function defaultSettings() {
 }
 
 async function importOwner(client, principal, legacy) {
-    const defaults = legacy?.user.settings || defaultSettings();
+    // The old database defaults to English. A new account should keep
+    // the language of the device that opened the sign-in screen.
+    const defaults = legacy?.user.settings || { ...defaultSettings(), language: 'system' };
     await preferences(client, defaults);
     const origin = legacy?.user;
     await ensure(client, 'account', 'personal', () => ({

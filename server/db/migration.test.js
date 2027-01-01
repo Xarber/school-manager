@@ -248,6 +248,7 @@ test('email reauthorization pauses protected reads and can recover only for the 
 
 test('legacy OTP proves ownership, migrates once and keeps class, member and assignment IDs', async t => {
     const { account, user, info, group, lesson } = await sourceRecords(t, identity.email);
+    await UserData.updateOne({ _id: user.id }, { $set: { 'settings.language': 'it' } });
     const { call, begin, service, client, log } = await start(t);
     await assert.rejects(accountFor(service, client, identity), { status: 409 });
     const email = identity.email;
@@ -292,6 +293,7 @@ test('legacy OTP proves ownership, migrates once and keeps class, member and ass
     assert.equal(profile.userInfo._id, info.id);
     assert.equal(profile.userInfo.name, identity.given_name);
     assert.equal(profile.settings.theme, 'dark');
+    assert.equal(profile.settings.language, 'it');
     assert.deepEqual(profile.classes, [group.id]);
     assert.equal((await call('classes/lessons/get', { lessonid: lesson.id }, 200, headers)).data.title, 'Geometry');
     await call('account/get', {}, 401, proof);
@@ -299,6 +301,7 @@ test('legacy OTP proves ownership, migrates once and keeps class, member and ass
     await amend(client, 'preferences', 'settings', data => ({ ...data, theme: 'light' }));
     const retry = await accountFor(service, client, identity);
     assert.equal(retry.data.accountId, account.id);
+    assert.equal((await get(client, 'preferences', 'settings')).data.language, 'it');
     assert.equal((await get(client, 'preferences', 'settings')).data.theme, 'light');
     assert.equal((await UserData.findById(user.id)).settings.theme, 'dark');
     assert.equal((await get(service, 'legacy-owners', account.id)).data.principal, principalId(identity.sub));

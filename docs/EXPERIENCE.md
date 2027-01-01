@@ -86,6 +86,8 @@ The developer changelog shows commit titles and descriptions or a short module l
 
 ## Appearance and language
 
+Open **Profile → Settings → Language** to follow the device or choose Italian or English. New accounts follow the device on first sign-in. Choosing a specific language carries that choice to other devices when preference sync is on. Linking an old account keeps its language.
+
 The desktop sidebar has an **Appearance** shortcut below the main tabs. It opens the same settings as Profile → Settings → Appearance. Press Enter to open it from the keyboard. Narrow windows and phones keep the bottom tabs and the existing Profile route.
 
 In Settings → Appearance choose System, Light, Dark or App Gradient. Open Accent color for presets and a six-digit RGB color. Links and filled buttons use separate contrast adjustments. System, Light and Dark also support a subtle tint. Restore system appearance clears the tint and custom accent. Accent, tint, language and theme follow the same offline and private preference synchronization policy.
