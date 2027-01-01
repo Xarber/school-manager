@@ -4,7 +4,7 @@
     "highlights": ["plan", "book", "identity"],
     "details": [
         "plan", "book", "identity", "sampleClass", "local", "teachers", "classroom", "timetable", "recovery", "progress",
-        "parents", "school", "talk", "library", "searchWork", "study", "calendar", "personalize",
+        "parents", "school", "talk", "library", "searchWork", "study", "dayView", "calendar", "personalize",
         "delivery", "reservations", "registerDelivery", "relatedNotes", "assistants", "removal",
         "feedRefresh", "webEntry", "privacy", "signOut", "navigation", "tabs", "host", "feedback"
     ],
@@ -17,6 +17,7 @@
         "assistants": ["241da01", "4895b87", "825d004"],
         "feedRefresh": ["317c1e2"],
         "plan": ["f0ea92f", "d6b7af7"],
+        "dayView": ["ddfe4fc", "b44cdd5"],
         "book": ["fa57473", "7d6f2b4", "4b3e177", "301786c", "ba88577", "4799daf", "616f573", "9bc8f50", "d89b4b4", "837abee"],
         "identity": ["e6acc12", "19074c7", "2ea1154", "f19505a", "3675f9a", "4faabc2", "0f249f9", "6f5ec4e", "ea9e967", "ab0e99b", "ff4d652", "0056ec4", "40b6331", "f948ad0", "c153b2d", "85d3e00"],
         "local": ["c3537dc", "f70356a"],
@@ -30,7 +31,7 @@
         "recovery": ["c0c8149", "c52a2e8", "1a007b0", "aa10bbc", "33eb39b", "294b8d5", "428342c"],
         "progress": ["fedf9c5"],
         "parents": ["8a7d566", "fedf9c5"],
-        "school": ["8a7d566", "ed741eb", "e035edd", "0446851", "9863609", "92a7f1c", "b2348cd", "8022a11", "186befa", "044dd0d", "750a685", "4457c3b"],
+        "school": ["8a7d566", "ed741eb", "e035edd", "0446851", "9863609", "92a7f1c", "b2348cd", "8022a11", "186befa", "044dd0d", "750a685", "4457c3b", "a8d0ef3", "60c97ba", "4197a96"],
         "talk": ["ed741eb", "ea917ae", "18f8d9f", "681f389", "f6acb90", "8e59a3c", "af3ce33", "f6c551c", "35e2d00", "ea7782e", "d654a99", "97c4e59", "cac7f89", "e16feb5", "fb79376", "4c7195d", "1bab84c", "ac75acb", "c33b6cc", "a020903", "72b105a", "d46da2b", "cd365ad", "6dbee0e", "4204cbb", "d0c3ce5", "fedd88b", "3528989", "4d1af31", "5488c45"],
         "library": ["ed741eb", "ffe60e9", "12e4175", "5d4f7a1"],
         "study": ["43c84e6", "548bf1c", "bda8723"],

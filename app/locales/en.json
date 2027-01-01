@@ -223,6 +223,10 @@
             "title": "A place to study",
             "description": "Build a practice sheet, record study time and try local writing tools on supported devices."
         },
+        "dayView": {
+            "title": "From Home to Calendar",
+            "description": "Tap the class name to switch classes or a day to see its schedule. Dates follow your phone’s text size."
+        },
         "calendar": {
             "title": "Calendar and reminders",
             "description": "Save or share a calendar event, choose class reminders and find work saved from a shortcut at the top of its list."

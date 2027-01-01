@@ -24,6 +24,7 @@
     "feedRefresh": "refresh-outline",
     "library": "folder-open-outline",
     "study": "reader-outline",
+    "dayView": "calendar-clear-outline",
     "calendar": "notifications-outline",
     "personalize": "color-palette-outline",
     "privacy": "lock-closed-outline",

@@ -223,6 +223,10 @@
             "title": "Spazio studio",
             "description": "Crea schede di esercizi, registra il tempo di studio e prova gli strumenti di scrittura locali sui dispositivi compatibili."
         },
+        "dayView": {
+            "title": "Dalla Home al calendario",
+            "description": "Tocca il nome della classe per cambiarla o un giorno per vedere gli impegni. Le date seguono la dimensione del testo del telefono."
+        },
         "calendar": {
             "title": "Calendario e promemoria",
             "description": "Salva o condividi un evento, scegli i promemoria di classe e ritrova in cima alla lista gli impegni creati con le azioni rapide."
