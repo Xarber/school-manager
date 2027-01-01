@@ -128,7 +128,7 @@ export default function Administration() {
     const [kind, setKind] = useState<Kind>("requests");
     return (
         <>
-            <Section title={t("adminTitle")} icon="shield-checkmark-outline">
+            <Section title={t("chooseList")} icon="shield-checkmark-outline">
                 <Note>{t("scope")}</Note>
                 <Row>
                     {sections.map(([key, icon]) => (

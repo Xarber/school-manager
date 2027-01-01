@@ -2045,6 +2045,7 @@
         "reason": "School and teaching role",
         "apply": "Request teacher access",
         "adminTitle": "Administration",
+        "chooseList": "Choose a list",
         "refreshList": "Refresh list",
         "scope": "Manage access and review requests. Class content stays with class members.",
         "requests": "Teacher requests",

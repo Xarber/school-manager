@@ -334,9 +334,10 @@ test("permanent removal needs an archived class, its name and a final confirmati
     const erase = management.erase;
     await button(office, /^Family, access/).click();
     await button(office, management.adminTitle).click();
-    await office.getByRole("heading", { name: management.adminTitle, exact: true }).first().waitFor();
     await button(office, management.classes).click();
     await button(office, management.archive).waitFor();
+    assert.equal(await office.getByRole("heading").first().innerText(), management.adminTitle);
+    assert.equal(await office.getByRole("heading", { name: management.adminTitle, exact: true }).count(), 1);
     assert.equal(await button(office, erase.review).count(), 0);
     await confirm(office, management.archive, management.archivePrompt);
     await button(office, erase.review).click();

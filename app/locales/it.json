@@ -2045,6 +2045,7 @@
         "reason": "Scuola e incarico di insegnamento",
         "apply": "Richiedi accesso docente",
         "adminTitle": "Amministrazione",
+        "chooseList": "Scegli un elenco",
         "refreshList": "Aggiorna elenco",
         "scope": "Gestisci gli accessi e valuta le richieste. I contenuti delle classi restano riservati ai membri.",
         "requests": "Richieste docenti",
