@@ -157,6 +157,16 @@
       "implementation": "source",
       "source": "server/db/routes/schools.js"
     },
+    "schoolEmailTransfers": {
+      "required": true,
+      "implementation": "source",
+      "source": "server/db/schoolEnrollment.js"
+    },
+    "membershipBadges": {
+      "required": true,
+      "implementation": "source",
+      "source": "app/components/SchoolBadge.tsx"
+    },
     "study": {
       "required": true,
       "implementation": "source",
@@ -617,15 +627,17 @@
       "evidence": [
         "docs/OPERATIONS.md",
         "docs/TESTING.md",
-        "https://github.com/Xarber/school-manager/actions/runs/53101006118"
+        "https://github.com/Xarber/school-manager/actions/runs/53101006118",
+        "server/db/schools.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
       ],
       "proof": {
-        "revision": "54014c50aae412ff692681192bf9b8f6c52c853d",
-        "run": 53101006118,
-        "scope": "API 1.0.0 only. Earlier and new accounts preserved IDs and choices across the isolated rollback and reactivation. The testing site has separate verification.",
-        "method": "Compare the pinned revision and health, test issuer cancellation and the linked session, then exercise both exact account module versions on disposable records.",
-        "platform": "Shared API, macOS loopback and development browser",
-        "measuredAt": "2027-01-01T06:39:26.000Z"
+        "revision": "9ac683475584bf733be51b29934600c660b62be9",
+        "run": 53118531443,
+        "measuredAt": "2027-01-01T09:24:55.668Z",
+        "platform": "Shared School Manager API 1.0.0, previous web client and synthetic local routers",
+        "method": "Compare the pinned revision and health, test issuer cancellation and the linked session, then exercise the old and new school routers with disposable records.",
+        "scope": "Enrollment, badge purposes and rollback were isolated. On the shared deployment, readiness, 17 protected routes, login cancellation, existing profile and school administration passed. No live membership writes."
       }
     },
     {
@@ -904,15 +916,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
         "https://github.com/Xarber/school-manager/actions/runs/52432537151",
         "https://github.com/Xarber/school-manager/actions/runs/52438883063",
-        "https://github.com/Xarber/school-manager/actions/runs/53097855578"
+        "https://github.com/Xarber/school-manager/actions/runs/53097855578",
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
       ],
       "proof": {
-        "revision": "b5fd28a18558c75f17b70c9d748e475790f59f11",
-        "measuredAt": "2027-01-01T06:04:02.879Z",
+        "revision": "9ac683475584bf733be51b29934600c660b62be9",
+        "run": 53118531443,
+        "measuredAt": "2027-01-01T09:22:51.878Z",
         "platform": "Hosted Linux, Node 24",
-        "run": 53097855578,
-        "method": "Run the source integrity, app and server jobs and review coverage receipts.",
-        "scope": "Both dependency audits reported zero vulnerabilities. Tests covered 92.39% of changed lines and 87.64% of branches in the app, 90.76% and 82.8% in the API. Native frame timing remains separate under UADS-QA-104."
+        "method": "Run all three source quality jobs and verify each changed-code coverage artifact against the configured base.",
+        "scope": "App 92.4% changed lines and 87.65% branches. API 91.01% and 83.09%. Native frame timing remains separate under UADS-QA-104."
       }
     },
     {
@@ -924,15 +937,19 @@
         "docs/TESTING.md",
         "server/db/migration.test.js",
         "server/db/schools.test.js",
-        "https://github.com/Xarber/school-manager/actions/runs/52026515800"
+        "https://github.com/Xarber/school-manager/actions/runs/52026515800",
+        "server/db/schoolEnrollment.js",
+        "server/db/expiry.test.js",
+        "server/db/erasure.test.js",
+        "https://github.com/Xarber/school-manager/actions/runs/53118531443"
       ],
       "proof": {
-        "revision": "681cf15b65dbaa34aff048b37b9c89111862e068",
-        "measuredAt": "2026-12-26T23:51:08Z",
-        "platform": "Node 24, Chrome 159 and synthetic school accounts",
-        "method": "Checked owner binding, linked identity, school admission and role removal, family consent, student privacy, deletion, recovery and roster access.",
-        "scope": "Scoped server and browser checks passed. Physical authenticator and institutional policy reviews have separate gates.",
-        "run": 52026515800
+        "revision": "9ac683475584bf733be51b29934600c660b62be9",
+        "run": 53118531443,
+        "measuredAt": "2027-01-01T09:21:19.757Z",
+        "platform": "Node 24, isolated Express routers and service and account fixtures",
+        "method": "Exercise ownership, verification, school roles, independent transfer decisions, single-use checks, interruption recovery and access revocation with separate accounts.",
+        "scope": "Current server source tests and 23 focused school and cleanup cases passed. Live institutional mail, physical keys, camera checks and institutional policy are separate."
       }
     },
     {
