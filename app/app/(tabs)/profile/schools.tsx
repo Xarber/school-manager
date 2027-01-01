@@ -8,7 +8,7 @@ import { SchoolAdmission } from "@/components/SchoolAdmission";
 import SchoolEvents from "@/components/SchoolEvents";
 import { CreateSchool, SchoolOffice } from "@/components/SchoolOffice";
 import ResourceLibrary from "@/components/ResourceLibrary";
-import { SchoolDirectory, schoolPanel, SchoolPanel } from "@/data/school";
+import { School, SchoolDirectory, schoolPanel, SchoolPanel } from "@/data/school";
 import { useSchoolQuery } from "@/utils/useSchoolQuery";
 
 const t = (key: string) => i18n.t("school." + key);
@@ -20,7 +20,14 @@ function Directory() {
     const schools = useSchoolQuery<SchoolDirectory>(selected ? "schools?schoolId=" + encodeURIComponent(selected) : "schools");
     const [adding, setAdding] = useState(false);
     const [page, setPage] = useState<SchoolPanel>();
-    const school = schools.data?.schools.find(item => item.id === selected);
+    const match = schools.data?.schools.find(item => item.id === selected);
+    // The account and server both key this component. Keep just the open
+    // school header during a disconnect, never a directory or member list.
+    const [last, setLast] = useState<School>();
+    const hold = page === "documents" && !!selected && !schools.data && (schools.loading || schools.temporary);
+    const school = match ?? (hold && last?.id === selected ? last : undefined);
+    const currentHeader = page === "documents" && school?.joined && !school.suspended ? school : undefined;
+    if (last !== currentHeader) setLast(currentHeader);
     const admin = schools.data?.admin === true;
 
     const refresh = schools.reload;
@@ -32,7 +39,7 @@ function Directory() {
         return () => subscription.remove();
     }, [selected, refresh]));
 
-    if (!schools.data) return (
+    if (!schools.data && !school) return (
         <>
             <QueryStatus query={schools} />
             {selected && schools.error && <Action label={t("all")} icon="chevron-back" onPress={() => setSelected(undefined)} />}
@@ -45,7 +52,7 @@ function Directory() {
     }} />;
 
     if (!school) {
-        const matches = schools.data.schools.filter(item =>
+        const matches = (schools.data?.schools ?? []).filter(item =>
             [item.name, item.city, item.domain].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
         ).sort((a, b) => Number(b.joined) - Number(a.joined) || a.name.localeCompare(b.name));
         return (

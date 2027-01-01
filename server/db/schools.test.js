@@ -118,6 +118,71 @@ function worksheet() {
     return pdf + index + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + pdf.length + '\n%%EOF';
 }
 
+test('managed uploads stay independent of legacy clients and retries cannot restore removed files or links', async t => {
+    const { classroom, service, base } = await fixture(t);
+    const { teacher, alice, classid } = await classroom();
+    const previous = new Map(['ALLOW_UPLOADS', 'RESOURCE_UPLOADS', 'CHAT_UPLOADS'].map(key => [key, process.env[key]]));
+    t.after(() => {
+        for (const [key, value] of previous) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        }
+    });
+    process.env.ALLOW_UPLOADS = 'false';
+    process.env.CHAT_UPLOADS = 'false';
+    process.env.RESOURCE_UPLOADS = 'false';
+    const payload = worksheet();
+    const nonce = randomUUID();
+    const upload = (subject, name = 'Città.pdf', title = 'Visit') => {
+        const body = new FormData();
+        body.append('classid', classid);
+        body.append('title', title);
+        body.append('_mutation', nonce);
+        body.append('file', new Blob([payload], { type: 'application/pdf' }), name);
+        return fetch(base + '/api/resources/file', { method: 'POST', headers: { 'X-Test-Account': subject }, body });
+    };
+    assert.equal((await upload(teacher.subject)).status, 403);
+    assert.equal((await teacher.request('resources/list', { classid })).maxBytes, 0);
+    process.env.RESOURCE_UPLOADS = 'true';
+    const flags = await (await fetch(base + '/connectiontest')).json();
+    assert.equal(flags.uploadsEnabled, false);
+    assert.equal(flags.chatUploadsEnabled, false);
+    assert.equal(flags.resourceUploadsEnabled, true);
+    assert.ok((await teacher.request('resources/list', { classid })).maxBytes > 0);
+    assert.equal((await upload(teacher.subject, 'School.jpg')).status, 400);
+    assert.equal((await upload(alice.subject)).status, 403);
+    let writes = 0;
+    let removed = 0;
+    service.files = {
+        transfers: { start: async () => ({ id: 'staged' }) },
+        get: async id => ({ id, size: Buffer.byteLength(payload), sha256: createHash('sha256').update(payload).digest('hex') }),
+        uploadChunks: async () => { writes++; return { id: 'private-copy' }; },
+        delete: async id => { assert.equal(id, 'private-copy'); removed++; },
+    };
+    const first = await upload(teacher.subject);
+    assert.equal(first.status, 200);
+    const { id } = await first.json();
+    assert.equal((await (await upload(teacher.subject)).json()).id, id);
+    assert.equal((await upload(teacher.subject, 'Città.pdf', 'Changed')).status, 409);
+    const list = await alice.request('resources/list', { classid });
+    assert.equal(list.resources[0].name, 'Città.pdf');
+    assert.equal(list.resources[0].fileId, undefined);
+    await teacher.request('resources/delete', { classid, id, revision: 1 });
+    assert.equal((await upload(teacher.subject)).status, 409);
+    assert.equal(writes, 1);
+    assert.equal(removed, 1);
+    const receipt = await get(service, 'resources-' + classid, id);
+    assert.deepEqual(receipt.data, { removing: true, retired: true, previousRevision: 1 });
+    await alice.request('resources/list', { classid, resourceId: id }, 404);
+    await alice.request('resources/text', { classid, id, revision: receipt.revision }, 404);
+    const link = { classid, title: 'Source', url: 'https://school.example/visit', _mutation: randomUUID() };
+    const result = await teacher.request('resources/link', link);
+    assert.equal((await teacher.request('resources/link', link)).id, result.id);
+    await teacher.request('resources/delete', { classid, id: result.id, revision: 1 });
+    await teacher.request('resources/link', link, 409);
+    assert.deepEqual((await alice.request('resources/list', { classid })).resources, []);
+});
+
 test('class document round trip, content check, read permissions and stale deletion', async t => {
     const { classroom, service, base, add } = await fixture(t);
     const { teacher, alice, classid } = await classroom();

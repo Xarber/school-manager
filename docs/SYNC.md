@@ -68,7 +68,13 @@ The queue binds an ordered list of file descriptions to the account, server and 
 
 Keep the app's local storage until the receipt arrives. Uninstalling or clearing site data can remove the only copy. If storage is full or unavailable the editor stays open. An incomplete album cannot fall back to sending only the text. The API validates the contents and current limits again on delivery.
 
-### Loading a busy class
+## Class resources and school forms
+
+The author can save a link from an offline class library. An already open editor keeps its destination and the selected subject or file across a connection loss. Uploads require a previously confirmed library limit in that editor. Nothing grants access to an unopened school or its document list offline.
+
+The same queue stores link fields, a revision for an edited class link and one private attachment copy for a file. Its delivery ID travels as `_mutation` on both attempts. The library shows pending items separately from published documents. Cancel removes the outbound copy. It cannot retract a document already received. A fresh request rechecks access, and a newer link revision requires review instead of being overwritten.
+
+## Loading a busy class
 
 The focused screen requests the record types it needs through `recordDemand.tsx`. Lists share four first-read slots in `recordReads.ts`, before session lookup and network access. Opening one item, changing it or checking an existing online-only grant does not wait behind that list. Offline class reads stay local. `sync.ts` separately limits foreground permission checks to four workers.
 

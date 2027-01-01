@@ -1721,3 +1721,9 @@ SM-82, UADS-DATA-012 and UADS-SEC-043. The managed server suite passed 16 tests 
 ### Provisional exam requests on 1 January 2027
 
 SM-82, UADS-DATA-012, UADS-SEC-043 and UADS-QA-003. The isolated API passed 39 managed classroom, booking burst, booking policy and class creation checks. They include 32 simultaneous seat requests, an earlier cancellation retried after a new booking, a last-seat race, restricted exams and a changed lesson. The app passed 32 sync, exam roster, register, sample class and managed hook tests. TypeScript and targeted lint passed. The added disconnect and last-seat browser case requires the next export.
+
+### Offline library submissions on 1 January 2027
+
+SM-82, SM-85, UADS-SEC-043 and UADS-DATA-012. The isolated API ran 24 tests across schools, media, hosting and erasure. Checked the separate document flag with legacy uploads disabled, teacher access, filenames with accents, rejected mismatched types, idempotent retry, deletion and denial of re-publication. The app ran 40 tests across pending media, managed hooks, sync and school helpers. The browser storage adapter simulated a restart and an incomplete receipt, retained a single file with its original ID, then released its bytes on confirmation. Class links retained subject and revision. Cross-scope requests and URLs containing passwords were rejected. App type checking and focused lint passed.
+
+The exported browser suite now interrupts a real file response and disconnects the editor before adding a subject link. Execution and native document picker checks are pending. No user files or production writes were involved.

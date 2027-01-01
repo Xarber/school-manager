@@ -111,7 +111,7 @@ async function sendFile(service, resource, res) {
     await pipeline(Readable.fromWeb(file.body), res);
 }
 
-async function removeResource(service, collection, resource, revision) {
+async function removeResource(service, collection, resource, revision, keepReceipt = false) {
     const expected = resource.data.removing ? resource.data.previousRevision : resource.revision;
     requireValue(revision === expected, 409, 'This resource changed. Reload before removing it.');
     if (resource.data.type === 'file') {
@@ -123,6 +123,12 @@ async function removeResource(service, collection, resource, revision) {
         await files.delete(resource.data.fileId).catch(error => {
             if (error.status !== 404) throw error;
         });
+    }
+    if (keepReceipt) {
+        if (!resource.data.retired) await replace(service, collection, resource, {
+            removing: true, retired: true, previousRevision: expected,
+        });
+        return;
     }
     await service.records.delete(collection, resource.id, { revision: resource.revision });
 }

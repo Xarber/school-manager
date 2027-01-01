@@ -392,7 +392,19 @@ test("a class PDF downloads intact and supports saved summaries and printable ex
     await chooser.setFiles({ name: "perspective.pdf", mimeType: "application/pdf", buffer: source });
     await button(staff, "perspective.pdf").waitFor();
     await field(staff, "Title").fill("Vanishing points");
-    await button(staff, "Publish").click();
+    const upload = env.api + "/api/resources/file";
+    await loseReceipt(staff, upload, async () => {
+        await button(staff, "Publish").click();
+        await button(staff, new RegExp("^" + accountSync.pending)).click();
+        await text(staff, "perspective.pdf").waitFor();
+    });
+    const listed = async () => (await env.group.teacher.request("resources/list", { classid: env.group.classid })).resources;
+    const [saved] = await listed();
+    const retry = staff.waitForResponse(response => response.url() === upload && response.request().method() === "POST");
+    await staff.reload();
+    assert.equal((await (await retry).json()).id, saved.id);
+    await button(staff, new RegExp("^" + accountSync.pending)).waitFor({ state: "hidden" });
+    assert.equal((await listed()).filter(item => item.name === "perspective.pdf").length, 1);
     const item = page => button(page, /^Vanishing points /);
     await item(staff).waitFor();
 
@@ -1172,7 +1184,11 @@ test("teachers edit subject links in the library and can restore them from Delet
     await staff.getByRole("radio", { name: "Art", exact: true }).click();
     await field(staff, library.url).fill("https://example.test/lesson");
     await field(staff, commonActions.title).fill("Drawing");
+    await staff.context().setOffline(true);
+    await text(staff, accountSync.queueHint).waitFor();
     await button(staff, "Publish").click();
+    await button(staff, new RegExp("^" + accountSync.pending)).waitFor();
+    await staff.context().setOffline(false);
     await button(staff, /^Drawing Art/).click();
     await button(staff, library.editLink).click();
     await field(staff, commonActions.title).fill("Ink drawing");

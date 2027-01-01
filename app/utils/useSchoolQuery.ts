@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { useSchoolApi, messageFor, ApiError, type AccountScope } from "./useSchoolApi";
+import { useSchoolApi, messageFor, temporaryFailure, ApiError, type AccountScope } from "./useSchoolApi";
 
 type QueryState<T> = {
     key: string;
@@ -8,6 +8,7 @@ type QueryState<T> = {
     request: ReturnType<typeof useSchoolApi>;
     data?: T;
     pending?: boolean;
+    temporary?: boolean;
     error?: string;
 };
 
@@ -36,7 +37,7 @@ export function useSchoolQuery<T>(path: string, body: object | null = null, enab
                 const data = await request<T>(path, JSON.parse(serialized), signal);
                 if (!signal.aborted) setState({ key, version, request, data });
             } catch (error) {
-                if (!signal.aborted) setState({ key, version, request, error: messageFor(error) });
+                if (!signal.aborted) setState({ key, version, request, error: messageFor(error), temporary: temporaryFailure(error) });
             }
         };
         void run();
@@ -44,7 +45,8 @@ export function useSchoolQuery<T>(path: string, body: object | null = null, enab
     }, [key, request, path, serialized, version, enabled]));
 
     const current = state?.key === key && state.request === request && enabled ? state : undefined;
-    return { data: current?.data, error: current?.error, loading: enabled && (!current || current.version !== version || !!current.pending), reload };
+    const loading = enabled && (!current || current.version !== version || !!current.pending);
+    return { data: current?.data, error: current?.error, temporary: current?.temporary, loading, reload };
 }
 
 // Disable duplicate actions immediately, even before React updates the button.

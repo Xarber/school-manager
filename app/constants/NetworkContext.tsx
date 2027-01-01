@@ -61,7 +61,8 @@ function Connection({ children }: { children: React.ReactNode }) {
         active.current = null;
         setState({
             ready: true, serverReachable: Boolean(server), serverPath: server ? origin : null,
-            uploadsAllowed: Boolean(server?.uploadsEnabled), type: network?.type ?? null,
+            uploadsAllowed: (server?.resourceUploadsEnabled ?? server?.uploadsEnabled) === true,
+            type: network?.type ?? null,
             isOnline: Boolean(server || (network?.isInternetReachable ?? network?.isConnected)),
         });
     }, []);

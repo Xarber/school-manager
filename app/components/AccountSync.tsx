@@ -40,6 +40,7 @@ function details(data: Fields) {
 }
 
 function description(change: Change) {
+    if (change.attachments) return [details(change.body), ...change.attachments.map(item => item.name)].join(" · ");
     if (change.path === bookingPath) {
         const { day, previousDay } = change.body;
         const label = i18n.t(day ? "examSchedule.request" : "examSchedule.requestCancel");

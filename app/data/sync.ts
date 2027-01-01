@@ -10,6 +10,7 @@ import { dbpaths } from "./db";
 import { devMode } from "./devMode";
 import { attachPublication } from "./chatMedia";
 import { readFiles } from "./submissionFiles";
+import { documentBody, editMaterial, resourceFile, resourceLink } from "./libraryDelivery";
 import {
     bookingPath, cacheKeyFor, Change, clearCachedRecords, flush, ownerScope, pendingChanges,
     protectLegacyQueue, replyPath, submissionPath, SyncState,
@@ -84,10 +85,11 @@ export async function sendChange(edit: Change, token: string, owner: string) {
     let upload: FormData | undefined;
     if (edit.attachments) {
         // Never retry a caption by itself if even one photo is unavailable.
-        if (route !== "/api/chat/publish") return { status: 400 };
+        if (route !== "/api/chat/publish" && route !== resourceFile) return { status: 400 };
         try {
             const files = await readFiles(owner, edit.id, edit.attachments);
-            const form = attachPublication({ ...body, id: edit.id }, files);
+            const form = route === resourceFile ? documentBody(body, edit.id, files[0])
+                : attachPublication({ ...body, id: edit.id }, files);
             if (!(form instanceof FormData)) return { status: 400 };
             upload = form;
         } catch {
@@ -106,7 +108,11 @@ export async function sendChange(edit: Change, token: string, owner: string) {
         if (route === replyPath || route === bookingPath) {
             return { status: response.status, accepted: result?.success === true && result.receipt === edit.id };
         }
-        const id = message ? result?.message?.id : result?.data;
+        if (route === editMaterial) {
+            return { status: response.status, accepted: result?.success === true && Number.isSafeInteger(result.revision) };
+        }
+        const id = message ? result?.message?.id :
+            route === resourceFile || route === resourceLink ? result?.id : result?.data;
         return { status: response.status, accepted: result?.success === true && typeof id === "string" && !!id };
     }
     return { status: response.status, revision: result.revision, data: result.data };

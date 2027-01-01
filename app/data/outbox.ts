@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { storageQueue, watchOtherTabs } from "./storageTransactions";
 import { describeFiles, PendingFile, reclaimFiles, stageFiles, validFiles, validIdentity } from "./submissionFiles";
+import { acceptsResource, libraryPaths, materialLink } from "./libraryDelivery";
 import type { LocalMedia } from "./chatMedia";
 import type { StoredAccount } from "@/utils/accountStorage";
 
@@ -82,7 +83,9 @@ function slotDate(value: unknown) {
 }
 
 export function canSubmit(path: string, body: Fields, attachments?: PendingFile[]) {
-    if (!body || (attachments !== undefined && (path !== publicationPath || !validFiles(attachments)))) return false;
+    if (!body || (attachments !== undefined && !validFiles(attachments))) return false;
+    if (libraryPaths.has(path)) return acceptsResource(path, body, attachments);
+    if (attachments && path !== publicationPath) return false;
     if (path === bookingPath) {
         return typeof body.lessonid === "string" && !!body.lessonid &&
             Number.isSafeInteger(body.lessonRevision) && Number(body.lessonRevision) > 0 &&
@@ -122,7 +125,7 @@ export function submissionPath(change: Change) {
     if (!change.submission || !validIdentity(change.id) || !canSubmit(change.path, change.body, change.attachments)) {
         throw new Error("Invalid submission.");
     }
-    return creations.has(change.path) ? change.path + "/add" : change.path;
+    return creations.has(change.path) || change.path === materialLink ? change.path + "/add" : change.path;
 }
 
 function submissionKey(account: StoredAccount, id: string) {

@@ -59,7 +59,8 @@ async function classroom(t, { sample, administrative }) {
         RP_ID: new URL(site).hostname, RP_ORIGINS: site, APP_SCHEME: "schoolmanager",
         PASSKEY_WEB_ORIGIN: site, PASSKEY_API_ORIGIN: api,
         NODE_ENV: "test", MANAGED_ERASURE: "true", XCENTER_CLIENT_ID: client, XCENTER_WEB_ORIGINS: site, XCENTER_REDIRECT_URI: callback,
-        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false", ALLOW_UPLOADS: "true", CHAT_UPLOADS: "true",
+        XCENTER_DATABASE_KEY: token(), JWT_SECRET: token(), SCHOOL_PUSH_ENABLED: "false",
+        ALLOW_UPLOADS: "false", RESOURCE_UPLOADS: "true", CHAT_UPLOADS: "true",
     });
     const { fixture } = require("../../../server/db/testApi");
     const { fileStore } = require("../../../server/db/testContainer");

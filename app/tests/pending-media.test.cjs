@@ -92,6 +92,65 @@ test("a class album survives a lost receipt and a restart without saving tempora
     assert.equal((await afterRestart.pendingChanges(managed)).length, 0);
 });
 
+test("school forms replay one file with its own receipt after a restart", async () => {
+    const { app, disk } = browser();
+    await app.ready;
+    const route = "/api/resources/file";
+    const form = { schoolId: "school-a", title: "Day trip", category: "form", description: "" };
+    const id = randomUUID();
+    const file = { ...images()[0], name: "Autorizzazióne.pdf", mimetype: "application/pdf",
+        file: new Blob(["A"], { type: "application/pdf" }) };
+    const submit = (fields, files) => app.outbox.queueSubmission(managed, route, fields, id, files);
+    await assert.rejects(submit(form, []));
+    await assert.rejects(submit(form, images()));
+    await assert.rejects(submit({ ...form, classid: "other" }, [file]));
+    await assert.rejects(submit(form, [{ ...file, name: "instructions.mp4" }]));
+    await submit(form, [file]);
+    assert.equal(disk.size, 1);
+    const queue = app.read("data/outbox.ts");
+    app.respond = request => json(app.requests.length === 1 ? {} : { id: "document-id" });
+    const retry = () => queue.flush(managed, { current: async () => managed, send: app.sync.sendChange });
+    await retry();
+    assert.equal(disk.size, 1);
+    await retry();
+    assert.equal(disk.size, 0);
+    assert.equal(app.requests.length, 2);
+    for (const request of app.requests) {
+        assert.equal(request.path, route);
+        assert.equal(request.body.getAll("file").length, 1);
+        assert.equal(await request.body.get("file").text(), "A");
+        assert.equal(request.body.get("file").name, file.name);
+        assert.deepEqual(request.body.getAll("_mutation"), [id]);
+        for (const [field, value] of Object.entries(form)) assert.equal(request.body.get(field), value);
+    }
+});
+
+test("library links retain subject, parent and revision without accepting credentials or unrelated requests", async () => {
+    const { app } = browser();
+    await app.ready;
+    const { resourceLink, materialLink, editMaterial } = app.read("data/libraryDelivery.ts");
+    const link = { title: "Lab", category: "document", description: "Part 1", url: "https://school.test/art" };
+    const subject = { ...link, classid: "group", subjectid: "art", type: "link" };
+    const update = { ...subject, _revision: 2, materialid: "item" };
+    const queue = (route, fields) => app.outbox.queueSubmission(managed, route, fields, randomUUID());
+    await assert.rejects(queue(materialLink, { ...subject, url: "https://name:secret@school.test" }));
+    await assert.rejects(queue(resourceLink, { ...link, schoolId: "school", token: "secret" }));
+    await assert.rejects(queue(editMaterial, subject));
+    await assert.rejects(queue(editMaterial, { ...update, _revision: 0 }));
+    await assert.rejects(queue(materialLink, update));
+    await queue(resourceLink, { ...link, schoolId: "school" });
+    await queue(materialLink, subject);
+    await queue(editMaterial, update);
+    app.respond = request => json(request.path === resourceLink ? { id: "library" } :
+        request.path === editMaterial ? { revision: 3 } : { data: "link" });
+    await app.sync.syncNow(false);
+    assert.deepEqual(app.requests.map(item => item.path), [resourceLink, materialLink + "/add", editMaterial]);
+    assert.equal(app.requests[0].body.schoolId, "school");
+    assert.equal(app.requests[1].body.subjectid, "art");
+    assert.equal(app.requests[2].body._revision, 2);
+    assert.equal((await app.outbox.pendingChanges(managed)).length, 0);
+});
+
 test("incomplete or missing copies never turn a media post into a text-only post", async () => {
     const { app, disk, flags } = browser();
     await app.ready;

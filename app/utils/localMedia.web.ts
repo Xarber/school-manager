@@ -31,10 +31,10 @@ async function photo(uri: string) {
     return browserFile(file, "Photo.jpg");
 }
 
-export async function pickMedia(source: "library" | "files", remaining: number): Promise<LocalMedia[]> {
+export async function pickMedia(source: "library" | "files", remaining: number, formats?: string[]): Promise<LocalMedia[]> {
     const library = source === "library";
     const selection = await DocumentPicker.getDocumentAsync({
-        type: library ? ["image/*", "video/*"] : "*/*", multiple: remaining > 1, base64: false,
+        type: library ? ["image/*", "video/*"] : formats ?? "*/*", multiple: remaining > 1, base64: false,
     });
     if (selection.canceled) return [];
     const items: LocalMedia[] = [];

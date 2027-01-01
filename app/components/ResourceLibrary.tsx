@@ -1,18 +1,22 @@
-import { useState } from "react";
-import { Linking, Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Linking } from "react-native";
 import { randomUUID } from "expo-crypto";
-import * as DocumentPicker from "expo-document-picker";
 import i18n from "@/constants/i18n";
 import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import { DataManager, type SubjectData } from "@/data/datamanager";
 import { useSubjectData } from "@/data/SubjectMapContext";
+import type { LocalMedia } from "@/data/chatMedia";
+import { documentBody, editMaterial, libraryPaths, materialLink, resourceFile, resourceLink } from "@/data/libraryDelivery";
+import { usePendingChanges } from "@/data/usePendingChanges";
 import { readAccount } from "@/utils/accountStorage";
 import { apiFetch } from "@/utils/apiFetch";
-import { ApiError } from "@/utils/useSchoolApi";
+import { ApiError, useOfflineDelivery } from "@/utils/useSchoolApi";
+import { pickMedia } from "@/utils/localMedia";
 import { useSchoolAction, useSchoolQuery } from "@/utils/useSchoolQuery";
 import { digestBytes, exportFile, linkAddress } from "@/utils/files";
 import { Choice, Disclosure } from "./OptionList";
+import { PendingRequest } from "./QueuedWork";
 import StudyEditor from "./StudyEditor";
 import { Action, ConfirmAction, Field, Note, QueryStatus, Row, Section } from "./SchoolControls";
 
@@ -53,50 +57,58 @@ type EditorProps = {
 function Editor({ scope, maxBytes, subjects, original, done, cancel }: EditorProps) {
     const { request, run, error, busy } = useSchoolAction();
     const network = useNetworkContext();
+    const saveOffline = useOfflineDelivery();
+    const uploadsAllowed = !!maxBytes && (!network.serverReachable || network.uploadsAllowed === true);
     const [category, setCategory] = useState<Category>("document");
     const [subjectid, setSubject] = useState(original?.subjectid ?? "");
     const [title, setTitle] = useState(original?.title ?? "");
     const [description, setDescription] = useState(original?.description ?? "");
     const [url, setUrl] = useState(original?.url ?? "");
-    const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset>();
+    const [file, setFile] = useState<LocalMedia>();
     const [upload, setUpload] = useState(false);
-    const [mutation, setMutation] = useState(() => randomUUID());
+    const retry = useRef<{ key: string; id: string } | undefined>(undefined);
+    const active = useRef(false);
+
+    useEffect(() => {
+        active.current = true;
+        return () => { active.current = false; };
+    }, []);
+    useEffect(() => () => file?.dispose(), [file]);
 
     const pick = () => run(async () => {
-        const result = await DocumentPicker.getDocumentAsync({
-            type: [...formats.keys()], multiple: false, copyToCacheDirectory: true, base64: false,
-        });
-        if (result.canceled) return;
-        const selected = result.assets[0];
-        if (maxBytes && selected.size && selected.size > maxBytes) throw new ApiError(t("tooLarge"), 413);
-        setMutation(randomUUID());
+        const [selected] = await pickMedia("files", 1, [...formats.keys()]);
+        if (!selected) return;
+        if (!active.current || !maxBytes || selected.size > maxBytes) {
+            selected.dispose();
+            if (active.current) throw new ApiError(t("tooLarge"), 413);
+            return;
+        }
+        retry.current = undefined;
         setFile(selected);
         if (!title) setTitle(selected.name.slice(0, 100));
     });
 
     const publish = () => run(async () => {
-        const fields = { ...scope, _mutation: mutation, title: title.trim(), description, category };
-        if (upload && file) {
-            const body = new FormData();
-            for (const [key, value] of Object.entries(fields)) body.append(key, value);
-            if (Platform.OS === "web") {
-                if (!file.file) throw new ApiError(t("failed"), 0);
-                body.append("file", file.file);
-            } else {
-                // React Native FormData resolves a content URI in the native adapter.
-                body.append("file", { uri: file.uri, name: file.name, type: file.mimeType || "application/octet-stream" } as unknown as Blob);
-            }
-            await request("resources/file", body);
-        } else if (scope.classid && (original || subjects || subjectid)) {
-            // New class links share the register's revision and Deleted items.
-            const link = { ...fields, url: linkAddress(url)?.href, type: "link", subjectid: subjectid || undefined };
-            if (original) {
-                await request("classes/materials/update", { ...link, materialid: original.id, _revision: original.revision });
-            } else {
-                await request("classes/materials/add", link);
-            }
-        } else {
-            await request("resources/link", { ...fields, url: linkAddress(url)?.href });
+        const address = linkAddress(url);
+        if (upload ? !file || !uploadsAllowed : !address) return;
+        const attachment = upload ? file : undefined;
+        const path = attachment ? resourceFile : original ? editMaterial : subjects ? materialLink : resourceLink;
+        const fields = {
+            ...scope, title: title.trim(), description, category,
+            ...(!attachment && { url: address?.href }),
+            ...(!attachment && subjects && { type: "link", subjectid: subjectid || undefined }),
+            ...(original && { materialid: original.id, _revision: original.revision }),
+        };
+        // A retry after a lost response must refer to the very same document.
+        // Changing the file or any submitted field starts a new publication.
+        const key = JSON.stringify([path, fields]);
+        if (retry.current?.key !== key) retry.current = { key, id: randomUUID() };
+        const id = retry.current.id;
+        const body = attachment ? documentBody(fields, id, attachment) : { ...fields, _mutation: id };
+        try {
+            await request(path.slice(5) + (path === materialLink ? "/add" : ""), body);
+        } catch (cause) {
+            await saveOffline(cause, path.slice(5), fields, id, attachment && [attachment]);
         }
         done();
     }, cause => cause.status === 413 ? t("tooLarge") : undefined);
@@ -104,14 +116,14 @@ function Editor({ scope, maxBytes, subjects, original, done, cancel }: EditorPro
         <Section icon="folder-open-outline" title={original ? t("editLink") : t("add")}>
             {!!scope.schoolId && (
                 <Row>
-                    <Action label={t("document")} selected={category === "document"} onPress={() => setCategory("document")} />
-                    <Action label={t("form")} selected={category === "form"} onPress={() => setCategory("form")} />
+                    <Action label={t("document")} disabled={busy} selected={category === "document"} onPress={() => setCategory("document")} />
+                    <Action label={t("form")} disabled={busy} selected={category === "form"} onPress={() => setCategory("form")} />
                 </Row>
             )}
-            {!original && network.uploadsAllowed && (
+            {!original && (uploadsAllowed || upload) && (
                 <Row>
-                    <Action label={t("link")} selected={!upload} icon="link-outline" onPress={() => setUpload(false)} />
-                    <Action label={t("file")} selected={upload} icon="attach-outline" onPress={() => setUpload(true)} />
+                    <Action label={t("link")} disabled={busy} selected={!upload} icon="link-outline" onPress={() => setUpload(false)} />
+                    <Action label={t("file")} disabled={busy || !uploadsAllowed} selected={upload} icon="attach-outline" onPress={() => setUpload(true)} />
                 </Row>
             )}
             {!original && !upload && !!subjects?.length && (
@@ -121,19 +133,21 @@ function Editor({ scope, maxBytes, subjects, original, done, cancel }: EditorPro
             {upload ? (
                 <>
                     <Note>PDF · PNG · JPEG{maxBytes ? " · " + maxBytes / 1048576 + " MB" : ""}</Note>
-                    <Action label={file?.name || t("choose")} icon="document-attach-outline" disabled={busy} onPress={pick} />
+                    <Action label={file?.name || t("choose")} icon="document-attach-outline" disabled={busy || !uploadsAllowed} onPress={pick} />
+                    {!uploadsAllowed && <Note alert>{i18n.t("commonActions.unavailable")}</Note>}
                 </>
             ) : <Field label={t("url")} value={url} onChangeText={setUrl}
-                maxLength={2048} autoCapitalize="none" autoCorrect={false} keyboardType="url" />}
-            <Field label={i18n.t("commonActions.title")} value={title} onChangeText={setTitle} maxLength={100} />
+                editable={!busy} maxLength={2048} autoCapitalize="none" autoCorrect={false} keyboardType="url" />}
+            <Field label={i18n.t("commonActions.title")} value={title} onChangeText={setTitle} editable={!busy} maxLength={100} />
             <Field label={i18n.t("commonActions.description")} value={description}
-                onChangeText={setDescription} multiline maxLength={4000} />
+                onChangeText={setDescription} editable={!busy} multiline maxLength={4000} />
+            {network.serverReachable === false && <Note>{i18n.t("accountSync.queueHint")}</Note>}
             {!!error && <Note alert>{error}</Note>}
             <Row>
                 <Action label={i18n.t("commonActions.cancel")} onPress={cancel} disabled={busy} />
                 <Action label={i18n.t(original ? "commonActions.save" : "school.publish")}
                     icon={original ? "checkmark-outline" : "cloud-upload-outline"} primary busy={busy} onPress={publish}
-                    disabled={!title.trim() || (upload ? !file || !network.uploadsAllowed : !linkAddress(url))} />
+                    disabled={!title.trim() || (upload ? !file || !uploadsAllowed : !linkAddress(url))} />
             </Row>
         </Section>
     );
@@ -168,18 +182,32 @@ type LibraryProps = Scope & { canEdit: boolean; refreshSchool?: () => void; reso
 
 export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ...scope }: LibraryProps) {
     const account = useAccountData().data;
-    const { serverPath } = useNetworkContext();
+    const { serverPath, serverReachable } = useNetworkContext();
     const [selected, setSelected] = useState(resourceId);
     const first = useSchoolQuery<Results>("resources/list", { ...scope, resourceId: selected });
     const [pages, setPages] = useState<{ first: Results; rest: Results }>();
-    const [editor, setEditor] = useState<"new" | Resource>();
-    const supportsMaterials = !!(scope.classid && first.data?.classMaterials);
+    // Keep an open form on its original route while connectivity changes.
+    // A cold offline start only has the class link editor, never file access.
+    const [editor, setEditor] = useState<Pick<EditorProps, "original" | "maxBytes"> & { materials: boolean }>();
+    const offline = serverReachable === false || first.temporary;
+    const supportsMaterials = editor?.materials ?? Boolean(scope.classid && (first.data?.classMaterials ?? offline));
+    const start = (original?: Resource) => setEditor({ original, materials: supportsMaterials, maxBytes: first.data?.maxBytes });
     const { subjects }: { subjects: SubjectData[] } = useSubjectData(supportsMaterials);
     const subjectOptions = supportsMaterials ? subjects.map(subject => ({ value: subject._id, title: subject.name })) : undefined;
     const names = new Map(subjectOptions?.map(subject => [subject.value, subject.title]));
     const [filter, setFilter] = useState("");
     const { run, busy, error, request } = useSchoolAction();
     const school = scope.schoolId;
+    const queue = usePendingChanges();
+    const pending = queue?.changes.filter(item => item.submission && libraryPaths.has(item.path) &&
+        (school ? item.body.schoolId === school : item.body.classid === scope.classid)) ?? [];
+    const previous = useRef(0);
+    const { reload } = first;
+    useEffect(() => {
+        if (!queue || queue.failed) return;
+        if (previous.current > pending.length) reload();
+        previous.current = pending.length;
+    }, [queue, pending.length, reload]);
     const rest = pages && pages.first === first.data ? pages.rest : undefined;
     const cursor = selected ? undefined : rest ? rest.nextCursor : first.data?.nextCursor;
     const items = [...(first.data?.resources ?? []), ...(rest?.resources ?? [])];
@@ -223,8 +251,8 @@ export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ..
     });
 
     if (editor && canEdit) return (
-        <Editor scope={scope} maxBytes={first.data?.maxBytes} subjects={subjectOptions}
-            original={editor === "new" ? undefined : editor}
+        <Editor scope={scope} maxBytes={first.data?.maxBytes ?? editor.maxBytes} subjects={subjectOptions}
+            original={editor.original}
             cancel={() => setEditor(undefined)} done={() => { setEditor(undefined); first.reload(); }} />
     );
     return (
@@ -234,8 +262,21 @@ export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ..
                     <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline"
                         onPress={() => { refreshSchool?.(); first.reload(); }} />
                     {selected && <Action label={t("all")} icon="list-outline" onPress={() => setSelected(undefined)} />}
-                    {canEdit && !selected && <Action label={t("add")} primary icon="add-outline" disabled={!first.data} onPress={() => setEditor("new")} />}
+                    {canEdit && !selected && <Action label={t("add")} primary icon="add-outline"
+                        disabled={!first.data && !offline} onPress={() => start()} />}
                 </Row>
+                {!!pending.length && (
+                    <Disclosure title={i18n.t("accountSync.pending") + " · " + pending.length}
+                        detail={i18n.t("accountSync." + (pending.some(item => item.issue) ? "attention" : "waiting"))}
+                        icon="cloud-upload-outline">
+                        {pending.map(item => (
+                            <Section key={item.id} title={String(item.body.title)}>
+                                <PendingRequest item={item} conflict={i18n.t("accountSync.conflict")}
+                                    description={String(item.attachments?.[0]?.name ?? item.body.url)} />
+                            </Section>
+                        ))}
+                    </Disclosure>
+                )}
                 {!selected && items.length > 0 && <Field label={i18n.t("commonActions.search")} value={filter} onChangeText={setFilter} />}
                 <QueryStatus query={first} />
                 {!!error && <Note alert>{error}</Note>}
@@ -252,7 +293,8 @@ export default function ResourceLibrary({ canEdit, refreshSchool, resourceId, ..
                             <Action label={item.type === "file" ? t("download") : t("open")} disabled={busy}
                                 icon={item.type === "file" ? "download-outline" : "open-outline"} onPress={() => open(item)} />
                             {canEdit && item.recoverable && (
-                                <Action label={t("editLink")} icon="pencil-outline" onPress={() => setEditor(item)} disabled={busy} />
+                                <Action label={t("editLink")} icon="pencil-outline" onPress={() => start(item)}
+                                    disabled={busy || pending.some(change => change.body.materialid === item.id)} />
                             )}
                             {canEdit && <ConfirmAction label={i18n.t("commonActions.remove")} danger
                                 prompt={item.recoverable ? i18n.t("trash.itemPrompt", { name: item.title }) : t("remove")}

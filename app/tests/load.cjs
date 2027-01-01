@@ -46,6 +46,9 @@ function load(file, storage = new Map(), modules = {}, globals = {}) {
                     "@/utils/pendingMedia": {}, ...modules,
                 }, globals);
             }
+            if ((name === "./libraryDelivery" || name === "@/data/libraryDelivery") && !(name in imports)) {
+                imports[name] = load("data/libraryDelivery.ts", storage, modules, { FormData, ...globals });
+            }
             if (name === "./chatMedia" && !(name in imports)) {
                 imports[name] = load("data/chatMedia.ts", storage, {
                     "./chat": load("data/chat.ts"), ...modules,

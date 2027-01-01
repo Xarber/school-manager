@@ -2,6 +2,7 @@
 const multer = require('multer');
 const { fromBuffer } = require('yauzl');
 const { fileType } = require('./resourceFiles');
+const { admit } = require('./uploadPolicy');
 const { RequestError, requireValue, text } = require('./records');
 
 const maxFiles = 8;
@@ -41,24 +42,10 @@ const parse = multer({
     storage, limits: { fileSize: maxBytes + 1, files: maxFiles, fields: 1, parts: maxFiles + 2, fieldSize: 32_768 },
 }).array('file', maxFiles);
 
-const receiving = new Set();
-
 function receive(req, res, next) {
     if (!req.is('multipart/form-data')) return next();
-    const owner = req.provider?.principal.id;
-    if (!owner || req.user.parent || !capabilities().maxBytes) {
-        return res.status(403).json({ code: 'UPLOADS_DISABLED', error: 'Sharing attachments is disabled.' });
-    }
-    if (Number(req.headers['content-length']) > maxBytes + 65_536) {
-        return res.status(413).json({ code: 'MEDIA_SIZE', error: tooLarge });
-    }
-    if (receiving.has(owner) || receiving.size >= 3) {
-        res.set('Retry-After', '5');
-        return res.status(429).json({ error: 'Please retry later.' });
-    }
+    if (!admit(req, res, capabilities().maxBytes)) return;
     req.chatBytes = 0;
-    receiving.add(owner);
-    res.once('close', () => receiving.delete(owner));
     parse(req, res, error => {
         if (error) return res.status(413).json({ code: 'MEDIA_SIZE', error: tooLarge });
         try {

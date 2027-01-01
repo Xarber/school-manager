@@ -9,10 +9,26 @@ const { limit: rateLimit } = require('../middleware/limits');
 const { documentText } = require('../pdfText');
 const { fileStore, fileType, publishFile, sendFile, removeResource } = require('../resourceFiles');
 const { hash } = require('../xcenter');
+const { admit, resourceUploads } = require('../uploadPolicy');
+const { describeFiles } = require('../chatUploads');
 
 const router = express.Router();
 const limit = Math.min(Math.max(Number(process.env.UPLOAD_LIMIT) || 10, 1), 25) * 1024 * 1024;
-const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: limit } });
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { files: 1, fileSize: limit + 1, fields: 7, fieldSize: 16_384, parts: 9, fieldNameSize: 80 },
+}).single('file');
+
+function receive(req, res, next) {
+    if (!admit(req, res, resourceUploads() ? limit : 0)) return;
+    if (!req.is('multipart/form-data')) return res.status(400).json({ error: 'Choose a file.' });
+    upload(req, res, error => {
+        if (error || req.file?.size > limit) {
+            return res.status(413).json({ code: 'MEDIA_SIZE', error: 'Check the file and upload limit.' });
+        }
+        return next();
+    });
+}
 
 async function scope(req, input, edit = false) {
     requireValue(Boolean(input.schoolId) !== Boolean(input.classid));
@@ -64,7 +80,7 @@ router.post('/list', endpoint(async req => {
             ({ id, title, description, subjectid, addedAt }));
         return { resources: summaries, nextCursor: page.nextCursor };
     }
-    return { resources, nextCursor: page.nextCursor, maxBytes: limit, classMaterials: !!req.body.classid };
+    return { resources, nextCursor: page.nextCursor, maxBytes: resourceUploads() ? limit : 0, classMaterials: !!req.body.classid };
 }));
 
 router.post('/link', endpoint(async req => {
@@ -77,27 +93,32 @@ router.post('/link', endpoint(async req => {
     const linkRecord = await ensure(req.provider.service, collection, id, () => ({
         ...data, type: 'link', url: url.href, addedAt: new Date().toISOString(),
     }));
-    requireValue(linkRecord.data.url === url.href, 409);
+    requireValue(linkRecord.data.url === url.href && linkRecord.data.title === data.title &&
+        linkRecord.data.description === data.description && linkRecord.data.category === data.category, 409);
     return { id };
 }));
 
-router.post('/file', upload.single('file'), endpoint(async req => {
-    requireValue(process.env.ALLOW_UPLOADS === 'true', 403, 'File uploads are disabled on this server.');
+router.post('/file', rateLimit(12, 60_000, req => req.provider?.principal?.id || req.ip), receive, endpoint(async req => {
     const collection = await scope(req, req.body, true);
     const data = resourceFields(req);
     const file = req.file;
     const mimetype = file && fileType(file.buffer);
-    requireValue(mimetype && file.size, 400, 'Choose a PDF, PNG, or JPEG.');
+    requireValue(mimetype && file.size, 400, 'Choose a PDF, PNG, or JPEG.', 'MEDIA_TYPE');
+    const [description] = await describeFiles([file]);
+    requireValue(description.mimetype === mimetype, 400, 'Check the document extension.', 'MEDIA_TYPE');
     const id = resourceId(req, collection);
-    await publishFile(req.provider.service, collection, id, file.buffer, {
-        ...data, name: file.originalname, mimetype, addedAt: new Date().toISOString(),
+    const saved = await publishFile(req.provider.service, collection, id, file.buffer, {
+        ...data, name: description.name, mimetype, addedAt: new Date().toISOString(),
     }, () => scope(req, req.body, true));
+    requireValue(saved.data.title === data.title && saved.data.category === data.category &&
+        saved.data.description === data.description && saved.data.name === description.name, 409);
     return { id };
 }));
 
 router.post('/text', rateLimit(6, 60_000, req => req.provider?.principal?.id || req.ip), endpoint(async req => {
     const collection = await scope(req, req.body);
     const resource = await get(req.provider.service, collection, req.body.id);
+    requireValue(!resource.data.removing, 404);
     requireValue(resource.revision === req.body.revision, 409);
     return documentText(await fileStore(req.provider.service), resource, limit);
 }));
@@ -120,12 +141,10 @@ router.post('/delete', endpoint(async req => {
         await setArchived(service, 'materials', item, true);
         return;
     }
-    await removeResource(service, collection, resource, req.body.revision);
+    // Keep an empty receipt for publisher-scoped retry IDs. An offline
+    // retry must not revive a document deleted after a lost response.
+    const keepReceipt = /^[a-f0-9]{64}$/.test(resource.id) && !resource.data.migrated;
+    await removeResource(service, collection, resource, req.body.revision, keepReceipt);
 }));
-
-router.use((error, req, res, next) => {
-    if (error instanceof multer.MulterError) return res.status(400).json({ error: 'File exceeds the allowed upload limit.' });
-    next(error);
-});
 
 module.exports = { router, fileType };

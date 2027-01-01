@@ -31,12 +31,4 @@ export async function exportFile(data: ArrayBuffer, mimeType: string, name: stri
     }
 }
 
-export function linkAddress(input: string) {
-    try {
-        const url = new URL(input.trim());
-        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
-        return url;
-    } catch {
-        return null;
-    }
-}
+export { linkAddress } from "@/data/libraryDelivery";

@@ -90,11 +90,11 @@ export function prepareLibrary(assets: ImagePicker.ImagePickerAsset[], remaining
     return prepare(assets, remaining, photo);
 }
 
-export async function pickMedia(source: "library" | "files", remaining: number): Promise<LocalMedia[]> {
+export async function pickMedia(source: "library" | "files", remaining: number, formats?: string[]): Promise<LocalMedia[]> {
     if (remaining < 1) throw new RangeError();
     if (source === "files") {
         const selection = await DocumentPicker.getDocumentAsync({
-            copyToCacheDirectory: true, multiple: remaining > 1, type: "*/*",
+            copyToCacheDirectory: true, multiple: remaining > 1, type: formats ?? "*/*",
         });
         return selection.canceled ? [] : prepare(selection.assets, remaining, item =>
             localFile(item.uri, item.name, item.mimeType ?? "application/octet-stream"));
