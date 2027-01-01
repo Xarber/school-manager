@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { extendScan, file: scanner } = require("../scripts/ci/apple-scan");
-const { fileName, context } = require("../scripts/ci/build-context");
+const { fileName, context, workflowBuildNumber } = require("../scripts/ci/build-context");
 const { categories, describe } = require("../scripts/ci/generate-release-notes");
 const { expo } = require("../app.json");
 const history = require("../data/publishedReleases.json");
@@ -35,6 +35,32 @@ test("all four hosted Apple prebuild paths run the scanner adjustment first", ()
         assert.equal(calls.length, count, workflow);
         assert.equal(paired.length, count, workflow);
         assert.equal(source.match(/npx expo prebuild (?:--clean )?--platform ios/g).length, count);
+    }
+});
+
+test("the web preview uses its own run number and preserves the delivery identifier", () => {
+    assert.equal(workflowBuildNumber("1"), expo.android.versionCode);
+    assert.equal(workflowBuildNumber("360"), 361);
+    assert.equal(workflowBuildNumber(env.GITHUB_RUN_NUMBER), make("master").number);
+    for (const value of [undefined, "", "0", "1.5", "wrong", "2100000000"]) {
+        assert.throws(() => workflowBuildNumber(value), /build number/);
+    }
+
+    const config = require("../app.config.js");
+    const original = process.env;
+    try {
+        for (const attempt of [1, 2]) {
+            const delivery = "smtest1234567890r" + attempt;
+            process.env = { ...original, APP_CHANNEL: "development", APP_VARIANT: "development",
+                BUILD_COMMIT: hash, BUILD_NUMBER: String(workflowBuildNumber("360")), DELIVERY_ID: delivery };
+            const { build } = config({ config: expo }).extra;
+            assert.equal(build.number, "361");
+            assert.equal(build.revision, hash);
+            assert.equal(build.delivery, delivery);
+            assert.equal(build.noteIdentity, require("../data/releaseDraft.json").identity);
+        }
+    } finally {
+        process.env = original;
     }
 });
 

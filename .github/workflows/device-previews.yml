@@ -87,6 +87,9 @@ jobs:
           SCHOOL_DEPLOYMENT: smtest${{ github.run_id }}r${{ github.run_attempt }}
           DELIVERY_ID: smtest${{ github.run_id }}r${{ github.run_attempt }}
         run: |
+          # The testing site has its own run, separate from the native packages.
+          BUILD_NUMBER=$(node -p 'require("./scripts/ci/build-context").workflowBuildNumber(process.env.GITHUB_RUN_NUMBER)')
+          export BUILD_NUMBER
           npm run export:web
           npm run test:web
           grep -Fq "$BUILD_COMMIT" dist/index.html

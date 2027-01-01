@@ -760,15 +760,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/53112650866",
         "https://github.com/Xarber/school-manager/actions/runs/53139688073",
         "https://github.com/Xarber/school-manager/actions/runs/53139688035",
-        "https://github.com/Xarber/school-manager/actions/runs/53139688121"
+        "https://github.com/Xarber/school-manager/actions/runs/53139688121",
+        "https://github.com/Xarber/school-manager/actions/runs/53171365618",
+        "https://github.com/Xarber/school-manager/actions/runs/53171365696",
+        "https://github.com/Xarber/school-manager/actions/runs/53171365597"
       ],
       "proof": {
-        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
-        "measuredAt": "2027-01-01T13:41:45.850Z",
-        "run": 53139688073,
-        "platform": "Chrome on macOS, Linux and Android emulator, Safari on iPhone and iPad simulators",
+        "revision": "f2c1aa26f456748be322329ce301a0dee3509a83",
+        "measuredAt": "2027-01-01T17:43:07.000Z",
+        "run": 53171365618,
+        "platform": "Chrome on macOS, Linux and Android emulator, integrated browser, Safari on iPhone and iPad simulators",
         "method": "Matched staged and active scripts, opened a fresh sample class offline and tested installation and reopening from launchers without the server.",
-        "scope": "Development website for build 334. All 93 browser checks passed. Installed Android and Apple web apps reopened offline. Physical installation remains separate."
+        "scope": "95 browser tests. Guest workflows offline. Installed web apps reopened offline. Existing sign-in and updated Schools controls persisted through an update. Incorrect preview build label tracked separately under SM-124."
       }
     },
     {

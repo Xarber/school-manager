@@ -2426,3 +2426,9 @@ SM-74, SM-80, SM-82, SM-86 and SM-114 to SM-123. 1 January 2027, `f2c1aa26f45674
 The integrated browser had a signed-in copy with the old school name, city or domain search. In a separate tab with no edits, chose **Profile → Settings → Updates and history → Update and reload** and confirmed. The session, visible full name, username and loaded photo remained. **Schools** had My schools, an empty institutional email field, a disabled send button, Check a badge and an administrator link. Directory search and Create school were inside Manage schools. Home → Tomorrow opened 2 January and the selected cell, heading and URL all agreed. No verification email, badge, enrollment, post or account change was requested. No profile details or screenshots from that account were retained.
 
 Both versions in that update displayed the default build number 2 even though their content differed. The development export provided the deployment ID and Git revision but omitted the workflow number. Track this discrepancy separately in SM-124.
+
+### Testing web build labels
+
+SM-124, UADS-REL-044. [The earlier web run](https://github.com/Xarber/school-manager/actions/runs/53171365618) had workflow number 360. The [signed-in upgrade](#signed-in-upgrade-from-a-cached-directory) identified the fallback 2. A new browser assertion against that unmodified export failed to find the expected Development build 361. Both the workflow check and build identity test failed before the change.
+
+The corrected workflow sets the number before the final web export and keeps the separate delivery ID. The preview and packaging tests passed 31/31. A run numbered 360 returned 361 for both attempts in the configuration check. The tests also check the minimum, malformed inputs and an excessive number. All 399 app tests, TypeScript, targeted lint, YAML parsing and the shell syntax of the 23 run steps passed. The visible label still requires a new web export.

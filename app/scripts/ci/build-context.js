@@ -12,6 +12,14 @@ const { checkRelease } = require("./release-data");
 const root = path.join(__dirname, "../..");
 const readGit = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 
+// A retry has a new delivery ID but still belongs to the same build.
+function workflowBuildNumber(run) {
+    if (!/^[1-9]\d*$/.test(run)) throw new Error("Invalid build number.");
+    const number = Math.max(expo.android.versionCode, Number(run) + 1);
+    if (!Number.isSafeInteger(number) || number > 2100000000) throw new Error("Invalid build number.");
+    return number;
+}
+
 function context(branch, commit, from, env = process.env) {
     const channel = Object.keys(rules.channels).find(key => rules.channels[key] === branch);
     if (!channel || !/^[0-9a-f]{40}$/.test(commit) || (env.GITHUB_SHA && env.GITHUB_SHA !== commit)) {
@@ -30,8 +38,7 @@ function context(branch, commit, from, env = process.env) {
     const versionChanged = !history.some(record => record.tag === tag);
     const mode = env.NATIVE_BUILD_MODE || "local";
     if (!["cloud", "local"].includes(mode)) throw new Error("Unsupported build mode.");
-    const number = Math.max(expo.android.versionCode, Number(env.GITHUB_RUN_NUMBER || "1") + 1);
-    if (!Number.isSafeInteger(number) || number > 2100000000) throw new Error("Invalid build number.");
+    const number = workflowBuildNumber(env.GITHUB_RUN_NUMBER || "1");
     const buildProfiles = {
         androidApk: development ? "development-client" : "release-apk",
         androidAab: formats.includes("aab") ? "release-aab" : null,
@@ -76,4 +83,4 @@ if (require.main === module) {
     console.log(info.tag, info.number, info.commit, info.versionChanged ? "Native candidate" : "Same runtime");
 }
 
-module.exports = { context, fileName };
+module.exports = { context, fileName, workflowBuildNumber };

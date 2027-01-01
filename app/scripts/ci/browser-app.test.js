@@ -2036,6 +2036,13 @@ test("a web update rejects an incomplete release and preserves a lesson draft in
 
     await page.goto(site + "/profile/settings/updates");
     await text(page, en.updates.current).waitFor();
+    if (process.env.SCHOOL_DEPLOYMENT?.startsWith("smtest")) {
+        const { version } = require("../../app.json").expo;
+        const number = process.env.BUILD_NUMBER;
+        assert.match(number || "", /^[1-9]\d*$/);
+        const installed = [version, en.updates.build + " " + number, en.releaseNotes.development].join(" · ");
+        assert.equal(await text(page, installed).isVisible(), true, "Expected " + installed + " in Updates and history");
+    }
     assert.deepEqual(await shells(), [release.previous]);
     release.interrupt();
     await check.click();
