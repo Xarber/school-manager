@@ -484,6 +484,16 @@ test("Safari launches the precise manifest icon instead of the adjacent UI test 
     assert.match(reopen, /try expect\(agenda,[\s\S]*XCTAssertFalse\(installedButton\("Skip",[\s\S]*app\.terminate\(\)[\s\S]*\.notRunning/);
 });
 
+test("Safari may refresh a buttonless offline window once without reinstalling or terminating it", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "../../scripts/SafariUITests.swift"), "utf8");
+    const check = source.split("func testReopenWithoutServer()")[1].split("try expect(agenda,")[0];
+    assert.match(check, /if !agenda\.waitForExistence[\s\S]*app\.state == \.runningForeground/);
+    assert.match(check, /app\.webViews\.count > 0, app\.buttons\.count == 0/);
+    assert.match(check, /press\(\.home\)[\s\S]*runningBackground[\s\S]*app = try launchFromHome\(\)[\s\S]*agenda = installedButton\("Add subject", in: app\)/);
+    assert.equal(check.match(/try launchFromHome\(\)/g)?.length, 2);
+    assert.doesNotMatch(check, /terminate\(|\.open\(|\.launch\(|continue\b|return\b/);
+});
+
 test("a stalled desktop renderer may restart once and must deliver its own complete set", async () => {
     const { waitForCaptures } = require("../scripts/ci/device-results");
     const noDelay = async () => {};

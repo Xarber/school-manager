@@ -117,8 +117,19 @@ final class SafariUITests: XCTestCase {
     func testReopenWithoutServer() throws {
         continueAfterFailure = false
         for stage in ["after backgrounding", "after force quit"] {
-            let app = try launchFromHome()
-            let agenda = installedButton("Add subject", in: app)
+            var app = try launchFromHome()
+            var agenda = installedButton("Add subject", in: app)
+            // Web.app can display the agenda while XCTest sees only the
+            // enclosing web views. Reattach to the same installed window
+            // once. The server stays down and both assertions still apply.
+            if !agenda.waitForExistence(timeout: 25), app.state == .runningForeground,
+               app.webViews.count > 0, app.buttons.count == 0 {
+                print("Safari preview found no controls \(stage). Refocusing the installed window.")
+                XCUIDevice.shared.press(.home)
+                XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+                app = try launchFromHome()
+                agenda = installedButton("Add subject", in: app)
+            }
             try expect(agenda, "saved offline entry " + stage, app: app, seconds: 45)
             XCTAssertFalse(installedButton("Skip", in: app).exists)
             print("Safari preview reopened the offline agenda " + stage)
