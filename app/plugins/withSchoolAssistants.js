@@ -35,6 +35,24 @@ function installSource(directory, source) {
     if (next !== previous) fs.writeFileSync(file, next);
 }
 
+// Earlier prebuilds added a resource without its PBXBuildFile. CocoaPods
+// removes that dangling link, so an incremental prebuild can see either state.
+function relinkCatalog(project, file, name) {
+    const target = project.getTarget("com.apple.product-type.application").uuid;
+    const resources = project.pbxResourcesBuildPhaseObj(target).files;
+    const builds = project.pbxBuildFileSection();
+    const references = project.pbxFileReferenceSection();
+    const fileRef = Object.keys(references).find(id => references[id] === file);
+    if (!fileRef) throw new Error("Missing file reference for " + name);
+    if (resources.some(({ value }) => builds[value]?.fileRef === fileRef)) return;
+
+    const orphan = resources.find(item => !builds[item.value] && item.comment === name + " in Resources");
+    const uuid = orphan?.value ?? project.generateUuid();
+    const resource = { target, uuid, fileRef, basename: name, group: "Resources" };
+    project.addToPbxBuildFileSection(resource);
+    if (!orphan) project.addToPbxResourcesBuildPhase(resource);
+}
+
 function linkApple(project, groupName) {
     const add = name => ({ filepath: path.join(groupName, name), groupName, project });
     const source = add("SchoolIntents.swift");
@@ -42,7 +60,9 @@ function linkApple(project, groupName) {
 
     for (const name of ["AppShortcuts.xcstrings", "Localizable.xcstrings"]) {
         const resource = add(name);
-        if (!project.hasFile(resource.filepath)) IOSConfig.XcodeUtils.addResourceFileToGroup(resource);
+        const existing = project.hasFile(resource.filepath);
+        if (existing) relinkCatalog(project, existing, name);
+        else IOSConfig.XcodeUtils.addResourceFileToGroup({ ...resource, isBuildFile: true });
         // The bundled node-xcode predates string catalogs.
         const file = project.hasFile(resource.filepath);
         if (!file) throw new Error("Missing " + name);

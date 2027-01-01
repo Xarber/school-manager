@@ -30,6 +30,20 @@ test("only recent public launcher requests can pass from Siri to the router", ()
     }
 });
 
+function assertLinkedCatalogs(project) {
+    const target = project.getTarget("com.apple.product-type.application").uuid;
+    const resources = project.pbxResourcesBuildPhaseObj(target).files;
+    const builds = project.pbxBuildFileSection();
+    const files = project.pbxFileReferenceSection();
+
+    for (const name of ["AppShortcuts", "Localizable"]) {
+        const file = project.hasFile("HelloWorld/" + name + ".xcstrings");
+        assert.equal(file.lastKnownFileType, "text.json.xcstrings");
+        const links = resources.filter(({ value }) => files[builds[value]?.fileRef] === file);
+        assert.equal(links.length, 1, name + " must be compiled once by the app target");
+    }
+}
+
 test("Expo links each shortcut and its English and Italian phrases once", () => {
     const project = xcode.project("template");
     project.hash = parse(template("ios/HelloWorld.xcodeproj/project.pbxproj"));
@@ -37,14 +51,14 @@ test("Expo links each shortcut and its English and Italian phrases once", () => 
     const first = project.writeSync();
     plugin.linkApple(project, "HelloWorld");
     assert.equal(project.writeSync(), first);
-    assert.doesNotThrow(() => parse(first));
+    project.hash = parse(first);
+    assertLinkedCatalogs(project);
     assert.match(first, /SchoolIntents\.swift in Sources/);
     const swift = source("SchoolIntents.swift");
     const names = [...swift.matchAll(/requestSchoolAction\("([a-z]+)"\)/g)].map(match => match[1]);
     assert.deepEqual(names.sort(), [...shortcutIds].sort());
     assert.equal(swift.match(/\.requiresAuthentication/g).length, names.length);
     for (const [name, values] of [["AppShortcuts", plugin.shortcutPhrases], ["Localizable", plugin.titles]]) {
-        assert.equal(project.hasFile("HelloWorld/" + name + ".xcstrings").lastKnownFileType, "text.json.xcstrings");
         const catalog = JSON.parse(plugin.catalog(values));
         assert.equal(Object.keys(catalog.strings).length, names.length);
         for (const [en, data] of Object.entries(catalog.strings)) {
@@ -54,6 +68,26 @@ test("Expo links each shortcut and its English and Italian phrases once", () => 
             assert.ok(swift.includes(en.replace("${applicationName}", "\\(.applicationName)")));
         }
     }
+});
+
+test("prebuild repairs catalogs referenced before and after CocoaPods drops a broken resource link", () => {
+    const project = xcode.project("template");
+    project.hash = parse(template("ios/HelloWorld.xcodeproj/project.pbxproj"));
+    plugin.linkApple(project, "HelloWorld");
+    const resources = project.pbxResourcesBuildPhaseObj();
+    const builds = project.pbxBuildFileSection();
+    const original = resources.files.length;
+    for (const entry of resources.files.filter(item => item.comment.endsWith(".xcstrings in Resources"))) {
+        delete builds[entry.value];
+        delete builds[entry.value + "_comment"];
+    }
+    resources.files = resources.files.filter(item => item.comment !== "Localizable.xcstrings in Resources");
+    assert.equal(resources.files.length, original - 1);
+    project.hash = parse(project.writeSync());
+    plugin.linkApple(project, "HelloWorld");
+    plugin.linkApple(project, "HelloWorld");
+    assertLinkedCatalogs(project);
+    assert.equal(project.pbxResourcesBuildPhaseObj().files.length, original);
 });
 
 test("fresh and existing Android projects resolve the KSP build plugin", () => {

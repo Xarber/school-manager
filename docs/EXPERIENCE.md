@@ -60,6 +60,8 @@ The register has a **Scheduled oral exams** filter. Students can select **Filter
 
 The development app offers four destinations. Calendar and Search open the corresponding screen. Homework and Study open a personal draft. Review the date and press Save yourself. Assistants cannot create a shared assignment, message a school or read the contents of the planner.
 
+The iOS build must compile both `AppShortcuts.xcstrings` (spoken phrases) and `Localizable.xcstrings` (action names). A reference in the project navigator alone is insufficient. During prebuild the plugin also repairs missing build entries in earlier generated projects. The package check looks for all four English and Italian tables at the app root to avoid matching a framework’s translations.
+
 On iPhone and iPad, the [App Shortcuts](https://developer.apple.com/documentation/appintents/appshortcutsprovider) appear in Shortcuts and Siri. Try “Show my calendar in School Manager” or “Aggiungi i compiti in School Manager”. The shortcuts request device authentication and wait for any School Manager lock. The app reads a timestamp and an action name from Settings on launch and when the setting changes. It clears the request on receipt and ignores stale requests after two minutes.
 
 Android exposes [AppFunctions](https://developer.android.com/ai/appfunctions) on compatible devices. Each function returns an immutable action targeting this app. The user can open it in the foreground. An assistant with platform permission can discover the actions. Gemini discovery also requires Connected Apps enrollment and approval. The development build alone cannot enable that access.

@@ -178,6 +178,11 @@ def apple_files(entries, read, kind, info):
         require(expo.get("EXUpdatesEnabled") is False, "Testing must disable Apple OTA")
     if info["channel"] != "development" or info.get("standaloneTest"):
         require(root + "main.jsbundle" in entries, "Missing standalone JavaScript bundle")
+        for language in ("en", "it"):
+            for table in ("AppShortcuts", "Localizable"):
+                catalog = f"{language}.lproj/{table}.strings"
+                require(root + catalog in entries and read(root + catalog, 1),
+                        f"Missing or empty shortcut catalog {catalog}")
     if device:
         require(root + "_CodeSignature/CodeResources" not in entries and root + "embedded.mobileprovision" not in entries,
                 "Unexpected signature or profile in the unsigned IPA")

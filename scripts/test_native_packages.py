@@ -17,6 +17,8 @@ INFO = {
 }
 HEADER = struct.pack("<II", 0xFEEDFACF, 0x0100000C)
 STANDALONE = {**INFO, "channel": "development", "standaloneTest": True}
+CATALOGS = {f"{language}.lproj/{table}.strings": b"fixture"
+            for language in ("en", "it") for table in ("AppShortcuts", "Localizable")}
 
 
 class AppleArchive(unittest.TestCase):
@@ -29,7 +31,7 @@ class AppleArchive(unittest.TestCase):
         }
         self.binary = HEADER
         self.mode = 0o755
-        self.extra = {"main.jsbundle": b"fixture"}
+        self.extra = {"main.jsbundle": b"fixture", **CATALOGS}
 
     def inspect(self, kind, info=INFO):
         files = {"Info.plist": plistlib.dumps(self.plist), "SchoolManager": self.binary, **self.extra}
@@ -55,7 +57,7 @@ class AppleArchive(unittest.TestCase):
         for kind, platform in (("ipa", "iPhoneOS"), ("simulator", "iPhoneSimulator")):
             with self.subTest(format=kind):
                 self.plist["CFBundleSupportedPlatforms"] = [platform]
-                self.extra = {"main.jsbundle": b"fixture"}
+                self.extra = {"main.jsbundle": b"fixture", **CATALOGS}
                 with self.assertRaisesRegex(ValueError, "Expo configuration"):
                     self.inspect(kind, STANDALONE)
                 self.extra["Expo.plist"] = plistlib.dumps({"EXUpdatesEnabled": True})
@@ -66,6 +68,17 @@ class AppleArchive(unittest.TestCase):
                 del self.extra["main.jsbundle"]
                 with self.assertRaisesRegex(ValueError, "standalone"):
                     self.inspect(kind, STANDALONE)
+
+    def test_shortcut_phrases_and_titles_are_shipped_in_both_languages(self):
+        for resource in CATALOGS:
+            with self.subTest(resource=resource):
+                del self.extra[resource]
+                with self.assertRaisesRegex(ValueError, "shortcut catalog"):
+                    self.inspect("ipa")
+                self.extra[resource] = b""
+                with self.assertRaisesRegex(ValueError, "shortcut catalog"):
+                    self.inspect("ipa")
+                self.extra[resource] = CATALOGS[resource]
 
     def test_device_and_simulator_are_not_interchangeable(self):
         self.assertTrue(self.inspect("ipa")["unsigned"])
