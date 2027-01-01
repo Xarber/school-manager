@@ -9,11 +9,12 @@ const en = require("../locales/en.json");
 const dates = load("utils/schoolDates.ts");
 const actions = [];
 const device = { width: 411, fontScale: 1 };
+const platform = { OS: "android" };
 
 const { AgendaDay, AgendaRow } = load("components/Agenda.tsx", undefined, {
     react: React, "react/jsx-runtime": require("react/jsx-runtime"),
     "react-native": {
-        StyleSheet: { create: obj => obj }, Platform: { OS: "android" },
+        StyleSheet: { create: obj => obj }, Platform: platform,
         View: ({ children }) => React.createElement("div", null, children),
         Text: ({ children }) => React.createElement("span", null, children),
         Pressable: ({ onPress, accessibilityLabel, disabled, children }) =>
@@ -59,6 +60,24 @@ test("Home opens the exact calendar day and private entry at both text sizes wit
     await view.render();
     assert.equal(buttons().length, 8);
     assert.equal(buttons().at(-1).textContent, en.agenda.viewDay);
+});
+
+test("web day controls use their own text and include the calendar action once", async t => {
+    platform.OS = "web";
+    t.after(() => { platform.OS = "android"; });
+    const day = new Date(2027, 0, 1, 11);
+    const item = { id: "fixture", kind: "homework", date: day, title: "Angles" };
+    const agenda = { group: { schedule: [] }, items: [], subjects: [] };
+    const view = await mount(t, () => null, () => React.createElement(AgendaDay, { day, agenda }));
+    for (const [items, highlighted, empty] of [[[], [], true], [[item], [], false], [[item], [item], false]]) {
+        Object.assign(agenda, { items, highlighted });
+        await view.render();
+        const header = document.querySelector("button");
+        assert.equal(header.hasAttribute("aria-label"), false);
+        assert.ok(header.textContent.includes("Friday, January 1"));
+        assert.equal(header.textContent.includes(en.agenda.clear), empty);
+        assert.equal(header.textContent.split(en.agenda.viewDay).length, 2);
+    }
 });
 
 test("the dated row speaks its date once and the screenshot preview cannot open a real editor", async t => {

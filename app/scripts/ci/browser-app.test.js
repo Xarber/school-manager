@@ -388,6 +388,12 @@ test("the public page opens a keyboard accessible tour and returns to the guest 
     await button(page, tour.finish).click();
     await page.waitForURL(site + "/home");
     await button(page, en.agenda.addSubject).first().waitFor();
+    // Both empty days remain identifiable by their visible wording. Include
+    // the destination for people who can't see the chevron.
+    for (const title of [en.agenda.today, en.home.tomorrow.title]) {
+        const header = page.getByRole("button", { name: new RegExp("^" + title + " .*" + en.agenda.viewDay + "$") });
+        await header.getByText(en.agenda.clear, { exact: true }).waitFor();
+    }
     await accessibility(page, "Home");
     await button(page, tour.landing.return).click();
     await start.click();

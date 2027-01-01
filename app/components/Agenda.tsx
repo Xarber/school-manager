@@ -156,13 +156,14 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
     const compact = !agenda.loading && !agenda.incomplete && !list.length && !periods.length;
     const openDay = () => router.push({ pathname: "/calendar", params: { day: date } });
     const dateLabel = formatDay(day);
-    const detail = compact && t(outstanding.length ? "viewDay" : "clear");
+    const action = t("viewDay");
+    const detail = compact ? (outstanding.length ? action : t("clear")) : undefined;
+    const hint = detail === action ? undefined : action;
 
     return (
         <Section>
             <Pressable accessibilityRole="button" disabled={preview} onPress={openDay}
-                accessibilityLabel={[title, dateLabel, compact && !outstanding.length && detail, t("viewDay")]
-                    .filter(Boolean).join(Platform.OS === "web" ? " " : ", ")}
+                accessibilityLabel={Platform.OS === "web" ? undefined : [title, dateLabel, detail, hint].filter(Boolean).join(", ")}
                 style={({ pressed }) => [styles.day, pressed && styles.pressed]}>
                 <Ionicons aria-hidden accessible={false} name={icon} size={22} color={theme.link} />
                 <View style={{ flex: 1, gap: 4 }}>
@@ -171,13 +172,19 @@ export function AgendaDay({ agenda, day, tomorrow, preview }: {
                         <Text style={{ color: theme.text, fontSize: 15 }}>{dateLabel}</Text>
                     </View>
                     {!!detail && <Text style={{ color: theme.text, fontSize: 15 }}>{detail}</Text>}
+                    {/* Let browsers read the visible text in order, even when it wraps. */}
+                    {Platform.OS === "web" && hint && (
+                        <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>
+                            {hint}
+                        </span>
+                    )}
                 </View>
                 <Ionicons aria-hidden accessible={false} name="chevron-forward" size={18} color={theme.link} />
             </Pressable>
             <PeriodList entries={periods} preview={preview} />
             {list.slice(0, 6).map(item => <AgendaRow key={item.id + ":" + item.date.getTime()} item={item} preview={preview} />)}
             {list.length > 6 && !preview && (
-                <Action label={t("viewDay")} icon="calendar-outline" onPress={openDay} />
+                <Action label={action} icon="calendar-outline" onPress={openDay} />
             )}
         </Section>
     );
