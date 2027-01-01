@@ -1715,6 +1715,7 @@
         "saveFailed": "Couldn’t save on this device. Keep this draft open and try again.",
         "attention": "Needs your attention",
         "queueHint": "Save on this device and send when you reconnect.",
+        "savedOffline": "Saved on this device. We’ll try sending when you reconnect.",
         "queued": "Saved on this device. It will be sent when you reconnect. Review pending changes in Account Overview.",
         "cancelSend": "Cancel delivery",
         "cancelWarning": "Remove this item from this device’s queue? Anything already received by the server will stay there.",

@@ -2261,6 +2261,7 @@ test("school posts run newest first, preserve drafts and enforce membership and 
 
 async function chooseAttachments(page, source, files) {
     await button(page, en.media.add).click();
+    await button(page, source).waitFor();
     const picker = page.waitForEvent("filechooser");
     await button(page, source).click();
     await (await picker).setFiles(files);
@@ -2284,6 +2285,9 @@ test("offline class chat shows the queued copy, cancels an attachment and delive
     await pending.click();
     await text(page, "Not ready to share").waitFor();
     await page.getByText(/^Notes\.txt · /).waitFor();
+    await text(page, accountSync.savedOffline).waitFor();
+    assert.equal(await text(page, accountSync.queueHint).count(), 0);
+    assert.equal(await button(page, accountSync.retrySend).count(), 0);
     await accessibility(page, "Pending attachment");
     await saveExample(page, "chat-outbox");
     await confirm(page, accountSync.cancelSend, accountSync.cancelWarning);
@@ -2301,6 +2305,53 @@ test("offline class chat shows the queued copy, cancels an attachment and delive
     await pending.waitFor({ state: "hidden" });
     await text(page, "Check the timetable").waitFor();
     assert.deepEqual((await messages()).map(item => item.text), ["Check the timetable"]);
+});
+
+test("two tabs reconnect after saving different class messages and reloading one offline", async t => {
+    const env = await lab(t, directory);
+    const { teacher, alice, classid } = env.group;
+    const { chat, accountSync, commonActions } = en;
+    const context = await env.browser.newContext({
+        viewport: mobile, reducedMotion: "reduce", timezoneId: "Europe/Rome", locale: "en-GB",
+    });
+    const first = await signIn({ ...env, browser: context }, alice, mobile);
+    const second = await context.newPage();
+    const pages = [first, second];
+    const drafts = ["Blue pencils and sketchbook", "The second bus leaves at eight"];
+    const waiting = page => button(page, accountSync.waiting + " · 2");
+    const messages = async () => (await teacher.request("chat/messages", { kind: "class", target: classid })).messages;
+    for (const page of pages) {
+        await page.goto(env.site + "/profile/chat?classId=" + encodeURIComponent(classid));
+        await text(page, chat.empty).waitFor();
+        await readyWorker(page);
+    }
+
+    await context.setOffline(true);
+    await Promise.all(pages.map((page, i) => field(page, chat.message).fill(drafts[i])));
+    await Promise.all(pages.map(page => button(page, commonActions.send).click()));
+    await Promise.all(pages.map(page => waiting(page).waitFor()));
+    await second.reload();
+    await waiting(second).click();
+    for (const draft of drafts) await text(second, draft).waitFor();
+    assert.equal((await messages()).length, 0);
+
+    // Both tabs can observe the connection change. Only one should send each copy.
+    const receipts = [];
+    context.on("response", response => {
+        if (response.request().method() === "POST" && response.url() === env.api + "/api/chat/send") {
+            receipts.push(response.status());
+        }
+    });
+    await context.setOffline(false);
+    for (const page of pages) {
+        await page.bringToFront();
+        await waiting(page).waitFor({ state: "hidden" });
+        for (const draft of drafts) await text(page, draft).waitFor();
+    }
+    const delivered = await messages();
+    assert.deepEqual(delivered.map(item => item.text).sort(), [...drafts].sort());
+    assert.equal(new Set(delivered.map(item => item.id)).size, 2);
+    assert.deepEqual(receipts, [200, 200]);
 });
 
 test("a withdrawn event leaves the inbox as well as the school feed", async t => {
@@ -2455,6 +2506,66 @@ test("full-screen photos keep mixed attachment positions and leave documents uno
     assert.ok(next.y - file.y < 90, "A document kept the height of the photo beside it");
     assert.deepEqual(reads, [0, 2, 2]);
 });
+
+for (const removed of [false, true]) {
+    const outcome = removed ? "waits for review after moderation" : "keeps its parent and photo order";
+    test("a class reply started with photos " + outcome + " on reconnect", async t => {
+        const env = await lab(t, directory);
+        const { teacher, bob, alice, classid } = env.group;
+        const { media, schoolPost: post, chat, accountSync } = en;
+        const scope = { kind: "classFeed", target: classid };
+        const question = "Which jerseys are we bringing?";
+        const answer = "Both colors for sports day";
+        const captions = ["Navy jersey", "Gold jersey"];
+        await bob.request("chat/send", { ...scope, id: crypto.randomUUID(), text: question });
+        const posts = async () => (await teacher.request("chat/messages", scope)).messages;
+        const [parent] = await posts();
+        const page = await signIn(env, alice, mobile);
+        const pending = button(page, accountSync.waiting + " · 1");
+        await page.goto(env.site + "/profile/chat?classId=" + encodeURIComponent(classid));
+        await button(page, chat.postsTab).click();
+        await text(page, question).waitFor();
+        await readyWorker(page);
+        await button(page, post.reply + " · @" + bob.subject).click();
+        // The first press must open Add even while the empty reply field has focus.
+        await chooseAttachments(page, media.library, await albumPhotos(page));
+        for (const [i, label] of captions.entries()) await field(page, media.describe + " " + (i + 1)).fill(label);
+        await field(page, post.classPlaceholder).fill(answer);
+        await page.context().setOffline(true);
+        await button(page, post.post).click();
+        await pending.click();
+        await text(page, answer).waitFor();
+        for (const label of captions) await text(page, label).waitFor();
+        assert.equal((await posts()).length, 1);
+        await button(page, chat.chatTab).click();
+        await pending.waitFor({ state: "hidden" });
+        await button(page, chat.postsTab).click();
+        await pending.waitFor();
+        if (removed) await teacher.request("chat/remove", { ...scope, id: parent.id, revision: parent.revision });
+
+        const sent = page.waitForResponse(response => response.url() === env.api + "/api/chat/publish" &&
+            response.request().method() === "POST");
+        await page.context().setOffline(false);
+        assert.equal((await sent).status(), removed ? 409 : 200);
+        if (removed) {
+            const held = button(page, accountSync.attention + " · 1");
+            await held.waitFor();
+            if (!(await text(page, captions[0]).isVisible())) await held.click();
+            await text(page, answer).waitFor();
+            await confirm(page, accountSync.cancelSend, accountSync.cancelWarning);
+            await held.waitFor({ state: "hidden" });
+            assert.ok(!(await posts()).some(item => item.text === answer));
+        } else {
+            await pending.waitFor({ state: "hidden" });
+            await text(page, answer).waitFor();
+            const replies = (await posts()).filter(item => item.text === answer);
+            assert.equal(replies.length, 1);
+            assert.equal(replies[0].replyTo, parent.id);
+            assert.deepEqual(replies[0].media.map(item => item.alt), captions);
+        }
+        assert.equal((await teacher.request("chat/messages", { ...scope, kind: "class" })).messages.length, 0);
+    });
+}
 
 test("a school album stays ordered across a lost receipt, restart and calendar edits", async t => {
     const env = await lab(t, directory, { sample: true });

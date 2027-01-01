@@ -54,7 +54,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [cursor, setCursor] = useState<string>();
     const [loading, setLoading] = useState(true);
-    const [failure, setFailure] = useState("");
+    const [failure, setFailure] = useState<"offline" | { message: string }>();
     const [blocked, setBlocked] = useState(false);
     const draft = state?.draft ?? "";
     const reader = useRef<ReturnType<typeof chatRefresh> | null>(null);
@@ -82,7 +82,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
         setSharing(undefined);
         void stopRecording(false);
         resetMedia();
-        setFailure(t("unavailable"));
+        setFailure({ message: t("unavailable") });
         update(null);
     }, [update, resetMedia, stopRecording]);
 
@@ -146,7 +146,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                 if (!page.cursor) complete = true;
                 setCursor(previous => complete ? undefined
                     : previous === undefined || previous === start ? page.cursor : previous);
-                setFailure("");
+                setFailure(undefined);
                 setBlocked(false);
                 if (page.slowPolling) return "slow";
             } catch (cause) {
@@ -157,7 +157,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                 }
                 const busy = cause instanceof ApiError && [429, 503].includes(cause.status);
                 const offline = cause instanceof ApiError && !cause.status;
-                setFailure(busy ? t("busy") : offline ? i18n.t("accountSync.queueHint") : messageFor(cause));
+                setFailure(offline ? "offline" : { message: busy ? t("busy") : messageFor(cause) });
                 if (busy && cause.slowPolling) return "capacity";
                 return busy ? "busy" : "retry";
             } finally {
@@ -248,6 +248,7 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
     }, report), [run, api, kind, target, report, update]);
 
     const change = useCallback((value: string) => update({ draft: value, draftId: undefined }), [update]);
+    const warning = error || (failure !== "offline" && failure?.message);
     const more = cursor ? <Action label={feed ? i18n.t("schoolPost.morePosts") : t("older")}
         onPress={previousPage} busy={busy} /> : undefined;
 
@@ -261,8 +262,9 @@ export default function ChatRoom({ conversation, back, backLabel, state, update,
                 {classTab && <ClassTabs posts={kind === "classFeed"} notices={notices}
                     change={show => classTab(show ? target : undefined)} />}
                 <View style={[styles.content, feed && styles.feed]}>
-                    {!!(failure || error) && <Note alert>{failure || error}</Note>}
-                    {!blocked && <PendingDeliveries kind={kind} target={target} onChange={refresh} />}
+                    {!!warning && <View style={styles.warning}><Note alert>{warning}</Note></View>}
+                    {!blocked && <PendingDeliveries kind={kind} target={target} onChange={refresh}
+                        showHint={!warning && failure === "offline"} />}
                     {loading ? <View style={styles.center}><Loading /></View> : feed ? (
                         <SchoolFeed list={list} posts={messages} draft={draft} onChange={change} publish={send}
                             replyTo={replyTo} reply={kind === "classFeed" ? reply : undefined}
@@ -302,6 +304,7 @@ const styles = StyleSheet.create({
     room: { flex: 1, minWidth: 0, minHeight: 0 },
     content: { flex: 1, width: "100%", maxWidth: 840, alignSelf: "center", paddingHorizontal: 12, minHeight: 0 },
     feed: { maxWidth: 680, paddingHorizontal: 0 },
+    warning: { paddingHorizontal: 14, paddingVertical: 8 },
     history: { paddingVertical: 8 },
     empty: { maxWidth: 265, alignItems: "center", gap: 14 },
     center: { flexGrow: 1, justifyContent: "center", alignItems: "center" },

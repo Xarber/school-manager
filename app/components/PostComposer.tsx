@@ -35,11 +35,14 @@ export default function PostComposer({ editor, author, availableHeight, value, o
     const reduced = useReducedMotion();
     const disabled = busy || readOnly || waiting || (!value.trim() && !attached);
     const compact = width / fontScale < 360;
-    const editing = focused || !!value || !!tray;
+    // Pressing Add blurs an empty field before the click reaches the button.
+    // Only move the controls once there's content in the editor.
+    const editing = !!value || !!tray;
+    const expanded = focused || editing;
     const remaining = postLimit - value.length;
     // Measure the feed below the toolbar. On a landscape phone the
     // keyboard can leave room for just one row, even in a tall window.
-    const inline = editing && availableHeight !== undefined && availableHeight < 170 * fontScale;
+    const inline = availableHeight !== undefined && availableHeight < 170 * fontScale;
     const audienceLabel = t(classPost ? "classAudience" : "audience");
     const audience = (
         <View style={[styles.audience, inline ? styles.side : styles.grow]}>
@@ -48,7 +51,7 @@ export default function PostComposer({ editor, author, availableHeight, value, o
         </View>
     );
     const count = remaining < 200 && <Text style={{ color: muted }}>{remaining}</Text>;
-    const inputHeight = editing ? Math.max(46, Math.min(93 * fontScale, height * .21)) : Math.max(44, 24 * fontScale + 20);
+    const inputHeight = expanded ? Math.max(46, Math.min(93 * fontScale, height * .21)) : Math.max(44, 24 * fontScale + 20);
     const post = (
         <Pressable accessibilityRole="button" disabled={disabled} accessibilityLabel={t("post")}
             accessibilityState={{ disabled, busy }} onPress={onPost}
@@ -83,16 +86,16 @@ export default function PostComposer({ editor, author, availableHeight, value, o
                         if (!disabled) onPost();
                     }}
                     style={[styles.input, { color: theme.text, height: inline ? 24 * fontScale + 22 : inputHeight }]} />
-                {!editing && tools}
+                {!editing && !inline && tools}
                 {inline && count}
                 {(inline || (!editing && !compact)) && post}
             </View>
             {tray}
-            {editing && !inline && (
+            {expanded && !inline && (
                 <View style={styles.actions}>
                     {audience}
                     {count}
-                    {post}
+                    {(editing || compact) && post}
                 </View>
             )}
         </View>

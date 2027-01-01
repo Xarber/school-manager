@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import i18n from "@/constants/i18n";
+import { useNetworkContext } from "@/constants/NetworkContext";
 import { useAccountData } from "@/data/AccountDataContext";
 import type { Conversation } from "@/data/chat";
 import { fileSize } from "@/data/chatMedia";
@@ -41,10 +42,11 @@ export function DeliveryDetails({ item }: { item: Change }) {
     );
 }
 
-type Props = Pick<Conversation, "kind" | "target"> & { onChange: () => void };
+type Props = Pick<Conversation, "kind" | "target"> & { onChange: () => void; showHint: boolean };
 
-export function PendingDeliveries({ kind, target, onChange }: Props) {
+export function PendingDeliveries({ kind, target, onChange, showHint }: Props) {
     const { data: account } = useAccountData();
+    const { isOnline } = useNetworkContext();
     const { busy, run, error } = useSchoolAction();
     const { height } = useWindowDimensions();
     const { field, theme, muted } = useChatColors();
@@ -62,7 +64,12 @@ export function PendingDeliveries({ kind, target, onChange }: Props) {
     }, [count, pending, onChange]);
 
     if (pending?.failed) return <Note alert>{i18n.t("commonActions.error")}</Note>;
-    if (!count) return null;
+    if (!count) return showHint ? (
+        <View style={styles.bar}>
+            <Ionicons aria-hidden name="cloud-offline-outline" color={muted} size={19} />
+            <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: muted }}>{t("queueHint")}</Text>
+        </View>
+    ) : null;
     const expanded = items.some(item => item.id === opened);
     const issue = items.some(item => item.issue);
     const label = t(issue ? "attention" : "waiting") + " · " + count;
@@ -79,12 +86,14 @@ export function PendingDeliveries({ kind, target, onChange }: Props) {
                 <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: height * .32 }}
                     contentContainerStyle={styles.details}>
                     {!!error && <Note alert>{error}</Note>}
-                    {items.some(item => !item.issue) && (
+                    {items.some(item => !item.issue) && (isOnline === false ? (
+                        <Note>{t("savedOffline")}</Note>
+                    ) : (
                         <>
                             <Note>{t("unconfirmed")}</Note>
                             <Action label={t("retrySend")} icon="refresh-outline" busy={busy} onPress={() => run(() => syncNow(false))} />
                         </>
-                    )}
+                    ))}
                     {items.map(item => (
                         <View key={item.id} style={styles.group}>
                             {item.issue && <Note alert>{t(item.issue)}</Note>}

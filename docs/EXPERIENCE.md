@@ -220,6 +220,8 @@ Select your class in **Messages**. Use **Chat** for the conversation and **Posts
 
 A post can include a photo or album. The class roster controls access. A teacher can remove a post. Replies refer to their parent by ID, so a teacher removing the parent also removes the quoted text. If a parent disappears before a reply is sent, the service refuses it and the author can review the draft.
 
+To start a reply with photos, choose **Reply** and press **Add** before typing. The attachment button stays in place when the empty field loses focus. Add a description to each picture in order. **Waiting to send** opens the local copies for this conversation. While offline you can cancel a copy. After reconnecting, an unconfirmed delivery can also be retried with the same message ID.
+
 ### School feed
 
 **All posts** follows publication time. Choose **Announcements** for official notices or **Events** to plan ahead. Events start with today and the next dates in order. **Past events** starts with the most recent. The date boundary follows your device’s local calendar. These filters appear only when relevant posts are available. Publishing returns to All posts. Removing an event also removes its preview the next time the inbox receives the school calendar.
