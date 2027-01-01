@@ -27,6 +27,7 @@
     "calendar": "notifications-outline",
     "personalize": "color-palette-outline",
     "privacy": "lock-closed-outline",
+    "signOut": "log-out-outline",
     "navigation": "compass-outline",
     "host": "server-outline",
     "feedback": "bulb-outline",

@@ -235,6 +235,10 @@
             "title": "Control your data",
             "description": "Choose what to sync and use App Lock on your phone or tablet. The app switcher hides your schoolwork."
         },
+        "signOut": {
+            "title": "Signing out offline",
+            "description": "If only this device could sign out, you’ll see where to check your connected apps."
+        },
         "navigation": {
             "title": "A clearer workspace",
             "description": "Keep your place after edits and when changing text size on Android. Search long lists, enlarge desktop sidebar labels and see tab names on wider Android screens."

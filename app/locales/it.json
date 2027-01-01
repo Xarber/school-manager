@@ -235,6 +235,10 @@
             "title": "Gestisci i tuoi dati",
             "description": "Scegli cosa sincronizzare e proteggi l’app con il blocco del dispositivo. L’anteprima delle app recenti nasconde i tuoi dati."
         },
+        "signOut": {
+            "title": "Disconnessione offline",
+            "description": "Se la sessione si chiude solo sul dispositivo, un avviso ti indica dove controllare le app collegate."
+        },
         "navigation": {
             "title": "Navigazione più semplice",
             "description": "Mantieni la posizione dopo una modifica o quando cambi la dimensione del testo su Android. Cerca negli elenchi, ingrandisci i nomi nella barra laterale sul computer e leggi i nomi delle schede sugli schermi Android più larghi."
