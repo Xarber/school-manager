@@ -497,6 +497,55 @@ Flags,IntendedVsync,FrameCompleted,
                 app_container(simctl, "device", "data")
             simctl.assert_called_once()
 
+    def test_stalled_container_rechecks_the_same_install_before_launch(self):
+        delay = subprocess.TimeoutExpired("get_app_container", 120)
+        item = {"isAvailable": True, "name": "iPad", "udid": "tablet", "state": "Shutdown"}
+        lookups = Mock(side_effect=[delay, delay, b"/installed.app"])
+        actions = []
+
+        def simulate(_, tool, action, *args, **kwargs):
+            self.assertEqual(tool, "simctl")
+            if action == "list":
+                return json.dumps({"devices": {"test.iOS-26": [item]}}).encode()
+            self.assertEqual(args[0], "tablet")
+            actions.append(action)
+            if action == "get_app_container":
+                self.assertEqual(args[1:], (PACKAGE, "app"))
+                return lookups()
+            return b""
+
+        bundle = Path("test.app")
+        launch = Mock()
+        with patch("device_previews.run", simulate), patch("device_previews.verify_installed_app") as verify:
+            apple("ipad", bundle, launch_check=launch)
+        verify.assert_called_once_with(Path("/installed.app"), bundle)
+        launch.assert_called_once_with("tablet")
+        launch.reset_mock()
+        self.assertEqual(actions, [
+            "bootstatus", "install", "get_app_container", "get_app_container",
+            "shutdown", "bootstatus", "get_app_container", "shutdown",
+        ])
+
+        for state, boots in [("Booted", 1), ("Shutdown", 2)]:
+            actions.clear()
+            item["state"] = state
+            lookups.side_effect = delay
+            with patch("device_previews.run", simulate), self.assertRaises(subprocess.TimeoutExpired):
+                apple("ipad", bundle, launch_check=launch)
+            self.assertEqual(actions.count("bootstatus"), boots)
+            self.assertEqual(actions.count("install"), 1)
+            launch.assert_not_called()
+
+    def test_stalled_documents_lookup_revalidates_the_app_before_any_capture(self):
+        delay = subprocess.TimeoutExpired("get_app_container", 120)
+        calls = Mock(side_effect=[b"", b"/first.app", delay, delay, b"", b"", b"/after.app"])
+        with patch("device_previews.verify_installed_app", side_effect=[None, RuntimeError("Wrong app")]) as verify:
+            with self.assertRaisesRegex(RuntimeError, "Wrong app"):
+                installed_app(calls, "phone", Path("test.app"), documents=True, can_restart=True)
+        self.assertEqual([call.args[0] for call in verify.call_args_list], [Path("/first.app"), Path("/after.app")])
+        self.assertEqual([call.args[-1] for call in calls.call_args_list if call.args[0] == "get_app_container"],
+                         ["app", "data", "data", "app"])
+
     def test_timed_out_install_requires_an_exact_simulator_bundle(self):
         with TemporaryDirectory() as output:
             bundle = Path(output)
@@ -585,7 +634,7 @@ Flags,IntendedVsync,FrameCompleted,
                 self.assertTrue(manifest.is_file())
                 (documents / "launcher.txt").write_text("IconExams")
 
-            with patch("device_previews.run", simulate), patch("device_previews.installed_app"), \
+            with patch("device_previews.run", simulate), patch("device_previews.verify_installed_app"), \
                     patch("device_previews.exercise", side_effect=confirm) as exercise, \
                     patch("device_previews.collect", side_effect=finish) as collect:
                 apple("ipad", Path("test.app"))

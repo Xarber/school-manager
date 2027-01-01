@@ -163,7 +163,7 @@ def app_container(simctl, uid, kind):
     return location
 
 
-def installed_app(simctl, uid, bundle):
+def installed_app(simctl, uid, bundle, *, documents=False, can_restart=False):
     # On a cold runner installd can outlive the client waiting for it.
     # Check the result before attempting to open a partially copied app.
     print("Installing simulator app", flush=True)
@@ -171,7 +171,26 @@ def installed_app(simctl, uid, bundle):
         simctl("install", uid, bundle, timeout=360)
     except subprocess.TimeoutExpired:
         print("Install timed out. Checking whether the package was committed.", flush=True)
-    installed = app_container(simctl, uid, "app")
+
+    def containers():
+        verify_installed_app(app_container(simctl, uid, "app"), bundle)
+        if documents:
+            return app_container(simctl, uid, "data") / "Documents"
+
+    try:
+        return containers()
+    except subprocess.TimeoutExpired:
+        # Both lookups stalled before launch. Only restart a simulator
+        # we booted ourselves. Never reinstall or repeat a started test.
+        if not can_restart:
+            raise
+        print("Container lookup stalled. Restarting the same simulator once.", flush=True)
+        simctl("shutdown", uid, timeout=90)
+        simctl("bootstatus", uid, "-b", timeout=420)
+        return containers()
+
+
+def verify_installed_app(installed, bundle):
     with (installed / "Info.plist").open("rb") as file:
         info = plistlib.load(file)
     if info.get("CFBundleIdentifier") != PACKAGE or info.get("CFBundleSupportedPlatforms") != ["iPhoneSimulator"]:
@@ -242,12 +261,12 @@ def apple(device, bundle, *, launch_check=None):
             print("Last simulator boot status:", progress[-1][:160] if progress else "unavailable", flush=True)
             raise
         print(f"Simulator booted in {time.monotonic() - started:.1f} seconds", flush=True)
-        installed_app(simctl, uid, bundle)
+        directory = installed_app(simctl, uid, bundle, documents=launch_check is None,
+                                  can_restart=item.get("state") == "Shutdown")
         if launch_check:
             launch_check(uid)
             return
 
-        directory = app_container(simctl, uid, "data") / "Documents"
         launcher = directory / "launcher.txt"
         step = directory / "launcher-step.txt"
         launch_preview(simctl, uid, directory)
