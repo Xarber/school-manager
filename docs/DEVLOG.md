@@ -1,12 +1,20 @@
 # Building School Manager 1.1
 
-*Development notes, 30 December 2026. This is a look back at the overhaul using the commits and test results. The older public build still looks different.*
+*Development notes, 30 December 2026 to 1 January 2027. The older public build still looks different.*
 
 ## Where do I add Maths?
 
 Several people who tried the old build ran into the same problem. To make a lesson they needed a subject. They tapped Subjects and found an “under development” message. That one button was enough to stop someone from trying homework, lessons and the calendar.
 
 The first fix was to let the offline class [create its own subjects](https://github.com/Xarber/school-manager/commit/c3537dc9a8c7c04ac9f10ae4badfff04e68e7153). The second was [moving that first action to Home](https://github.com/Xarber/school-manager/commit/f70356abe9d4b7ee359a84159488c67d9725f8e7). Once you have a subject, the same space gives you a menu to add work. A separate planner keeps your deadlines out of the teacher’s register.
+
+## How many dates fit on one screen?
+
+March 2026 starts on a Sunday. Put Monday first, as in the school timetable, and the calendar needs six rows. Even with the last few days of February and the first few of April, that’s only 42 dates.
+
+The old calendar was formatting a date for every day with schoolwork. In a [test with nearly ten years of fictional work](TESTING.md#visible-calendar-weeks), it formatted 3,600 dates just to show March. The [new calendar](https://github.com/Xarber/school-manager/commit/ddfe4fc331279f48bdca5444d00279b886f20b1c) looks up the first and last days on screen and formats those six rows once. Pick a different day in March and it can reuse them.
+
+On the [Home screen](https://github.com/Xarber/school-manager/commit/b44cdd514bab4c54ad1e5552c3551d177b321685), tap the heading for today or tomorrow to go straight to that date. On a small phone with large text you can scroll across the week. The two arrows still change the month.
 
 ## Finding a day for an oral exam
 
