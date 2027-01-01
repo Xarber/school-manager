@@ -2345,3 +2345,9 @@ SM-121, UADS-SEC-043, UADS-QA-042. On 1 January 2027, 32 fully overlapping calls
 The loopback Express test with 2 ms of simulated storage latency used six reads and one write for the report. Some calls arrived after the first write had finished. It still returned the warning to all 32 callers. The known-school trial enrolled all 32. The eight [limit and report checks](../server/db/schoolLimits.test.js), 168 server tests, lint and five feed load tests passed. A separate local coverage run at `5708250` exercised all 39 changed statements and 34 branches in the limits and school route since `1bed818`.
 
 Using the saved development export `956ee29` with its original tests and locale, Chrome passed first sign-in, account details and imported friends, unknown-domain reporting, admission with a peer badge and an administrator-approved transfer against the updated server. Mail, service records and identities were isolated.
+
+### Browser screen edges and the sidebar
+
+SM-119 and SM-122, UADS-QA-042. The [first hosted run](https://github.com/Xarber/school-manager/actions/runs/53159228011) passed 93/94 tests. The sample booking list still extended under both system bars. Chrome on the Mac resolved the CSS environment values to 36 and 48 px, then 37 and 49 px after an update, while the app reported zero in both positions. With a 52 px left inset and 36 px above, the sidebar logo also failed the bounds check. Expo Router's installed `build/SafeAreaProvider.js` supplied constant zeroes on web.
+
+The new checks in [browser-app.test.js](../app/scripts/ci/browser-app.test.js) measure each edge of the scrolling area, change the available width and height around a selected tab, and keep the chat back and send buttons inside the screen before keyboard movement. TypeScript, focused lint and 398 app checks passed. Check the real export after this change and recapture the dependent views.

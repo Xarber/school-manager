@@ -263,3 +263,9 @@ The normal unsigned build, Expo Go, Android, Tauri and browser versions have no 
 ### Today, tomorrow and overdue work
 
 The Home cards show up to three available exam invitations and the three most recent overdue assignments. A time beside **Next option** is a suggestion until the student books it. A highlighted task has a single row on Home, even if it is due today. Open the full calendar day to see every item, including all of a teacher's scheduled exam periods. The register starts with today and future dates, then shows earlier items from newest to oldest.
+
+### Web screen edges
+
+The web app is exported as a single page. Expo Router 58.1.2 initializes its web safe area with fixed zeroes for streaming hydration. School Manager uses the [Expo SDK 58 safe area provider](https://docs.expo.dev/versions/v58.0.0/sdk/safe-area-context/) on the mounted web frame in `app/app/_layout.tsx`. This lets the booking screen, tab bar, chat and other consumers measure the browser's real display cutouts on rotation. Native apps keep the router's provider. Revisit this arrangement if streaming is enabled or the router starts measuring web insets.
+
+The web sidebar needs 1060 × 500 usable pixels at normal text size. It reserves safe space around the whole column, including the logo and appearance button. Its embedded tabs already sit inside that space. The bottom tab layout uses the navigation library's insets.

@@ -123,6 +123,35 @@ test("a rejected app credential after consent is distinct from cancelling the pe
     assert.deepEqual(env.events, ["exchange"]);
 });
 
+test("tabs stay clear of cutouts when moving between a short screen and a sidebar", async t => {
+    const { browser, site } = await lab(t, directory);
+    const page = await openPage(browser, desktop, { isMobile: true, hasTouch: true });
+    const display = await page.context().newCDPSession(page);
+    const insets = { left: 52, top: 36, right: 24, bottom: 32 };
+    await display.send("Emulation.setSafeAreaInsetsOverride", { insets });
+    await page.goto(site + "/home");
+    const sidebar = page.getByTestId("web-sidebar");
+    const tabs = page.getByRole("tablist").first().getByRole("tab");
+    const profile = tabs.nth(3);
+    await sidebar.waitFor();
+    await profile.tap();
+    await page.waitForURL(site + "/profile");
+    const logo = button(sidebar, en.introduction.landing.return);
+    const appearance = button(sidebar, en.searchActions.appearance);
+    const first = await logo.boundingBox();
+    assert.ok(first.y >= insets.top && first.x >= insets.left);
+    const last = await appearance.boundingBox();
+    assert.ok(last.y + last.height <= desktop.height - insets.bottom);
+    await page.setViewportSize({ width: 1100, height: 550 });
+    await sidebar.waitFor({ state: "detached" });
+    assert.equal(await profile.getAttribute("aria-selected"), "true");
+    const bottom = await profile.boundingBox();
+    assert.ok(bottom.y + bottom.height <= 550 - insets.bottom);
+    await page.setViewportSize(desktop);
+    await sidebar.waitFor();
+    assert.equal(await profile.getAttribute("aria-selected"), "true");
+});
+
 test("web tabs stay inside their column and keep the active route on resize", async t => {
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser);
@@ -369,7 +398,7 @@ test("the sample booking scrolls between the system bars on a small phone", asyn
     const { browser, site } = await lab(t, directory);
     const page = await openPage(browser, { width: 360, height: 640 }, { isMobile: true, hasTouch: true });
     const session = await page.context().newCDPSession(page);
-    const insets = { top: 36, bottom: 48 };
+    const insets = { top: 36, bottom: 48, left: 0, right: 0 };
     await session.send("Emulation.setSafeAreaInsetsOverride", { insets });
     await page.goto(site + "/sample-class");
     await button(page, en.samples.booking).click();
@@ -383,8 +412,8 @@ test("the sample booking scrolls between the system bars on a small phone", asyn
     const viewport = await confirmTime.evaluate(node => {
         for (let parent = node.parentElement; parent; parent = parent.parentElement) {
             if (getComputedStyle(parent).overflowY !== "auto" || parent.scrollHeight <= parent.clientHeight) continue;
-            const { top, bottom } = parent.getBoundingClientRect();
-            return { top, bottom: innerHeight - bottom, scrolled: parent.scrollTop > 0 };
+            const { left, top, right, bottom } = parent.getBoundingClientRect();
+            return { top, bottom: innerHeight - bottom, left, right: innerWidth - right, scrolled: parent.scrollTop > 0 };
         }
     });
     assert.deepEqual(viewport, { ...insets, scrolled: true });
@@ -1283,6 +1312,9 @@ test("a busy conversation keeps its draft during a manual retry", async t => {
 test("the chat stays in the visible area when a mobile browser pans above its keyboard", async t => {
     const env = await lab(t, directory);
     const page = await signIn(env, env.group.alice, mobile, { isMobile: true, hasTouch: true });
+    const display = await page.context().newCDPSession(page);
+    const insets = { top: 44, bottom: 34 };
+    await display.send("Emulation.setSafeAreaInsetsOverride", { insets });
     await page.goto(env.site + "/profile/chat");
     await chatRow(page, "Group 4").click();
     await text(page, en.chat.empty).waitFor();
@@ -1292,6 +1324,8 @@ test("the chat stays in the visible area when a mobile browser pans above its ke
     const draft = "Where should we meet?";
     await input.fill(draft);
     const initial = await send.boundingBox();
+    assert.ok((await back.boundingBox()).y >= insets.top);
+    assert.ok(initial.y + initial.height <= mobile.height - insets.bottom);
 
     // Simulate only the visual viewport, as happens when the OS keyboard
     // covers the bottom of a page. A normal window resize hides this bug.

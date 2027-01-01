@@ -35,9 +35,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef } from "react";
-import { AppState, StyleSheet, View } from "react-native";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TextSizeProvider } from "@/components/Typography";
+
+// Expo Router 58 supplies zero web insets for streaming hydration. This
+// single-page export can measure its mounted frame, including on rotation.
+const AppFrame = Platform.OS === "web" ? SafeAreaProvider : View;
 
 function InvalidTokenHandler() {
   const alert = useAlert();
@@ -137,7 +142,7 @@ function AppLayout() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <AppFrame style={{ flex: 1, backgroundColor: theme.background }}>
       {hasGradientBackground(theme) && (
         <LinearGradient
           pointerEvents="none"
@@ -170,7 +175,7 @@ function AppLayout() {
           <UpdateChecks />
         </AppLockProvider>
       </ThemeProvider>
-    </View>
+    </AppFrame>
   );
 }
 

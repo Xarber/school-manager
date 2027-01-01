@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "r
 import { type ReactNode, useState } from "react";
 import { router, useIsFocused } from "expo-router";
 import { BottomTabBar, BottomTabBarProps, Tabs } from "expo-router/js-tabs";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/constants/useThemes";
 import { useLanguage } from "@/constants/LanguageContext";
@@ -25,6 +26,9 @@ function TabScene({ children }: { children: ReactNode }) {
     return <View style={focused ? styles.active : styles.inactive}>{children}</View>;
 }
 
+// The rail protects the logo, tabs and appearance action together.
+const insideRail = { top: 0, bottom: 0, left: 0, right: 0 };
+
 function Sidebar(props: BottomTabBarProps) {
     const theme = useTheme();
     const [hovered, setHovered] = useState(false);
@@ -35,8 +39,13 @@ function Sidebar(props: BottomTabBarProps) {
         </View>
     );
     return (
-        <View testID="web-sidebar" style={[styles.sidebar, { backgroundColor: railColor(theme.type),
-            borderColor: theme.card }]}>
+        <SafeAreaView testID="web-sidebar" edges={["top", "left", "bottom"]}
+            style={[styles.sidebar, {
+                minWidth: 232 + props.insets.left,
+                maxWidth: 272 + props.insets.left,
+                backgroundColor: railColor(theme.type),
+                borderColor: theme.card,
+            }]}>
             {isDesktop ? logo : (
                 <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("introduction.landing.return")}
                     onPress={() => router.push({ pathname: "/", params: { landing: "1" } })}
@@ -44,7 +53,7 @@ function Sidebar(props: BottomTabBarProps) {
                     {logo}
                 </Pressable>
             )}
-            <BottomTabBar {...props} />
+            <BottomTabBar {...props} insets={insideRail} />
             <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("searchActions.appearance")}
                 onPress={() => router.navigate("/profile/settings/appearance", { withAnchor: true })}
                 onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
@@ -56,7 +65,7 @@ function Sidebar(props: BottomTabBarProps) {
                     {i18n.t("profile.settings.general.appearance.title")}
                 </Text>
             </Pressable>
-        </View>
+        </SafeAreaView>
     );
 }
 
@@ -66,7 +75,8 @@ export default function MainTabs() {
     const theme = useTheme();
     useLanguage();
     const { width, height, fontScale } = useWindowDimensions();
-    const sidebar = width / fontScale >= 1060 && height / fontScale >= 500;
+    const { left, right, top, bottom } = useSafeAreaInsets();
+    const sidebar = (width - left - right) / fontScale >= 1060 && (height - top - bottom) / fontScale >= 500;
     return (
         <Tabs tabBar={sidebar ? props => <Sidebar {...props} /> : undefined}
             screenLayout={({ children }) => <TabScene>{children}</TabScene>}
@@ -100,7 +110,7 @@ const styles = StyleSheet.create({
     inactive: { display: "none" },
     // Text-only zoom can enlarge Calendario without changing the viewport.
     // Leave room for the label while keeping the main column usable.
-    sidebar: { minWidth: 232, maxWidth: 272, padding: 12, borderRightWidth: 1 },
+    sidebar: { padding: 12, borderRightWidth: 1 },
     logo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 16 },
     appearance: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, borderRadius: 12 },
     // Expo sizes a standalone rail against the entire window. In this layout
