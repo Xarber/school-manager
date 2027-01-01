@@ -1739,3 +1739,7 @@ SM-82, UADS-DATA-012 and UADS-SEC-043. All 40 isolated school, class, media and 
 ### Review material for a grade, 1 January 2027
 
 SM-86. The study, agenda, register and managed hook suites passed 29 checks on the Mac. They cover separate classes with identical subjects, missing scales, a mismatched assessment reference, restricted or personal records, explicit links, repeated passages, long text and preservation of existing edits. App TypeScript and targeted lint passed. The classroom browser scenario follows a grade into the editor and checks the linked source. Its run is still pending.
+
+### Classes shared with the previous app, 1 January 2027
+
+SM-85 and UADS-SEC-043. An isolated MongoDB 8.2.1 instance on the external drive reproduced a stale bookmark after a teacher lost access. The old account response still named the class even though the lesson endpoint denied access. The corrected lookup passed that test and the full migration, trash, erasure, managed classroom and school suites (54 checks). Targeted lint passed. Both clients hide archived classes, restoration preserves bookmarks, and an import retry leaves the retired ID unavailable. The mixed-class case checks the offline selection, duplicate IDs, temporary provider errors and a maximum of four simultaneous roster lookups per request. No real accounts or classes were changed in these tests.

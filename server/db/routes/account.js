@@ -6,6 +6,8 @@ const { Session } = require('../models/Session');
 const { getAppVersion, getDeviceName, renewSessionToken } = require('../session');
 const paths = require('./paths.js');
 const { preferences, updatePrivate } = require('../privateData');
+const { parallel } = require('../legacyRollout');
+const { classSelection } = require('../classAccess');
 
 const router = express.Router();
 
@@ -29,6 +31,12 @@ router.post(paths.dbGet, async (req, res) => {
       result.name = [identity.given_name, identity.family_name].filter(Boolean).join(' ') || identity.name;
       result.userInfo = { ...result.userInfo, name: identity.given_name, surname: identity.family_name,
         email: identity.email, username: identity.preferred_username };
+    } else if (parallel() && result.classes.length) {
+      const service = { records: await req.app.locals.identity.serviceRecords() };
+      const selection = await classSelection(service, user.userinfo_id,
+        result.classes.map(String), result.settings.activeClassId, { legacy: true });
+      result.classes = selection.classes;
+      result.settings.activeClassId = selection.activeClassId;
     }
     res.json({ success: true, data: result });
   } catch {

@@ -12,6 +12,8 @@ After `GET /api/account/callback`, use the original proof with `POST /api/accoun
 
 ## Registry and conversations
 
+Both generations of the account endpoint filter class bookmarks against the current roster. A moved class disappears when archived or when the member leaves. An active selection that disappears falls back to another visible class, or to an empty selection. The offline selection stays intact. During the parallel rollout, the old app keeps its original classes that have no managed copy. A provider failure interrupts the lookup, so an unavailable roster cannot be mistaken for an unmigrated class. The response never rewrites the saved bookmarks.
+
 The existing classes, subjects, homework, lessons, communications and materials API names are retained. The API checks the current class, subject and referenced item before access. `classes/scheduled` validates exam assignments, eligible students, date limits and seat capacity. Grade writes and attendance updates in `classes/register.js` require a teacher on the roster. A student may fetch only their own results. Invitations reserve a seat with an atomic revision check. Teachers must already be approved to redeem staff invitations.
 
 `/api/chat/messages` and `send` take a kind and target. Direct threads need a current X-Center friend and a School Manager account on the same registration. Class and school threads require active membership. Use the same message UUID for retries. Paging cursors come from the provider. The service can read authorized shared content. This is not end-to-end encrypted messaging.

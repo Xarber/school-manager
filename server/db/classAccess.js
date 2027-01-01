@@ -3,6 +3,26 @@ const { readPrivate } = require('./privateData');
 const { canViewLesson, visibleLesson } = require('./examAudience');
 const { memberName } = require('./principals');
 
+// A bookmark can outlive membership. Keep the saved list intact for
+// restoration, and only select a classroom the user can still open.
+async function classSelection(service, member, bookmarks, selected, { legacy = false } = {}) {
+    const ids = [...new Set(bookmarks.map(identifier))];
+    const classes = [];
+    for (let start = 0; start < ids.length; start += 4) {
+        const page = ids.slice(start, start + 4);
+        const visible = await Promise.all(page.map(async id => {
+            const root = await readPrivate(service, 'classes', id);
+            // Only the original client has classes that have not moved yet.
+            if (!root) return legacy;
+            const { archived, teachers, students } = root.data;
+            return !archived && (teachers.includes(member) || students.includes(member));
+        }));
+        classes.push(...page.filter((_, index) => visible[index]));
+    }
+    const keep = selected === 'oflclsid' || classes.includes(selected) || (legacy && !selected);
+    return { classes, activeClassId: keep ? selected || '' : classes[0] || '' };
+}
+
 async function membership(req, classid, teacherOnly = false) {
     const { provider, user } = req;
     const familyRead = provider?.legacyBookmark && !teacherOnly && req.path.endsWith('/get');
@@ -91,4 +111,4 @@ function setArchived(service, kind, item, archived) {
     });
 }
 
-module.exports = { membership, itemAccess, present, children, setArchived };
+module.exports = { membership, classSelection, itemAccess, present, children, setArchived };

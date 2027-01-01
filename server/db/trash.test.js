@@ -2,9 +2,41 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fixture } = require('./testApi');
+const { container } = require('./testContainer');
+const { classSelection } = require('./classAccess');
+const { create } = require('./records');
 
 const day = '2099-01-08T09:00:00.000Z';
 const lesson = { date: day.slice(0, 10), time: '09:00', title: 'Geometry', isExam: true };
+
+test('mixed class bookmarks keep the offline preference and bound concurrent roster reads', async () => {
+    const service = container();
+    const student = { students: ['sam'], teachers: [] };
+    await create(service, 'classes', 'past', { ...student, archived: true });
+    await create(service, 'classes', 'new', student);
+    await create(service, 'classes', 'other', { students: [], teachers: ['teacher'] });
+    await create(service, 'classes', 'course', { students: [], teachers: ['sam'] });
+    const ids = ['past', 'local', 'new', 'other', 'course', 'new'];
+    const get = service.records.get;
+    let active = 0;
+    let peak = 0;
+    let reads = 0;
+    service.records.get = async (...args) => {
+        peak = Math.max(peak, ++active);
+        reads++;
+        try { return await get(...args); } finally { active--; }
+    };
+    const select = (selection, legacy) => classSelection(service, 'sam', ids, selection, { legacy });
+    assert.deepEqual(await select('past', true), { classes: ['local', 'new', 'course'], activeClassId: 'local' });
+    assert.equal(peak, 4);
+    assert.equal(reads, 5);
+    assert.deepEqual(await select('past'), { classes: ['new', 'course'], activeClassId: 'new' });
+    assert.equal((await select('oflclsid')).activeClassId, 'oflclsid');
+    assert.equal((await select('', true)).activeClassId, '');
+    assert.equal((await select('course')).activeClassId, 'course');
+    service.records.get = async () => { throw Object.assign(new Error('Unavailable'), { status: 503 }); };
+    await assert.rejects(select('local', true), { status: 503 });
+});
 
 async function setup(t) {
     const { classroom, add } = await fixture(t);

@@ -850,6 +850,26 @@ test('a linked student and a legacy teacher keep one live class without sharing 
     await call('classes/get', body, 403, teacher);
     await call('classes/lessons/get', learn, 403, teacher);
     await call('classes/lessons/update', { ...learn, title: 'No access' }, 403, teacher);
+
+    // Both apps keep their bookmarks. Removed members and archived
+    // classrooms must disappear from the account response on either app.
+    const account = async headers => (await call('account/get', {}, 200, headers)).data;
+    assert.deepEqual((await account(teacher)).classes, []);
+    assert.deepEqual((await account(outsider)).classes, [group.id]);
+    await amend(service, 'classes', group.id, cls => ({ ...cls, archived: true }));
+    for (const session of [student, outsider]) {
+        const hidden = await account(session);
+        assert.deepEqual(hidden.classes, []);
+        assert.equal(hidden.settings.activeClassId, '');
+    }
+    await amend(service, 'classes', group.id, cls => ({ ...cls, archived: false }));
+    assert.deepEqual((await account(outsider)).classes, [group.id]);
+    await amend(service, 'classes', group.id, () => ({ archived: true, erased: true, teachers: [], students: [] }));
+    await call('classes/lessons/get', learn, 403, outsider);
+    await require('./importClasses').importClass(service, { _id: group.id });
+    assert.equal((await get(service, 'classes', group.id)).data.erased, true);
+    assert.deepEqual((await account(outsider)).classes, []);
+    assert.deepEqual((await UserData.findOne({ userInfo: other.id })).classes.map(String), [group.id]);
 });
 
 test('a stopped class import resumes once and a lost live class never reverts to the stale source', async t => {

@@ -6,6 +6,7 @@ const { sessionsFor, revokeSession } = require('../providerSessions');
 const { clearCookie } = require('../webSession');
 const { assignments, grantFor, leaveRed } = require('../themeAssignments');
 const { defaultSettings } = require('../principals');
+const { classSelection } = require('../classAccess');
 const { readPrivate, preferences } = require('../privateData');
 const { endpoint, ensure, get, all, replace, identifier, checkRevision, requireValue, stamped } = require('../records');
 
@@ -35,17 +36,8 @@ router.post('/account/get', endpoint(async req => {
     ]);
     requireValue(validateIdentity(identity).sub === subject, 403);
     const settings = options.settings ? await preferences(client, defaultSettings()) : null;
-    const member = req.user.userinfo_id;
-    const classes = [];
-    // The user's list is a set of bookmarks. Only the roster can confer access.
-    for (const id of user.data.classes) {
-        const cls = await readPrivate(service, 'classes', identifier(id));
-        if (cls && !cls.data.archived && (cls.data.teachers.includes(member) || cls.data.students.includes(member))) {
-            classes.push(id);
-        }
-    }
-    const selected = settings?.data.activeClassId;
-    const activeClassId = (selected === 'oflclsid' || classes.includes(selected)) ? selected : classes[0] || '';
+    const { classes, activeClassId } = await classSelection(service, req.user.userinfo_id,
+        user.data.classes, settings?.data.activeClassId);
     // Older builds exposed the hidden palettes as ordinary preferences.
     // Preserve the saved record, but never turn it into an assignment.
     const preferred = settings?.data.theme;
