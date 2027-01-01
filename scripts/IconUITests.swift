@@ -41,19 +41,43 @@ final class IconUITests: XCTestCase {
         send.tap()
 
         XCTAssertTrue(app.staticTexts["Feed probe"].waitForExistence(timeout: 20))
+        let editor = app.descendants(matching: .any)["school-post-draft"].firstMatch
+        let post = app.buttons["Pubblica"].firstMatch
+        XCTAssertTrue(editor.isHittable && editor.frame.minY > app.frame.midY)
+        XCTAssertFalse(post.exists, "The empty school editor has a Post button")
         let reply = app.buttons["Rispondi · @music.club"].firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 10))
         reply.tap()
         XCTAssertTrue(app.staticTexts["Reply open"].waitForExistence(timeout: 20))
-        let editor = app.descendants(matching: .any)["school-post-draft"].firstMatch
         XCTAssertEqual(editor.label, "Che succede?")
         XCTAssertEqual(editor.value as? String, "@music.club ")
         editor.typeText("3402")
         XCTAssertTrue(app.staticTexts["Reply ready"].waitForExistence(timeout: 10))
         XCTAssertEqual(editor.label, "Che succede?")
-        let post = app.buttons["Pubblica"].firstMatch
         XCTAssertTrue(keyboard.exists && post.isHittable)
         XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps Post")
+        post.tap()
+
+        XCTAssertTrue(app.staticTexts["Class probe"].waitForExistence(timeout: 20))
+        XCTAssertTrue(editor.isHittable && editor.frame.minY > app.frame.midY)
+        XCTAssertFalse(post.exists, "The empty class editor has a Post button")
+        editor.tap()
+        if !keyboard.waitForExistence(timeout: 8) && editor.isHittable { editor.tap() }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 15))
+        editor.typeText("3721")
+        XCTAssertTrue(app.staticTexts["Class ready"].waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.label, "Scrivi alla classe")
+        XCTAssertTrue(post.isHittable && keyboard.exists)
+        XCTAssertLessThanOrEqual(post.frame.maxY, keyboard.frame.minY, "The keyboard overlaps the class Post button")
+        app.buttons["Avvisi"].firstMatch.tap()
+        let notice = app.buttons["Laboratorio"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        notice.tap()
+        XCTAssertTrue(app.staticTexts["Notice open"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Domani ci troviamo in laboratorio 2. Portate gli appunti di lunedì."].firstMatch.exists)
+        app.buttons["Post"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Class ready"].waitForExistence(timeout: 10))
+        XCTAssertEqual(editor.value as? String, "3721")
         post.tap()
 
         XCTAssertTrue(app.staticTexts["Schools ready"].waitForExistence(timeout: 20))

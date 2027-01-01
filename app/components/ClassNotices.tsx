@@ -170,20 +170,26 @@ type ListProps = {
     expand?: (id?: string) => void;
 };
 
+function CreateNotice({ classid }: { classid: string }) {
+    const { serverReachable } = useNetworkContext();
+    const canQueue = useCanQueue();
+    return (
+        <Action label={t("create.title")} primary icon="add-circle-outline" disabled={!serverReachable && !canQueue}
+            onPress={() => router.push({ pathname: "/modal/comunication/[action]", params: { action: "create", classid } })} />
+    );
+}
+
 // Registry has addressable detail pages. In Messages, open the same notice
 // under its title so search, scroll position and the class tabs stay put.
 export function NoticeList({ entries, reader, refresh, expanded, expand, drafts }: ListProps) {
     const [query, setQuery] = useState("");
     const { classid, teacher, name } = reader;
-    const { serverReachable } = useNetworkContext();
-    const canQueue = useCanQueue();
     const visible = searchNotices(entries, query);
     const controls = (
         <>
             {(teacher || !expand) && (
                 <Row>
-                    {teacher && <Action label={t("create.title")} primary icon="add-circle-outline" disabled={!serverReachable && !canQueue}
-                        onPress={() => router.push({ pathname: "/modal/comunication/[action]", params: { action: "create", classid } })} />}
+                    {teacher && <CreateNotice classid={classid} />}
                     {!expand && <Action label={i18n.t("commonActions.refresh")} icon="refresh-outline" onPress={refresh} />}
                 </Row>
             )}

@@ -68,13 +68,13 @@ def failed_preview(device, capture):
 
 
 def school_images(device, read):
-    """Retain just the two native directory views from the isolated probe."""
+    """Keep the isolated native feed and directory views outside the tour."""
     validate_runner(os.environ, device)
-    for scheme in ("light", "dark"):
-        frame = read("schools-" + scheme + ".png")
+    for scene in ("light", "dark", "feed", "class-posts", "notices"):
+        frame = read("schools-" + scene + ".png")
         if not frame.startswith(b"\x89PNG\r\n\x1a\n") or not 1024 < len(frame) <= 12_000_000:
-            raise RuntimeError(f"Missing or invalid {device} {scheme} directory capture")
-        target = Path(os.environ["RUNNER_TEMP"]) / f"{device}-schools-{scheme}.png"
+            raise RuntimeError(f"Missing or invalid {device} {scene} school capture")
+        target = Path(os.environ["RUNNER_TEMP"]) / f"{device}-schools-{scene}.png"
         with target.open("xb") as file:
             file.write(frame)
 
@@ -347,9 +347,25 @@ def screen(adb):
     return visible
 
 
-def chat_send(nodes, *, reply=False):
+def post_editor(nodes):
+    """Both timelines keep the idle field at the bottom and hide Publish."""
+    app = [node for node in nodes if node.get("package") == PACKAGE]
+    draft = next((node for node in app if node.get("resource-id") == "school-post-draft"), None)
+    if draft is None:
+        return None
+    if any("Pubblica" in (node.get("text"), node.get("content-desc")) for node in app):
+        raise RuntimeError("The empty feed shows a Post button")
+    bottom = max(rectangle(node)[3] for node in app)
+    if rectangle(draft)[1] <= bottom / 2:
+        raise RuntimeError("The post editor did not open below the timeline")
+    return coordinates(draft)
+
+
+def chat_send(nodes, *, reply=False, classroom=False):
     """Require the whole app button above the IME in the same frame."""
     action, marker = ("Pubblica", "Reply ready") if reply else ("Invia", "Draft ready")
+    if classroom:
+        action, marker = "Pubblica", "Class ready"
     send = None
     keyboard = None
     ready = False
@@ -453,6 +469,7 @@ def picker_checks(adb):
     send = wait_for(lambda: chat_send(screen(adb)), "Missing active Send or keyboard edge", 25)
     adb("shell", "input", "tap", *send)
     element("Feed probe")
+    wait_for(lambda: post_editor(screen(adb)), "Missing school editor", 20)
     print("Chat composer accepted the draft with the keyboard open.", flush=True)
     tap("Rispondi · @music.club")
     element("Reply open")
@@ -460,6 +477,21 @@ def picker_checks(adb):
     element("Reply ready")
     post = wait_for(lambda: chat_send(screen(adb), reply=True), "Missing active Post or keyboard edge", 25)
     adb("shell", "input", "tap", *post)
+    element("Class probe")
+    editor = wait_for(lambda: post_editor(screen(adb)), "Missing class editor", 20)
+    adb("shell", "input", "tap", *editor)
+    element("Editing")
+    adb("shell", "input", "text", "3721")
+    element("Class ready")
+    wait_for(lambda: chat_send(screen(adb), classroom=True), "Missing class Post or keyboard edge", 25)
+    tap("Avvisi")
+    tap("Laboratorio")
+    element("Notice open")
+    element("Domani ci troviamo in laboratorio 2. Portate gli appunti di lunedì.")
+    tap("Post")
+    element("Class ready")
+    tap("Pubblica")
+    print("Both editors opened at the bottom. Class draft survived the notice.", flush=True)
     school_checks(adb, element)
     element("Ready")
     print("School email accepted Return and the verified school opened in dark mode.", flush=True)

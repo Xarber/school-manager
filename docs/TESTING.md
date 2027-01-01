@@ -2460,3 +2460,9 @@ The focused school and managed hook run passed 33 tests, including role changes 
 On 1 January an isolated mobile browser on the previous `97b8ab0` export placed the school field 68 px from the top. Scrolling to a lower reply sent its top edge to −766 px. Both position regressions failed as expected. The field now lives below the list. The frame reports its available height independently of the list and the attachment panel scrolls within the remaining space.
 
 The first focused run passed 56 school, composer, media and sample-class tests. Type checking caught that the installed list type accepts an absent header as `undefined`. Corrected it, then type checking and focused lint passed. The browser cases check both feeds at 375 px, editing, attachment menus, keyboard focus, a 125 px landscape viewport and a zoomed reply below the fold. Native checks use the isolated keyboard steps. Recheck all against the new clients before replacing the development website.
+
+### Native feed and notice checks
+
+The preview client mounts the production timeline in each mode and the student notice list with a fixed class, no online provider and no real submissions. The controller reads the empty field’s position, confirms Publish is absent, types into the draft and compares the button’s lower edge with the software keyboard. It also checks that the notice can open in the class and the draft is still there after changing tabs. Only the test target writes the extra captures. A missing, malformed or duplicate native capture fails collection.
+
+On 1 January all 402 client tests and 64 device tooling tests passed. TypeScript, focused lint and both Apple UI test files passed static checks. The command-line toolchain could not find a simulator SDK, so the Swift check used the iOS Simulator SDK and XCTest frameworks inside Xcode on the external drive. The hosted runs exercise the actual controls.

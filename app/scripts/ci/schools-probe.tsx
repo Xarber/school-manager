@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Only the isolated device-preview entry point imports this file. Render
 // the production controls with local callbacks and no account provider.
-import { type ComponentRef, type PropsWithChildren, useEffect, useRef, useState } from "react";
+import { type PropsWithChildren, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { File, Paths } from "expo-file-system";
-import { captureRef } from "react-native-view-shot";
+import useInspectionCapture from "./useInspectionCapture";
 import { SurfaceTheme } from "@/constants/ThemeContext";
 import { useTheme } from "@/constants/useThemes";
 import { SchoolEntry } from "@/components/SchoolDirectory";
 import BadgeCodeField from "@/components/BadgeCodeField";
 import { TextSizeProvider } from "@/components/Typography";
-import { imageBytes } from "@/data/screenshots";
 import { type School } from "@/data/school";
 
 const campus = {
@@ -27,27 +25,8 @@ const schools: School[] = [
 function Directory({ done }: { done: () => void }) {
     const theme = useTheme();
     const [email, setEmail] = useState("");
-    const [saved, setSaved] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const view = useRef<ComponentRef<typeof View>>(null);
     const dark = theme.type === "dark";
-
-    useEffect(() => {
-        // Wait for font layout and the warning fade. Keep these inspection
-        // images out of the tour, and keep test markers outside the frame.
-        let active = true;
-        const timer = setTimeout(async () => {
-            try {
-                const image = await captureRef(view, { format: "png", result: "data-uri" });
-                if (!active) return;
-                await new File(Paths.document, "schools-" + theme.type + ".png").write(imageBytes(image));
-                if (active) setSaved(true);
-            } catch {
-                if (active) setFailed(true);
-            }
-        }, 700);
-        return () => { active = false; clearTimeout(timer); };
-    }, [theme.type]);
+    const { view, saved, failed } = useInspectionCapture(dark ? "dark" : "light");
 
     const submit = (submitted: string) => {
         if (saved && submitted.toLowerCase() === "alex@campus.example") {

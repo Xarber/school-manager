@@ -24,7 +24,7 @@ from android_pwa import (CHROME, IMAGE, MENU, ChromeStalled, browser_actions, ch
                          require_phone, school_icon, startup_dialog, web_packages)
 from device_previews import (APP, PACKAGE, apple, apple_frame, await_manifest, chat_send, check_media, choose_simulator, coordinates,
                              app_container, create_emulator, failed_preview, installed_app, launch_preview, screen,
-                             rectangle, school_heights, school_images, validate_runner, wake_emulator)
+                             post_editor, rectangle, school_heights, school_images, validate_runner, wake_emulator)
 
 
 class PreviewTests(unittest.TestCase):
@@ -487,9 +487,11 @@ Flags,IntendedVsync,FrameCompleted,
             read = Mock(return_value=image)
             school_images("iphone", read)
             self.assertEqual(guard.call_args.args[1], "iphone")
-            self.assertEqual([call.args[0] for call in read.call_args_list], ["schools-light.png", "schools-dark.png"])
+            names = ["schools-light.png", "schools-dark.png", "schools-feed.png",
+                     "schools-class-posts.png", "schools-notices.png"]
+            self.assertEqual([call.args[0] for call in read.call_args_list], names)
             self.assertEqual(sorted(path.name for path in Path(output).iterdir()),
-                             ["iphone-schools-dark.png", "iphone-schools-light.png"])
+                             sorted("iphone-" + name for name in names))
             with self.assertRaises(FileExistsError):
                 school_images("iphone", read)
 
@@ -756,6 +758,20 @@ Flags,IntendedVsync,FrameCompleted,
             with self.assertRaisesRegex(RuntimeError, "unverified"):
                 school_heights([title, field, row])
 
+    def test_the_idle_post_editor_is_below_the_timeline_with_no_submit_button(self):
+        app = ElementTree.Element("node", package=PACKAGE, bounds="[0,0][1080,1800]")
+        editor = ElementTree.Element("node", {"package": PACKAGE, "resource-id": "school-post-draft",
+                                             "bounds": "[30,1560][890,1690]"})
+        submit = ElementTree.Element("node", package="other", text="Pubblica", bounds="[900,1560][1000,1690]")
+        self.assertIsNone(post_editor([app]))
+        self.assertEqual(post_editor([app, editor, submit]), ("460", "1625"))
+        submit.set("package", PACKAGE)
+        with self.assertRaisesRegex(RuntimeError, "empty feed"):
+            post_editor([app, editor, submit])
+        editor.set("bounds", "[30,100][890,230]")
+        with self.assertRaisesRegex(RuntimeError, "below the timeline"):
+            post_editor([app, editor])
+
     def test_chat_send_must_clear_the_keyboard_on_the_active_app(self):
         state = ElementTree.Element("node", package=PACKAGE, text="Draft ready")
         edge = ElementTree.Element("node", package=PACKAGE, text="Keyboard edge 1264")
@@ -787,6 +803,10 @@ Flags,IntendedVsync,FrameCompleted,
         state.set("text", "Reply ready")
         self.assertEqual(chat_send(nodes, reply=True), ("802", "460"))
         self.assertIsNone(chat_send(nodes))
+        self.assertIsNone(chat_send(nodes, classroom=True))
+        state.set("text", "Class ready")
+        self.assertEqual(chat_send(nodes, classroom=True), ("802", "460"))
+        state.set("text", "Reply ready")
         post.set("content-desc", "Invia")
         self.assertIsNone(chat_send(nodes, reply=True))
 
