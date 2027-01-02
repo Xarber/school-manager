@@ -763,15 +763,17 @@
         "https://github.com/Xarber/school-manager/actions/runs/53139688121",
         "https://github.com/Xarber/school-manager/actions/runs/53171365618",
         "https://github.com/Xarber/school-manager/actions/runs/53171365696",
-        "https://github.com/Xarber/school-manager/actions/runs/53171365597"
+        "https://github.com/Xarber/school-manager/actions/runs/53171365597",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325297",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325213",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325439"
       ],
       "proof": {
-        "revision": "f2c1aa26f456748be322329ce301a0dee3509a83",
-        "measuredAt": "2027-01-01T17:43:07.000Z",
-        "run": 53171365618,
-        "platform": "Chrome on macOS, Linux and Android emulator, integrated browser, Safari on iPhone and iPad simulators",
-        "method": "Matched staged and active scripts, opened a fresh sample class offline and tested installation and reopening from launchers without the server.",
-        "scope": "95 browser tests. Guest workflows offline. Installed web apps reopened offline. Existing sign-in and updated Schools controls persisted through an update. Incorrect preview build label tracked separately under SM-124."
+        "revision": "5919982610097c596ba8c618ce2394997e4b4c75",
+        "measuredAt": "2027-01-02T00:51:20.000Z",
+        "platform": "Chrome on macOS, Linux and Android emulator, Safari on iPhone and iPad simulators",
+        "method": "Install and reopen with the preview server stopped. Exercise 1.0.5 upgrade and rollback in an isolated profile.",
+        "scope": "102 browser cases. Both Apple simulators reopened twice in the fresh run. The earlier iPhone connection error remains unexplained. Chrome retained offline data across three process restarts and the upgrade round trip."
       }
     },
     {
@@ -844,15 +846,18 @@
         "https://github.com/Xarber/school-manager/actions/runs/53112650905",
         "https://github.com/Xarber/school-manager/actions/runs/53112651265",
         "https://github.com/Xarber/school-manager/actions/runs/53139688021",
-        "https://github.com/Xarber/school-manager/actions/runs/53139688073"
+        "https://github.com/Xarber/school-manager/actions/runs/53139688073",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325280",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325293",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325297",
+        "https://github.com/Xarber/school-manager/actions/runs/53219325395"
       ],
       "proof": {
-        "revision": "956ee29185bcde25ee24ecd7fdbac4a36875ac1b",
-        "measuredAt": "2027-01-01T13:41:45.850Z",
-        "run": 53139688021,
-        "platform": "Web, Tauri, Android API 35 and 36 emulators and iPhone and iPad simulators",
-        "method": "Validated 196 captures from 60c97ba. Compared Apple PNG digests and decoded Android pixels with the source files, then checked all 84 web and desktop captures.",
-        "scope": "Build 334 passed the packaged guest tours and reopening. The browser and seven capture sets passed. Physical device verification is separate."
+        "revision": "5919982610097c596ba8c618ce2394997e4b4c75",
+        "measuredAt": "2027-01-02T00:51:20.000Z",
+        "platform": "Chromium, Tauri on Linux, iPhone and iPad simulators, Pixel phone and tablet emulators",
+        "method": "Compared each of 196 imported PNGs, dimensions, hashes and capture metadata with seven archived layouts. Inspected 20 additional feed, notice and school views.",
+        "scope": "28 current captures per layout. No blank images, changed pixels or stale records. The manifest at b3fdea4 records the new source and capture times."
       }
     },
     {
@@ -928,15 +933,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52438883063",
         "https://github.com/Xarber/school-manager/actions/runs/53097855578",
         "https://github.com/Xarber/school-manager/actions/runs/53118531443",
-        "https://github.com/Xarber/school-manager/actions/runs/53161635127"
+        "https://github.com/Xarber/school-manager/actions/runs/53161635127",
+        "https://github.com/Xarber/school-manager/actions/runs/53219010768"
       ],
       "proof": {
-        "revision": "5c44282689d39eb9fefc1128cc6a601dfe1a2d03",
-        "run": 53161635127,
-        "measuredAt": "2027-01-01T15:54:23.643Z",
+        "revision": "5919982610097c596ba8c618ce2394997e4b4c75",
+        "measuredAt": "2027-01-01T23:54:54.542Z",
         "platform": "Hosted Linux, Node 24",
-        "method": "Run all three source quality jobs and verify each changed-code coverage artifact against the configured base.",
-        "scope": "Changed lines and branches against b92291c. App 92.45% and 87.69%. API 91.11% and 83.46%. Native frame timing remains separate under UADS-QA-104."
+        "run": 53219010768,
+        "method": "Run the source integrity, app and server jobs and review coverage receipts.",
+        "scope": "Both dependency audits reported zero vulnerabilities. Tests covered 92.5% of changed lines and 87.81% of branches in the app, 91.11% and 83.46% in the API. Native frame timing remains separate under UADS-QA-104."
       }
     },
     {
@@ -1596,9 +1602,9 @@
     {
       "id": "UADS-REL-103",
       "applicability": "required",
-      "state": "blocked",
+      "state": "pending",
       "evidence": [],
-      "reason": "A verified non-debug signing identity and an installable signed pair are unavailable."
+      "reason": "The managed Android certificate is available. Verify the signed beta and stable packages together. In-app installer consent and recovery need separate checks."
     },
     {
       "id": "UADS-REL-104",
@@ -1610,9 +1616,9 @@
     {
       "id": "UADS-REL-105",
       "applicability": "required",
-      "state": "blocked",
+      "state": "pending",
       "evidence": [],
-      "reason": "Requires an approved deployment to clients with matching native runtime."
+      "reason": "Deployment is authorized. Verify each channel against its compatible 1.1.0 runtime and check restart behavior."
     },
     {
       "id": "UADS-REL-106",
@@ -1731,15 +1737,16 @@
         "https://github.com/Xarber/school-manager/actions/runs/52069170193",
         "https://github.com/Xarber/school-manager/actions/runs/52211948298",
         "https://github.com/Xarber/school-manager/actions/runs/53097855578",
-        "https://github.com/Xarber/school-manager/actions/runs/53191970884"
+        "https://github.com/Xarber/school-manager/actions/runs/53191970884",
+        "https://github.com/Xarber/school-manager/actions/runs/53219010768"
       ],
       "proof": {
-        "revision": "83dc85e3d4c076c940176b9027e10be911318eb0",
-        "platform": "GitHub Actions on Linux",
-        "method": "Verify both coverage receipts, hashes, base and changed lines and branches.",
-        "scope": "409 app and 168 API tests passed. Compared with b92291c, the app covered 92.5% of changed lines and 87.77% of branches. The API covered 91.11% and 83.46% respectively.",
-        "run": 53191970884,
-        "measuredAt": "2027-01-01T22:54:45.000Z"
+        "revision": "5919982610097c596ba8c618ce2394997e4b4c75",
+        "measuredAt": "2027-01-01T23:54:54.542Z",
+        "platform": "Hosted Linux, Node 24",
+        "run": 53219010768,
+        "method": "Validate both coverage digests, revision and base. Recompute covered lines and branches from each record.",
+        "scope": "412 app tests and 168 API tests passed. Compared with b92291c, the tests covered 92.5% of changed lines and 87.81% of branches in the app, 91.11% and 83.46% in the API."
       }
     },
     {
@@ -1859,7 +1866,7 @@
         "docs/TESTING.md",
         "https://dashboard.render.com/web/srv-d6eoicq4d50c73ft20t0/deploys/dep-dcpfp4vb9u1s73b2vlig"
       ],
-      "reason": "The API and development site are in scope. Alert delivery and a recovery drill with the original and migrated stores remain unverified.",
+      "reason": "The production website and API are in scope. Provider alert delivery and an isolated recovery drill with the original and migrated stores remain unverified.",
       "proof": {
         "revision": "4ddae6ab93783095d4ec0575e79570cbf353ba38",
         "measuredAt": "2026-12-29T01:43:53Z",
@@ -1889,9 +1896,9 @@
     {
       "id": "UADS-CI-102",
       "applicability": "required",
-      "state": "blocked",
+      "state": "pending",
       "evidence": [],
-      "reason": "No new publication authorized."
+      "reason": "The owner approved stable 1.1.0 on GitHub and the existing AltSource. Check the publication receipt, user-facing links and safe repeat of distribution synchronization."
     },
     {
       "id": "UADS-DATA-108",

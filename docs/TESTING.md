@@ -2658,3 +2658,39 @@ The previous production export wrote an empty ID under the local class key. Repl
 The existing Expo-managed Android certificate matched the package registration and passed a local sign and verify check. The new GitHub environment allows only beta and master. The release inspector checks the public pin separately. The public 1.0.5 APK was signed with the Expo debug key. A 359 to 390 upgrade uses the same test key and does not prove that the older APK can be replaced by the production build. [Signing procedure](RELEASES.md#candidate-and-release-evidence).
 
 For `fcecaeb`, 412 client tests, lint, type checking, 67 preview-controller cases, 13 package-inspector tests, Swift parsing and both release-note ranges passed locally. The first client run blocked Expo from rewriting a generated icon type. The repeat allowed just that file and confirmed its digest was unchanged. These source checks precede the hosted release tests.
+
+### Rollback and recovery before 1.1.0
+
+On 2 January 2027, [the browser candidate](https://github.com/Xarber/school-manager/actions/runs/53219325297) at `5919982` passed 102 hosted browser tests. In a separate, isolated Chrome profile, the retained production export of 1.0.5 created an offline account and selected Offline Class. The candidate waited for the old page to close before activating. It retained the profile and corrected the empty class ID. With the network off, the class accepted Geometry and a lesson. Both survived a reload.
+
+After reconnecting, the same browser switched back to the saved 1.0.5 worker and Home screen. The class, subject and lesson records matched the saved values. Returning to 1.1.0 restored the same lesson, even after another offline reload. Both switches used a local copy of each export. No production alias or real account was changed.
+
+On the Android 16 emulator, the 359 to 390 upgrade also retained the test classroom. Six scrolls in each ten-post feed kept the composer within one pixel of its original position. Class Notices and 175% text preserved the draft. Landscape text entry used Android’s full-screen editor and returned the draft on Done. These checks cover the test packages on an emulator. The signed release uses a different installation.
+
+[Source validation](https://github.com/Xarber/school-manager/actions/runs/53219010768) for `5919982` passed 412 client tests and 168 API tests. Changed-line and changed-branch coverage against `b92291c` was 92.5% and 87.81% on the client and 91.11% and 83.46% on the server. Both dependency audits reported zero findings.
+
+A separate cold-start check closed Chrome after the installed window confirmed its offline files, stopped the local HTTP server and verified that it could no longer answer. Three independent browser processes reused the same isolated profile. On every launch the service worker supplied the entry document. A subject created offline on the first launch was still present on the second and third. This is Chrome evidence only.
+
+### First device attempts on 2 January
+
+- [Android preview, attempt 1](https://github.com/Xarber/school-manager/actions/runs/53219325280/attempts/1). Phone passed. On the tablet the class draft survived opening Notices. After the Post tap the test expected the private answer field. The failure image showed the launcher and the crash log was empty. The cause was undetermined.
+- [Safari, attempt 1](https://github.com/Xarber/school-manager/actions/runs/53219325213/attempts/1). Both installations confirmed offline files in the Home Screen window. After shutdown of the preview server, the iPhone showed a connection error on its first cold start. On iPad the Start Page retry worked and both offline launches passed.
+- [Guest on Android](https://github.com/Xarber/school-manager/actions/runs/53219325373). The standalone guest completed the introduction, subject, lesson and time-picker flows. Deletion, restoration and cold reopen passed.
+
+The failed runs retained their original evidence. Repeat the two failed jobs on fresh devices at the same revision. Neither result qualifies for the Android frame-time exception.
+
+### Release previews at 5919982
+
+All eight hosted checks completed on 2 January 2027, before packaging.
+
+| Check | Result |
+| --- | --- |
+| [Chrome](https://github.com/Xarber/school-manager/actions/runs/53219325297) and [desktop WebKit](https://github.com/Xarber/school-manager/actions/runs/53219325395) | 102 browser cases and the desktop preview passed. |
+| [Android phone and tablet](https://github.com/Xarber/school-manager/actions/runs/53219325280/attempts/2) | Both bottom editors, private replies, school verification controls and picker lifecycle passed. The tablet kept the 104 px answer field inside the 140 px board. |
+| [iPhone and iPad simulators](https://github.com/Xarber/school-manager/actions/runs/53219325293) | Both previews passed, including the keyboard and appearance checks. |
+| [Apple guest](https://github.com/Xarber/school-manager/actions/runs/53219325308) and [Android guest](https://github.com/Xarber/school-manager/actions/runs/53219325373) | The saved lesson reopened on both Apple simulators and the Android phone emulator. |
+| [Apple installation](https://github.com/Xarber/school-manager/actions/runs/53219325213/attempts/2) and [Android installation](https://github.com/Xarber/school-manager/actions/runs/53219325439) | Chrome and Safari installed the exported site. Both Apple devices reopened the agenda after backgrounding and after force quit with no server. |
+
+Neither failure from the first attempts recurred in the clean runs. The causes are still unknown. No check was removed or relaxed. A physical phone or tablet was not used.
+
+All seven archives had 28 captures. The imported PNGs, dimensions and hashes matched their source files. The 196 images had no pixel differences from the existing set. `b3fdea4` records the new capture times and revision. Reviewed 20 additional Apple and Android screenshots of the bottom composers, inline Notices and school membership in both appearances. Both release ranges validated 34 user-facing changes against the last stable build at `8b87564`.
